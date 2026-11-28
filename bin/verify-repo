@@ -497,6 +497,13 @@ PLAN = {
     "wikitext-sources": Entry(WEEKLY, never_skip="a live fetch of harddrop's pinned revisions; it "
                                                  "runs on schedule and dispatch only, where nothing "
                                                  "is skipped"),
+    # tst-enum.yml: a ONE-OFF exhaustive enumeration of the TST finishes, about 37 four-core runner-hours, run in
+    # CI by dispatch only and read by nobody until a reviewed catalogue is committed from it. It has no local
+    # equivalent worth running, so it runs nowhere but CI and the summary names it as unrun everywhere else.
+    "tst-enum-shard": Entry(WEEKLY, matrix="shard", never_skip="a one-off dispatch run, never on push or schedule",
+                            unless=("github-actions", "a one-off ~37 runner-hour enumeration; CI dispatch only")),
+    "tst-enum-merge": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
+                            unless=("github-actions", "packs tst-enum-shard's artifacts; CI dispatch only")),
     # verify.yml's Pages deploy: every step is a `uses:`, so there is nothing here to run, and
     # it runs only on a push to main in CI. Planned so its `needs:` list is checked (see
     # `deploy_problems`), excused so the summary says it did not run instead of printing ok.
