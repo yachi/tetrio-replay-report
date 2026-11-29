@@ -261,12 +261,13 @@ def load_orders(repo=REPO):
         _need(od["md5"]["tst_openers_tp"] == hashlib.md5(f.read()).hexdigest(),
               "the orders artefact was built from another analysis/tst-openers-tp.json: re-run emit-tst-orders.py")
     _need(od["pairs"] == ["".join(p) for p in itertools.combinations("IJLOSTZ", 2)], "the orders artefact's pair list")
-    _need(od.get("schema") == "tst-openers-tp-orders/5", "the orders artefact's schema: re-run emit-tst-orders.py")
-    _need(set(od.get("no180") or {}) == {"orders", "plans"}, "the orders artefact has no no180 section")
+    _need(od.get("schema") == "tst-openers-tp-orders/6", "the orders artefact's schema: re-run emit-tst-orders.py")
+    _need(set(od.get("no180") or {}) == {"orders", "plans", "easy"}, "the orders artefact has no no180 section")
     for tag, sec, pairs in (("", od, True), ("no180 ", od["no180"], False)):
         if not pairs:
-            _need(set(sec["orders"]) == set(od["orders"]) and set(sec["plans"]) == set(od["plans"]),
+            _need(set(sec["orders"]) == set(od["orders"]) and set(sec["plans"]) == set(od["plans"]) == set(sec["easy"]),
                   "the no180 section's keys are not the 180 section's")
+        _need(set(sec["easy"]) == set(sec["plans"]), f"{tag}the easiest-first plans are not one per card")
         for key, v in sec["orders"].items():
             n = v["n"]
             _need(len(n) == 4 and 0 <= n[0] <= n[1] <= n[2] <= n[3] <= BAG, f"{tag}orders {key}: n must be non-decreasing in 0..5040")
@@ -275,7 +276,7 @@ def load_orders(repo=REPO):
                 _need(len(v["pairs"]) == 21 and all(0 <= a <= n[3] for a in v["pairs"]), f"orders {key}: a pair count out of 0..n_inf")
             else:
                 _need("pairs" not in v, f"{tag}orders {key}: pairs")
-        for card, pl in sec["plans"].items():
+        for card, pl in [*sec["plans"].items(), *sec["easy"].items()]:
             _need(set(pl) == {"nr", "steps", "else", "open", "none", "none_open"}, f"{tag}plan {card}: keys")
             _need(all(c and n > 0 for c, n in pl["nr"]), f"{tag}plan {card}: a never-built rule")
             for i, rs, tot in pl["steps"]:
@@ -284,13 +285,14 @@ def load_orders(repo=REPO):
     return od
 
 
-def card_plan(od, r):
+def card_plan(od, r, key="plans"):
     """The card's decision list for the island: {r: never-built rules, s: [[tile j, rules, total], ...], e: [tile j, n]
     or None, o: open, z: none, y: never-built orders no rule decides}, a class index read as its tile's position among
     the live classes. `od` is a section of the orders artefact:
-    the artefact itself (180 allowed) or its `no180` part."""
+    the artefact itself (180 allowed) or its `no180` part; `key` is "plans" (best PC rate first) or "easy" (the class
+    most dealt orders build first)."""
     lv = live(r)
-    pl = od["plans"][r["name"]]
+    pl = od[key][r["name"]]
     return dict(r=pl["nr"], s=[[lv.index(i), rs, tot] for i, rs, tot in pl["steps"]],
                 e=[lv.index(pl["else"][0]), pl["else"][1]] if pl["else"] else None, o=pl["open"], z=pl["none"],
                 y=pl["none_open"])
@@ -384,6 +386,73 @@ def plan_mem(pl):
     if pl is None:
         return None
     return (len(pl["steps"]) + (1 if pl["else"] else 0), len(pl["nr"]) + sum(len(rs) for _i, rs, _t in pl["steps"]))
+
+
+_PRE = None
+
+
+def _pre_masks():
+    """{"AB": the set of dealt orders (bits over `order_perms`) in which A comes before B}."""
+    global _PRE
+    if _PRE is None:
+        pos = [{c: i for i, c in enumerate(o)} for o in order_perms()]
+        _PRE = {a + b: sum(1 << k for k in range(BAG) if pos[k][a] < pos[k][b])
+                for a in "IJLOSTZ" for b in "IJLOSTZ" if a != b}
+    return _PRE
+
+
+def plan_pc(sec, r, key):
+    """Bag-3 PC given built when bag 2 follows the decision list `sec[key]` of card `r` (yachi 2026-11-29: 「定係由最易砌嘅
+    形開始先？」): each dealt order goes to the class of the first rule it matches, or to the else class; an order no rule
+    decides is not built. Exact: sum(p5 of its class) / (decided orders * 5040); None when nothing is decided."""
+    pl = sec[key].get(r["name"])
+    if pl is None:
+        return None
+    pre, full = _pre_masks(), (1 << BAG) - 1
+    U, num, den = full, 0, 0
+    for cj, _n in pl["nr"]:
+        m = full
+        for q in cj:
+            m &= pre[q]
+        U &= ~m
+    for i, rs, _t in pl["steps"]:
+        for cj, _n in rs:
+            m = full
+            for q in cj:
+                m &= pre[q]
+            k = (m & U).bit_count()
+            num += k * r["classes"][i][2]
+            den += k
+            U &= ~m
+    if pl["else"]:
+        k = U.bit_count()
+        num += k * r["classes"][pl["else"][0]][2]
+        den += k
+    return Fraction(num, den * BAG) if den else None
+
+
+def pp_diff(d):
+    """A signed difference of two rates in percentage points, its size FLOORED like `pct` (so it never reads larger)."""
+    if d == 0:
+        return None
+    return ("+" if d > 0 else "−") + pct(abs(d))[:-1]
+
+
+def easy_text(C, orders, r):
+    """The card's easiest-first line: the list's size, and the PC rate following it against following the best-first
+    list, both without 180 (the default the panel opens on)."""
+    sec = orders["no180"]
+    best, easy = sec["plans"].get(r["name"]), sec["easy"].get(r["name"])
+    if best is None or easy is None:
+        return C["mem_none"]
+    if best == easy:
+        return C["easy_same"]
+    a, b = plan_pc(sec, r, "plans"), plan_pc(sec, r, "easy")
+    if a is None or b is None:
+        return C["mem_none"]
+    d = pp_diff(b - a)
+    m = plan_mem(easy)
+    return C["easy_fmt"].format(s=m[0], r=m[1], a=pct(a), b=pct(b), d=C["easy_eq"] if d is None else C["easy_d"].format(d=d))
 
 
 def mem_text(C, mem):
@@ -838,7 +907,7 @@ def counts_line(b, k, C):
     return C["counts"].format(bk=C["bk_" + k], cum=f"{cum:,}", n2=f"{N2:,}", p3n=f"{n:,}", p3d=f"{cum * BAG:,}")
 
 
-CL_KEYS = ("od_title", "od_n", "od_n0", "od_held", "od_how", "od_before", "od_and", "od_count", "od_rmore", "od_note", "pl_title", "pl_if", "pl_or", "pl_then", "pl_else", "pl_always", "pl_open", "pl_none", "pl_nr", "pl_none_open", "pl_here", "pl_tile", "pl_r180", "pl_n180", "pl_n180_note", "pl_n180_none", "pcx_b3", "pcx_left", "pcx_deal3", "pcx_hold", "pcx_none3",
+CL_KEYS = ("od_title", "od_n", "od_n0", "od_held", "od_how", "od_before", "od_and", "od_count", "od_rmore", "od_note", "pl_title", "pl_if", "pl_or", "pl_then", "pl_else", "pl_always", "pl_open", "pl_none", "pl_nr", "pl_none_open", "pl_here", "pl_tile", "pl_r180", "pl_n180", "pl_best", "pl_easy", "pl_easy_note", "pl_n180_note", "pl_n180_none", "pcx_b3", "pcx_left", "pcx_deal3", "pcx_hold", "pcx_none3",
            "cl_hint", "bo_title", "bo_note", "bo_b1", "bo_rest", "bo_tst", "bo_sd", "bo_step", "bo_first", "bo_prev", "bo_next",
            "bo_last", "bo_pc", "bo_pc_note", "bo_none", "bo_nobuild", "an_v3", "an_play", "an_pause", "an_speed",
            "an_slow", "an_mid", "an_fast", "an_seek", "an_clear", "an_left", "an_pcg", "an_pc_step", "an_pc_done", "an_static")
@@ -886,7 +955,8 @@ def build_data(art, cat, R, PR, builds, pcxd, orders, pt=None):
                 px[ln] = px_entry(cat[r["shapes"][si]]["rows"], left, pcxd.get(ln))
         cards[r["name"]] = dict(tst=s["tst"], f=strings(r), rk={m: {k: RD[m][0][k][n] for k in BK} for m in MODES}, o={m: {k: RD[m][1][k][n] for k in BK} for m in MODES},
                                 t=card_rows(cat, r), n1=len(r["pieces"]), b=bb, x=xx, d=oo, pl=card_plan(orders, r),
-                                d1=o1, pl1=card_plan(orders["no180"], r), kind=r["kind"],
+                                ple=card_plan(orders, r, "easy"), d1=o1, pl1=card_plan(orders["no180"], r),
+                                pl1e=card_plan(orders["no180"], r, "easy"), kind=r["kind"],
                                 cnt={k: counts_line(r, k, PR["card"]) for k in BK})
         if pt is not None:
             cards[r["name"]]["ft"] = tstrings(r, pt[r["name"]])
@@ -1009,7 +1079,8 @@ def card(rkt, r, m, cat, art, PR, pcxd, famh="", pt=None, orders=None):
              f'<span class="j">{C["tsdj"]} <b class="num" data-f="tsdj">{ft[1]}</b></span>'
              f'<span class="j">{C["pj"]} {pjs}</span>'
              f'<span>{C["ea"]} {eas} {C["ea_unit"]}</span>'
-             f'<span>{C["mem"]} <b data-mem="1">{_esc(mem)}</b></span>')
+             f'<span>{C["mem"]} <b data-mem="1">{_esc(mem)}</b></span>'
+             f'<span>{C["easy"]} <b data-easy="1">{_esc(easy_text(C, orders, r))}</b></span>')
     sdl = " · ".join(f'{_esc(C["bk_" + k])} <b class="num" data-f="sd{k}">{sd[k][2]}</b>' for k in ("0", "1", "2"))
     b1t = C["b1_title_held"] if r["kind"] == "held" else C["b1_title"].format(held=r["held"])
     return (f'<article class="card{" me" if me else ""}" data-pos="{pos}" data-card="{r["name"]}" data-rk="{rkt}" data-kind="{r["kind"]}" id="c{r["name"]}">'
@@ -1808,6 +1879,46 @@ def ex_mem(od, name):
     return steps, rules
 
 
+def ex_plan_pc(pl, classes):
+    """Independent recount of `plan_pc`: deal every order of bag 2 one by one, read each rule as a list of precedences
+    against the order's own piece positions, and give the order to the first rule's class (never-built rules first,
+    then the steps, then the else)."""
+    num = den = 0
+    for o in order_perms():
+        pos = {c: i for i, c in enumerate(o)}
+        hit = lambda cj: all(pos[q[0]] < pos[q[1]] for q in cj)
+        if any(hit(cj) for cj, _n in pl["nr"]):
+            continue
+        got = next((i for i, rs, _t in pl["steps"] if any(hit(cj) for cj, _n in rs)), None)
+        if got is None and pl["else"]:
+            got = pl["else"][0]
+        if got is not None:
+            num += classes[got][2]
+            den += 1
+    return Fraction(num, den * BAG) if den else None
+
+
+def ex_easy(C, od, r):
+    """Independent recomputation of `easy_text`."""
+    sec = od["no180"]
+    best, easy = sec["plans"].get(r["name"]), sec["easy"].get(r["name"])
+    if best is None or easy is None:
+        return C["mem_none"]
+    if best == easy:
+        return C["easy_same"]
+    a, b = ex_plan_pc(best, r["classes"]), ex_plan_pc(easy, r["classes"])
+    if a is None or b is None:
+        return C["mem_none"]
+    d = b - a
+    n = math.floor(abs(d) * 1000)
+    ds = None if d == 0 else (("+" if d > 0 else "−") + (f"{n // 10}.{n % 10}" if abs(d) >= Fraction(1, 1000)
+                              else ("<0.01" if math.floor(abs(d) * 10000) == 0 else f"0.{math.floor(abs(d) * 10000):02d}")))
+    steps = len(easy["steps"]) + (1 if easy["else"] else 0)
+    rules = len(easy["nr"]) + sum(len(rs) for _i, rs, _t in easy["steps"])
+    return C["easy_fmt"].format(s=steps, r=rules, a=pct(a), b=pct(b),
+                                d=C["easy_eq"] if ds is None else C["easy_d"].format(d=ds))
+
+
 @_idmemo
 def ex_classes(cat, b):
     """The (shape index, leftover, p5) set the listed shapes' own tilings give (every leftover of a buildable tiling), in
@@ -2094,67 +2205,71 @@ def audit_orders(island, R, orders):
                     bad.append(f"{tag}: an order builds the class without 180 but not with it")
                 if d != [v["n"][0], ni, r["held"]]:
                     bad.append(f"{tag}: the order line is not (n0, n_inf, held)")
-            tag = f"island card {r['name']} plan{sname}"
-            pl = sec["plans"].get(r["name"])
-            if pl is None or len(ws) != len(lv):
-                bad.append(f"{tag}: no plan")
-                continue
-            B = 0
-            for w in ws.values():
-                B |= w
-            nb = full & ~B
-            if pl["none"] != pc(nb):
-                bad.append(f"{tag}: the never-built count")
-            U = full  # every order is undecided; no rule may hand an order to anything it does not build
-            for cj, n in pl["nr"]:
-                if not cj or len(set(cj)) != len(cj) or len(cj) > 3 or any(q not in pre for q in cj):
-                    bad.append(f"{tag}: never-built rule {cj} is malformed")
+            for key, ik, kname in (("plans", pk, ""), ("easy", pk + "e", " easiest-first")):
+                tag = f"island card {r['name']} plan{sname}{kname}"
+                pl = sec[key].get(r["name"])
+                if pl is None or len(ws) != len(lv):
+                    bad.append(f"{tag}: no plan")
                     continue
-                m = conj(cj)
-                if m & U & ~nb:
-                    bad.append(f"{tag}: never-built rule {','.join(cj)} matches an order some class builds")
-                    continue
-                for q in cj:
-                    if len(cj) > 1 and not conj([x for x in cj if x != q]) & U & ~nb:
-                        bad.append(f"{tag}: never-built rule {','.join(cj)} is not minimal")
-                if pc(m & U) != n or n <= 0:
-                    bad.append(f"{tag}: never-built rule {','.join(cj)}'s count")
-                U &= ~m
-            last = -1
-            for i, rs, tot in pl["steps"]:
-                if i not in ws or lv.index(i) <= last:
-                    bad.append(f"{tag}: step class {i} is not a live class after the last step")
-                    continue
-                last = lv.index(i)
-                w = ws[i]
-                if not rs or tot != sum(n for _c, n in rs):
-                    bad.append(f"{tag}: step {i}'s total")
-                for cj, n in rs:
+                # the order the steps must name their classes in: best PC rate first (the live-class order), or the class
+                # most dealt orders build first, ties by class index
+                seq = lv if key == "plans" else sorted(lv, key=lambda i: (-pc(ws[i]), i))
+                B = 0
+                for w in ws.values():
+                    B |= w
+                nb = full & ~B
+                if pl["none"] != pc(nb):
+                    bad.append(f"{tag}: the never-built count")
+                U = full  # every order is undecided; no rule may hand an order to anything it does not build
+                for cj, n in pl["nr"]:
                     if not cj or len(set(cj)) != len(cj) or len(cj) > 3 or any(q not in pre for q in cj):
-                        bad.append(f"{tag}: step {i} rule {cj} is malformed")
+                        bad.append(f"{tag}: never-built rule {cj} is malformed")
                         continue
                     m = conj(cj)
-                    if m & U & ~w:
-                        bad.append(f"{tag}: step {i} rule {','.join(cj)} matches an order that does not build the class")
+                    if m & U & ~nb:
+                        bad.append(f"{tag}: never-built rule {','.join(cj)} matches an order some class builds")
                         continue
                     for q in cj:
-                        if len(cj) > 1 and not conj([x for x in cj if x != q]) & U & ~w:
-                            bad.append(f"{tag}: step {i} rule {','.join(cj)} is not minimal")
+                        if len(cj) > 1 and not conj([x for x in cj if x != q]) & U & ~nb:
+                            bad.append(f"{tag}: never-built rule {','.join(cj)} is not minimal")
                     if pc(m & U) != n or n <= 0:
-                        bad.append(f"{tag}: step {i} rule {','.join(cj)}'s count")
+                        bad.append(f"{tag}: never-built rule {','.join(cj)}'s count")
                     U &= ~m
-            if pl["else"] is not None:
-                i, n = pl["else"]
-                if i not in ws or lv.index(i) <= last or U & ~ws[i] or n != pc(U):
-                    bad.append(f"{tag}: the else class does not build every order left")
-                else:
-                    U = 0
-            if pl["open"] != pc(U & B):
-                bad.append(f"{tag}: the open count")
-            if pl["none_open"] != pc(U & nb):
-                bad.append(f"{tag}: the never-built orders no rule decides")
-            if c.get(pk) != card_plan(sec, r):
-                bad.append(f"{tag}: the island plan is not the artefact's")
+                last = -1
+                for i, rs, tot in pl["steps"]:
+                    if i not in ws or seq.index(i) <= last:
+                        bad.append(f"{tag}: step class {i} is not a live class after the last step")
+                        continue
+                    last = seq.index(i)
+                    w = ws[i]
+                    if not rs or tot != sum(n for _c, n in rs):
+                        bad.append(f"{tag}: step {i}'s total")
+                    for cj, n in rs:
+                        if not cj or len(set(cj)) != len(cj) or len(cj) > 3 or any(q not in pre for q in cj):
+                            bad.append(f"{tag}: step {i} rule {cj} is malformed")
+                            continue
+                        m = conj(cj)
+                        if m & U & ~w:
+                            bad.append(f"{tag}: step {i} rule {','.join(cj)} matches an order that does not build the class")
+                            continue
+                        for q in cj:
+                            if len(cj) > 1 and not conj([x for x in cj if x != q]) & U & ~w:
+                                bad.append(f"{tag}: step {i} rule {','.join(cj)} is not minimal")
+                        if pc(m & U) != n or n <= 0:
+                            bad.append(f"{tag}: step {i} rule {','.join(cj)}'s count")
+                        U &= ~m
+                if pl["else"] is not None:
+                    i, n = pl["else"]
+                    if i not in ws or seq.index(i) <= last or U & ~ws[i] or n != pc(U):
+                        bad.append(f"{tag}: the else class does not build every order left")
+                    else:
+                        U = 0
+                if pl["open"] != pc(U & B):
+                    bad.append(f"{tag}: the open count")
+                if pl["none_open"] != pc(U & nb):
+                    bad.append(f"{tag}: the never-built orders no rule decides")
+                if c.get(ik) != card_plan(sec, r, key):
+                    bad.append(f"{tag}: the island plan is not the artefact's")
     return bad
 
 
@@ -2258,6 +2373,9 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None):
         mm = re.search(r'data-mem="1">(.*?)</b>', body, re.S)
         if not mm or html.unescape(mm.group(1)) != mem_text(PR["card"], ex_mem(orders, name)):
             bad.append(f"card {name}: the step/rule count of the decision list is not the recomputed one")
+        me = re.search(r'data-easy="1">(.*?)</b>', body, re.S)
+        if not me or html.unescape(me.group(1)) != ex_easy(PR["card"], orders, r):
+            bad.append(f"card {name}: the easiest-first line is not the recomputed one")
         if any(not 0 <= q <= c[2] for q, c in zip(L["pt"][name], r["classes"])):
             bad.append(f"card {name}: a TST->TSD->PC count is over the class's any-PC count")
         if [f.get("sd0"), f.get("sd1"), f.get("sd2")] != [ex[k][2] for k in ("0", "1", "2")]:
@@ -2985,6 +3103,7 @@ def selftest(repo=REPO):
     expect("a card's TST->TSD->PC figure edited", sub(r'data-f="tsd">(?:<[^>]*>)*(\d)', bump), True)
     expect("a card's expected-attack figure edited", sub(r'data-ea="inf"[^>]*>(\d+)', lambda d: str(int(d) + 1)), True)
     expect("a card's decision-list step count edited", sub(r'data-mem="1">[^\d<]*(\d+)', lambda d: str(int(d) + 1)), True)
+    expect("a card's easiest-first PC rate edited", sub(r'data-easy="1">[^<]*?→ (\d)', bump), True)
     expect("a reference row figure edited", sub(r'data-ref="0:2"><td>[^<]*</td><td class="num">(\d)', bump), True)
     n0 = ranked(art, cat)[0][0]["name"]  # a card's board: the audit reads pt3 for the cards
     ptb = {**Lsets["pt"], n0: [q + 10 ** 6 for q in Lsets["pt"][n0]]}
@@ -3329,12 +3448,12 @@ def selftest(repo=REPO):
     island_mut("a plan's else dropped", lambda isl: next((c["pl"].__setitem__("e", None)
                                                          for _n, c in isl_iter(isl) if c["pl"]["e"]), False))
 
-    def art_mut(label, edit, sec=False):
+    def art_mut(label, edit, sec=False, key="plans"):
         nonlocal killed, survived
         od = copy.deepcopy(orders)
         S = od["no180"] if sec else od
         label = label + (" (no 180)" if sec else "")
-        for card, pl in S["plans"].items():
+        for card, pl in S[key].items():
             if edit(pl, S, card) is not False:
                 break
         else:
@@ -3348,6 +3467,13 @@ def selftest(repo=REPO):
             survived += 1
             print(f"  SURVIVED: {label}", file=sys.stderr)
     ranked_names = {r["name"] for r, _ in R}
+
+    def easy_is_best(pl, S, card):
+        if card not in ranked_names or pl == S["plans"][card]:
+            return False
+        S["easy"][card] = copy.deepcopy(S["plans"][card])
+    art_mut("an easiest-first plan replaced by the best-first one", easy_is_best, key="easy")
+    art_mut("an easiest-first plan replaced by the best-first one", easy_is_best, sec=True, key="easy")
 
     def w_flip(pl, od, card):
         if card not in ranked_names or not pl["steps"]:
@@ -3473,6 +3599,8 @@ def selftest(repo=REPO):
                 return
         return False
     island_mut("the 180 and no-180 lines swapped", swap_sec)
+    island_mut("an easiest-first plan swapped for the best-first one", lambda isl: next((c.__setitem__("pl1e", c["pl1"])
+                                                                                  for _n, c in isl_iter(isl) if c["pl1e"] != c["pl1"]), False))
     island_mut("a no-180 plan step's tile moved", lambda isl: next((c["pl1"]["s"][0].__setitem__(0, c["pl1"]["s"][0][0] + 1)
                                                                   for _n, c in isl_iter(isl) if c["pl1"]["s"]), False))
     island_mut("a no-180 n_inf edited", lambda isl: next((c["d1"][0].__setitem__(1, c["d1"][0][1] + 1)
