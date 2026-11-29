@@ -195,9 +195,13 @@ function planInto(box, c, j, go, redraw) {
       const n = chain.reduce((t, [, m]) => t + m, 0) + open;
       const [pre, mid] = D.cl.sp_if.split('{a}'), [mid1, post] = mid.split('{b}');
       h.append(pre, kb(a), mid1, kb(b), post.split('{n}').join(n));
-      chain.forEach(([k, m], i) => h.append(' ' + (i ? D.cl.sp_else : D.cl.pl_then) + ' ', tile(k), ' ',
-        el('span', 'muted sm', D.cl.od_count.split('{n}').join(m))));
       li.append(h);
+      chain.forEach(([k, m], i) => {
+        const r = el('div', 'sp-row');
+        r.append(el('span', null, i ? D.cl.sp_else : D.cl.pl_then),
+          el('span', 'muted sm', D.cl.od_count.split('{n}').join(m)), tile(k));
+        li.append(r);
+      });
       if (open) li.append(el('p', 'muted sm', D.cl.sp_open.split('{n}').join(open)));
       ol.append(li);
     });
