@@ -547,9 +547,8 @@ def d_crate_md5():
 
 def cum_from_D(D, vec):
     """F1 forwards: cum_b[k] = sum_s n_s D[b - s][k] (b = 0..2), cum_inf[k] = n_feasible D[3][k]."""
-    n = [0] * (INFEAS + 1)
-    for c in vec:
-        n[c] += 1
+    n = [vec.count(c) for c in range(INFEAS + 1)]
+    assert sum(n) == len(vec), "a cost code above INFEAS"
     nfeas = sum(n[:INFEAS])
     out = {}
     for b in (0, 1, 2):
@@ -581,7 +580,7 @@ def x_merge_cmd(args):
         assert r["D"] is not None, f"{nm}: no tiling holds a candidate board"
         cls = board_classes(ids, cat)
         assert all(len(row) == len(cls) for row in r["D"]) and len(r["D"]) == 4
-        vec = bytes(ord(ch) - 48 for ch in V[nm].replace(".", chr(48 + INFEAS)))
+        vec = decode_costs(V[nm])
         mk = mirror_board_key(k)
         mir = names.get(mk) or kept.get(mk)
         assert mir is not None, f"{nm}: its mirror is neither kept nor extra"
@@ -603,7 +602,7 @@ def x_merge_cmd(args):
          "vectors": {n: base64.b64encode(zlib.compress(v.encode(), 9)).decode() for n, v in sorted(V.items())}}
     for b in boards:     # the forward F1 solves back: the same exactness the kept boards are held to
         if any(c != "." for c in V[b["name"]]):
-            solve_D(b["cum"], bytes(ord(ch) - 48 for ch in V[b["name"]].replace(".", chr(48 + INFEAS))))
+            solve_D(b["cum"], decode_costs(V[b["name"]]))
     X_OUT.write_text(json.dumps(x, separators=(",", ":"), ensure_ascii=False) + "\n")
     print(f"wrote {X_OUT}: {len(boards)} extra boards over {len(lay)} layouts", file=sys.stderr)
 
@@ -1184,17 +1183,27 @@ def b1_vectors(b1):
     for n, z in b1["vectors"].items():
         v = zlib.decompress(base64.b64decode(z)).decode()
         assert len(v) == B
-        out[n] = bytes(ord(ch) - 48 for ch in v.replace(".", chr(48 + INFEAS)))
+        out[n] = decode_costs(v)
     return out
+
+
+_COSTS = bytes.maketrans(b".0123456789", bytes([INFEAS] + list(range(10))))
+
+
+def decode_costs(v):
+    """A b1 cost string ('0'..'9', '.') as bytes of codes 0..9, INFEAS for '.'; any other character is refused. One C-level
+    translate: the per-character generator it replaces was most of the sets check's run time."""
+    bs = v.encode("ascii")
+    assert not bs.translate(None, b".0123456789"), "b1 vector holds a character other than 0-9 and '.'"
+    return bs.translate(_COSTS)
 
 
 def solve_D(cum, vec):
     """D by the triangular solve cum_b[k] = sum_s n_s D_k(b - s), n_s the number of first-bag orders with cost s.
     Every division is asserted exact: that IS the proof that a board's count for one order depends only on (board, order).
     Returns (Dfin, Dinf): Dfin[r] the class-cumulative bag-2 counts with r budget left (r = 0..2-smin), Dinf the same unlimited."""
-    n = [0] * (INFEAS + 1)
-    for c in vec:
-        n[c] += 1
+    n = [vec.count(c) for c in range(INFEAS + 1)]
+    assert sum(n) == len(vec), "a cost code above INFEAS"
     nfeas = sum(n[:INFEAS])
     ncls = len(cum["inf"])
     assert nfeas > 0
