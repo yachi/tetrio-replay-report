@@ -33,11 +33,11 @@ jobs:
       - name: Pack binaries
         run: |
           mkdir -p state; cp -r "$W" state/tst-recount-work
-          mkdir bin
+          mkdir rcbin
           cp pipeline/sim/tst2bag-tp-rs/target/release/tst2bag-tp pipeline/sim/tst-d-rs/target/release/tst-d \
-             pipeline/sim/tst-b1vec-rs/target/release/tst-b1vec pipeline/sim/tst-tsd-rs/target/release/tst-tsd bin/
+             pipeline/sim/tst-b1vec-rs/target/release/tst-b1vec pipeline/sim/tst-tsd-rs/target/release/tst-tsd rcbin/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
-        with: {name: rc-bin, path: bin, retention-days: 7}
+        with: {name: rc-bin, path: rcbin, retention-days: 7}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with: {name: rc-state-0, path: state, retention-days: 7}
 
@@ -53,15 +53,15 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: bin}
+        with: {name: rc-bin, path: rcbin}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with: {name: rc-state-0, path: rc-state}
       - name: Restore state
         run: |
           set -euo pipefail
-          chmod +x bin/*
+          chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
@@ -77,15 +77,15 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: bin}
+        with: {name: rc-bin, path: rcbin}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with: {name: rc-state-0, path: rc-state}
       - name: Restore state
         run: |
           set -euo pipefail
-          chmod +x bin/*
+          chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
@@ -115,15 +115,15 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: bin}
+        with: {name: rc-bin, path: rcbin}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with: {name: rc-state-1, path: rc-state}
       - name: Restore state
         run: |
           set -euo pipefail
-          chmod +x bin/*
+          chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
@@ -139,15 +139,15 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: bin}
+        with: {name: rc-bin, path: rcbin}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with: {name: rc-state-1, path: rc-state}
       - name: Restore state
         run: |
           set -euo pipefail
-          chmod +x bin/*
+          chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
@@ -177,15 +177,15 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: bin}
+        with: {name: rc-bin, path: rcbin}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with: {name: rc-state-2, path: rc-state}
       - name: Restore state
         run: |
           set -euo pipefail
-          chmod +x bin/*
+          chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
@@ -201,15 +201,15 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: bin}
+        with: {name: rc-bin, path: rcbin}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with: {name: rc-state-2, path: rc-state}
       - name: Restore state
         run: |
           set -euo pipefail
-          chmod +x bin/*
+          chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
@@ -239,15 +239,15 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: bin}
+        with: {name: rc-bin, path: rcbin}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with: {name: rc-state-3, path: rc-state}
       - name: Restore state
         run: |
           set -euo pipefail
-          chmod +x bin/*
+          chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
@@ -263,15 +263,15 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: bin}
+        with: {name: rc-bin, path: rcbin}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with: {name: rc-state-3, path: rc-state}
       - name: Restore state
         run: |
           set -euo pipefail
-          chmod +x bin/*
+          chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
@@ -301,15 +301,15 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: bin}
+        with: {name: rc-bin, path: rcbin}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with: {name: rc-state-4, path: rc-state}
       - name: Restore state
         run: |
           set -euo pipefail
-          chmod +x bin/*
+          chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
@@ -325,15 +325,15 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: bin}
+        with: {name: rc-bin, path: rcbin}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with: {name: rc-state-4, path: rc-state}
       - name: Restore state
         run: |
           set -euo pipefail
-          chmod +x bin/*
+          chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
