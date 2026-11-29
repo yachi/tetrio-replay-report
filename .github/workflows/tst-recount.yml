@@ -61,7 +61,7 @@ jobs:
           set -euo pipefail
           chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/${b%%/*}/target/release/
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
@@ -85,7 +85,7 @@ jobs:
           set -euo pipefail
           chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/${b%%/*}/target/release/
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
@@ -123,7 +123,7 @@ jobs:
           set -euo pipefail
           chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/${b%%/*}/target/release/
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
@@ -147,7 +147,7 @@ jobs:
           set -euo pipefail
           chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/${b%%/*}/target/release/
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
@@ -185,7 +185,7 @@ jobs:
           set -euo pipefail
           chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/${b%%/*}/target/release/
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
@@ -209,7 +209,7 @@ jobs:
           set -euo pipefail
           chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/${b%%/*}/target/release/
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
@@ -247,7 +247,7 @@ jobs:
           set -euo pipefail
           chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/${b%%/*}/target/release/
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
@@ -271,7 +271,7 @@ jobs:
           set -euo pipefail
           chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/${b%%/*}/target/release/
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
@@ -309,7 +309,7 @@ jobs:
           set -euo pipefail
           chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/${b%%/*}/target/release/
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
@@ -333,7 +333,7 @@ jobs:
           set -euo pipefail
           chmod +x rcbin/*
           for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
-            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/$b
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp rcbin/${b##*/} pipeline/sim/${b%%/*}/target/release/
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
