@@ -1,0 +1,75 @@
+name: tst-enum
+
+# A ONE-OFF exhaustive enumeration of the two-bag TST finishes (yachi, 2026-11-28: 「試下用parallel ci 行 幫所有開局都
+# 窮舉收尾形, 1 time only, not everytime」). The TST-opener ranking (docs/tst-openers.html) counts only the finishes
+# in the hand catalogue pipeline/openers/tst-openers-shapes.json; this run lists every 52-cell finish holding each
+# seed board's pieces as placed, so the catalogue's gaps can be measured.
+#
+# The seeds are every kept board of analysis/tst-openers-tp.json and every candidate of
+# analysis/tst-openers-tp-x.json (`pipeline/sim/tst-enum-shard.py --list`). Each shard runs pipeline/sim/tst-enum-rs
+# over every SHARDS-th seed and uploads one gzipped JSONL per seed; the merge job packs them into one artifact.
+# Measured on a 4-core box over 82 sampled seeds (2026-11-28, by hand, not re-derived): about 37 core-4 hours for
+# the whole set, so 40 shards, 20 at a time.
+#
+# NOT a gate: nothing on push or schedule runs it, and nothing reads its output until a person commits a reviewed
+# catalogue from it.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tst-enum-shard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+                20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Build the enumerator
+        run: cargo build --release --locked --manifest-path pipeline/sim/tst-enum-rs/Cargo.toml
+
+      - name: Enumerate this shard's seeds
+        run: python3 pipeline/sim/tst-enum-shard.py --shard ${{ matrix.shard }} --of 40 --out tst-enum-out
+
+      - name: Upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: tst-enum-shard-${{ matrix.shard }}
+          path: tst-enum-out
+          retention-days: 30
+
+  tst-enum-merge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs: tst-enum-shard
+    steps:
+      - name: Download every shard
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          pattern: tst-enum-shard-*
+          path: shards
+
+      - name: Pack
+        run: |
+          set -euo pipefail
+          n=$(ls shards/*/*.jsonl.gz | wc -l)
+          echo "seed files: $n"
+          cat shards/*/times.txt | sort > times.txt
+          tar -cf tst-enum-all.tar shards times.txt
+          ls -l tst-enum-all.tar
+
+      - name: Upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: tst-enum-all
+          path: tst-enum-all.tar
+          retention-days: 30

@@ -51,18 +51,48 @@ struct Board { vec: Vec<u8>, j: [[u64; 10]; 4], bt: [[u64; 10]; 4], mate: usize 
 
 fn limit(bk: usize) -> u8 { [0, 1, 2, INF - 1][bk] }
 
-fn tab_of(boards: &[Board], bk: usize) -> Tab {
+fn row(b: &Board, bk: usize) -> (Vec<u32>, Vec<u64>, Vec<bool>) {
     let lim = limit(bk);
+    let mut j = vec![0u32; B]; let mut k = vec![0u64; B]; let mut a = vec![false; B];
+    for o in 0..B {
+        let s = b.vec[o];
+        if s <= lim { a[o] = true; j[o] = b.j[bk][s as usize] as u32; k[o] = b.j[bk][s as usize] << SH | b.bt[bk][s as usize]; }
+    }
+    (j, k, a)
+}
+
+/// the board table of `idx` only (row r is board idx[r]): the whole pool's table does not fit in memory
+fn tab_of(boards: &[Board], bk: usize, idx: &[usize]) -> Tab {
     let mut t = Tab { j: vec![], key: vec![], av: vec![] };
-    for b in boards {
-        let mut j = vec![0u32; B]; let mut k = vec![0u64; B]; let mut a = vec![false; B];
-        for o in 0..B {
-            let s = b.vec[o];
-            if s <= lim { a[o] = true; j[o] = b.j[bk][s as usize] as u32; k[o] = b.j[bk][s as usize] << SH | b.bt[bk][s as usize]; }
-        }
-        t.j.push(j); t.key.push(k); t.av.push(a);
+    for &i in idx { let (j, k, a) = row(&boards[i], bk); t.j.push(j); t.key.push(k); t.av.push(a); }
+    t
+}
+
+/// pair_tab straight from the boards, one pair at a time (equal to pair_tab(tab_of(all)), which the tests check)
+fn pair_tab_boards(boards: &[Board], bk: usize, cands: &[Vec<usize>]) -> Tab {
+    let mut t = Tab { j: vec![], key: vec![], av: vec![] };
+    for c in cands {
+        let mut k = vec![0u64; B]; let mut a = vec![false; B];
+        for &i in c { let (_, ki, ai) = row(&boards[i], bk);
+            for o in 0..B { if ai[o] { a[o] = true; if ki[o] > k[o] { k[o] = ki[o]; } } } }
+        t.j.push(k.iter().map(|&x| (x >> SH) as u32).collect()); t.key.push(k); t.av.push(a);
     }
     t
+}
+
+/// dominated[u]: some v != u dominates u. Domination is transitive and acyclic, and a dominator has a key sum at least
+/// u's (equal only when the keys are equal everywhere, and then the dominator is earlier), so in (sum desc, position asc)
+/// order every dominator comes first and u is dominated iff a non-dominated earlier one dominates it.
+fn dominated_set(t: &Tab) -> Vec<bool> {
+    let n = t.key.len();
+    let sums: Vec<u128> = t.key.iter().map(|k| k.iter().map(|&x| x as u128).sum()).collect();
+    let mut ord: Vec<usize> = (0..n).collect();
+    ord.sort_by(|&a, &b| sums[b].cmp(&sums[a]).then(a.cmp(&b)));
+    let mut dom = vec![false; n]; let mut maxl: Vec<usize> = vec![];
+    for &u in &ord {
+        if maxl.iter().any(|&v| dominates(t, v, u)) { dom[u] = true; } else { maxl.push(u); }
+    }
+    dom
 }
 
 /// the candidate table: per order the best key over the pair's boards (J-major, so also the best J)
@@ -273,12 +303,10 @@ fn main() {
     out += &feature_names().iter().map(|s| format!("\"{}\"", s)).collect::<Vec<_>>().join(",");
     out += "],\"budgets\":{";
     for bk in 0..4 {
-        let tb = tab_of(&boards, bk);
-        let t = pair_tab(&tb, &cands);
+        let t = pair_tab_boards(&boards, bk, &cands);
         let n = nc;
         // dominance
-        let mut dominated = vec![false; n];
-        for u in 0..n { for v in 0..n { if v != u && dominates(&t, v, u) { dominated[u] = true; break; } } }
+        let dominated = dominated_set(&t);
         let reduced: Vec<usize> = (0..n).filter(|&i| !dominated[i]).collect();
         let mut dom_pairs = vec![];
         for u in 0..n { if dominated[u] {
@@ -297,10 +325,12 @@ fn main() {
         eprintln!("  exact done ({:?})", t0.elapsed());
         let g4 = grow(&t, &reduced, &e3); let g5 = grow(&t, &reduced, &g4);
         let ub = union(&cands, &e3);
-        let pk = picks(&tb, &ub);
+        let tb = tab_of(&boards, bk, &ub); // row m is board ub[m]
+        let pos: Vec<usize> = (0..ub.len()).collect();
+        let pk = picks(&tb, &pos);
         let pk_s: String = pk.iter().map(|&m| if m < 0 { 'x' } else { (b'0' + m as u8) as char }).collect();
         // trees on the exact triple
-        let val: Vec<Vec<u128>> = ub.iter().map(|&i| (0..B).map(|o| if tb.av[i][o] { (tb.key[i][o] >> SH) as u128 * (1u128 << 26) + (tb.key[i][o] & 8191) as u128 } else { 0 }).collect()).collect();
+        let val: Vec<Vec<u128>> = pos.iter().map(|&i| (0..B).map(|o| if tb.av[i][o] { (tb.key[i][o] >> SH) as u128 * (1u128 << 26) + (tb.key[i][o] & 8191) as u128 } else { 0 }).collect()).collect();
         let ctx = TreeCtx { val, f: &feats };
         let all: Vec<u16> = (0..B as u16).collect();
         let mut trees = vec![];
@@ -308,7 +338,7 @@ fn main() {
             let tree = ctx.build(&all, d);
             let (mut p, mut b, mut diff, mut unb) = (0u64, 0u64, 0u64, 0u64);
             for o in 0..B {
-                let m = walk(&tree, &feats[o]); let i = ub[m];
+                let m = walk(&tree, &feats[o]); let i = m;
                 if tb.av[i][o] { p += tb.j[i][o] as u64; b += tb.key[i][o] & 8191; } else { unb += 1; }
                 if pk[o] >= 0 && pk[o] as usize != m { diff += 1; }
             }
@@ -330,7 +360,7 @@ fn main() {
     out += &format!(",\"ub\":{}", jlist(&union(&cands, &sets3[2])));
     out += ",\"values\":{";
     for bk in 0..4 {
-        let t = pair_tab(&tab_of(&boards, bk), &cands);
+        let t = pair_tab_boards(&boards, bk, &cands);
         let (p, b) = value(&t, &sets3[2]);
         if bk > 0 { out += ","; }
         out += &format!("\"{}\":{{\"pc3\":{},\"built\":{}}}", bks[bk], p, b);
@@ -385,6 +415,43 @@ mod tests {
         let mut best: Option<(Val, Vec<usize>)> = None;
         for a in 0..40 { for b in a + 1..40 { let s = vec![a, b]; let v = value(&t, &s); if best.as_ref().map_or(true, |(bv, _)| better(v, *bv)) { best = Some((v, s)); } } }
         assert_eq!(exact(&t, &cand, 2, None), best.unwrap().1);
+    }
+    fn synth_boards(n: usize, seed: u64) -> Vec<Board> {
+        let mut r = R(seed);
+        (0..n).map(|_| {
+            let vec: Vec<u8> = (0..B).map(|_| if r.n() % 3 == 0 { INF } else { (r.n() % 10) as u8 }).collect();
+            let mut j = [[0u64; 10]; 4]; let mut bt = [[0u64; 10]; 4];
+            for bk in 0..4 { for s in 0..10 { j[bk][s] = r.n() % 4000; bt[bk][s] = r.n() % 5041; } }
+            Board { vec, j, bt, mate: 0 }
+        }).collect()
+    }
+    #[test]
+    fn pair_tab_boards_equals_pair_tab_of_the_whole_table() {
+        let boards = synth_boards(10, 2718281);
+        let cands: Vec<Vec<usize>> = vec![vec![0, 1], vec![2], vec![3, 4], vec![5, 9], vec![6, 7, 8]];
+        let all: Vec<usize> = (0..10).collect();
+        for bk in 0..4 {
+            let a = pair_tab_boards(&boards, bk, &cands);
+            let b = pair_tab(&tab_of(&boards, bk, &all), &cands);
+            assert_eq!((a.j, a.key, a.av), (b.j, b.key, b.av), "budget {}", bk);
+            let sub = vec![2usize, 7, 9];
+            let ts = tab_of(&boards, bk, &sub); let tf = tab_of(&boards, bk, &all);
+            for (r, &i) in sub.iter().enumerate() { assert_eq!(ts.key[r], tf.key[i]); assert_eq!(ts.av[r], tf.av[i]); }
+        }
+    }
+    #[test]
+    fn dominated_set_equals_brute_force() {
+        for seed in [3u64, 17, 2024] {
+            let mut t = synth(30, seed * 40503);
+            // plant exact duplicates and dominated rows so both branches of `dominates` are exercised
+            t.key[5] = t.key[2].clone(); t.key[9] = t.key[2].clone();
+            t.key[11] = t.key[4].iter().map(|&x| x / 2).collect();
+            t.key[12] = t.key[11].iter().map(|&x| x / 2).collect();
+            let n = t.key.len();
+            let bf: Vec<bool> = (0..n).map(|u| (0..n).any(|v| v != u && dominates(&t, v, u))).collect();
+            assert!(bf.iter().filter(|&&d| d).count() >= 4);
+            assert_eq!(dominated_set(&t), bf, "seed {}", seed);
+        }
     }
     #[test]
     fn depth1_tree_is_brute_force() {

@@ -82,6 +82,8 @@ _KBTN = re.compile(r'<button aria-pressed="\w+" data-k="(\w+)">(.*?)</button>', 
 _CARD = re.compile(r'<article class="card[^"]*" data-pos="[^"]*" data-card="([^"]+)" data-rk="([^"]*)"[^>]*>(.*?)</article>', re.S)
 _TROW = re.compile(r'<tr data-p3="([^"]+)">(.*?)</tr>', re.S)
 _IROW = re.compile(r'<tr data-inc="([^"]+)">(.*?)</tr>', re.S)
+_MROW = re.compile(r'<tr data-mid="([^"]+)">(.*?)</tr>', re.S)
+_PJ = re.compile(r'<b class="num" data-fl="(\w+)" data-pj="1"[^>]*>(.*?)</b>', re.S)
 _G = re.compile(r'data-g="(\w+)">(.*?)</td>', re.S)
 _PR = re.compile(r'<b data-pr="(\w+)">(.*?)</b>', re.S)
 _MIR = re.compile(r'<div class="muted sm mir" data-same="([01])">(.*?)</div>', re.S)
@@ -174,6 +176,23 @@ def load_inputs(repo=REPO):
             til.append(dict(pieces=ps, left=mirror_left(t["left"]), B=b, p5=p5, set=piece_set(ps)))
         cat[ms["id"]] = dict(names=[n + sfx for n in o["names"]], cells=sorted([9 - x, y] for x, y in o["cells"]),
                              tst=sorted([9 - x, y] for x, y in o["tst"]), rows=[mirror_row(r) for r in o["rows"]], til=til)
+    ep = os.path.join(repo, "analysis", "tst-openers-tp-enum.json")
+    if "enum" in art["md5"]:
+        with open(ep, "rb") as f:
+            eraw = f.read()
+        _need(art["md5"]["enum"] == hashlib.md5(eraw).hexdigest(),
+              "analysis/tst-openers-tp.json was built from another analysis/tst-openers-tp-enum.json")
+        en = json.loads(eraw)
+        _need(en["schema"] == "tst-openers-tp-enum/1" and en["report_eligible"] is False and en["constructed"] is True,
+              "the enum artefact is not tst-openers-tp-enum/1 marked report_eligible: false / constructed: true")
+        with open(os.path.join(repo, "pipeline", "openers", "tst-openers-shapes-enum.json"), encoding="utf-8") as f:
+            enames = {s["id"]: s["names"] for s in json.load(f)["shapes"]}
+        for e in en["shapes"]:
+            _need(e["id"] not in cat, f"enum shape {e['id']} collides with a catalogued id")
+            nm = list(enames[e["id"]]) if e["mirror_of"] is None else [n + sfx for n in enames[e["mirror_of"]]]
+            cat[e["id"]] = dict(names=nm, cells=e["cells"], tst=e["tst"], rows=e["rows"],
+                                til=[dict(pieces=t["pieces"], left=t["left"], B=t["B"], p5=t["p5"], set=piece_set(t["pieces"]))
+                                     for t in e["til"]])
     lib = bag1_library(repo)
     for b in art["boards"]:
         _need(all(s in cat for s in b["shapes"]), f"board {b['name']} names a shape outside the catalogue")
@@ -683,34 +702,76 @@ def threshold(art):
     return Fraction(*art["prune"]["threshold"])
 
 
+CARD_MIN = Fraction(3, 5)      # a pair gets a card above this two-hand joint (unlimited soft drop)
+MODES = ("both", "one")        # both = the policy over the board and its mirror; one = the representative board alone
+
+
+def rank_floor(art):
+    """The joint above which a TWO-HAND rank is certified complete. The artefact prunes per board; a pair whose boards were
+    both pruned is uncounted yet can reach twice the threshold (its two hands each at the bound), so until the counter prunes
+    by pair (`prune.by == "pair"`) the floor is min(1, 2 x threshold); then it is the threshold itself."""
+    th = threshold(art)
+    return th if art["prune"].get("by") == "pair" else min(Fraction(1), 2 * th)
+
+
+def pair_figs(art, r, p, k):
+    """(built, pc3n, joint) of the pair {r, p} at budget `k` under the two-hand policy (the artefact's `families.pairs`):
+    built = built_n / 5040^2, joint = pc3_n / 5040^3."""
+    bn, pn = pair_of(art, r["name"], p["name"])["num"][k]
+    return Fraction(bn, N2), pn, Fraction(pn, N2 * BAG)
+
+
+def pair_joint(art, r, p, k):
+    return pair_figs(art, r, p, k)[2]
+
+
+@_idmemo
+def ranked_all(art, cat):
+    """Every pair whose two-hand joint (unlimited soft drop) is above the pruning threshold, best first, ties by the
+    representative's name. Above the threshold every board of the pair that could matter was counted."""
+    th = threshold(art)
+    rows = [(r, p) for r, p in pairs(art, cat) if pair_joint(art, r, p, BK_SET) > th]
+    rows.sort(key=lambda x: (-pair_joint(art, x[0], x[1], BK_SET), x[0]["name"]))
+    return rows
+
+
 @_idmemo
 def ranked(art, cat):
-    """The ranked pairs: those whose representative's unlimited joint is above the pruning threshold, best first. Above
-    the threshold every board was counted, so a rank there is complete; at or below it uncounted boards could be higher."""
-    th = threshold(art)
-    rows = [(r, p) for r, p in pairs(art, cat) if figs(r, BK_SET)[2] > th]
-    rows.sort(key=lambda x: (-figs(x[0], BK_SET)[2], x[0]["name"]))
-    return rows
+    """The CARDS: the ranked pairs whose two-hand joint (unlimited soft drop) is above CARD_MIN, in `ranked_all`'s order."""
+    return [(r, p) for r, p in ranked_all(art, cat) if pair_joint(art, r, p, BK_SET) > CARD_MIN]
+
+
+@_idmemo
+def mid(art, cat):
+    """The ranked pairs below the cards' line: above the threshold and at or below CARD_MIN. Listed in a folded table."""
+    return ranked_all(art, cat)[len(ranked(art, cat)):]
 
 
 @_idmemo
 def unranked(art, cat):
     th = threshold(art)
-    return [(r, p) for r, p in pairs(art, cat) if figs(r, BK_SET)[2] <= th]
+    return [(r, p) for r, p in pairs(art, cat) if pair_joint(art, r, p, BK_SET) <= th]
 
 
 @_idmemo
-def rank_data(art, R):
-    """budget -> (rank strings by position in `R`, card order by position). A rank is 1 + the number of ranked pairs with
-    a strictly larger joint at that budget, printed only above the threshold."""
-    th = threshold(art)
-    rk, od = {}, {}
-    for k in BK:
-        j = [figs(r, k)[2] for r, _ in R]
-        rk[k] = [("#" + str(1 + sum(1 for x in j if x > j[i]))) if j[i] > th else "–" for i in range(len(R))]
-        pos = sorted(range(len(R)), key=lambda i: (-j[i], i))
-        od[k] = [pos.index(i) for i in range(len(R))]
-    return rk, od
+def rank_data(art, RA, nc=None):
+    """mode -> (rank strings, card orders), each budget -> a list. The ranks are by position in `RA` (every ranked pair): 1 + the
+    number of pairs with a strictly larger joint at that budget, printed only above the floor (both: the two-hand joint above
+    `rank_floor`; one: the representative's own joint above the threshold). The orders are by position among the first `nc`
+    entries (the cards): a stable sort by (-joint, position)."""
+    nc = len(RA) if nc is None else nc
+    th, fl = threshold(art), rank_floor(art)
+    out = {}
+    for mode in MODES:
+        rk, od = {}, {}
+        for k in BK:
+            j = [pair_joint(art, r, p, k) if mode == "both" else figs(r, k)[2] for r, p in RA]
+            lim = fl if mode == "both" else th
+            rk[k] = [("#" + str(1 + sum(1 for x in j if x > j[i]))) if j[i] > lim else "–" for i in range(len(RA))]
+            pos = sorted(range(nc), key=lambda i: (-j[i], i))
+            od[k] = [pos.index(i) for i in range(nc)]
+        out[mode] = (rk, od)
+    return out
 
 
 def card_rows(cat, b):
@@ -722,6 +783,8 @@ def card_rows(cat, b):
     rows = []
     for i in live(b):
         si, left, p5 = b["classes"][i]
+        if i not in hd:
+            raise ValueError(f"{b['name']}: live class {i} has no tiling holding the board")
         t = hd[i]
         rows.append([grid(t, bs), cat[b["shapes"][si]]["names"][0], left or "–", pct(Fraction(p5, BAG)),
                      *[pct(Fraction(ds[k][i], N2)) for k in BK]])
@@ -769,7 +832,7 @@ def px_entry(rows, left, ex):
 
 @_idmemo
 def build_data(art, cat, R, PR, builds, pcxd, orders, pt=None):
-    rk, od = rank_data(art, R)
+    RD = rank_data(art, ranked_all(art, cat), len(R))
     cards, px = {}, {}
     for n, (r, _p) in enumerate(R):
         s = cat[r["shapes"][r["classes"][shown_class(r)][0]]]
@@ -791,13 +854,13 @@ def build_data(art, cat, R, PR, builds, pcxd, orders, pt=None):
             o1.append([n1[0], n1[3], r["held"]] if n1 else None)
             if ln not in px:
                 px[ln] = px_entry(cat[r["shapes"][si]]["rows"], left, pcxd.get(ln))
-        cards[r["name"]] = dict(tst=s["tst"], f=strings(r), rk={k: rk[k][n] for k in BK}, o={k: od[k][n] for k in BK},
+        cards[r["name"]] = dict(tst=s["tst"], f=strings(r), rk={m: {k: RD[m][0][k][n] for k in BK} for m in MODES}, o={m: {k: RD[m][1][k][n] for k in BK} for m in MODES},
                                 t=card_rows(cat, r), n1=len(r["pieces"]), b=bb, x=xx, d=oo, pl=card_plan(orders, r),
                                 d1=o1, pl1=card_plan(orders["no180"], r), kind=r["kind"],
                                 cnt={k: counts_line(r, k, PR["card"]) for k in BK})
         if pt is not None:
             cards[r["name"]]["ft"] = tstrings(r, pt[r["name"]])
-    return dict(labels=PR["labels"], bk=BK, filter_default=PR["pos_centre"], kind_default=KIND_DEFAULT, sd_default=BK_SHOWN, cards=cards, px=px,
+    return dict(labels=PR["labels"], bk=BK, filter_default=PR["pos_centre"], kind_default=KIND_DEFAULT, sd_default=BK_SHOWN, hand_default=HAND_DEFAULT, cards=cards, px=px,
                 cl={k: PR["card"][k] for k in CL_KEYS})
 
 
@@ -874,6 +937,7 @@ def pcx3(rows, left, ex, C):
 
 def card(rkt, r, m, cat, art, PR, pcxd, famh="", pt=None):
     C = PR["card"]
+    pjs = "".join(f'<b class="num" data-fl="{k}" data-pj="1"{"" if k == BK_SHOWN else " hidden"}>{pct(pair_joint(art, r, m, k))}</b>' for k in BK)
     ci = shown_class(r)
     si, left, p5 = r["classes"][ci]
     s = cat[r["shapes"][si]]
@@ -910,7 +974,8 @@ def card(rkt, r, m, cat, art, PR, pcxd, famh="", pt=None):
              f'<span>{C["pc3"]} <b class="num" data-f="pc3">{_esc(fs[1])}</b></span>'
              f'<span class="j">{C["joint"]} <b class="num" data-f="joint">{fs[2]}</b></span>'
              f'<span>{C["tsd"]} <b class="num" data-f="tsd">{_esc(ft[0])}</b></span>'
-             f'<span class="j">{C["tsdj"]} <b class="num" data-f="tsdj">{ft[1]}</b></span>')
+             f'<span class="j">{C["tsdj"]} <b class="num" data-f="tsdj">{ft[1]}</b></span>'
+             f'<span class="j">{C["pj"]} {pjs}</span>')
     sdl = " · ".join(f'{_esc(C["bk_" + k])} <b class="num" data-f="sd{k}">{sd[k][2]}</b>' for k in ("0", "1", "2"))
     b1t = C["b1_title_held"] if r["kind"] == "held" else C["b1_title"].format(held=r["held"])
     return (f'<article class="card{" me" if me else ""}" data-pos="{pos}" data-card="{r["name"]}" data-rk="{rkt}" data-kind="{r["kind"]}" id="c{r["name"]}">'
@@ -986,35 +1051,62 @@ def board_title(cat, b, sfx, PR):
 
 def top_table(art, cat, R, PR):
     T = PR["sd_table"]
-    rk, od = rank_data(art, R)
-    order = sorted(range(len(R)), key=lambda i: (-figs(R[i][0], TABLE_BK)[2], i))[:TABLE_SHOWN]
+    RD = rank_data(art, ranked_all(art, cat), len(R))
+    rk = RD["both"][0]
+    order = sorted(range(len(R)), key=lambda i: (-pair_joint(art, R[i][0], R[i][1], TABLE_BK), i))[:TABLE_SHOWN]
     head = "".join(f"<th>{_esc(h)}</th>" for h in T["cols"])
     body = []
     for n, i in enumerate(order, 1):
-        r = R[i][0]
+        r, p = R[i]
         sh = board_title(cat, r, art["mirror"]["suffix"], PR)
         body.append(f'<tr data-p3="{r["name"]}"><td class="num">{n}</td><td><a href="#c{r["name"]}">{_esc(sh)}</a></td>'
-                    + "".join(f'<td class="num{" j3" if k == TABLE_BK else ""}" data-g="{k}">{pct(figs(r, k)[2])}</td>' for k in BK)
-                    + f'<td class="num" data-g="main">{rk[BK_SHOWN][i]}</td></tr>')
-    return [f'<h2>{_esc(T["h2"])}</h2>', f'<p class="muted">{T["note"].format(shown=TABLE_SHOWN)}</p>',
+                    + "".join(f'<td class="num{" j3" if k == TABLE_BK else ""}" data-g="{k}">{pct(pair_joint(art, r, p, k))}</td>' for k in BK)
+                    + f'<td class="num" data-g="main">{rk[BK_SHOWN][i]}</td>'
+                    + f'<td class="num" data-g="one">{pct(figs(r, TABLE_BK)[2])}</td></tr>')
+    return [f'<h2>{_esc(T["h2"])}</h2>', f'<p class="muted">{T["note"].format(shown=TABLE_SHOWN, floor=floor_text(art))}</p>',
             f'<div class="p3w"><table class="p3"><thead><tr>{head}</tr></thead><tbody>', *body, "</tbody></table></div>"]
+
+
+def mid_table(art, cat, M, PR, base):
+    """The folded table of the ranked pairs below the cards' line (`base` = how many cards precede them in `ranked_all`)."""
+    T = PR["mid_table"]
+    rk = rank_data(art, ranked_all(art, cat), base)["both"][0]
+    head = "".join(f"<th>{_esc(h)}</th>" for h in T["cols"])
+    body = []
+    for j, (r, p) in enumerate(M):
+        sh = board_title(cat, r, art["mirror"]["suffix"], PR)
+        body.append(f'<tr data-mid="{r["name"]}"><td>{_esc(sh)}</td>'
+                    + "".join(f'<td class="num" data-g="{k}">{pct(pair_joint(art, r, p, k))}</td>' for k in BK)
+                    + f'<td class="num" data-g="main">{rk[BK_SHOWN][base + j]}</td>'
+                    + f'<td class="num" data-g="one">{pct(figs(r, BK_SET)[2])}</td></tr>')
+    return [f'<details class="inc mid"><summary><b>{_esc(T["summary"].format(n=len(M), cmin=card_min_text(), thr=thr_text(art)))}</b></summary>',
+            f'<p class="muted sm">{T["note"].format(floor=floor_text(art), thr=thr_text(art), cmin=card_min_text())}</p>',
+            f'<div class="p3w"><table class="p3"><thead><tr>{head}</tr></thead><tbody>', *body, "</tbody></table></div></details>"]
 
 
 def inc_table(art, cat, U, PR):
     T = PR["inc_table"]
     head = "".join(f"<th>{_esc(h)}</th>" for h in T["cols"])
     body = []
-    for r, _ in U:
+    for r, p in U:
         sh = board_title(cat, r, art["mirror"]["suffix"], PR)
         body.append(f'<tr data-inc="{r["name"]}"><td>{_esc(sh)}</td>'
-                    + "".join(f'<td class="num" data-g="{k}">{pct(figs(r, k)[2])}</td>' for k in BK) + "</tr>")
+                    + "".join(f'<td class="num" data-g="{k}">{pct(pair_joint(art, r, p, k))}</td>' for k in BK) + "</tr>")
     return [f'<details class="inc"><summary><b>{_esc(T["summary"].format(n=len(U)))}</b></summary>',
-            f'<p class="muted sm">{T["note"].format(thr=thr_text(art))}</p>',
+            f'<p class="muted sm">{T["note"].format(thr=thr_text(art), floor=floor_text(art))}</p>',
             f'<div class="p3w"><table class="p3"><thead><tr>{head}</tr></thead><tbody>', *body, "</tbody></table></div></details>"]
 
 
 def thr_text(art):
     return f"{float(threshold(art)) * 100:g}%"
+
+
+def floor_text(art):
+    return f"{float(rank_floor(art)) * 100:g}%"
+
+
+def card_min_text():
+    return f"{float(CARD_MIN) * 100:g}%"
 
 
 def kind_counts(R):
@@ -1031,7 +1123,7 @@ def pr_figs(art):
             "boards_held": kd["held"][0], "kept_held": kd["held"][1]}
 
 
-def fmt_for(art, cat, R, U):
+def fmt_for(art, cat, R, U, M=()):
     pr = art["prune"]
     nsrc = sum(1 for k in cat if k < ID_OFFSET)
     pf = pr_figs(art)
@@ -1041,13 +1133,14 @@ def fmt_for(art, cat, R, U):
                 kept_placed=f'<b data-pr="kept_placed">{pf["kept_placed"]}</b>',
                 boards_held=f'<b data-pr="boards_held">{pf["boards_held"]}</b>',
                 kept_held=f'<b data-pr="kept_held">{pf["kept_held"]}</b>',
-                dropped=pr["boards_total"] - pr["kept"], thr=thr_text(art), nshapes=len(cat), nsrc=nsrc, nmir=len(cat) - nsrc,
-                nr=len(R), nu=len(U), npairs=len(R) + len(U), nc=sum(1 for r, _ in R if OP.dist(cat[r["shapes"][r["classes"][shown_class(r)][0]]]) >= WALL),
+                dropped=pr["boards_total"] - pr["kept"], thr=thr_text(art), floor=floor_text(art), cmin=card_min_text(), nmid=len(M), nshapes=len(cat), nsrc=nsrc, nmir=len(cat) - nsrc,
+                nr=len(R), nu=len(U), npairs=len(R) + len(M) + len(U), nc=sum(1 for r, _ in R if OP.dist(cat[r["shapes"][r["classes"][shown_class(r)][0]]]) >= WALL),
                 nr_placed=kc["placed"], nr_held=kc["held"],
                 wall=WALL, mirror_state=None)
 
 
 KIND_DEFAULT = "all"
+HAND_DEFAULT = "both"
 
 
 def kind_labels(R, PR):
@@ -1055,6 +1148,12 @@ def kind_labels(R, PR):
     kc = kind_counts(R)
     return {"all": PR["kind_all"].format(n=len(R)), "placed": PR["kind_placed"].format(n=kc["placed"]),
             "held": PR["kind_held"].format(n=kc["held"])}
+
+
+def hand_bar(PR):
+    btn = "".join(f'<button aria-pressed="{"true" if k == HAND_DEFAULT else "false"}" data-h="{k}">{_esc(PR["hand_" + k])}</button>'
+                  for k in MODES)
+    return f'<div class="bar" data-bar="hand"><span class="muted sm">{_esc(PR["hand_bar"])}</span>{btn}</div>'
 
 
 def kind_bar(R, PR):
@@ -1565,10 +1664,10 @@ def render(art, cat, PR, pcxd, builds=None, L=None, orders=None):
     builds = builds if builds is not None else load_builds()
     L = L if L is not None else load_sets()
     orders = orders if orders is not None else load_orders()
-    R, U = ranked(art, cat), unranked(art, cat)
-    fm = fmt_for(art, cat, R, U)
+    R, U, M = ranked(art, cat), unranked(art, cat), mid(art, cat)
+    fm = fmt_for(art, cat, R, U, M)
     fm["mirror_state"] = PR["mirror_assumed" if art["mirror"]["assumed"] else "mirror_counted"]
-    rk0 = rank_data(art, R)[0][BK_SHOWN]
+    rk0 = rank_data(art, ranked_all(art, cat), len(R))["both"][0][BK_SHOWN]
     fam = families(art, cat)
     rkmap = {r["name"]: rk0[n] for n, (r, _) in enumerate(R)}
     cards = "\n".join(card(rk0[n], r, m, cat, art, PR, pcxd, fam_block(r, m, fam, rkmap, cat, art, PR), L["pt"][r["name"]])
@@ -1602,11 +1701,11 @@ def render(art, cat, PR, pcxd, builds=None, L=None, orders=None):
     out += ["</ul></details>",
             f'<div class="bar" data-bar="pos"><button aria-pressed="true" data-f="{PR["pos_centre"]}">{_esc(PR["filter_centre"].format(**fm))}</button>'
             f'<button aria-pressed="false" data-f="all">{_esc(PR["filter_all"])}</button></div>',
-            kind_bar(R, PR),
+            kind_bar(R, PR), hand_bar(PR),
             f'<p class="muted sm">{_esc(PR["filter_note"].format(**fm))}</p>',
             *top_table(art, cat, R, PR),
             f'<h2>{_esc(PR["h2_cards"].format(**fm))}</h2>', '<div class="grid" id="g">', cards, "</div>",
-            *inc_table(art, cat, U, PR)]
+            *mid_table(art, cat, M, PR, len(R)), *inc_table(art, cat, U, PR)]
     out += ["</main>", f'<script id="{DATA_ID}" type="application/json">{data}</script>',
             f'<script id="{SETS_ID}" type="application/json">{sxisl}</script>', "<script>", js, "</script>", "<script>", sxjs, "</script></body></html>"]
     return "\n".join(out) + "\n"
@@ -2007,7 +2106,8 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None):
     used = set(re.findall(r"D\.cl\.(\w+)", page))
     if used - set(CL_KEYS):
         bad.append(f"the script reads prose key(s) {sorted(used - set(CL_KEYS))} the island does not carry")
-    R, U = ranked(art, cat), unranked(art, cat)
+    R, U, M_ = ranked(art, cat), unranked(art, cat), mid(art, cat)
+    RA = ranked_all(art, cat)
     b1lib = bag1_library()
     th = threshold(art)
     by = mirror_index(art)
@@ -2066,7 +2166,8 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None):
         for a, b2 in zip(BK, BK[1:]):
             if r["cum"][a][-1] > r["cum"][b2][-1]:
                 bad.append(f"board {r['name']}: the soft-drop budgets are not monotone")
-    rk, od = rank_data(art, R)
+    RD = rank_data(art, RA, len(R))
+    rk, od = RD["both"]
     fam = families(art, cat)
     audit_layouts(art, bad)
     if "4 巡" in page or "第 4 包" in page:
@@ -2126,6 +2227,16 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None):
                 bad.append(f"card {name}: the mirror board's figures are not the recomputed ones")
         if by[r["mirror"]] is not m:
             bad.append(f"card {name}: the mirror board is not the artefact's")
+        # the two-hand joint in the card head: the artefact's policy over the board and its mirror, per budget
+        try:
+            wpj = {k: pct(Fraction(pair_of(art, r["name"], m["name"])["num"][k][1], N2 * BAG)) for k in BK}
+        except KeyError:
+            wpj = None
+        gpj = {k: v for k, v in _PJ.findall(body)}
+        if wpj is None or gpj != wpj:
+            bad.append(f"card {name}: the two-hand joint {gpj} is not the artefact's {wpj}")
+        if f'<span class="j">{PR["card"]["pj"]} ' not in body:
+            bad.append(f"card {name}: the two-hand joint label is missing")
         # the with-mirror pair line: the policy over the card's board and its mirror board
         pm = re.search(r'data-pair="1">(.*?)</div>', body, re.S)
         try:
@@ -2195,34 +2306,72 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None):
             om = re.search(r'data-fother="1">(.*?)</p>', fbody, re.S)
             if (len(idx) > 1) != bool(om) or (om and html.unescape(om.group(1)) != PR["card"]["fam_other"].format(n=len(idx) - 1)):
                 bad.append(f"card {name}: the note on the other layouts is wrong")
+    # ranks and orders, recomputed from the artefact's raw counts: the two-hand figure from `families.pairs`, the single hand from `cum`
+    def pj_of(r, k):
+        return Fraction(pair_of(art, r["name"], by[r["mirror"]]["name"])["num"][k][1], N2 * BAG)
+
+    def sj_of(r, k):
+        return Fraction(sum((r["cum"][k][i] - (r["cum"][k][i - 1] if i else 0)) * r["classes"][i][2] for i in range(len(r["classes"]))), N2 * BAG)
+    floor = min(Fraction(1), 2 * th) if art["prune"].get("by") != "pair" else th
+    RAr = [r for r, _ in RA]
+    if len(RA) != len(R) + len(M_) or [r["name"] for r in RAr] != [r["name"] for r, _ in R] + [r["name"] for r, _ in M_]:
+        bad.append("the ranked pairs are not the cards followed by the folded table's pairs")
+    if any(pj_of(r, BK_SET) <= th for r in RAr) or any(pj_of(r, BK_SET) > th for r, _ in U):
+        bad.append("a pair is on the wrong side of the threshold at the unlimited budget")
+    if any(pj_of(r, BK_SET) <= CARD_MIN for r, _ in R) or any(pj_of(r, BK_SET) > CARD_MIN for r, _ in M_):
+        bad.append("a pair is on the wrong side of the card line")
+    if [pj_of(r, BK_SET) for r in RAr] != sorted((pj_of(r, BK_SET) for r in RAr), reverse=True):
+        bad.append("the ranked pairs are not in descending two-hand joint")
+    for r in RAr:
+        mm_ = by[r["mirror"]]
+        for k in BK:
+            if not max(sj_of(r, k), sj_of(mm_, k)) <= pj_of(r, k) <= min(Fraction(1), sj_of(r, k) + sj_of(mm_, k)):
+                bad.append(f"board {r['name']}: the two-hand joint at budget {k} is outside the sandwich of its two hands")
     for k in BK:
-        j = [Fraction(sum((r["cum"][k][i] - (r["cum"][k][i - 1] if i else 0)) * r["classes"][i][2] for i in range(len(r["classes"]))), N2 * BAG)
-             for r, _ in R]
-        for i, (r, _) in enumerate(R):
-            if (rk[k][i] != "–") != (j[i] > th):
-                bad.append(f"board {r['name']}: a rank at budget {k} is printed at or below the threshold, or missing above it")
-        if sorted(od[k]) != list(range(len(R))) or [i for i, _ in sorted(enumerate(od[k]), key=lambda x: x[1])] != \
-                sorted(range(len(R)), key=lambda i: (-j[i], i)):
-            bad.append(f"budget {k}: the card order is not by that budget's figure")
+        jb = [pj_of(r, k) for r in RAr]
+        js = [sj_of(r, k) for r in RAr]
+        for i, r in enumerate(RAr):
+            for md, jj, lim in (("both", jb, floor), ("one", js, th)):
+                shown = RD[md][0][k][i]
+                if (shown != "–") != (jj[i] > lim):
+                    bad.append(f"board {r['name']}: a {md} rank at budget {k} is printed at or below its floor, or missing above it")
+                elif shown != "–" and shown != f"#{1 + sum(1 for x in jj if x > jj[i])}":
+                    bad.append(f"board {r['name']}: the {md} rank at budget {k} is not the competition rank of its joint")
+        for md, jj in (("both", jb), ("one", js)):
+            o = RD[md][1][k]
+            if sorted(o) != list(range(len(R))) or [i for i, _ in sorted(enumerate(o), key=lambda x: x[1])] != \
+                    sorted(range(len(R)), key=lambda i: (-jj[i], i)):
+                bad.append(f"budget {k}: the {md} card order is not by that mode's figure")
     bad += audit_pcx(cards, R, cat, pcxd)
-    # the ranking table and the folded table
+    # the ranking table, the folded mid table and the unranked table
     got = [(n, {k: re.sub(r"<[^>]+>", "", v) for k, v in _G.findall(b)}) for n, b in _TROW.findall(page)]
-    exp_order = sorted(range(len(R)), key=lambda i: (-sum((R[i][0]["cum"][TABLE_BK][j] - (R[i][0]["cum"][TABLE_BK][j - 1] if j else 0)) * R[i][0]["classes"][j][2]
-                                                          for j in range(len(R[i][0]["classes"]))), i))[:TABLE_SHOWN]
+    exp_order = sorted(range(len(R)), key=lambda i: (-pj_of(R[i][0], TABLE_BK), i))[:TABLE_SHOWN]
     if [g[0] for g in got] != [R[i][0]["name"] for i in exp_order]:
         bad.append("the ranking table is not the recomputed ranking")
     else:
         for (name, fg), i in zip(got, exp_order):
-            ex = ex_strings(R[i][0])
-            if [fg.get(k) for k in BK] != [ex[k][2] for k in BK] or fg.get("main") != rk[BK_SHOWN][i]:
+            r0 = R[i][0]
+            if [fg.get(k) for k in BK] != [pct(pj_of(r0, k)) for k in BK] or fg.get("main") != rk[BK_SHOWN][i] \
+                    or fg.get("one") != pct(sj_of(r0, TABLE_BK)):
                 bad.append(f"ranking table row {name}: figures are not the recomputed ones")
+    gm = [(n, {k: re.sub(r"<[^>]+>", "", v) for k, v in _G.findall(b)}) for n, b in _MROW.findall(page)]
+    if [g[0] for g in gm] != [r["name"] for r, _ in M_]:
+        bad.append("the folded table is not the artefact's pairs between the card line and the unranked ones, in order")
+    else:
+        for j, ((name, fg), (r0, _)) in enumerate(zip(gm, M_)):
+            if [fg.get(k) for k in BK] != [pct(pj_of(r0, k)) for k in BK] or fg.get("main") != rk[BK_SHOWN][len(R) + j] \
+                    or fg.get("one") != pct(sj_of(r0, BK_SET)):
+                bad.append(f"folded table row {name}: figures are not the recomputed ones")
+    if M_ and not re.search(r'<details class="inc mid">', page):
+        bad.append("the folded table of the pairs under the card line is missing")
+    if any(f'href="#c{r["name"]}"' in b for n, b in _MROW.findall(page) for r, _ in M_ if r["name"] == n):
+        bad.append("a folded-table row links to a card that does not exist")
     gi = [(n, {k: re.sub(r"<[^>]+>", "", v) for k, v in _G.findall(b)}) for n, b in _IROW.findall(page)]
     if [g[0] for g in gi] != [r["name"] for r, _ in U]:
         bad.append("the unranked table is not the artefact's unranked pairs")
     else:
-        for (name, fg), (r, _) in zip(gi, U):
-            ex = ex_strings(r)
-            if [fg.get(k) for k in BK] != [ex[k][2] for k in BK]:
+        for (name, fg), (r0, _) in zip(gi, U):
+            if [fg.get(k) for k in BK] != [pct(pj_of(r0, k)) for k in BK]:
                 bad.append(f"unranked table row {name}: figures are not the recomputed ones")
     # the island
     m = OP._ISLAND.search(page)
@@ -2233,12 +2382,17 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None):
             island = json.loads(m.group(1).replace("<\\/", "</"))
         except ValueError:
             island = None
-        if island != build_data(art, cat, R, PR, builds, pcxd, orders, L["pt"]):
+        try:
+            built = build_data(art, cat, R, PR, builds, pcxd, orders, L["pt"])
+        except ValueError as e:
+            built = None
+            bad.append(f"the artefact does not build an island: {e}")
+        if island != built:
             bad.append("the data island is not what the artefact builds")
         if island:
             bad += audit_builds(island, R, cat, pcxd)
             bad += audit_orders(island, R, orders)
-        if island == build_data(art, cat, R, PR, builds, pcxd, orders, L["pt"]):
+        if built is not None and island == built:
             for n, (r, _) in enumerate(R):
                 c = island["cards"][r["name"]]
                 if c["cnt"] != {k: ex_counts(r, k, PR["card"]) for k in BK}:
@@ -2247,6 +2401,10 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None):
                     bad.append(f"island card {r['name']}: the TST->TSD->PC figures are not the recomputed ones")
                 if c["f"] != ex_strings(r):
                     bad.append(f"island card {r['name']}: figures are not the recomputed ones")
+                if c["rk"] != {md: {k: RD[md][0][k][n] for k in BK} for md in MODES} or c["o"] != {md: {k: RD[md][1][k][n] for k in BK} for md in MODES}:
+                    bad.append(f"island card {r['name']}: the ranks and orders by hand are not the recomputed ones")
+            if island.get("hand_default") != HAND_DEFAULT:
+                bad.append("the island's default hand is not the page's")
                 lv = live(r)
                 if len(c["t"]) != len(lv):
                     bad.append(f"island card {r['name']}: not one row per live class")
@@ -2577,7 +2735,8 @@ def _audit_sets(page, art, cat, PR, L):
         if tg != [(k, "true" if k == SX_K0 else "false") for k in SX_KS]:
             bad.append("the lookup's 1 / 2 / 3 toggle is not there, or does not open on 2")
     for w in ("至少", "逐個組合窮舉", "窮舉"):
-        if w in re.sub(r"<[^>]+>", "", body).replace(SP["best_note"], ""):
+        # 「窮舉收尾形」 is a shape NAME (the enumerated finishes), not a claim about how a set was found.
+        if w in re.sub(r"<[^>]+>", "", body).replace(SP["best_note"], "").replace("窮舉收尾形", ""):
             bad.append(f"the section says {w!r}")
     if SP["best_note"] not in html.unescape(body):
         bad.append("the section lacks the sentence that says which sets are exhaustive and which are proven by bound")
@@ -2627,6 +2786,15 @@ def _dc_walk(x):
     return copy.deepcopy(x)
 
 
+def _mem_jobs(per_gb=3):
+    try:
+        with open("/proc/meminfo") as f:
+            kb = next(int(l.split()[1]) for l in f if l.startswith("MemAvailable:"))
+    except (OSError, StopIteration, ValueError):
+        return os.cpu_count() or 1
+    return max(1, kb // (per_gb * 1024 * 1024))
+
+
 class _ForkPool:
     """Run zero-argument callables returning a short str in forked children, at most cpu_count at a time.
 
@@ -2634,7 +2802,10 @@ class _ForkPool:
     reads it; the pipe buffer holds it. A slot is [(ok, text)] once its child has been reaped."""
 
     def __init__(self, jobs=None):
-        self.jobs = jobs or os.cpu_count() or 1
+        # each child dirties its copy of the parent's pages (refcounts), so workers are capped by memory as well as
+        # by cpu: TST_SELFTEST_JOBS overrides; otherwise one worker per 3 GB available, at least one
+        env = os.environ.get("TST_SELFTEST_JOBS")
+        self.jobs = jobs or (int(env) if env else min(os.cpu_count() or 1, _mem_jobs()))
         self.running = {}
 
     def submit(self, fn):
@@ -2740,7 +2911,7 @@ def selftest(repo=REPO):
     # TST->TSD->PC
     expect("a card's TST->TSD->PC figure edited", sub(r'data-f="tsd">(?:<[^>]*>)*(\d)', bump), True)
     expect("a reference row figure edited", sub(r'data-ref="0:2"><td>[^<]*</td><td class="num">(\d)', bump), True)
-    n0 = next(iter(Lsets["pt"]))
+    n0 = ranked(art, cat)[0][0]["name"]  # a card's board: the audit reads pt3 for the cards
     ptb = {**Lsets["pt"], n0: [q + 10 ** 6 for q in Lsets["pt"][n0]]}
     expect("a pt3 above p5 in the tsd lines", page, True, L={**Lsets, "pt": ptb})
     expect("the objectives swapped (any-PC sets as the main ones)", page, True, L={**Lsets, "S": Lsets["Sref"]})
@@ -2766,7 +2937,7 @@ def selftest(repo=REPO):
     expect("a lookup set of boards edited", sub(r'"m":\{"0":\{"1":\["(t\d+)', lambda n: n + "9"), True)
     expect("a lookup board name edited", sub(r'"lb":\{"t\d+":"([^"]{2})', lambda c: "XX"), True)
     expect("a lookup board cell edited", sub(r'"c":\[\["[A-Z]",\[(\d+)', lambda d: str(int(d) + 1)), True)
-    expect("a lookup card link edited", sub(r'"lk":\{"t\d+":\["(.)', lambda c: "m" if c != "m" else "c"), True)
+    expect("a lookup card link edited", sub(r'"lk":\{[^}]*?"[th]\d+":\["(.)', lambda c: "m" if c != "m" else "c"), True)
     expect("the lookup's 1/2/3 toggle dropped", re.sub(r'<button data-k="1" aria-pressed="false">.*?</button>', "", page, count=1), True)
     expect("the lookup opening on 3", page.replace('data-k="2" aria-pressed="true"', 'data-k="2" aria-pressed="false"', 1), True)
     expect("a ladder board shown by its bare id", sub(r'<td colspan="4" data-names="[^"]*">(.*?) <span class="sx-id">', lambda t: "t105"), True)
@@ -2780,8 +2951,25 @@ def selftest(repo=REPO):
     expect("a card's two-bag figure edited", sub(r'data-f="two">(\d)', bump), True)
     expect("a card's bag-3 PC figure edited", sub(r'data-f="pc3">(\d)', bump), True)
     expect("a counts line edited", sub(r'data-cnt="1">[^<]*?(\d)', bump), True)
-    expect("the route name dropped from card 1's title", sub(r'<div class="src">(.*?)</div>', lambda s: s.replace("迷走砲, ", "", 1)), True)
-    expect("a bag-1 opener name dropped from a title", sub(r'<div class="src">(.*?)</div>', lambda t: t.replace(PR["b1_prefix"].format(n="迷走砲"), "", 1)), True)
+    # a title the route rule reads: under four names after the bag-1 prefix, one of them a route opener
+    def _route_drop(t):
+        for m_ in re.finditer(r'<div class="src">(.*?)</div>', t):
+            src_ = html.unescape(m_.group(1))
+            pre_ = re.match(r"^(【[^】]*】)?", src_).group(0)
+            body_ = src_[len(pre_):]
+            names_ = body_.split(", ")
+            hit = next((v for v in ROUTE.values() if v in names_), None) if len(names_) < 4 else None
+            if hit and len(names_) > 1:
+                return t[:m_.start(1)] + _esc(pre_ + ", ".join(n_ for n_ in names_ if n_ != hit)) + t[m_.end(1):]
+        return None
+    _rd = _route_drop(page)
+    if _rd is None:
+        # Measured, not skipped silently: since the enumerated finishes were catalogued (2026-11-29) no card
+        # with a title of under four names holds a route opener, so the title rule has nothing to read.
+        print("selftest: route-name title rule NOT APPLICABLE on this artefact (no short card title names a route opener)")
+    else:
+        expect("a route name dropped from a card's title", _rd, True)
+    expect("a bag-1 opener name dropped from a title", sub(r'<div class="src">(' + re.escape(PR["b1_prefix"]).replace(re.escape("{n}"), "[^】]+") + ')', lambda t: ""), True)
     expect("a bag-1 name line emptied", re.sub(r'data-b1="[^"]+"', 'data-b1=""', page, count=1), True)
     expect("a bag-1 name planted on an unnamed board", re.sub(r'data-b1="" data-b1s=""', 'data-b1="迷走砲" data-b1s=""', page, count=1), True)
     worse = _dc(art)
@@ -2869,15 +3057,37 @@ def selftest(repo=REPO):
     expect("an island detail row share edited", sub(r'"t":\[\["[A-Za-z.]+","[^"]*","[^"]*","[^"]*","(\d)', bump), True)
     m = OP._ISLAND.search(page)
     isl = json.loads(m.group(1).replace("<\\/", "</"))
-    k0 = next(k for k, v in isl["cards"].items() if v["o"]["1"] != v["o"]["0"])
-    isl["cards"][k0]["o"]["1"], isl["cards"][k0]["o"]["0"] = isl["cards"][k0]["o"]["0"], isl["cards"][k0]["o"]["1"]
+    k0 = next(k for k, v in isl["cards"].items() if v["o"]["both"]["1"] != v["o"]["both"]["0"])
+    isl["cards"][k0]["o"]["both"]["1"], isl["cards"][k0]["o"]["both"]["0"] = isl["cards"][k0]["o"]["both"]["0"], isl["cards"][k0]["o"]["both"]["1"]
     expect("two budget orders swapped", page[:m.start(1)] + json.dumps(isl, separators=(",", ":"), ensure_ascii=False)
            .replace("</", "<\\/") + page[m.end(1):], True)
     isl = json.loads(m.group(1).replace("<\\/", "</"))
-    kr = next(k for k, v in isl["cards"].items() if v["rk"]["0"] == "–")
-    isl["cards"][kr]["rk"]["0"] = "#1"
+    kr = next(k for k, v in isl["cards"].items() if v["rk"]["one"]["0"] == "–")
+    isl["cards"][kr]["rk"]["one"]["0"] = "#1"
     expect("a rank printed below the threshold", page[:m.start(1)] + json.dumps(isl, separators=(",", ":"), ensure_ascii=False)
            .replace("</", "<\\/") + page[m.end(1):], True)
+    # the two-hand ranking: a both-mode order that is the single hand's, a both rank below the floor, the folded table
+    isl = json.loads(m.group(1).replace("<\\/", "</"))
+    kb = next(k for k, v in isl["cards"].items() if any(v["o"]["both"][b] != v["o"]["one"][b] for b in BK))
+    bb = next(b for b in BK if isl["cards"][kb]["o"]["both"][b] != isl["cards"][kb]["o"]["one"][b])
+    isl["cards"][kb]["o"]["both"][bb] = isl["cards"][kb]["o"]["one"][bb]
+    expect("a card's two-hand order taken from the single hand's joint", page[:m.start(1)] + json.dumps(isl, separators=(",", ":"), ensure_ascii=False)
+           .replace("</", "<\\/") + page[m.end(1):], True)
+    isl = json.loads(m.group(1).replace("<\\/", "</"))
+    kf = next(k for k, v in isl["cards"].items() if v["rk"]["both"]["0"] == "–")
+    isl["cards"][kf]["rk"]["both"]["0"] = "#1"
+    expect("a two-hand rank printed below the rank floor", page[:m.start(1)] + json.dumps(isl, separators=(",", ":"), ensure_ascii=False)
+           .replace("</", "<\\/") + page[m.end(1):], True)
+    mrows = _MROW.findall(page)
+    expect("a two-hand rank printed below the floor in the folded table",
+           re.sub(r'(<tr data-mid="[^"]+">.*?data-g="main">)–', r'\g<1>#1', page, count=1, flags=re.S), True)
+    expect("two folded-table rows swapped",
+           page.replace(f'data-mid="{mrows[0][0]}"', 'data-mid="X"', 1).replace(f'data-mid="{mrows[1][0]}"', f'data-mid="{mrows[0][0]}"', 1)
+           .replace('data-mid="X"', f'data-mid="{mrows[1][0]}"', 1), True)
+    expect("a folded-table row missing", re.sub(r'<tr data-mid="[^"]+">.*?</tr>', "", page, count=1, flags=re.S), True)
+    expect("a folded-table figure edited", re.sub(r'(<tr data-mid="[^"]+">.*?data-g="inf">)(\d)', lambda mm: mm.group(1) + bump(mm.group(2)), page, count=1, flags=re.S), True)
+    expect("a card's two-hand joint edited", sub(r'data-pj="1">(\d)', bump), True)
+    isl = json.loads(m.group(1).replace("<\\/", "</"))
     m2 = OP._PCX.search(page)
     expect("a worked-PC section dropped", page.replace(m2.group(0), "", 1), True)
     expect("a worked-PC deal letter swapped", sub(r'<figure data-deal="([A-Z]{2})', lambda d: d[::-1] if d[0] != d[1] else "IO"), True)

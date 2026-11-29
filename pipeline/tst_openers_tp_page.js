@@ -4,9 +4,10 @@ const NS = 'http://www.w3.org/2000/svg';
 const sdBtns = [...document.querySelectorAll('.bar[data-bar="sd"] button')];
 const posBtns = [...document.querySelectorAll('.bar[data-bar="pos"] button')];
 const kindBtns = [...document.querySelectorAll('.bar[data-bar="kind"] button')];
+const handBtns = [...document.querySelectorAll('.bar[data-bar="hand"] button')];
 const lab = {};
 for (const b of sdBtns) lab[b.dataset.b] = b.textContent;
-let sd = D.sd_default, pos = D.filter_default, kind = D.kind_default || 'all';
+let sd = D.sd_default, pos = D.filter_default, kind = D.kind_default || 'all', hand = D.hand_default || 'both';
 // Bag-1 pieces are upper case and drawn solid; bag-2 pieces are lower case and drawn lighter.
 function mini(g, cs = 11) {
   const H = g.length / 10, sv = document.createElementNS(NS, 'svg');
@@ -325,9 +326,9 @@ function apply() {
   for (const card of document.querySelectorAll('.card')) {
     const id = card.dataset.card, c = D.cards[id];
     card.classList.toggle('hide', (pos !== 'all' && card.dataset.pos !== pos) || (kind !== 'all' && card.dataset.kind !== kind));
-    card.style.order = c.o[sd];
-    card.dataset.rk = c.rk[sd];
-    card.querySelector('.rk').textContent = c.rk[sd];
+    card.style.order = c.o[hand][sd];
+    card.dataset.rk = c.rk[hand][sd];
+    card.querySelector('.rk').textContent = c.rk[hand][sd];
     card.querySelector('[data-cnt]').textContent = c.cnt[sd];
     card.querySelector('[data-f="two"]').textContent = c.f[sd][0];
     card.querySelector('[data-f="pc3"]').textContent = c.f[sd][1];
@@ -337,11 +338,13 @@ function apply() {
   }
   for (const b of posBtns) b.setAttribute('aria-pressed', b.dataset.f === pos);
   for (const b of kindBtns) b.setAttribute('aria-pressed', b.dataset.k === kind);
+  for (const b of handBtns) b.setAttribute('aria-pressed', b.dataset.h === hand);
   for (const b of sdBtns) b.setAttribute('aria-pressed', b.dataset.b === sd);
   for (const e of document.querySelectorAll('[data-fl]')) e.hidden = e.dataset.fl !== sd;
 }
 posBtns.forEach(b => b.onclick = () => { pos = b.dataset.f; apply(); });
 kindBtns.forEach(b => b.onclick = () => { kind = b.dataset.k; apply(); });
+handBtns.forEach(b => b.onclick = () => { hand = b.dataset.h; apply(); });
 sdBtns.forEach(b => b.onclick = () => { sd = b.dataset.b; apply(); });
 // A link to a card the filters hide resets both filters, then scrolls to it.
 function reveal() {

@@ -27,7 +27,7 @@ HELD BOARDS (schema tst-openers-tp/2) are added on top of the committed placed b
 
   H1  python3 $E --tpl-input --mirror-out $W/mirror.out > $W/tpl.in             # same lines as O3
   H2  FIXED=1 LASTONLY=1 JOBS=4 $B < $W/tpl.in > $W/lasth.out                   # no TPL: every six-kind board, built count per shape
-  H3  python3 $E --multi-input --held --mirror-art --last-held $W/lasth.out > $W/hmulti.in   # held prune (own or mirror ub), h<i> lines
+  H3  python3 $E --multi-input --held --mirror-art --last-held $W/lasth.out > $W/hmulti.in   # held prune (pair_ok under PRUNE_BY=pair), h<i> lines
   H4  for n in 0 1 2; do MULTI=1 SDB=$n JOBS=4 $B < $W/hmulti.in > $W/hsd$n.out; done ; MULTI=1 JOBS=4 $B < $W/hmulti.in > $W/hinf.out
   H5  python3 $E --merge --reuse-placed analysis/tst-openers-tp.json --last-held $W/lasth.out --hsd0 $W/hsd0.out --hsd1 $W/hsd1.out \
          --hsd2 $W/hsd2.out --hinf $W/hinf.out --out analysis/tst-openers-tp.json
@@ -52,7 +52,7 @@ preview the first bag's dealt order o1 is known before any hold decision, so the
   F2  with J_v(r) = sum_k (D_k(r) - D_{k-1}(r)) p5_k, the policy picks per o1 the variant maximising J_v(b - s_v(o1)) (ties:
       larger built count, then the earlier name); pc3_F = sum_o1 that maximum, joint_F = pc3_F / 5040^3, built_F = the sum of the
       chosen variants' bag-2 counts over 5040^2. The choice is made per budget.
-  F3  a variant pruned from the ranking (upper bound <= 36%) is still counted: every candidate board of the counter's
+  F3  a variant pruned from the ranking (fails the prune, see PRUNE BY PAIR) is still counted: every candidate board of the counter's
       enumeration that is a listed layout less one piece is an x board in `analysis/tst-openers-tp-x.json`, with its own cum
       (built by F1 forwards from tst-d's D and its own first-bag vector), so `families.complete` is true. Cards and ranks stay
       per mirror pair by the board's own joint; an x board has no card and no rank.
@@ -94,8 +94,12 @@ test pins boards by their pieces, never their names.
 
 UPPER BOUND. For a board listed by shapes S with single-shape built counts b_s (the LASTONLY run) and best leftover
 chance m_s = max p5 / 5040: ub = min( min(1, sum b_s/5040^2) * max m_s , sum (b_s/5040^2) * m_s ), exact Fractions.
-pc3 of the union is at most ub for every budget, so a board with ub <= 9/25 can never exceed 36%: ranks are complete
-above 36% and nowhere below it.
+pc3 of the union is at most ub for every budget, so a board with ub <= 9/25 can never exceed 36%.
+PRUNE BY PAIR (PRUNE_BY = "pair", written as prune.by): a board is kept when its ub plus its mirror board's ub exceeds
+9/25 (pair_ok). The two-hand figure of a pair (the policy over a board and its mirror) is at most the sum of the two
+ubs, so a pair both of whose boards were dropped can never exceed 36% on either figure, and both the single-hand and the
+two-hand ranks are complete above 36%. An artefact with no prune.by was pruned per board (ub > 9/25; a held board also
+when its mirror's ub is), and its two-hand ranks are complete only above 72%.
 """
 import argparse, collections, hashlib, json, sys
 from fractions import Fraction
@@ -106,6 +110,9 @@ SIM = ROOT / "pipeline" / "sim"
 SHAPES = ROOT / "pipeline" / "openers" / "tst-openers-shapes.json"
 OLD = ROOT / "analysis" / "tst-openers.json"
 OUT = ROOT / "analysis" / "tst-openers-tp.json"
+ENUM_SHAPES = ROOT / "pipeline" / "openers" / "tst-openers-shapes-enum.json"
+ENUM_OUT = ROOT / "analysis" / "tst-openers-tp-enum.json"
+ENUM_SCHEMA = "tst-openers-tp-enum/1"
 CRATES = ["tst2bag-tp-rs", "oracle-rs", "pc-solver-rs"]
 SCHEMA = "tst-openers-tp/5"
 SCHEMA_V4 = "tst-openers-tp/4"
@@ -262,10 +269,75 @@ def build_mirror_shapes(old, shapes, mirror_out):
     return out
 
 
+# ---- the enumerated finishes (tst-openers-shapes-enum.json): their own tilings, counted by the counter's default mode ----
+def enum_catalogue(shapes):
+    """The enumerated shapes and their mirrors (id + 1000), skipping any shape already in the transcribed catalogue, its
+    mirrors, or an earlier enumerated entry. [{id, mirror_of|None, cells, tst}]."""
+    have = {shape_key(s) for s in shapes} | {shape_key(m) for m in mirror_catalogue(shapes)}
+    out = []
+    for e in json.loads(ENUM_SHAPES.read_text())["shapes"]:
+        for rec in ({"id": e["id"], "mirror_of": None, "cells": e["cells"], "tst": e["tst"]},
+                    dict(id=ID_OFFSET + e["id"], mirror_of=e["id"], **mirror_shape(e))):
+            if shape_key(rec) in have:
+                continue
+            have.add(shape_key(rec))
+            out.append({"id": rec["id"], "mirror_of": rec["mirror_of"], "cells": rec["cells"], "tst": rec["tst"]})
+    return out
+
+
+def enum_input_lines(shapes):
+    return [f"s{e['id']}|{pt(e['cells'])}|{pt(e['tst'])}" for e in enum_catalogue(shapes)]
+
+
+def enum_merge_cmd(args):
+    _, shapes = load_inputs()
+    cat = enum_catalogue(shapes)
+    got = {}
+    for l in Path(args.enum_merge).read_text().splitlines():
+        if l.strip():
+            r = json.loads(l)
+            assert r["name"] not in got, f"enum output lists {r['name']} twice"
+            got[r["name"]] = r
+    recs = []
+    for e in cat:
+        r = got.pop(f"s{e['id']}")
+        til = []
+        for t in r["til"]:
+            assert t["p5u"] == 0, f"enum shape {e['id']}: undecided bag-3 PCs"
+            til.append({"pieces": t["pieces"], "left": t["left"], "A": t["A"], "B": t["B"], "p5": t["p5"],
+                        "full": t["full"], "tst": t["tst"]})
+        recs.append(dict(e, rows=r["rows"], ntil=r["ntil"], til=til))
+    assert not got, f"enum output names unknown shapes {sorted(got)[:5]}"
+    art = {"schema": ENUM_SCHEMA, "report_eligible": False, "constructed": True, "quarantine": QUARANTINE,
+           "md5": {"crate": crate_md5(), "enum_shapes": md5(ENUM_SHAPES.read_bytes()),
+                   "shapes": md5(canon(shapes).encode())},
+           "shapes": recs}
+    out = ENUM_OUT
+    out.write_text(canon(art) + "\n")
+    print(f"wrote {out}: {len(recs)} enumerated shapes", file=sys.stderr)
+
+
+def load_enum(shapes):
+    """The enum artefact if it exists (checked fresh), else None."""
+    if not ENUM_OUT.exists():
+        return None
+    e = json.loads(ENUM_OUT.read_text())
+    assert e["schema"] == ENUM_SCHEMA
+    assert e["md5"]["enum_shapes"] == md5(ENUM_SHAPES.read_bytes()), "enum artefact: enum shapes file changed"
+    assert e["md5"]["shapes"] == md5(canon(shapes).encode()), "enum artefact: shapes file changed"
+    assert e["md5"]["crate"] == crate_md5(), "enum artefact: crate sources changed"
+    assert [r["id"] for r in e["shapes"]] == [c["id"] for c in enum_catalogue(shapes)], "enum artefact: catalogue differs"
+    return e
+
+
+def enum_md5():
+    return md5(ENUM_OUT.read_bytes()) if ENUM_OUT.exists() else None
+
+
 class Cat:
     """id -> {cells, tst, til:[{pieces, left, A, B, p5}], classes: {left: p5}, maxp5}."""
 
-    def __init__(self, old, shapes, mirror_shapes):
+    def __init__(self, old, shapes, mirror_shapes, enum=True):
         self.by = {}
         so = {s["id"]: s for s in shapes}
         oo = {o["id"]: o for o in old["shapes"]}
@@ -282,6 +354,11 @@ class Cat:
                 til.append(dict(pieces=mirror_pieces(t["pieces"]), left=sort_left("".join(mirror_piece(c) for c in t["left"])), A=a, B=b, p5=p5))
             self._add(m["id"], m["cells"], m["tst"], til)
         assert len(self.by) == len(shapes) + len(mc)
+        en = load_enum(shapes) if enum else None
+        for r in (en["shapes"] if en else []):
+            assert r["id"] not in self.by
+            self._add(r["id"], r["cells"], r["tst"],
+                      [dict(pieces=t["pieces"], left=t["left"], A=t["A"], B=t["B"], p5=t["p5"]) for t in r["til"]])
 
     def _add(self, sid, cells, tst, til):
         cl = {}
@@ -325,9 +402,21 @@ def upper_bound(L, cat):
     return min(min(Fraction(1), s) * max(mp.values()), sum(bs[i] * mp[i] for i in bs))
 
 
+PRUNE_BY = "pair"
+
+
+def pair_ok(k, ub, th):
+    """The pair-union prune: keep a board when its upper bound plus its mirror's exceeds the threshold. The two-hand figure
+    of a mirror pair is at most the sum of the two hands' joints, so a pair with ub + ub_mirror <= th can never exceed it:
+    two-hand ranks are complete above the threshold. It keeps a superset of the per-board rule (ub > th), so single-hand
+    ranks stay complete too, and it keeps a pair together."""
+    return ub[k] + ub.get(mirror_board_key(k), 0) > th
+
+
 def kept_boards(boards, cat):
     ub = {k: upper_bound(L, cat) for k, L in boards.items()}
-    keep = [k for k in boards if ub[k] > Fraction(*THRESH)]
+    th = Fraction(*THRESH)
+    keep = [k for k in boards if (pair_ok(k, ub, th) if PRUNE_BY == "pair" else ub[k] > th)]
     keep.sort(key=lambda k: (-ub[k], k))
     return keep, ub
 
@@ -342,7 +431,7 @@ def kept_held(boards, cat):
         assert all(kk != "T" for kk, _ in k), "a T in a held board"
         mk = mirror_board_key(k)
         assert mk != k, "a held board equal to its own mirror"
-        if ub[k] > th or (mk in ub and ub[mk] > th):
+        if (pair_ok(k, ub, th) if PRUNE_BY == "pair" else (ub[k] > th or (mk in ub and ub[mk] > th))):
             keep.append(k)
     keep.sort(key=lambda k: (-ub[k], k))
     return keep, ub
@@ -579,7 +668,8 @@ def header(shapes, mirror_shapes, assumed, boards, prune):
         "report_eligible": False,
         "constructed": True,
         "quarantine": QUARANTINE,
-        "md5": {"crate": crate_md5(), "tst_openers": md5(OLD.read_bytes()), "shapes": md5(canon(shapes).encode())},
+        "md5": {"crate": crate_md5(), "tst_openers": md5(OLD.read_bytes()), "shapes": md5(canon(shapes).encode()),
+                **({"enum": enum_md5()} if enum_md5() else {})},
         "budgets": BUDGETS,
         "prune": prune,
         "mirror": {"id_offset": ID_OFFSET, "suffix": SUFFIX, "assumed": assumed},
@@ -588,10 +678,15 @@ def header(shapes, mirror_shapes, assumed, boards, prune):
     }
 
 
-def prune_of(placed, held):
-    """placed / held: [boards_total, kept]."""
-    return {"threshold": list(THRESH), "boards_total": placed[0] + held[0], "kept": placed[1] + held[1],
-            "kinds": {"placed": list(placed), "held": list(held)}}
+def prune_of(placed, held, by=None):
+    """placed / held: [boards_total, kept]. `by` is the rule both kinds were pruned by: "pair" (pair_ok) is written; an
+    artefact without the key was pruned per board, and the page then certifies two-hand ranks only above 2 x threshold."""
+    by = by or PRUNE_BY
+    out = {"threshold": list(THRESH), "boards_total": placed[0] + held[0], "kept": placed[1] + held[1],
+           "kinds": {"placed": list(placed), "held": list(held)}}
+    if by == "pair":
+        out["by"] = "pair"
+    return out
 
 
 def mk_artefact(old, shapes, mirror_shapes, assumed, plan, results, prune_total):
@@ -700,6 +795,7 @@ def validate(art, cat_given=None, path="artefact"):
     assert art["md5"]["tst_openers"] == md5(OLD.read_bytes()), "tst-openers.json changed"
     assert art["md5"]["shapes"] == md5(canon(shapes).encode()), "shapes file changed"
     assert art["md5"]["crate"] == crate_md5(), "crate sources changed"
+    assert art["md5"].get("enum") == enum_md5(), "enum artefact changed"
     miss = {m["id"] for m in mirror_catalogue(shapes)}
     assert {m["id"] for m in art["mirror_shapes"]} == miss and len(miss) == len(art["mirror_shapes"])
     bs = art["boards"]
@@ -743,10 +839,12 @@ def validate(art, cat_given=None, path="artefact"):
             prev_b = c
         assert max(b["built1"]) <= b["cum"]["inf"][-1] <= sum(b["built1"]), f"{b['name']}: built bounds"
         L = dict(zip(b["shapes"], b["built1"]))
-        ok = upper_bound(L, cat) > th
-        if is_held and not ok and b["mirror"] is not None:
-            o = names[b["mirror"]]
-            ok = upper_bound(dict(zip(o["shapes"], o["built1"])), cat) > th
+        u = upper_bound(L, cat)
+        um = upper_bound(dict(zip(names[b["mirror"]]["shapes"], names[b["mirror"]]["built1"])), cat) if b["mirror"] is not None else 0
+        if art["prune"].get("by") == "pair":
+            ok = u + um > th
+        else:
+            ok = u > th or (is_held and um > th)
         assert ok, f"{b['name']}: upper bound under the threshold"
     if art["schema"] == SCHEMA:
         validate_families(art)
@@ -905,7 +1003,7 @@ def merge_held(args):
     hb = board_records(plan, res, "h")
     assert {board_key(b["pieces"]) for b in placed}.isdisjoint({board_key(b["pieces"]) for b in hb})
     pk = prev["prune"].get("kinds", {"placed": [prev["prune"]["boards_total"], prev["prune"]["kept"]]})
-    art = header(shapes, ms, prev["mirror"]["assumed"], placed + hb, prune_of(pk["placed"], [len(boards), len(keep)]))
+    art = header(shapes, ms, prev["mirror"]["assumed"], placed + hb, prune_of(pk["placed"], [len(boards), len(keep)], prev["prune"].get("by", "board")))
     validate(art, cat_given=cat)
     write_art(art, args.out)
     print(f"wrote {args.out}: {len(placed)} placed + {len(hb)} held boards (of {len(boards)} held candidates)", file=sys.stderr)
@@ -1752,14 +1850,19 @@ def sets_check_obj(art, b1, raw, pt):
     def one(bk):
         r = raw["budgets"][bk]
         lim = INFEAS - 1 if bk == "inf" else int(bk)
-        Jb = np.stack([np.array(tabs[b["name"]][bk][0])[np.frombuffer(vec[b["name"]], dtype=np.uint8)] for b in bs]).astype(np.int64)
-        Btb = np.stack([np.array(tabs[b["name"]][bk][1])[np.frombuffer(vec[b["name"]], dtype=np.uint8)] for b in bs]).astype(np.int64)
-        avb = np.stack([np.frombuffer(vec[b["name"]], dtype=np.uint8) <= lim for b in bs])
-        Jb = np.where(avb, Jb, 0); Btb = np.where(avb, Btb, 0)
-        assert Btb.max() < 8192
-        keyb = np.where(avb, (Jb << SH) | Btb, 0)                 # per board
-        key = np.stack([keyb[p_].max(0) for p_ in pr])             # per candidate: the best key over the pair's boards
-        J = key >> SH
+        # one int64 key row per candidate (J <= 5040^2, built < 8192); a board's row is built on demand, never stored for all
+        # boards (106 190 x 5040 x 8 bytes would not fit the runner)
+        def bkey(i):
+            nm = bs[i]["name"]; v = np.frombuffer(vec[nm], dtype=np.uint8)
+            jt = np.array(tabs[nm][bk][0], dtype=np.int64); bt = np.array(tabs[nm][bk][1], dtype=np.int64)
+            assert bt.max() < 8192
+            return np.where(v <= lim, (jt[v] << SH) | bt[v], 0)
+        key = np.empty((n, B), dtype=np.int64)                    # per candidate: the best key over the pair's boards
+        for c, p_ in enumerate(pr):
+            row = bkey(p_[0])
+            for q in p_[1:]:
+                np.maximum(row, bkey(q), out=row)
+            key[c] = row
         # dominance, pointwise: every listed claim, and no non-listed board is dominated
         dom = {u: v for u, v in r["dominated"]}
         assert len(dom) == len(r["dominated"])
@@ -1792,29 +1895,32 @@ def sets_check_obj(art, b1, raw, pt):
         for e in r["exact"]:
             check_set(e, e["k"])
         ex = {e["k"]: e for e in r["exact"]}
-        # k = 1 over every board, k = 2 over every pair of the full list
+        # k = 1 over every board; k = 2 over every pair of the reduced list, which equals the full list's best once the
+        # dominance claims hold (checked above): swapping a dominated member for its dominator never lowers the pointwise max
         v1 = [(val_of(key[i]), i) for i in range(n)]
         m1 = max(v for v, _ in v1)
         assert m1 == (ex[1]["pc3"], ex[1]["built"])
         assert ex[1]["set"] == [min(i for v, i in v1 if v == m1 and i in set(reduced))]
         bestp = (-1, -1); bestl = []
-        J32 = J.astype(np.int32)
-        for a in range(n):
-            pp = np.maximum(J32[a], J32[a + 1:]).sum(1, dtype=np.int64)       # pc3 of every pair (a, b > a), from J alone
+        redl = list(red)
+        Jred = key[redl] >> SH
+        for ia, a in enumerate(redl):
+            pp = np.maximum(Jred[ia], Jred[ia + 1:]).sum(1, dtype=np.int64)   # pc3 of every reduced pair (a, b > a), from J alone
             for t in np.nonzero(pp >= bestp[0])[0]:
-                mk = np.maximum(key[a], key[a + 1 + int(t)])
+                b = int(redl[ia + 1 + int(t)])
+                mk = np.maximum(key[a], key[b])
                 v = val_of(mk)
                 assert v[0] == int(pp[t])
                 if v > bestp:
                     bestp, bestl = v, []
                 if v == bestp:
-                    bestl.append((a, a + 1 + int(t)))
+                    bestl.append((int(a), b))
         assert bestp == (ex[2]["pc3"], ex[2]["built"]), f"a better pair exists ({bk})"
         rs = set(reduced)
         assert ex[2]["set"] == list(min(t for t in bestl if t[0] in rs and t[1] in rs)), f"pair tie rule ({bk})"
         # k = 3, by an independent certificate over the reduced list: every triple has either an upper bound under the reported
         # pc3 (f(abc) <= f(ab) + min(f(ac) - f(a), f(bc) - f(b)), by submodularity of a sum of maxima) or is valued exactly
-        Jr = J32[red]; m = len(red)
+        Jr = Jred; m = len(red)
         f1 = Jr.sum(1, dtype=np.int64)
         F2 = np.stack([np.maximum(Jr[a], Jr).sum(1, dtype=np.int64) for a in range(m)])
         t3 = (ex[3]["pc3"], ex[3]["built"])
@@ -1838,8 +1944,10 @@ def sets_check_obj(art, b1, raw, pt):
             assert set(prev) <= set(s) and len(s) == k
             new = (set(s) - set(prev)).pop()
             cur = key[prev].max(0) if prev else np.zeros(B, dtype=np.int64)
-            mk = np.maximum(cur, key)
-            vs = list(zip((mk >> SH).sum(1).tolist(), (mk & 8191).sum(1).tolist()))
+            vs = []
+            for c0 in range(0, n, 4096):                           # chunked: a full-size temporary per step is too large
+                mk = np.maximum(cur, key[c0:c0 + 4096])
+                vs += list(zip((mk >> SH).sum(1, dtype=np.int64).tolist(), (mk & 8191).sum(1, dtype=np.int64).tolist()))
             top = max(vs)
             assert top == (rec["pc3"], rec["built"]), f"greedy step {k} is not the best ({bk})"
             assert new == min(i for i in reduced if vs[i] == top and i not in prev), f"greedy step {k} tie rule ({bk})"
@@ -1853,12 +1961,14 @@ def sets_check_obj(art, b1, raw, pt):
         s3 = ex[3]["set"]
         ub = union_of(s3)
         assert r["ub"] == ub
-        kk = np.where(avb[ub], keyb[ub] + 1, 0)                    # first strictly larger wins = earliest position
+        keyu = np.stack([bkey(i) for i in ub]).astype(np.int64)
+        avu = np.stack([np.frombuffer(vec[bs[i]["name"]], dtype=np.uint8) <= lim for i in ub])
+        kk = np.where(avu, keyu + 1, 0)                    # first strictly larger wins = earliest position
         arg = kk.argmax(0)
         pk = np.where(kk.max(0) > 0, arg, -1)
         assert r["picks"] == "".join("x" if x < 0 else str(int(x)) for x in pk), f"picks string ({bk})"
         # rule trees: walk every order, recompute the figures and each leaf's label; depth 1 by brute force
-        sub = np.stack([np.where(avb[i], (Jb[i] << 26) + Btb[i], 0) for i in ub]).astype(object)
+        sub = np.stack([np.where(avu[j], ((keyu[j] >> SH) << 26) + (keyu[j] & 8191), 0) for j in range(len(ub))]).astype(object)
         nu = len(ub)
         exv = (ex[3]["pc3"], ex[3]["built"])
 
@@ -1879,9 +1989,9 @@ def sets_check_obj(art, b1, raw, pt):
             t = raw["budgets"][bk]["trees"][int(d) - 1]
             assert t["depth"] == int(d)
             mem = walk(t["tree"], np.arange(B))
-            ids = np.array(ub)[mem]
-            avail = avb[ids, np.arange(B)]
-            p = int((Jb[ids, np.arange(B)]).sum()); b_ = int(Btb[ids, np.arange(B)].sum())
+            ids = mem
+            avail = avu[ids, np.arange(B)]
+            p = int((keyu[ids, np.arange(B)] >> SH).sum()); b_ = int((keyu[ids, np.arange(B)] & 8191).sum())
             assert (p, b_) == (t["pc3"], t["built"]), f"rule value depth {d} ({bk})"
             assert int((~avail).sum()) == t["unbuildable"]
             assert int(((pk >= 0) & (pk != mem)).sum()) == t["differs"]
@@ -1966,8 +2076,15 @@ def main():
     ap.add_argument("--x-merge", nargs=2, metavar=("X_OUT", "XB1_OUT"))
     ap.add_argument("--x-verify")
     ap.add_argument("--x-compare", action="store_true")
+    ap.add_argument("--enum-input", action="store_true")
+    ap.add_argument("--enum-merge")
     ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
+    if a.enum_input:
+        print("\n".join(enum_input_lines(load_inputs()[1])))
+        return
+    if a.enum_merge:
+        return enum_merge_cmd(a)
     if a.cand_merge:
         return cand_merge_cmd(a)
     if a.x_input:
