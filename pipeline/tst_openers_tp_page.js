@@ -144,6 +144,8 @@ function ruleList(rs) {
 // The card's decision list: from the ending with the best PC down, the dealt orders that should build each one.
 // With or without the 180 rotation in bag 2 (bag 1 stands as before): one choice for every panel.
 let ROT180 = false;
+// Which decision list: best PC rate first (false) or the class most dealt orders build first (true); one choice for every panel.
+let EASY = false;
 function planBlock(c, j, go) {
   const box = el('div', 'od');
   const draw = () => { box.replaceChildren(); planInto(box, c, j, go, draw); };
@@ -160,7 +162,16 @@ function planInto(box, c, j, go, redraw) {
     bar.append(b);
   });
   box.append(bar);
+  const ebar = el('div', 'od-rot');
+  [[false, D.cl.pl_best], [true, D.cl.pl_easy]].forEach(([v, txt]) => {
+    const b = el('button', v === EASY ? 'on' : null, txt); b.type = 'button';
+    b.setAttribute('aria-pressed', String(v === EASY));
+    b.addEventListener('click', () => { if (EASY !== v) { EASY = v; redraw(); } });
+    ebar.append(b);
+  });
+  box.append(ebar);
   if (!ROT180) box.append(el('p', 'muted sm', D.cl.pl_n180_note));
+  if (EASY) box.append(el('p', 'muted sm', D.cl.pl_easy_note));
   const [n0, ni, held] = (ROT180 ? c.d : c.d1)[j], p = el('p');
   if (ni) p.append(...fill(D.cl.od_n, { n: ni }), ...fill(D.cl.od_n0, { n: n0 }));
   else p.append(D.cl.pl_n180_none);
@@ -173,7 +184,7 @@ function planInto(box, c, j, go, redraw) {
     if (k !== j) b.addEventListener('click', () => go(k)); else b.disabled = true;
     return b;
   };
-  const pl = ROT180 ? c.pl : c.pl1, ol = el('ol', 'pl');
+  const pl = ROT180 ? (EASY ? c.ple : c.pl) : (EASY ? c.pl1e : c.pl1), ol = el('ol', 'pl');
   const step = (head, n, k, rs) => {
     const li = el('li', 'od-s' + (k === j ? ' od-yes' : '')), h = el('p', 'od-h');
     h.append(head + ' ', el('span', 'muted sm', D.cl.od_count.split('{n}').join(n)), ' ' + D.cl.pl_then + ' ', tile(k));

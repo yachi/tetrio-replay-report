@@ -28,7 +28,8 @@ not yet decided, the ones no class builds included, and those orders are decided
 rules were checked only against the buildable orders, so a rule or the else step could cover orders that build nothing.
 The list is exact where `open` and `none_open` are 0. `no180` repeats `n`, `w` and `plans` with the binary run under `NO180=1`
 (the engine's search without the 180 rotation, for every bag-2 piece; bag 1 stands on the board as before), checked to be
-a subset of the 180 orders and never cheaper; the cum check does not apply to it. Nothing here is a corpus figure. `--check` re-runs it and fails unless the committed
+a subset of the 180 orders and never cheaper; the cum check does not apply to it. `easy` (schema /6, yachi 2026-11-29:
+「定係由最易砌嘅形開始先？」) is, in each section, the same walk with the classes taken easiest first (`easy()`). Nothing here is a corpus figure. `--check` re-runs it and fails unless the committed
 artefact is byte-identical.
 """
 import argparse, base64, hashlib, itertools, json, subprocess, sys, zlib
@@ -247,6 +248,12 @@ def plan(pre, terms, ws):
     return {"nr": nr, "steps": steps, "else": els, "open": pc(R & B), "none": pc(nb), "none_open": pc(R & nb)}
 
 
+def easy(ws):
+    """`ws` in the easiest-first order (yachi 2026-11-29: 「定係由最易砌嘅形開始先？」): the class most dealt orders build
+    first, ties by the artefact's class order (best PC rate first)."""
+    return sorted(ws, key=lambda iw: (-pc(iw[1]), iw[0]))
+
+
 def build():
     art, cat = TP.load_inputs(str(ROOT))
     ls = lines(art, cat)
@@ -264,7 +271,7 @@ def build():
     cls0 = classes(run(ls, no180=True))
     pre = prec_sets(P)
     terms = terms_of(pre)
-    orders, plans, orders0, plans0 = {}, {}, {}, {}
+    orders, plans, orders0, plans0, easy1, easy0 = {}, {}, {}, {}, {}, {}
     for r, _ in TP.ranked(art, cat):
         per = {i: cls[(r["name"], i)] for i in TP.live(r)}
         check_cum(r, per)
@@ -275,8 +282,9 @@ def build():
             w = sum(1 << k for k in W)
             orders[f"{r['name']}#{i}"] = {"n": n, "pairs": pairs,
                                          "w": base64.b64encode(w.to_bytes(630, "little")).decode()}
-        plans[r["name"]] = plan(pre, terms, [(i, int.from_bytes(base64.b64decode(orders[f"{r['name']}#{i}"]["w"]), "little"))
-                                             for i in sorted(per)])
+        ws = [(i, int.from_bytes(base64.b64decode(orders[f"{r['name']}#{i}"]["w"]), "little")) for i in sorted(per)]
+        plans[r["name"]] = plan(pre, terms, ws)
+        easy1[r["name"]] = plan(pre, terms, easy(ws))
         per0 = {i: cls0[(r["name"], i)] for i in TP.live(r)}
         for i, s in per0.items():
             # without the 180 the engine reaches a subset of the cells, so an order can only get dearer or be lost
@@ -285,12 +293,13 @@ def build():
             w = sum(1 << k for k in W)
             orders0[f"{r['name']}#{i}"] = {"n": [sum(c != "." and int(c) <= b for c in s) for _bk, b in BUDGETS],
                                           "w": base64.b64encode(w.to_bytes(630, "little")).decode()}
-        plans0[r["name"]] = plan(pre, terms, [(i, int.from_bytes(base64.b64decode(orders0[f"{r['name']}#{i}"]["w"]), "little"))
-                                              for i in sorted(per0)])
+        ws0 = [(i, int.from_bytes(base64.b64decode(orders0[f"{r['name']}#{i}"]["w"]), "little")) for i in sorted(per0)]
+        plans0[r["name"]] = plan(pre, terms, ws0)
+        easy0[r["name"]] = plan(pre, terms, easy(ws0))
     with open(ROOT / "analysis" / "tst-openers-tp.json", "rb") as f:
         tp = md5(f.read())
     return {
-        "schema": "tst-openers-tp-orders/5",
+        "schema": "tst-openers-tp-orders/6",
         "report_eligible": False,
         "constructed": True,
         "about": ("Per ranked card and live class of docs/tst-openers.html: of the 5040 dealt orders of bag 2 (bag 1 on the "
@@ -304,14 +313,17 @@ def build():
                   "that class, each with how many such orders it hands the class; else the class every order still "
                   "undecided builds; open the buildable orders no step decides; none the orders no class builds. no180 "
                   "holds the same orders (n, w) and plans with the engine's 180 rotation removed for every bag-2 piece "
-                  "(bag 1 stands on the board as before); its orders are a subset of the 180 ones and never cheaper."),
+                  "(bag 1 stands on the board as before); its orders are a subset of the 180 ones and never cheaper. easy, in "
+                  "each section, is the same decision list with the classes taken easiest first: the class most dealt "
+                  "orders build first, ties by the class order."),
         "rule_max": RULE_MAX,
         "budgets": [bk for bk, _ in BUDGETS],
         "pairs": ["".join(p) for p in PAIRS],
         "md5": {"crate": crate_md5(), "tst_openers_tp": tp},
         "orders": orders,
         "plans": plans,
-        "no180": {"orders": orders0, "plans": plans0},
+        "easy": easy1,
+        "no180": {"orders": orders0, "plans": plans0, "easy": easy0},
     }
 
 
