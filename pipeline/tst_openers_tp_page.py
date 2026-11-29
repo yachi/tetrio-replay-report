@@ -1151,7 +1151,11 @@ def board_title(cat, b, sfx, PR):
         shown = shown[:3] + [PR["me_name"]]
     ex, same = b.get("b1", ([], []))
     pre = PR["b1_prefix"].format(n="、".join(ex)) if ex else (PR["b1_prefix_same"].format(n="、".join(same)) if same else "")
-    return pre + ", ".join(shown) + more + PR["card"]["hold_tag"].format(held=b["held"])
+    body = ", ".join(shown) + more
+    # The names are of the two-bag FINISH shapes the board's tilings match, never of its bag 1 (that is `pre`), so they say so:
+    # a route opener's name alone read as "this board is that opener" (yachi on t994, 2026-11-29: 「呢個opening唔係はちみつ砲」).
+    body = PR["finish_prefix"].format(n=body) if body else body
+    return pre + body + PR["card"]["hold_tag"].format(held=b["held"])
 
 
 def top_table(art, cat, R, PR):
@@ -1469,9 +1473,15 @@ def short_label(cat, b, sfx):
     return names[0] if names else b["name"]
 
 
+def finish_label(cat, b, sfx, PR):
+    """`short_label` said as what it is, the name of a FINISH shape (「收尾同 X」), unless the board has no name at all."""
+    rt, ot, _me = title_parts(cat, b, sfx)
+    return PR["finish_prefix"].format(n=short_label(cat, b, sfx)) if rt or ot else b["name"]
+
+
 def sx_label(cat, b, sfx, PR):
     """A board's name for people: its first catalogue name (route names first) and the held piece; the id stays secondary."""
-    return short_label(cat, b, sfx) + PR["card"]["hold_tag"].format(held=b["held"])
+    return finish_label(cat, b, sfx, PR) + PR["card"]["hold_tag"].format(held=b["held"])
 
 
 def sx_set_names(cat, by, names, sfx, PR):
@@ -1485,7 +1495,7 @@ def sx_set_names(cat, by, names, sfx, PR):
         m = b["mirror"]
         if m in names and m != n and short_label(cat, by[m], sfx) == short_label(cat, b, sfx):
             done |= {n, m}
-            out.append(short_label(cat, b, sfx) + PR["sets"]["lr"])
+            out.append(finish_label(cat, b, sfx, PR) + PR["sets"]["lr"])
         else:
             done.add(n)
             out.append(sx_label(cat, b, sfx, PR))
