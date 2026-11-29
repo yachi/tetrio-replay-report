@@ -93,6 +93,9 @@ _MIR = re.compile(r'<div class="muted sm mir" data-same="([01])">(.*?)</div>', r
 _MF = re.compile(r'<b data-m="(\w+)">(.*?)</b>', re.S)
 
 
+_COMPOSITE = set()  # ids of copied dicts, in a selftest worker, that the memos key by their values' ids
+
+
 def _idmemo(fn):
     """Memoise a pure function of artefact objects by the IDENTITY of its non-scalar arguments, each pinned so its id is never
     reused. Sound here because the selftest deep-copies an artefact and edits the copy BEFORE anything reads it, so no object is
@@ -101,7 +104,11 @@ def _idmemo(fn):
     cache = {}
 
     def key(a):
-        return a if a is None or isinstance(a, (str, int, float, bool)) else id(a)
+        if a is None or isinstance(a, (str, int, float, bool)):
+            return a
+        if id(a) in _COMPOSITE:  # a copied dict whose parts _share made the originals': keyed by them (see _share)
+            return ("d",) + tuple(a) + tuple(id(v) for v in a.values())
+        return id(a)
 
     def wrapped(*args):
         k = tuple(key(a) for a in args)
@@ -2124,14 +2131,15 @@ def _b1_grid_check(b, names, lib):
         if not ok:
             return False
     return True
-def _audit_layouts_msgs(art):
+def _audit_layouts_msgs(families, boards, xboards):
     msgs = []
-    audit_layouts_into(art, msgs)
+    audit_layouts_into({"families": families, "boards": boards, "xboards": xboards}, msgs)
     return msgs
 
 
 def audit_layouts(art, bad):
-    bad += _audit_layouts_msgs_memo(art)
+    # keyed by the three parts audit_layouts_into reads, so a mutant that edits another part of the artefact hits
+    bad += _audit_layouts_msgs_memo(art["families"], art["boards"], art.get("xboards", []))
 
 
 def audit_layouts_into(art, bad):
@@ -2794,9 +2802,15 @@ def _loads_island(raw):
 
 
 @_idmemo
+@_idmemo
+def _part_digest(v):
+    return hashlib.md5(json.dumps(v, sort_keys=True).encode()).digest()
+
+
 def _art_digest(art):
-    """The whole artefact's digest, once per artefact object (a corrupted copy is a new object and is hashed afresh)."""
-    return hashlib.md5(json.dumps(art, sort_keys=True).encode()).digest()
+    """The whole artefact's digest: its keys and each part's digest, a part hashed once per object (a corrupted part is a
+    new object and is hashed afresh; a part a worker shares with the clean artefact is not hashed again)."""
+    return tuple(sorted((k, _part_digest(v)) for k, v in art.items()))
 
 
 def audit_sets(page, art, cat, PR, L):
@@ -3016,14 +3030,77 @@ def site_card(inputs=None, prose=None):
             "title": PR["overview_title"], "blurb": PR["index_card"]["blurb"]}
 
 
+_COPIES = []  # (original, copy) for each _dc since the last mutant was submitted
+
+
 def _dc(x):
     """copy.deepcopy for the JSON-shaped graphs the selftest corrupts (dict / list / tuple / scalars, no shared sub-objects:
     checked on every input it is used for). A marshal round trip copies such a graph in C; a graph marshal refuses falls
-    back to the walk below, which keeps no memo."""
+    back to the walk below, which keeps no memo. The pair is recorded so the parent can share the copy's unedited
+    parts with the original (see _share)."""
     try:
-        return marshal.loads(marshal.dumps(x))
+        c = marshal.loads(marshal.dumps(x))
     except ValueError:
-        return _dc_walk(x)
+        c = _dc_walk(x)
+    _COPIES.append((x, c))
+    return c
+
+
+_SHARE_DEPTH = 3
+_CLEAN = {}  # id(clean input) -> the input, registered in the parent before any worker forks
+
+
+def _share(o, c, d=0):
+    """The copy c with every subtree equal to the original's replaced by the original object, so the identity memos hit
+    there and only the edited path is recomputed. Sound: a container on the edited path differs from the original, so it
+    stays the copy's own (new) object, and its id misses every memo; an equal subtree is the same value, and nothing
+    mutates an input once a worker audits it. Equality is Python's == (a C walk, a fraction of a second over the whole
+    artefact), which takes 1 == 1.0 == True: below _SHARE_DEPTH a type change is seen (the types are compared on the way
+    down), deeper it is not, and the copy is then audited as the original, so such a mutant would SURVIVE, loudly, and
+    never be counted killed by mistake. (A digest of the marshal bytes was tried first: marshal writes a back-reference
+    only for an object whose refcount is above one, so a copy and its original encoded equal values differently, and
+    hashing cost more than the audit it saved.)"""
+    t = type(c)
+    if type(o) is not t:
+        return c
+    if d >= _SHARE_DEPTH or t not in (dict, list, tuple):
+        return o if o == c else c
+    if t is dict:
+        for k in c:
+            if k in o:
+                c[k] = _share(o[k], c[k], d + 1)
+        if d < _KEY_DEPTH and len(c) <= _KEY_LEN:
+            # a memo then keys this dict by its values, as it keys the clean one (_composite), so a function of the whole
+            # input still hits when the values it reads are the original's (the dict, and so its values, pinned by the memo)
+            _COMPOSITE.add(id(c))
+        return o if d and list(c) == list(o) and all(c[k] is o[k] for k in c) else c
+    if t is list:
+        for i in range(min(len(o), len(c))):
+            c[i] = _share(o[i], c[i], d + 1)
+        return o if d and len(c) == len(o) and all(x is y for x, y in zip(c, o)) else c
+    s = tuple(_share(o[i], v, d + 1) if i < len(o) else v for i, v in enumerate(c))
+    return o if len(s) == len(o) and all(x is y for x, y in zip(s, o)) else s
+
+
+_KEY_DEPTH = 2
+_KEY_LEN = 32  # a larger dict (a catalogue keyed by shape) keeps the identity key: its value tuple would cost more than it saves
+
+
+def _composite(x, d=0):
+    """Register the clean input's dicts above _KEY_DEPTH (the input itself and its dict values: a handful) so the memos key
+    them by their values, the same key a shared copy gets."""
+    if type(x) is dict and d < _KEY_DEPTH and len(x) <= _KEY_LEN:
+        _COMPOSITE.add(id(x))
+        for v in x.values():
+            _composite(v, d + 1)
+
+
+def _share_copies(pairs):
+    """Before the worker forks: share each copy's unedited parts with its clean input, in place (the copy itself stays its own object,
+    because the mutant's closure holds it)."""
+    for o, c in pairs:
+        if _CLEAN.get(id(o)) is o and type(c) in (dict, list):
+            _share(o, c)
 
 
 def _dc_walk(x):
@@ -3123,9 +3200,13 @@ def selftest(repo=REPO):
 
     # each audit runs in a forked worker (copy-on-write, nothing pickled); the verdicts are read back and
     # reported in submission order at the end, so the counts and the printed lines are the serial run's
+    for x in (art, cat, pcxd, builds, Lsets):
+        _composite(x)
     audit(page, art, cat, PR, pcxd, builds, Lsets)  # warm the identity memos in the parent: the forked workers inherit them
     # the loaded inputs and memos are gigabytes of plain objects: move them out of the collector's reach, so neither the
     # workers' collections (which would traverse, and dirty, the inherited pages) nor the parent's walk them again
+    for x in (art, cat, pcxd, builds, Lsets):
+        _CLEAN[id(x)] = x
     gc.collect()
     gc.freeze()
     pool = _ForkPool()
@@ -3133,6 +3214,12 @@ def selftest(repo=REPO):
 
     def expect(label, mutated, want, a=None, c=None, bd=None, px=None, L=None):
         args = (mutated, a or art, c or cat, PR, px or pcxd, bd or builds, L or Lsets)
+        # the copies made since the last mutant are this mutant's; their unedited parts are shared with the clean
+        # inputs before the worker forks. The parent drops them here: each is gigabytes, and the closure keeps what it needs
+        # sharing runs here, not in the worker: comparing a copy with the clean inputs touches their refcounts, and in
+        # a forked worker that copies every page it reads (each worker then held the whole artefact and the run hit OOM)
+        _share_copies(_COPIES)
+        _COPIES.clear()
 
         def run(args=args):
             if callable(args[0]):  # a mutant page built in the worker, not in the serial parent
