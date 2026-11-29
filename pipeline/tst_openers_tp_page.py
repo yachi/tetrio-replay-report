@@ -39,6 +39,7 @@ import html
 import itertools
 import json
 import marshal
+import math
 import os
 import re
 import shutil
@@ -358,6 +359,35 @@ def tstrings(b, pt):
         n = sum(x * p for x, p in zip(d, pt))
         out[k] = [pct(Fraction(n, b["cum"][k][-1] * BAG)) if b["cum"][k][-1] else "未計", pct(Fraction(n, N2 * BAG))]
     return out
+
+
+def lines1(v):
+    """Lines of attack, FLOORED to one decimal (a lower bound must not read higher than it is)."""
+    n = math.floor(Fraction(v) * 10)
+    return f"{n // 10}.{n % 10}"
+
+
+@_idmemo
+def attack_lb(b, pt):
+    """budget -> the first-three-bags expected attack lower bound in lines, 6 per TST (built) + 4 per TSD (the TST->TSD->PC
+    joint) + 10 per PC (the joint); no B2B, no combo, nothing after bag 3 and nothing in a bag 3 with no PC."""
+    out = {}
+    for k in BK:
+        built, _n, joint = figs(b, k)
+        tsdj = Fraction(sum(x * p for x, p in zip(deltas(b, k), pt)), N2 * BAG)
+        out[k] = lines1(6 * built + 4 * tsdj + 10 * joint)
+    return out
+
+
+def plan_mem(pl):
+    """(steps, rules) of a decision list: a step per listed class plus the else, a rule per never-built rule and per step rule."""
+    if pl is None:
+        return None
+    return (len(pl["steps"]) + (1 if pl["else"] else 0), len(pl["nr"]) + sum(len(rs) for _i, rs, _t in pl["steps"]))
+
+
+def mem_text(C, mem):
+    return C["mem_none"] if mem is None else C["mem_fmt"].format(s=mem[0], r=mem[1])
 
 
 @_idmemo
@@ -935,7 +965,7 @@ def pcx3(rows, left, ex, C):
             f'<p class="muted sm">{_esc(C["pcx_note"])}</p><div class="pcxb">{part}</div></details>')
 
 
-def card(rkt, r, m, cat, art, PR, pcxd, famh="", pt=None):
+def card(rkt, r, m, cat, art, PR, pcxd, famh="", pt=None, orders=None):
     C = PR["card"]
     pjs = "".join(f'<b class="num" data-fl="{k}" data-pj="1"{"" if k == BK_SHOWN else " hidden"}>{pct(pair_joint(art, r, m, k))}</b>' for k in BK)
     ci = shown_class(r)
@@ -970,12 +1000,16 @@ def card(rkt, r, m, cat, art, PR, pcxd, famh="", pt=None):
     if sline in pcxd:
         pcx = pcx3(rows, left, pcxd[sline], C)
     ft = tstrings(r, pt)[BK_SHOWN]
+    eas = "".join(f'<b class="num" data-fl="{k}" data-ea="{k}"{"" if k == BK_SHOWN else " hidden"}>{v}</b>' for k, v in attack_lb(r, pt).items())
+    mem = mem_text(C, plan_mem(orders["no180"]["plans"].get(r["name"])))
     stats = (f'<span>{C["two"]} <b class="num" data-f="two">{fs[0]}</b></span>'
              f'<span>{C["pc3"]} <b class="num" data-f="pc3">{_esc(fs[1])}</b></span>'
              f'<span class="j">{C["joint"]} <b class="num" data-f="joint">{fs[2]}</b></span>'
              f'<span>{C["tsd"]} <b class="num" data-f="tsd">{_esc(ft[0])}</b></span>'
              f'<span class="j">{C["tsdj"]} <b class="num" data-f="tsdj">{ft[1]}</b></span>'
-             f'<span class="j">{C["pj"]} {pjs}</span>')
+             f'<span class="j">{C["pj"]} {pjs}</span>'
+             f'<span>{C["ea"]} {eas} {C["ea_unit"]}</span>'
+             f'<span>{C["mem"]} <b data-mem="1">{_esc(mem)}</b></span>')
     sdl = " · ".join(f'{_esc(C["bk_" + k])} <b class="num" data-f="sd{k}">{sd[k][2]}</b>' for k in ("0", "1", "2"))
     b1t = C["b1_title_held"] if r["kind"] == "held" else C["b1_title"].format(held=r["held"])
     return (f'<article class="card{" me" if me else ""}" data-pos="{pos}" data-card="{r["name"]}" data-rk="{rkt}" data-kind="{r["kind"]}" id="c{r["name"]}">'
@@ -1670,7 +1704,7 @@ def render(art, cat, PR, pcxd, builds=None, L=None, orders=None):
     rk0 = rank_data(art, ranked_all(art, cat), len(R))["both"][0][BK_SHOWN]
     fam = families(art, cat)
     rkmap = {r["name"]: rk0[n] for n, (r, _) in enumerate(R)}
-    cards = "\n".join(card(rk0[n], r, m, cat, art, PR, pcxd, fam_block(r, m, fam, rkmap, cat, art, PR), L["pt"][r["name"]])
+    cards = "\n".join(card(rk0[n], r, m, cat, art, PR, pcxd, fam_block(r, m, fam, rkmap, cat, art, PR), L["pt"][r["name"]], orders)
                        for n, (r, m) in enumerate(R))
     title = PR["title"] + RS.TITLE_MARK
     data = json.dumps(build_data(art, cat, R, PR, builds, pcxd, orders, L["pt"]), separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
@@ -1739,6 +1773,39 @@ def ex_tstrings(b, pt):
         tot = cum[-1]
         out[k] = [pct(Fraction(num, tot * 5040)) if tot else "未計", pct(Fraction(num, 5040 ** 3))]
     return out
+
+
+@_idmemo
+def ex_attack(b, pt):
+    """Independent recomputation of `attack_lb`: one exact fraction over 5040^3, explicit loops, floored by integer division."""
+    out = {}
+    for k in BK:
+        cum, prev, num, numt = b["cum"][k], 0, 0, 0
+        for i, (_s, _l, p5) in enumerate(b["classes"]):
+            d = cum[i] - prev
+            prev = cum[i]
+            num += d * p5
+            numt += d * pt[i]
+        tenths = (10 * (6 * cum[-1] * 5040 + 4 * numt + 10 * num)) // 5040 ** 3
+        out[k] = f"{tenths // 10}.{tenths % 10}"
+    return out
+
+
+def ex_mem(od, name):
+    """Independent recount of the decision list's size straight from the no-180 plan."""
+    pl = od["no180"]["plans"].get(name)
+    if pl is None:
+        return None
+    steps = rules = 0
+    for _c, rs, _t in pl["steps"]:
+        steps += 1
+        for _q in rs:
+            rules += 1
+    for _q in pl["nr"]:
+        rules += 1
+    if pl["else"]:
+        steps += 1
+    return steps, rules
 
 
 @_idmemo
@@ -2185,6 +2252,12 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None):
             bad.append(f"card {name}: printed figures {[f.get('two'), f.get('pc3'), f.get('joint')]} are not the recomputed {want}")
         if [f.get("tsd"), f.get("tsdj")] != ex_tstrings(r, L["pt"][name])[BK_SHOWN]:
             bad.append(f"card {name}: the TST->TSD->PC figures are not the recomputed ones")
+        eap = {k: re.sub(r"<[^>]+>", "", html.unescape(v)) for k, v in re.findall(r'data-ea="(\w+)"[^>]*>(.*?)</b>', body, re.S)}
+        if eap != ex_attack(r, L["pt"][name]):
+            bad.append(f"card {name}: the expected-attack lower bounds {eap} are not the recomputed {ex_attack(r, L['pt'][name])}")
+        mm = re.search(r'data-mem="1">(.*?)</b>', body, re.S)
+        if not mm or html.unescape(mm.group(1)) != mem_text(PR["card"], ex_mem(orders, name)):
+            bad.append(f"card {name}: the step/rule count of the decision list is not the recomputed one")
         if any(not 0 <= q <= c[2] for q, c in zip(L["pt"][name], r["classes"])):
             bad.append(f"card {name}: a TST->TSD->PC count is over the class's any-PC count")
         if [f.get("sd0"), f.get("sd1"), f.get("sd2")] != [ex[k][2] for k in ("0", "1", "2")]:
@@ -2910,6 +2983,8 @@ def selftest(repo=REPO):
     expect("the quarantine sentence deleted", page.replace(PR["quarantine"], "", 1), True)
     # TST->TSD->PC
     expect("a card's TST->TSD->PC figure edited", sub(r'data-f="tsd">(?:<[^>]*>)*(\d)', bump), True)
+    expect("a card's expected-attack figure edited", sub(r'data-ea="inf"[^>]*>(\d+)', lambda d: str(int(d) + 1)), True)
+    expect("a card's decision-list step count edited", sub(r'data-mem="1">[^\d<]*(\d+)', lambda d: str(int(d) + 1)), True)
     expect("a reference row figure edited", sub(r'data-ref="0:2"><td>[^<]*</td><td class="num">(\d)', bump), True)
     n0 = ranked(art, cat)[0][0]["name"]  # a card's board: the audit reads pt3 for the cards
     ptb = {**Lsets["pt"], n0: [q + 10 ** 6 for q in Lsets["pt"][n0]]}
