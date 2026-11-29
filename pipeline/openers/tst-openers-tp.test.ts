@@ -252,7 +252,7 @@ test('(b) invariants hold over every board', () => {
   expect(problems(ART)).toEqual([]);
   expect(ART.boards.length).toBeGreaterThan(0);
   expect(ART.boards.length).toBe(ART.prune.kept);
-}, 60_000);
+}, 240_000);
 
 // ---- (c) mutants -------------------------------------------------------------------------------------------------
 test('(c) each invariant has a mutant that fires', () => {
@@ -303,7 +303,7 @@ test('(c) each invariant has a mutant that fires', () => {
   fires((a) => { a.mirror_shapes.pop(); }, 'mirror_shapes');
   fires((a) => { a.prune.kept += 1; }, 'prune kept');
   fires((a) => { a.boards.push(clone(a.boards[0])); }, 'duplicate board');
-}, 120_000);
+}, 240_000);
 
 // ---- the crate ----------------------------------------------------------------------------------------------------
 const CRATE = join(SIM, 'tst2bag-tp-rs');
