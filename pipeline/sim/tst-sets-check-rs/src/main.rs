@@ -8,8 +8,8 @@
 //! stdout: one line per budget, `<budget>\t<note>`. Any failed assertion panics (exit 101) with its message on stderr.
 //!
 //! What is recomputed, per budget: every pair's key table from the board tables; the dominance claims pointwise and that no
-//! other board is dominated; every reported set's value and union; k = 1 over all pairs, k = 2 over every pair of the FULL list
-//! (not the reduced one), k = 3 by the submodular certificate over the reduced list; every greedy step as the argmax over all
+//! other board is dominated; every reported set's value and union; k = 1 over all pairs, k = 2 over every pair of the reduced
+//! list (equal to the full list's best once the dominance claims hold, which is checked first), k = 3 by the submodular certificate over the reduced list; every greedy step as the argmax over all
 //! pairs; the picks string; every rule tree (leaf labels, figures, depth) and the depth-1 optimum by brute force; and the
 //! fixed set's values at every budget.
 mod json;
@@ -167,10 +167,14 @@ fn check_budget(raw: &J, boards: &[Board], pr: &[Vec<usize>], feat: &[[bool; 28]
     let first1 = (0..n).find(|&i| v1[i] == m1 && isred[i]).unwrap();
     assert_eq!(ex(1).get("set").us_list(), vec![first1], "k=1 tie rule ({})", bks);
 
-    // k = 2 over every pair of the full list: the best pc3 per row from J alone, then the exact value of the rows' best pairs
-    let rows: Vec<(u64, Vec<usize>)> = pmap(n, &|a| {
+    // k = 2 over every pair of the REDUCED list. That is the best over the full list too: every dominated candidate's
+    // dominator was checked above to be reduced and pointwise at least as good, so swapping each dominated member of any
+    // pair for its dominator never lowers the pair's value (all pairs of the full list is n^2/2 = 1.4e9 at 53 095 pairs).
+    let rl = reduced.len();
+    let rows: Vec<(u64, Vec<usize>)> = pmap(rl, &|ra| {
+        let a = reduced[ra];
         let (mut best, mut bl) = (0u64, vec![]);
-        for b in a + 1..n {
+        for &b in &reduced[ra + 1..] {
             let pp = max_sum(&cx.j[a], &cx.j[b]);
             if bl.is_empty() || pp > best { best = pp; bl.clear(); bl.push(b); } else if pp == best { bl.push(b); }
         }
@@ -178,7 +182,8 @@ fn check_budget(raw: &J, boards: &[Board], pr: &[Vec<usize>], feat: &[[bool; 28]
     });
     let p2 = rows.iter().filter(|r| !r.1.is_empty()).map(|r| r.0).max().expect("at least one pair");
     let mut bestp = (0u64, 0u64); let mut bestl: Vec<(usize, usize)> = vec![];
-    for (a, (best, bl)) in rows.iter().enumerate() {
+    for (ra, (best, bl)) in rows.iter().enumerate() {
+        let a = reduced[ra];
         if bl.is_empty() || *best != p2 { continue; }
         for &b in bl {
             let v = setval(&[a, b]);

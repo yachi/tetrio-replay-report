@@ -1850,14 +1850,19 @@ def sets_check_obj(art, b1, raw, pt):
     def one(bk):
         r = raw["budgets"][bk]
         lim = INFEAS - 1 if bk == "inf" else int(bk)
-        Jb = np.stack([np.array(tabs[b["name"]][bk][0])[np.frombuffer(vec[b["name"]], dtype=np.uint8)] for b in bs]).astype(np.int64)
-        Btb = np.stack([np.array(tabs[b["name"]][bk][1])[np.frombuffer(vec[b["name"]], dtype=np.uint8)] for b in bs]).astype(np.int64)
-        avb = np.stack([np.frombuffer(vec[b["name"]], dtype=np.uint8) <= lim for b in bs])
-        Jb = np.where(avb, Jb, 0); Btb = np.where(avb, Btb, 0)
-        assert Btb.max() < 8192
-        keyb = np.where(avb, (Jb << SH) | Btb, 0)                 # per board
-        key = np.stack([keyb[p_].max(0) for p_ in pr])             # per candidate: the best key over the pair's boards
-        J = key >> SH
+        # one int64 key row per candidate (J <= 5040^2, built < 8192); a board's row is built on demand, never stored for all
+        # boards (106 190 x 5040 x 8 bytes would not fit the runner)
+        def bkey(i):
+            nm = bs[i]["name"]; v = np.frombuffer(vec[nm], dtype=np.uint8)
+            jt = np.array(tabs[nm][bk][0], dtype=np.int64); bt = np.array(tabs[nm][bk][1], dtype=np.int64)
+            assert bt.max() < 8192
+            return np.where(v <= lim, (jt[v] << SH) | bt[v], 0)
+        key = np.empty((n, B), dtype=np.int64)                    # per candidate: the best key over the pair's boards
+        for c, p_ in enumerate(pr):
+            row = bkey(p_[0])
+            for q in p_[1:]:
+                np.maximum(row, bkey(q), out=row)
+            key[c] = row
         # dominance, pointwise: every listed claim, and no non-listed board is dominated
         dom = {u: v for u, v in r["dominated"]}
         assert len(dom) == len(r["dominated"])
@@ -1890,29 +1895,32 @@ def sets_check_obj(art, b1, raw, pt):
         for e in r["exact"]:
             check_set(e, e["k"])
         ex = {e["k"]: e for e in r["exact"]}
-        # k = 1 over every board, k = 2 over every pair of the full list
+        # k = 1 over every board; k = 2 over every pair of the reduced list, which equals the full list's best once the
+        # dominance claims hold (checked above): swapping a dominated member for its dominator never lowers the pointwise max
         v1 = [(val_of(key[i]), i) for i in range(n)]
         m1 = max(v for v, _ in v1)
         assert m1 == (ex[1]["pc3"], ex[1]["built"])
         assert ex[1]["set"] == [min(i for v, i in v1 if v == m1 and i in set(reduced))]
         bestp = (-1, -1); bestl = []
-        J32 = J.astype(np.int32)
-        for a in range(n):
-            pp = np.maximum(J32[a], J32[a + 1:]).sum(1, dtype=np.int64)       # pc3 of every pair (a, b > a), from J alone
+        redl = list(red)
+        Jred = key[redl] >> SH
+        for ia, a in enumerate(redl):
+            pp = np.maximum(Jred[ia], Jred[ia + 1:]).sum(1, dtype=np.int64)   # pc3 of every reduced pair (a, b > a), from J alone
             for t in np.nonzero(pp >= bestp[0])[0]:
-                mk = np.maximum(key[a], key[a + 1 + int(t)])
+                b = int(redl[ia + 1 + int(t)])
+                mk = np.maximum(key[a], key[b])
                 v = val_of(mk)
                 assert v[0] == int(pp[t])
                 if v > bestp:
                     bestp, bestl = v, []
                 if v == bestp:
-                    bestl.append((a, a + 1 + int(t)))
+                    bestl.append((int(a), b))
         assert bestp == (ex[2]["pc3"], ex[2]["built"]), f"a better pair exists ({bk})"
         rs = set(reduced)
         assert ex[2]["set"] == list(min(t for t in bestl if t[0] in rs and t[1] in rs)), f"pair tie rule ({bk})"
         # k = 3, by an independent certificate over the reduced list: every triple has either an upper bound under the reported
         # pc3 (f(abc) <= f(ab) + min(f(ac) - f(a), f(bc) - f(b)), by submodularity of a sum of maxima) or is valued exactly
-        Jr = J32[red]; m = len(red)
+        Jr = Jred; m = len(red)
         f1 = Jr.sum(1, dtype=np.int64)
         F2 = np.stack([np.maximum(Jr[a], Jr).sum(1, dtype=np.int64) for a in range(m)])
         t3 = (ex[3]["pc3"], ex[3]["built"])
@@ -1936,8 +1944,10 @@ def sets_check_obj(art, b1, raw, pt):
             assert set(prev) <= set(s) and len(s) == k
             new = (set(s) - set(prev)).pop()
             cur = key[prev].max(0) if prev else np.zeros(B, dtype=np.int64)
-            mk = np.maximum(cur, key)
-            vs = list(zip((mk >> SH).sum(1).tolist(), (mk & 8191).sum(1).tolist()))
+            vs = []
+            for c0 in range(0, n, 4096):                           # chunked: a full-size temporary per step is too large
+                mk = np.maximum(cur, key[c0:c0 + 4096])
+                vs += list(zip((mk >> SH).sum(1, dtype=np.int64).tolist(), (mk & 8191).sum(1, dtype=np.int64).tolist()))
             top = max(vs)
             assert top == (rec["pc3"], rec["built"]), f"greedy step {k} is not the best ({bk})"
             assert new == min(i for i in reduced if vs[i] == top and i not in prev), f"greedy step {k} tie rule ({bk})"
@@ -1951,12 +1961,14 @@ def sets_check_obj(art, b1, raw, pt):
         s3 = ex[3]["set"]
         ub = union_of(s3)
         assert r["ub"] == ub
-        kk = np.where(avb[ub], keyb[ub] + 1, 0)                    # first strictly larger wins = earliest position
+        keyu = np.stack([bkey(i) for i in ub]).astype(np.int64)
+        avu = np.stack([np.frombuffer(vec[bs[i]["name"]], dtype=np.uint8) <= lim for i in ub])
+        kk = np.where(avu, keyu + 1, 0)                    # first strictly larger wins = earliest position
         arg = kk.argmax(0)
         pk = np.where(kk.max(0) > 0, arg, -1)
         assert r["picks"] == "".join("x" if x < 0 else str(int(x)) for x in pk), f"picks string ({bk})"
         # rule trees: walk every order, recompute the figures and each leaf's label; depth 1 by brute force
-        sub = np.stack([np.where(avb[i], (Jb[i] << 26) + Btb[i], 0) for i in ub]).astype(object)
+        sub = np.stack([np.where(avu[j], ((keyu[j] >> SH) << 26) + (keyu[j] & 8191), 0) for j in range(len(ub))]).astype(object)
         nu = len(ub)
         exv = (ex[3]["pc3"], ex[3]["built"])
 
@@ -1977,9 +1989,9 @@ def sets_check_obj(art, b1, raw, pt):
             t = raw["budgets"][bk]["trees"][int(d) - 1]
             assert t["depth"] == int(d)
             mem = walk(t["tree"], np.arange(B))
-            ids = np.array(ub)[mem]
-            avail = avb[ids, np.arange(B)]
-            p = int((Jb[ids, np.arange(B)]).sum()); b_ = int(Btb[ids, np.arange(B)].sum())
+            ids = mem
+            avail = avu[ids, np.arange(B)]
+            p = int((keyu[ids, np.arange(B)] >> SH).sum()); b_ = int((keyu[ids, np.arange(B)] & 8191).sum())
             assert (p, b_) == (t["pc3"], t["built"]), f"rule value depth {d} ({bk})"
             assert int((~avail).sum()) == t["unbuildable"]
             assert int(((pk >= 0) & (pk != mem)).sum()) == t["differs"]

@@ -1391,7 +1391,7 @@ jobs:
   # its audit to catch them. Steps moved verbatim.
   docs-pages:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2

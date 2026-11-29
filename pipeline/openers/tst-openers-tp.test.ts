@@ -641,6 +641,7 @@ function permsJ(): string[] {
   return out;
 }
 const PERMS = permsJ();
+const SETS_FULL = process.env.TST_SETS_FULL === '1';
 const FEAT_NAMES: string[] = [];
 for (let i = 0; i < 7; i++) for (let j = i + 1; j < 7; j++) FEAT_NAMES.push(`${KINDS_J[i]}<${KINDS_J[j]}`);
 for (const k of KINDS_J) FEAT_NAMES.push(`first=${k}`);
@@ -786,6 +787,10 @@ test('(j) every set value, greedy step, k=1 optimum, k=2 optimum, pick string an
     for (const k of ['4', '5']) chk(r.from_exact3[k]);
     // exact >= greedy
     for (const k of ['1', '2', '3']) { const e = r.exact[k], g = r.greedy[k]; expect(e.pc3 > g.pc3 || (e.pc3 === g.pc3 && e.built >= g.built)).toBe(true); }
+    // k = 1, k = 2 and the greedy argmax run over every pair candidate: gigabytes and minutes, so only under TST_SETS_FULL=1
+    // (the weekly run). The tst-openers-sets job re-derives the same three with the Rust checker and the numpy recount on every push.
+    if (!SETS_FULL) { if (bk === BKEYS[0]) console.warn('SKIPPED (j): k=1, k=2 and greedy argmax over every candidate need TST_SETS_FULL=1; tst-openers-sets checks them'); }
+    else {
     // k = 1 over all pair candidates
     const f1 = CANDS.map((c) => valOf(K, c));
     let best = 0;
@@ -838,6 +843,7 @@ test('(j) every set value, greedy step, k=1 optimum, k=2 optimum, pick string an
       }
       expect([bp, bb]).toEqual([r.greedy[String(k)].pc3, r.greedy[String(k)].built]);
     }
+    }
     // picks and trees over the exact triple
     const s3 = pos(r.exact['3']);
     expect(r.picks).toBe(picksOf(K, s3).map((x) => (x < 0 ? 'x' : String(x))).join(''));
@@ -879,6 +885,7 @@ test('(j) the fixed set (budget 2 exact triple) is valued at every budget, and p
 });
 
 test('(j) cross-crate: the tst-sets binary on input built here reproduces the artefact (skipped without cargo)', () => {
+  if (!SETS_FULL) { console.warn('SKIPPED (j): the cross-crate re-run needs TST_SETS_FULL=1 (gigabytes of input); tst-openers-sets runs the crate on every push'); return; }
   const r0 = Bun.spawnSync(['cargo', 'build', '--release', '--locked', '--quiet', '--manifest-path', join(SETS_CRATE, 'Cargo.toml')], { stderr: 'pipe' });
   const bin = join(SETS_CRATE, 'target', 'release', 'tst-sets');
   if (r0.exitCode !== 0 || !existsSync(bin)) { console.warn('SKIPPED (j): cargo is unavailable or tst-sets failed to build; the sets are NOT re-run through the crate'); return; }

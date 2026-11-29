@@ -2786,6 +2786,15 @@ def _dc_walk(x):
     return copy.deepcopy(x)
 
 
+def _mem_jobs(per_gb=3):
+    try:
+        with open("/proc/meminfo") as f:
+            kb = next(int(l.split()[1]) for l in f if l.startswith("MemAvailable:"))
+    except (OSError, StopIteration, ValueError):
+        return os.cpu_count() or 1
+    return max(1, kb // (per_gb * 1024 * 1024))
+
+
 class _ForkPool:
     """Run zero-argument callables returning a short str in forked children, at most cpu_count at a time.
 
@@ -2793,7 +2802,10 @@ class _ForkPool:
     reads it; the pipe buffer holds it. A slot is [(ok, text)] once its child has been reaped."""
 
     def __init__(self, jobs=None):
-        self.jobs = jobs or os.cpu_count() or 1
+        # each child dirties its copy of the parent's pages (refcounts), so workers are capped by memory as well as
+        # by cpu: TST_SELFTEST_JOBS overrides; otherwise one worker per 3 GB available, at least one
+        env = os.environ.get("TST_SELFTEST_JOBS")
+        self.jobs = jobs or (int(env) if env else min(os.cpu_count() or 1, _mem_jobs()))
         self.running = {}
 
     def submit(self, fn):
