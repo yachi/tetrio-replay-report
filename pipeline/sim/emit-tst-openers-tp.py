@@ -110,6 +110,9 @@ SIM = ROOT / "pipeline" / "sim"
 SHAPES = ROOT / "pipeline" / "openers" / "tst-openers-shapes.json"
 OLD = ROOT / "analysis" / "tst-openers.json"
 OUT = ROOT / "analysis" / "tst-openers-tp.json"
+ENUM_SHAPES = ROOT / "pipeline" / "openers" / "tst-openers-shapes-enum.json"
+ENUM_OUT = ROOT / "analysis" / "tst-openers-tp-enum.json"
+ENUM_SCHEMA = "tst-openers-tp-enum/1"
 CRATES = ["tst2bag-tp-rs", "oracle-rs", "pc-solver-rs"]
 SCHEMA = "tst-openers-tp/5"
 SCHEMA_V4 = "tst-openers-tp/4"
@@ -266,10 +269,75 @@ def build_mirror_shapes(old, shapes, mirror_out):
     return out
 
 
+# ---- the enumerated finishes (tst-openers-shapes-enum.json): their own tilings, counted by the counter's default mode ----
+def enum_catalogue(shapes):
+    """The enumerated shapes and their mirrors (id + 1000), skipping any shape already in the transcribed catalogue, its
+    mirrors, or an earlier enumerated entry. [{id, mirror_of|None, cells, tst}]."""
+    have = {shape_key(s) for s in shapes} | {shape_key(m) for m in mirror_catalogue(shapes)}
+    out = []
+    for e in json.loads(ENUM_SHAPES.read_text())["shapes"]:
+        for rec in ({"id": e["id"], "mirror_of": None, "cells": e["cells"], "tst": e["tst"]},
+                    dict(id=ID_OFFSET + e["id"], mirror_of=e["id"], **mirror_shape(e))):
+            if shape_key(rec) in have:
+                continue
+            have.add(shape_key(rec))
+            out.append({"id": rec["id"], "mirror_of": rec["mirror_of"], "cells": rec["cells"], "tst": rec["tst"]})
+    return out
+
+
+def enum_input_lines(shapes):
+    return [f"s{e['id']}|{pt(e['cells'])}|{pt(e['tst'])}" for e in enum_catalogue(shapes)]
+
+
+def enum_merge_cmd(args):
+    _, shapes = load_inputs()
+    cat = enum_catalogue(shapes)
+    got = {}
+    for l in Path(args.enum_merge).read_text().splitlines():
+        if l.strip():
+            r = json.loads(l)
+            assert r["name"] not in got, f"enum output lists {r['name']} twice"
+            got[r["name"]] = r
+    recs = []
+    for e in cat:
+        r = got.pop(f"s{e['id']}")
+        til = []
+        for t in r["til"]:
+            assert t["p5u"] == 0, f"enum shape {e['id']}: undecided bag-3 PCs"
+            til.append({"pieces": t["pieces"], "left": t["left"], "A": t["A"], "B": t["B"], "p5": t["p5"],
+                        "full": t["full"], "tst": t["tst"]})
+        recs.append(dict(e, rows=r["rows"], ntil=r["ntil"], til=til))
+    assert not got, f"enum output names unknown shapes {sorted(got)[:5]}"
+    art = {"schema": ENUM_SCHEMA, "report_eligible": False, "constructed": True, "quarantine": QUARANTINE,
+           "md5": {"crate": crate_md5(), "enum_shapes": md5(ENUM_SHAPES.read_bytes()),
+                   "shapes": md5(canon(shapes).encode())},
+           "shapes": recs}
+    out = ENUM_OUT
+    out.write_text(canon(art) + "\n")
+    print(f"wrote {out}: {len(recs)} enumerated shapes", file=sys.stderr)
+
+
+def load_enum(shapes):
+    """The enum artefact if it exists (checked fresh), else None."""
+    if not ENUM_OUT.exists():
+        return None
+    e = json.loads(ENUM_OUT.read_text())
+    assert e["schema"] == ENUM_SCHEMA
+    assert e["md5"]["enum_shapes"] == md5(ENUM_SHAPES.read_bytes()), "enum artefact: enum shapes file changed"
+    assert e["md5"]["shapes"] == md5(canon(shapes).encode()), "enum artefact: shapes file changed"
+    assert e["md5"]["crate"] == crate_md5(), "enum artefact: crate sources changed"
+    assert [r["id"] for r in e["shapes"]] == [c["id"] for c in enum_catalogue(shapes)], "enum artefact: catalogue differs"
+    return e
+
+
+def enum_md5():
+    return md5(ENUM_OUT.read_bytes()) if ENUM_OUT.exists() else None
+
+
 class Cat:
     """id -> {cells, tst, til:[{pieces, left, A, B, p5}], classes: {left: p5}, maxp5}."""
 
-    def __init__(self, old, shapes, mirror_shapes):
+    def __init__(self, old, shapes, mirror_shapes, enum=True):
         self.by = {}
         so = {s["id"]: s for s in shapes}
         oo = {o["id"]: o for o in old["shapes"]}
@@ -286,6 +354,11 @@ class Cat:
                 til.append(dict(pieces=mirror_pieces(t["pieces"]), left=sort_left("".join(mirror_piece(c) for c in t["left"])), A=a, B=b, p5=p5))
             self._add(m["id"], m["cells"], m["tst"], til)
         assert len(self.by) == len(shapes) + len(mc)
+        en = load_enum(shapes) if enum else None
+        for r in (en["shapes"] if en else []):
+            assert r["id"] not in self.by
+            self._add(r["id"], r["cells"], r["tst"],
+                      [dict(pieces=t["pieces"], left=t["left"], A=t["A"], B=t["B"], p5=t["p5"]) for t in r["til"]])
 
     def _add(self, sid, cells, tst, til):
         cl = {}
@@ -595,7 +668,8 @@ def header(shapes, mirror_shapes, assumed, boards, prune):
         "report_eligible": False,
         "constructed": True,
         "quarantine": QUARANTINE,
-        "md5": {"crate": crate_md5(), "tst_openers": md5(OLD.read_bytes()), "shapes": md5(canon(shapes).encode())},
+        "md5": {"crate": crate_md5(), "tst_openers": md5(OLD.read_bytes()), "shapes": md5(canon(shapes).encode()),
+                **({"enum": enum_md5()} if enum_md5() else {})},
         "budgets": BUDGETS,
         "prune": prune,
         "mirror": {"id_offset": ID_OFFSET, "suffix": SUFFIX, "assumed": assumed},
@@ -721,6 +795,7 @@ def validate(art, cat_given=None, path="artefact"):
     assert art["md5"]["tst_openers"] == md5(OLD.read_bytes()), "tst-openers.json changed"
     assert art["md5"]["shapes"] == md5(canon(shapes).encode()), "shapes file changed"
     assert art["md5"]["crate"] == crate_md5(), "crate sources changed"
+    assert art["md5"].get("enum") == enum_md5(), "enum artefact changed"
     miss = {m["id"] for m in mirror_catalogue(shapes)}
     assert {m["id"] for m in art["mirror_shapes"]} == miss and len(miss) == len(art["mirror_shapes"])
     bs = art["boards"]
@@ -1989,8 +2064,15 @@ def main():
     ap.add_argument("--x-merge", nargs=2, metavar=("X_OUT", "XB1_OUT"))
     ap.add_argument("--x-verify")
     ap.add_argument("--x-compare", action="store_true")
+    ap.add_argument("--enum-input", action="store_true")
+    ap.add_argument("--enum-merge")
     ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
+    if a.enum_input:
+        print("\n".join(enum_input_lines(load_inputs()[1])))
+        return
+    if a.enum_merge:
+        return enum_merge_cmd(a)
     if a.cand_merge:
         return cand_merge_cmd(a)
     if a.x_input:

@@ -1,0 +1,352 @@
+name: tst-recount
+
+# A ONE-OFF full recount of the TST-opener ranking (analysis/tst-openers-tp*.json) after yachi chose, 2026-11-29, to rank by the
+# two-hand pair joint, prune by pair and catalogue the 669 enumerated finishes with bag-3 pc3 above 85% (the tst-enum run).
+# The recount is hours of CPU on one machine, so pipeline/sim/tst-recount.sh splits each of its five stages into 40 shards by
+# input line; a merge job between stages concatenates the shards and runs the emitter's merge steps. NOT a gate: nothing on
+# push or schedule runs it. The push trigger is scoped to this file on the working branch so the run can start before the
+# file is on the default branch; it is removed before the branch merges.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-y69356]
+    paths: [.github/workflows/tst-recount.yml]
+
+permissions:
+  contents: read
+
+env:
+  W: ${{ github.workspace }}/tst-recount-work
+  NSHARDS: 40
+
+jobs:
+  prep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - name: Build the counters
+        run: pipeline/sim/tst-recount.sh build
+      - name: Stage A inputs
+        run: pipeline/sim/tst-recount.sh prep
+      - name: Pack binaries
+        run: |
+          mkdir -p state; cp -r "$W" state/tst-recount-work
+          mkdir bin
+          cp pipeline/sim/tst2bag-tp-rs/target/release/tst2bag-tp pipeline/sim/tst-d-rs/target/release/tst-d \
+             pipeline/sim/tst-b1vec-rs/target/release/tst-b1vec pipeline/sim/tst-tsd-rs/target/release/tst-tsd bin/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: rc-bin, path: bin, retention-days: 7}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: rc-state-0, path: state, retention-days: 7}
+
+  shard-A:
+    needs: prep
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-bin, path: bin}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-state-0, path: rc-state}
+      - name: Restore state
+        run: |
+          set -euo pipefail
+          chmod +x bin/*
+          for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+          done
+          if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
+          mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
+      - name: Count
+        run: pipeline/sim/tst-recount.sh shard A ${{ matrix.shard }} $NSHARDS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: "rc-A-${{ matrix.shard }}", path: tst-recount-work/out, retention-days: 7}
+
+  merge-A:
+    needs: shard-A
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-bin, path: bin}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-state-0, path: rc-state}
+      - name: Restore state
+        run: |
+          set -euo pipefail
+          chmod +x bin/*
+          for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+          done
+          if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
+          mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {pattern: "rc-A-*", path: shards}
+      - name: Merge
+        run: |
+          set -euo pipefail
+          mkdir -p "$W/out"; cp shards/*/* "$W/out/"
+          cat "$W"/out/times.A.* | sort
+          true
+          pipeline/sim/tst-recount.sh merge A
+          mkdir -p state/analysis; cp analysis/tst-openers-tp*.json state/analysis/
+          rm -rf "$W/out"; cp -r "$W" state/tst-recount-work
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: rc-state-1, path: state, retention-days: 30}
+
+  shard-B:
+    needs: merge-A
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-bin, path: bin}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-state-1, path: rc-state}
+      - name: Restore state
+        run: |
+          set -euo pipefail
+          chmod +x bin/*
+          for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+          done
+          if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
+          mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
+      - name: Count
+        run: pipeline/sim/tst-recount.sh shard B ${{ matrix.shard }} $NSHARDS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: "rc-B-${{ matrix.shard }}", path: tst-recount-work/out, retention-days: 7}
+
+  merge-B:
+    needs: shard-B
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-bin, path: bin}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-state-1, path: rc-state}
+      - name: Restore state
+        run: |
+          set -euo pipefail
+          chmod +x bin/*
+          for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+          done
+          if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
+          mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {pattern: "rc-B-*", path: shards}
+      - name: Merge
+        run: |
+          set -euo pipefail
+          mkdir -p "$W/out"; cp shards/*/* "$W/out/"
+          cat "$W"/out/times.B.* | sort
+          true
+          pipeline/sim/tst-recount.sh merge B
+          mkdir -p state/analysis; cp analysis/tst-openers-tp*.json state/analysis/
+          rm -rf "$W/out"; cp -r "$W" state/tst-recount-work
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: rc-state-2, path: state, retention-days: 30}
+
+  shard-C:
+    needs: merge-B
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-bin, path: bin}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-state-2, path: rc-state}
+      - name: Restore state
+        run: |
+          set -euo pipefail
+          chmod +x bin/*
+          for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+          done
+          if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
+          mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
+      - name: Count
+        run: pipeline/sim/tst-recount.sh shard C ${{ matrix.shard }} $NSHARDS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: "rc-C-${{ matrix.shard }}", path: tst-recount-work/out, retention-days: 7}
+
+  merge-C:
+    needs: shard-C
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-bin, path: bin}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-state-2, path: rc-state}
+      - name: Restore state
+        run: |
+          set -euo pipefail
+          chmod +x bin/*
+          for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+          done
+          if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
+          mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {pattern: "rc-C-*", path: shards}
+      - name: Merge
+        run: |
+          set -euo pipefail
+          mkdir -p "$W/out"; cp shards/*/* "$W/out/"
+          cat "$W"/out/times.C.* | sort
+          true
+          pipeline/sim/tst-recount.sh merge C
+          mkdir -p state/analysis; cp analysis/tst-openers-tp*.json state/analysis/
+          rm -rf "$W/out"; cp -r "$W" state/tst-recount-work
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: rc-state-3, path: state, retention-days: 30}
+
+  shard-D:
+    needs: merge-C
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-bin, path: bin}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-state-3, path: rc-state}
+      - name: Restore state
+        run: |
+          set -euo pipefail
+          chmod +x bin/*
+          for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+          done
+          if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
+          mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
+      - name: Count
+        run: pipeline/sim/tst-recount.sh shard D ${{ matrix.shard }} $NSHARDS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: "rc-D-${{ matrix.shard }}", path: tst-recount-work/out, retention-days: 7}
+
+  merge-D:
+    needs: shard-D
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-bin, path: bin}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-state-3, path: rc-state}
+      - name: Restore state
+        run: |
+          set -euo pipefail
+          chmod +x bin/*
+          for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+          done
+          if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
+          mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {pattern: "rc-D-*", path: shards}
+      - name: Merge
+        run: |
+          set -euo pipefail
+          mkdir -p "$W/out"; cp shards/*/* "$W/out/"
+          cat "$W"/out/times.D.* | sort
+          true
+          pipeline/sim/tst-recount.sh merge D
+          mkdir -p state/analysis; cp analysis/tst-openers-tp*.json state/analysis/
+          rm -rf "$W/out"; cp -r "$W" state/tst-recount-work
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: rc-state-4, path: state, retention-days: 30}
+
+  shard-E:
+    needs: merge-D
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-bin, path: bin}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-state-4, path: rc-state}
+      - name: Restore state
+        run: |
+          set -euo pipefail
+          chmod +x bin/*
+          for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+          done
+          if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
+          mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
+      - name: Count
+        run: pipeline/sim/tst-recount.sh shard E ${{ matrix.shard }} $NSHARDS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: "rc-E-${{ matrix.shard }}", path: tst-recount-work/out, retention-days: 7}
+
+  merge-E:
+    needs: shard-E
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-bin, path: bin}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {name: rc-state-4, path: rc-state}
+      - name: Restore state
+        run: |
+          set -euo pipefail
+          chmod +x bin/*
+          for b in tst2bag-tp-rs/tst2bag-tp tst-d-rs/tst-d tst-b1vec-rs/tst-b1vec tst-tsd-rs/tst-tsd; do
+            mkdir -p pipeline/sim/${b%%/*}/target/release; cp bin/${b##*/} pipeline/sim/$b
+          done
+          if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
+          mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with: {pattern: "rc-E-*", path: shards}
+      - name: Merge
+        run: |
+          set -euo pipefail
+          mkdir -p "$W/out"; cp shards/*/* "$W/out/"
+          cat "$W"/out/times.E.* | sort
+          pipeline/sim/tst-recount.sh build
+          pipeline/sim/tst-recount.sh merge E
+          mkdir -p state/analysis; cp analysis/tst-openers-tp*.json state/analysis/
+          rm -rf "$W/out"; cp -r "$W" state/tst-recount-work
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: rc-state-5, path: state, retention-days: 30}

@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# The full recount of analysis/tst-openers-tp.json and its sibling artefacts, split into stages so each stage's counter runs can
+# be sharded over parallel CI jobs (.github/workflows/tst-recount.yml) or run on one machine (`all`). The steps are the
+# emitter's docstring recipe (O1-O5, H1-H5, X1-X5, B1-B2, T1, S1) with no change of input or option: every merge reader keys a
+# counter line by its `name` (or `line`), never by position, so a stage's shards are cut by input line (`NR % n == k`) and
+# their outputs concatenated.
+#
+#   tst-recount.sh build                 build the five counter crates
+#   tst-recount.sh prep                  write stage A's inputs into $W
+#   tst-recount.sh shard <S> <k> <n>     run stage S's counter runs over input lines with (line number % n) == k
+#   tst-recount.sh merge <S>             concatenate stage S's shard outputs, run its merge steps, write the next stage's inputs
+#   tst-recount.sh all                   every stage on this machine, one shard
+#
+# $W (default ./tst-recount-work) holds the inputs, the shard outputs (out/<run>.<k>) and the merged outputs (<run>.out).
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+cd "$ROOT"
+W=${W:-$ROOT/tst-recount-work}
+E="python3 pipeline/sim/emit-tst-openers-tp.py"
+REL=pipeline/sim
+B=$REL/tst2bag-tp-rs/target/release/tst2bag-tp
+D=$REL/tst-d-rs/target/release/tst-d
+V=$REL/tst-b1vec-rs/target/release/tst-b1vec
+T=$REL/tst-tsd-rs/target/release/tst-tsd
+export JOBS=${JOBS:-$(nproc)}
+mkdir -p "$W/out"
+
+# run spec per stage: <name> <input> <binary> <env...>
+runs() {
+  case $1 in
+    A) echo "mirror mirror.in $B"; echo "enum enum.in $B" ;;
+    B) echo "last tpl.in $B FIXED=1 TPL=1 LASTONLY=1"; echo "lasth tpl.in $B FIXED=1 LASTONLY=1"
+       echo "T tpl.in $B FIXED=1 FIXED_BOARDS=1 TPL=1"; echo "H tpl.in $B FIXED=1 FIXED_BOARDS=1" ;;
+    C) for n in 0 1 2; do echo "sd$n multi.in $B MULTI=1 SDB=$n"; echo "hsd$n hmulti.in $B MULTI=1 SDB=$n"; done
+       echo "inf multi.in $B MULTI=1"; echo "hinf hmulti.in $B MULTI=1" ;;
+    D) echo "kept kept.in $D"; echo "x x.in $D"; echo "b1 b1.in $V"; echo "xb1 xb1.in $V" ;;
+    E) echo "tsd tsd.in $T" ;;
+    *) echo "unknown stage $1" >&2; exit 2 ;;
+  esac
+}
+
+build() {
+  for c in tst2bag-tp-rs tst-d-rs tst-b1vec-rs tst-tsd-rs tst-sets-rs; do
+    cargo build --release --locked --manifest-path $REL/$c/Cargo.toml
+  done
+}
+
+shard() {
+  local S=$1 k=$2 n=$3
+  runs "$S" | while read -r name input bin envs; do
+    local t0=$SECONDS
+    # shellcheck disable=SC2086
+    awk -v k="$k" -v n="$n" 'NF && (NR % n) == k' "$W/$input" | env $envs "$bin" > "$W/out/$name.$k"
+    echo "$S $name shard $k/$n: $(wc -l < "$W/out/$name.$k") lines in $((SECONDS - t0)) s" | tee -a "$W/out/times.$S.$k"
+  done
+}
+
+cat_runs() {
+  runs "$1" | while read -r name _; do
+    # every shard of a run must be present (a missing shard is a smaller, silently wrong count)
+    local got; got=$(ls "$W/out/$name".* 2>/dev/null | wc -l)
+    [ "$got" -eq "${NSHARDS:-$got}" ] || { echo "$name: $got shard files, want $NSHARDS" >&2; exit 1; }
+    cat "$W/out/$name".* > "$W/$name.out"
+    echo "$name: $(wc -l < "$W/$name.out") lines"
+  done
+}
+
+prep() {
+  $E --shape-input > "$W/mirror.in"
+  $E --enum-input > "$W/enum.in"
+  wc -l "$W/mirror.in" "$W/enum.in"
+}
+
+merge() {
+  local S=$1
+  cat_runs "$S"
+  case $S in
+    A) $E --enum-merge "$W/enum.out"
+       $E --tpl-input --mirror-out "$W/mirror.out" > "$W/tpl.in" ;;
+    B) $E --multi-input --last "$W/last.out" --mirror-out "$W/mirror.out" > "$W/multi.in"
+       $E --multi-input --held --last-held "$W/lasth.out" --mirror-out "$W/mirror.out" > "$W/hmulti.in" ;;
+    C) $E --merge --last "$W/last.out" --mirror-out "$W/mirror.out" --sd0 "$W/sd0.out" --sd1 "$W/sd1.out" \
+          --sd2 "$W/sd2.out" --inf "$W/inf.out" --out analysis/tst-openers-tp.json
+       $E --merge --reuse-placed analysis/tst-openers-tp.json --last-held "$W/lasth.out" --hsd0 "$W/hsd0.out" \
+          --hsd1 "$W/hsd1.out" --hsd2 "$W/hsd2.out" --hinf "$W/hinf.out" --out analysis/tst-openers-tp.json
+       $E --validate
+       $E --cand-merge "$W/T.out" "$W/H.out" --cand-out "$W/cand.json"
+       $E --x-input --cand "$W/cand.json" > "$W/x.in"
+       $E --x-input --kept > "$W/kept.in"
+       $E --b1-input > "$W/b1.in"
+       cut -d'#' -f1,2 "$W/x.in" > "$W/xb1.in" ;;
+    D) $E --b1-merge "$W/b1.out"
+       $E --x-verify "$W/kept.out"
+       $E --x-merge "$W/x.out" "$W/xb1.out" --cand "$W/cand.json"
+       $E --families
+       $E --tsd-input > "$W/tsd.in" ;;
+    E) $E --tsd "$W/tsd.out"
+       $E --tsd-check
+       $E --sets
+       $E --check ;;
+  esac
+}
+
+case ${1:-} in
+  build) build ;;
+  prep) prep ;;
+  shard) shard "$2" "$3" "$4" ;;
+  merge) merge "$2" ;;
+  all) build; prep; for S in A B C D E; do shard $S 0 1; NSHARDS=1 merge $S; done ;;
+  *) sed -n '2,15p' "$0"; exit 2 ;;
+esac

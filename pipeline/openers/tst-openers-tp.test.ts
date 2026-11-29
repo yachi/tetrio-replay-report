@@ -95,6 +95,17 @@ function catalogue(art: any): Map<number, Cat> {
     add(ms.id, cells, tst, o.til.map((t: any, i: number) => ({ pieces: mirrorPcs(t.pieces), left: sortLeft([...t.left].map(mk).join('')), A: ms.til[i][0], B: ms.til[i][1], p5: ms.til[i][2] })));
     have.add(shapeKey({ cells, tst }));
   }
+  if (art.md5.enum) {
+    const ep = join(ROOT, 'analysis', 'tst-openers-tp-enum.json');
+    const raw = readFileSync(ep);
+    expect(createHash('md5').update(raw).digest('hex')).toBe(art.md5.enum);
+    for (const e of JSON.parse(raw.toString()).shapes) {
+      if (by.has(e.id)) throw new Error(`enum shape ${e.id} collides with a catalogued id`);
+      if (have.has(shapeKey(e))) throw new Error(`enum shape ${e.id} repeats a catalogued shape`);
+      add(e.id, e.cells, e.tst, e.til.map((t: any) => ({ pieces: t.pieces, left: t.left, A: t.A, B: t.B, p5: t.p5 })));
+      have.add(shapeKey(e));
+    }
+  }
   return by;
 }
 const holds = (t: Til, board: Pc[]) => { const ks = pieceKeys(t.pieces); return board.every(([k, cs]) => ks.has(`${k}:${[...cs].sort((a, b) => a - b).join(',')}`)); };
@@ -354,7 +365,7 @@ test.concurrent('(g) held boards: FIXED+LASTONLY of cheap shapes equals built1, 
   const lasts = new Map<number, Set<number>>(OLD.shapes.map((o: any) => [o.id, new Set<number>((o.fixed?.cums ?? []).map((c: number[]) => c[c.length - 1]))]));
   let seen = 0;
   for (const b of held) b.shapes.forEach((id: number, j: number) => {
-    if (id >= 1000) return;
+    if (!lasts.has(id)) return; // a transcribed mirror (1000+) or an enumerated shape: not in tst-openers.json
     expect(lasts.get(id)!.has(b.built1[j])).toBe(true);
     seen++;
   });

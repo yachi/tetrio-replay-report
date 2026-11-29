@@ -176,6 +176,23 @@ def load_inputs(repo=REPO):
             til.append(dict(pieces=ps, left=mirror_left(t["left"]), B=b, p5=p5, set=piece_set(ps)))
         cat[ms["id"]] = dict(names=[n + sfx for n in o["names"]], cells=sorted([9 - x, y] for x, y in o["cells"]),
                              tst=sorted([9 - x, y] for x, y in o["tst"]), rows=[mirror_row(r) for r in o["rows"]], til=til)
+    ep = os.path.join(repo, "analysis", "tst-openers-tp-enum.json")
+    if "enum" in art["md5"]:
+        with open(ep, "rb") as f:
+            eraw = f.read()
+        _need(art["md5"]["enum"] == hashlib.md5(eraw).hexdigest(),
+              "analysis/tst-openers-tp.json was built from another analysis/tst-openers-tp-enum.json")
+        en = json.loads(eraw)
+        _need(en["schema"] == "tst-openers-tp-enum/1" and en["report_eligible"] is False and en["constructed"] is True,
+              "the enum artefact is not tst-openers-tp-enum/1 marked report_eligible: false / constructed: true")
+        with open(os.path.join(repo, "pipeline", "openers", "tst-openers-shapes-enum.json"), encoding="utf-8") as f:
+            enames = {s["id"]: s["names"] for s in json.load(f)["shapes"]}
+        for e in en["shapes"]:
+            _need(e["id"] not in cat, f"enum shape {e['id']} collides with a catalogued id")
+            nm = list(enames[e["id"]]) if e["mirror_of"] is None else [n + sfx for n in enames[e["mirror_of"]]]
+            cat[e["id"]] = dict(names=nm, cells=e["cells"], tst=e["tst"], rows=e["rows"],
+                                til=[dict(pieces=t["pieces"], left=t["left"], B=t["B"], p5=t["p5"], set=piece_set(t["pieces"]))
+                                     for t in e["til"]])
     lib = bag1_library(repo)
     for b in art["boards"]:
         _need(all(s in cat for s in b["shapes"]), f"board {b['name']} names a shape outside the catalogue")
