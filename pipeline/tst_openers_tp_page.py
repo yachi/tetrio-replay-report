@@ -28,6 +28,8 @@ renderer builds; no simplified glyph, no external request, no markup sink.
 ROUNDING: every percentage is FLOORED (`tst_openers_page.pct`), computed in exact fractions.
 """
 import collections
+import bisect
+import gc
 import glob
 import argparse
 import base64
@@ -712,12 +714,20 @@ def fam_strings(L, k):
 
 
 @_idmemo
+def _pair_index(art):
+    """frozenset of a pair's two board names -> its first `families.pairs` entry, once per artefact object."""
+    idx = {}
+    for P in art["families"]["pairs"]:
+        idx.setdefault(frozenset(P["boards"]), P)
+    return idx
+
+
 def pair_of(art, a, b):
     """The artefact's `families.pairs` entry of the mirror pair {a, b}: the policy over the two hands."""
-    for P in art["families"]["pairs"]:
-        if set(P["boards"]) == {a, b}:
-            return P
-    raise KeyError((a, b))
+    P = _pair_index(art).get(frozenset((a, b)))
+    if P is None:
+        raise KeyError((a, b))
+    return P
 
 
 def fl_spans(fmt, L):
@@ -866,9 +876,13 @@ def rank_data(art, RA, nc=None):
         for k in BK:
             j = [pair_joint(art, r, p, k) if mode == "both" else figs(r, k)[2] for r, p in RA]
             lim = fl if mode == "both" else th
-            rk[k] = [("#" + str(1 + sum(1 for x in j if x > j[i]))) if j[i] > lim else "–" for i in range(len(RA))]
+            neg = sorted(-x for x in j)  # bisect_left(neg, -v) = how many joints are strictly larger than v
+            rk[k] = [("#" + str(1 + bisect.bisect_left(neg, -j[i]))) if j[i] > lim else "–" for i in range(len(RA))]
             pos = sorted(range(nc), key=lambda i: (-j[i], i))
-            od[k] = [pos.index(i) for i in range(nc)]
+            inv = [0] * nc
+            for at, i in enumerate(pos):
+                inv[i] = at
+            od[k] = inv
         out[mode] = (rk, od)
     return out
 
@@ -1889,7 +1903,19 @@ def ex_mem(od, name):
     return steps, rules
 
 
+_EXPLAN_MEMO = {}
+
+
 def ex_plan_pc(pl, classes):
+    """Memoised by CONTENT (a marshal of both arguments), so a corrupted artefact copy that leaves a card's plan and classes
+    as they were still hits; the recount itself is `_ex_plan_pc`."""
+    key = marshal.dumps((pl, classes))
+    if key not in _EXPLAN_MEMO:
+        _EXPLAN_MEMO[key] = _ex_plan_pc(pl, classes)
+    return _EXPLAN_MEMO[key]
+
+
+def _ex_plan_pc(pl, classes):
     """Independent recount of `plan_pc`: deal every order of bag 2 one by one, read each rule as a list of precedences
     against the order's own piece positions, and give the order to the first rule's class (never-built rules first,
     then the steps, then the else)."""
@@ -2531,12 +2557,20 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None):
     for k in BK:
         jb = [pj_of(r, k) for r in RAr]
         js = [sj_of(r, k) for r in RAr]
+        # competition ranks recounted by walking the joints in descending order (the renderer bisects instead): a value's
+        # rank is 1 + the position of the first value equal to it
+        comp = {}
+        for md, jj in (("both", jb), ("one", js)):
+            c = {}
+            for at, x in enumerate(sorted(jj, reverse=True)):
+                c.setdefault(x, at + 1)
+            comp[md] = c
         for i, r in enumerate(RAr):
             for md, jj, lim in (("both", jb, floor), ("one", js, th)):
                 shown = RD[md][0][k][i]
                 if (shown != "–") != (jj[i] > lim):
                     bad.append(f"board {r['name']}: a {md} rank at budget {k} is printed at or below its floor, or missing above it")
-                elif shown != "–" and shown != f"#{1 + sum(1 for x in jj if x > jj[i])}":
+                elif shown != "–" and shown != f"#{comp[md][jj[i]]}":
                     bad.append(f"board {r['name']}: the {md} rank at budget {k} is not the competition rank of its joint")
         for md, jj in (("both", jb), ("one", js)):
             o = RD[md][1][k]
@@ -2580,7 +2614,7 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None):
         bad.append("no data island")
     else:
         try:
-            island = json.loads(m.group(1).replace("<\\/", "</"))
+            island = _loads_island(m.group(1))
         except ValueError:
             island = None
         try:
@@ -2741,6 +2775,24 @@ _CARDAT = re.compile(r'data-card="([^"]*)"')
 _RKNUM = re.compile(r'<div class="rk num">(.*?)</div>', re.S)
 
 
+_LOADS_MEMO = collections.OrderedDict()
+
+
+def _loads_island(raw):
+    """json.loads of a page island, memoised by its text's sha256 (the last few only: an island is megabytes once decoded).
+    A mutant of the artefact leaves the page unchanged, so its audit decodes the same island the clean audit did. Callers
+    only read and compare the result, never mutate it."""
+    k = hashlib.sha256(raw.encode()).digest()
+    if k in _LOADS_MEMO:
+        _LOADS_MEMO.move_to_end(k)
+        return _LOADS_MEMO[k]
+    v = json.loads(raw.replace("<\\/", "</"))
+    _LOADS_MEMO[k] = v
+    while len(_LOADS_MEMO) > 4:
+        _LOADS_MEMO.popitem(last=False)
+    return v
+
+
 @_idmemo
 def _art_digest(art):
     """The whole artefact's digest, once per artefact object (a corrupted copy is a new object and is hashed afresh)."""
@@ -2784,7 +2836,7 @@ def _audit_sets(page, art, cat, PR, L):
     isl = None
     if len(ix) == 1:
         try:
-            isl = json.loads(ix[0].replace("<\\/", "</"))
+            isl = _loads_island(ix[0])
         except ValueError:
             isl = None
     if isl is None:
@@ -3072,6 +3124,10 @@ def selftest(repo=REPO):
     # each audit runs in a forked worker (copy-on-write, nothing pickled); the verdicts are read back and
     # reported in submission order at the end, so the counts and the printed lines are the serial run's
     audit(page, art, cat, PR, pcxd, builds, Lsets)  # warm the identity memos in the parent: the forked workers inherit them
+    # the loaded inputs and memos are gigabytes of plain objects: move them out of the collector's reach, so neither the
+    # workers' collections (which would traverse, and dirty, the inherited pages) nor the parent's walk them again
+    gc.collect()
+    gc.freeze()
     pool = _ForkPool()
     pending = []
 
