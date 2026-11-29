@@ -144,8 +144,9 @@ function ruleList(rs) {
 // The card's decision list: from the ending with the best PC down, the dealt orders that should build each one.
 // With or without the 180 rotation in bag 2 (bag 1 stands as before): one choice for every panel.
 let ROT180 = false;
-// Which decision list: best PC rate first (false) or the class most dealt orders build first (true); one choice for every panel.
-let EASY = false;
+// Which plan: the simple one (one pair of pieces splits the orders, a short chain of shapes each side; yachi
+// 2026-11-29 「Default 簡化版」), the full list best PC rate first, or the full list easiest first; one choice for every panel.
+let MODE = 'simple';
 function planBlock(c, j, go) {
   const box = el('div', 'od');
   const draw = () => { box.replaceChildren(); planInto(box, c, j, go, draw); };
@@ -163,15 +164,16 @@ function planInto(box, c, j, go, redraw) {
   });
   box.append(bar);
   const ebar = el('div', 'od-rot');
-  [[false, D.cl.pl_best], [true, D.cl.pl_easy]].forEach(([v, txt]) => {
-    const b = el('button', v === EASY ? 'on' : null, txt); b.type = 'button';
-    b.setAttribute('aria-pressed', String(v === EASY));
-    b.addEventListener('click', () => { if (EASY !== v) { EASY = v; redraw(); } });
+  [['simple', D.cl.pl_simple], ['best', D.cl.pl_full + '：' + D.cl.pl_best], ['easy', D.cl.pl_full + '：' + D.cl.pl_easy]].forEach(([v, txt]) => {
+    const b = el('button', v === MODE ? 'on' : null, txt); b.type = 'button';
+    b.setAttribute('aria-pressed', String(v === MODE));
+    b.addEventListener('click', () => { if (MODE !== v) { MODE = v; redraw(); } });
     ebar.append(b);
   });
   box.append(ebar);
   if (!ROT180) box.append(el('p', 'muted sm', D.cl.pl_n180_note));
-  if (EASY) box.append(el('p', 'muted sm', D.cl.pl_easy_note));
+  if (MODE === 'simple') box.append(el('p', 'muted sm', D.cl.pl_simple_note));
+  if (MODE === 'easy') box.append(el('p', 'muted sm', D.cl.pl_easy_note));
   const [n0, ni, held] = (ROT180 ? c.d : c.d1)[j], p = el('p');
   if (ni) p.append(...fill(D.cl.od_n, { n: ni }), ...fill(D.cl.od_n0, { n: n0 }));
   else p.append(D.cl.pl_n180_none);
@@ -184,7 +186,29 @@ function planInto(box, c, j, go, redraw) {
     if (k !== j) b.addEventListener('click', () => go(k)); else b.disabled = true;
     return b;
   };
-  const pl = ROT180 ? (EASY ? c.ple : c.pl) : (EASY ? c.pl1e : c.pl1), ol = el('ol', 'pl');
+  if (MODE === 'simple') {
+    const sp = ROT180 ? c.sp : c.sp1, ol = el('ol', 'pl');
+    const kb = k => { const x = el('b', 'od-k', k); x.style.color = COL[k]; return x; };
+    sp.h.forEach(([chain, open], hi) => {
+      const [a, b] = hi ? [sp.p[1], sp.p[0]] : [sp.p[0], sp.p[1]];
+      const li = el('li', 'od-s'), h = el('p', 'od-h');
+      const n = chain.reduce((t, [, m]) => t + m, 0) + open;
+      const [pre, mid] = D.cl.sp_if.split('{a}'), [mid1, post] = mid.split('{b}');
+      h.append(pre, kb(a), mid1, kb(b), post.split('{n}').join(n));
+      chain.forEach(([k, m], i) => h.append(' ' + (i ? D.cl.sp_else : D.cl.pl_then) + ' ', tile(k), ' ',
+        el('span', 'muted sm', D.cl.od_count.split('{n}').join(m))));
+      li.append(h);
+      if (open) li.append(el('p', 'muted sm', D.cl.sp_open.split('{n}').join(open)));
+      ol.append(li);
+    });
+    box.append(ol);
+    if (sp.z) box.append(el('p', 'muted sm', D.cl.sp_none.split('{n}').join(sp.z)));
+    if (sp.c) box.append(el('p', 'muted sm', D.cl.sp_pc.split('{a}').join(sp.c[0]).split('{b}').join(sp.c[1])));
+    const how = el('details', 'od-how'); how.append(el('summary', 'muted sm', D.cl.od_how), el('p', 'muted sm', D.cl.od_note));
+    box.append(how);
+    return;
+  }
+  const pl = ROT180 ? (MODE === 'easy' ? c.ple : c.pl) : (MODE === 'easy' ? c.pl1e : c.pl1), ol = el('ol', 'pl');
   const step = (head, n, k, rs) => {
     const li = el('li', 'od-s' + (k === j ? ' od-yes' : '')), h = el('p', 'od-h');
     h.append(head + ' ', el('span', 'muted sm', D.cl.od_count.split('{n}').join(n)), ' ' + D.cl.pl_then + ' ', tile(k));
