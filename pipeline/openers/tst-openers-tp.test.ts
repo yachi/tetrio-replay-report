@@ -115,6 +115,13 @@ const classesOf = (ids: number[], cat: Map<number, Cat>): [number, string, numbe
   return out.sort((a, b) => b[2] - a[2] || a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
 };
 /** ub > 9/25, exactly: min(min(N2, sum b) * maxP, sum b_i * maxp5_i) / (N2 * 5040). */
+function ubNum(ids: number[], built1: number[], cat: Map<number, Cat>): bigint {
+  const mp = ids.map((id) => Math.max(0, ...cat.get(id)!.classes.values()));
+  const sum = built1.reduce((a, b) => a + b, 0);
+  const a = BigInt(Math.min(N2, sum)) * BigInt(Math.max(...mp));
+  const b = built1.reduce((s, x, i) => s + BigInt(x) * BigInt(mp[i]!), 0n);
+  return a < b ? a : b; // over N2 * B
+}
 function ubExceeds(ids: number[], built1: number[], cat: Map<number, Cat>): boolean {
   const mp = ids.map((id) => Math.max(0, ...cat.get(id)!.classes.values()));
   const sum = built1.reduce((a, b) => a + b, 0);
@@ -223,7 +230,12 @@ function problems(art: any, only?: number[]): string[] {
     // a held board is kept if its own or its mirror's bound exceeds the threshold; a placed board by its own
     const ownUb = ubExceeds(b.shapes, b.built1, cat);
     const mb = isHeld && b.mirror ? art.boards.find((x: any) => x.name === b.mirror) : null;
-    if (!ownUb && !(mb && mb.shapes.every((id: number) => cat.has(id)) && ubExceeds(mb.shapes, mb.built1, cat))) tag('ub');
+    if (art.prune.by === 'pair') {
+      // pair prune: own ub plus the mirror board's ub exceeds 9/25 (a mirror absent from the artefact counts 0)
+      const mp = b.mirror ? art.boards.find((x: any) => x.name === b.mirror) : null;
+      const sumUb = ubNum(b.shapes, b.built1, cat) + (mp && mp.shapes.every((id: number) => cat.has(id)) ? ubNum(mp.shapes, mp.built1, cat) : 0n);
+      if (!(sumUb * 25n > 9n * BigInt(N2) * BigInt(B))) tag('ub');
+    } else if (!ownUb && !(mb && mb.shapes.every((id: number) => cat.has(id)) && ubExceeds(mb.shapes, mb.built1, cat))) tag('ub');
   });
   if (keys.size !== art.boards.length) bad.push('duplicate board');
   // mirror: an involution onto the mirrored pieces
@@ -285,7 +297,7 @@ test('(c) each invariant has a mutant that fires', () => {
   fires((a) => { first(a).cum['0'] = first(a).cum.inf.map((x: number) => x + 1); }, 'budgets');
   fires((a) => { first(a).built1[0] = first(a).cum.inf[first(a).cum.inf.length - 1] + 1; }, 'built1');
   fires((a) => { first(a).built1 = first(a).built1.map(() => 1); }, 'built1');
-  fires((a) => { first(a).built1 = first(a).built1.map(() => 0); }, 'ub');
+  fires((a) => { first(a).built1 = first(a).built1.map(() => 0); const m = a.boards.find((x: any) => x.name === first(a).mirror); if (m) m.built1 = m.built1.map(() => 0); }, 'ub');
   fires((a) => { withMirror(a).mirror = null; }, 'mirror');
   fires((a) => { const b = withMirror(a); const o = a.boards.find((x: any) => x.name !== b.name && x.name !== b.mirror); b.mirror = o.name; }, 'mirror');
   fires((a) => { a.mirror_shapes.pop(); }, 'mirror_shapes');
@@ -860,7 +872,7 @@ test('(j) the fixed set (budget 2 exact triple) is valued at every budget, and p
   const fx = SETS.fixed, p = fx.boards.map((x: any) => x.pos);
   expect(p).toEqual(SETS.budgets['2'].exact['3'].boards.map((x: any) => x.pos));
   expect(fx.pairs).toEqual(SETS.budgets['2'].exact['3'].pairs);
-  const want = ['I:2,12,22,32/L:7,8,9,19/O:0,1,10,11/S:4,5,15,16/T:3,13,14,23/Z:18,28,29,39', 'I:7,17,27,37/J:0,1,2,10/O:8,9,18,19/S:11,20,21,30/T:6,15,16,26/Z:4,5,13,14', 'I:10,20,30,40/J:8,9,19,29/O:21,22,31,32/S:0,1,11,12/T:5,15,16,25/Z:7,17,18,28', 'I:19,29,39,49/L:0,1,10,20/O:27,28,37,38/S:2,11,12,21/T:4,13,14,24/Z:8,9,17,18', 'I:10,20,30,40/J:8,9,19,29/L:50,51,60,70/O:21,22,31,32/S:0,1,11,12/T:5,15,16,25', 'I:19,29,39,49/J:58,59,69,79/L:0,1,10,20/O:27,28,37,38/T:4,13,14,24/Z:8,9,17,18'];
+  const want = ['I:1,2,3,4/J:6,16,26,27/L:9,19,28,29/O:7,8,17,18/S:12,13,23,24/T:0,10,11,20', 'I:5,6,7,8/J:0,10,20,21/L:3,13,22,23/O:1,2,11,12/T:9,18,19,29/Z:16,17,25,26', 'I:10,20,30,40/J:8,9,19,29/L:2,3,4,14/O:21,22,31,32/S:0,1,11,12/T:5,15,16,25', 'I:19,29,39,49/J:5,6,7,15/L:0,1,10,20/O:27,28,37,38/T:4,13,14,24/Z:8,9,17,18', 'I:10,20,30,40/J:8,9,19,29/O:21,22,31,32/S:0,1,11,12/T:5,15,16,25/Z:7,17,18,28', 'I:19,29,39,49/L:0,1,10,20/O:27,28,37,38/S:2,11,12,21/T:4,13,14,24/Z:8,9,17,18'];
   expect(fx.boards.map((x: any) => keyOf(x.pieces))).toEqual(want);
   for (const bk of BKEYS) expect(valOf(keysOf(bk), p)).toEqual([fx.values[bk].pc3, fx.values[bk].built]);
   expect(valOf(keysOf('0'), p)).not.toEqual([fx.values['1'].pc3, fx.values['1'].built]);

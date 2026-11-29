@@ -12,14 +12,10 @@ name: tst-enum
 # the whole set, so 40 shards, 20 at a time.
 #
 # NOT a gate: nothing on push or schedule runs it, and nothing reads its output until a person commits a reviewed
-# catalogue from it. The push trigger is scoped to this file on the working branch only so the one run can start
-# before the file is on the default branch; it is removed before the branch merges.
+# catalogue from it.
 
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-y69356]
-    paths: [.github/workflows/tst-enum.yml]
 
 permissions:
   contents: read

@@ -4,14 +4,10 @@ name: tst-recount
 # two-hand pair joint, prune by pair and catalogue the 669 enumerated finishes with bag-3 pc3 above 85% (the tst-enum run).
 # The recount is hours of CPU on one machine, so pipeline/sim/tst-recount.sh splits each of its five stages into 40 shards by
 # input line; a merge job between stages concatenates the shards and runs the emitter's merge steps. NOT a gate: nothing on
-# push or schedule runs it. The push trigger is scoped to this file on the working branch so the run can start before the
-# file is on the default branch; it is removed before the branch merges.
+# push or schedule runs it.
 
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-y69356]
-    paths: [.github/workflows/tst-recount.yml]
 
 permissions:
   contents: read

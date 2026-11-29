@@ -504,6 +504,30 @@ PLAN = {
                             unless=("github-actions", "a one-off ~37 runner-hour enumeration; CI dispatch only")),
     "tst-enum-merge": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
                             unless=("github-actions", "packs tst-enum-shard's artifacts; CI dispatch only")),
+    # tst-recount.yml: the one-off recount of the TST ranking over the enumerated catalogue, five stages each a
+    # shard matrix and a merge, dispatch only. Like tst-enum it has no local run worth making.
+    "prep": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
+                  unless=("github-actions", "prepares tst-recount's inputs; CI dispatch only")),
+    "shard-A": Entry(WEEKLY, matrix="shard", never_skip="a one-off dispatch run, never on push or schedule",
+                       unless=("github-actions", "tst-recount stage A, sharded; CI dispatch only")),
+    "merge-A": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
+                       unless=("github-actions", "packs tst-recount stage A's shards; CI dispatch only")),
+    "shard-B": Entry(WEEKLY, matrix="shard", never_skip="a one-off dispatch run, never on push or schedule",
+                       unless=("github-actions", "tst-recount stage B, sharded; CI dispatch only")),
+    "merge-B": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
+                       unless=("github-actions", "packs tst-recount stage B's shards; CI dispatch only")),
+    "shard-C": Entry(WEEKLY, matrix="shard", never_skip="a one-off dispatch run, never on push or schedule",
+                       unless=("github-actions", "tst-recount stage C, sharded; CI dispatch only")),
+    "merge-C": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
+                       unless=("github-actions", "packs tst-recount stage C's shards; CI dispatch only")),
+    "shard-D": Entry(WEEKLY, matrix="shard", never_skip="a one-off dispatch run, never on push or schedule",
+                       unless=("github-actions", "tst-recount stage D, sharded; CI dispatch only")),
+    "merge-D": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
+                       unless=("github-actions", "packs tst-recount stage D's shards; CI dispatch only")),
+    "shard-E": Entry(WEEKLY, matrix="shard", never_skip="a one-off dispatch run, never on push or schedule",
+                       unless=("github-actions", "tst-recount stage E, sharded; CI dispatch only")),
+    "merge-E": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
+                       unless=("github-actions", "packs tst-recount stage E's shards; CI dispatch only")),
     # verify.yml's Pages deploy: every step is a `uses:`, so there is nothing here to run, and
     # it runs only on a push to main in CI. Planned so its `needs:` list is checked (see
     # `deploy_problems`), excused so the summary says it did not run instead of printing ok.
