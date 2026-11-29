@@ -29,7 +29,9 @@ rules were checked only against the buildable orders, so a rule or the else step
 The list is exact where `open` and `none_open` are 0. `no180` repeats `n`, `w` and `plans` with the binary run under `NO180=1`
 (the engine's search without the 180 rotation, for every bag-2 piece; bag 1 stands on the board as before), checked to be
 a subset of the 180 orders and never cheaper; the cum check does not apply to it. `easy` (schema /6, yachi 2026-11-29:
-「定係由最易砌嘅形開始先？」) is, in each section, the same walk with the classes taken easiest first (`easy()`). Nothing here is a corpus figure. `--check` re-runs it and fails unless the committed
+「定係由最易砌嘅形開始先？」) is, in each section, the same walk with the classes taken easiest first (`easy()`). `simple` (schema /7, yachi
+2026-11-29: 「s 黎先砌呢個形, o 黎先就砌另一個形」, then 「Default 簡化版」) is, in each section, one pair splitting the orders
+and a short chain per half; see `simple()`. Nothing here is a corpus figure. `--check` re-runs it and fails unless the committed
 artefact is byte-identical.
 """
 import argparse, base64, hashlib, itertools, json, subprocess, sys, zlib
@@ -254,6 +256,58 @@ def easy(ws):
     return sorted(ws, key=lambda iw: (-pc(iw[1]), iw[0]))
 
 
+SIMPLE_MAX = 3
+
+
+def chain_take(H, chain, wd):
+    """Each order of H to the first class of `chain` that builds it: [[class, how many], ...] and the orders none takes."""
+    out = []
+    for i in chain:
+        t = H & wd[i]
+        out.append([i, pc(t)])
+        H &= ~t
+    return out, H
+
+
+def simple(pre, ws, p5):
+    """The card's simple plan (yachi 2026-11-29: 「s 黎先砌呢個形, o 黎先就砌另一個形」, then 「Default 簡化版」): one pair
+    (A, B) of IJLOSTZ splits the 5040 orders by which is dealt first, and each half has a short chain: build its first
+    class, and when the order does not build it, the next. Per half the chain is a set of at most three live classes
+    taken best PC rate first, which hands every order the best class of the set that builds it: the set covering the
+    most buildable orders of the half, then with the fewest classes (a short chain is what makes it simple to keep in
+    mind), then with the most bag-3 PC deals (sum of p5 over the orders it takes), then the first in the class order.
+    Sets come shortest first, so once one covers the whole half no longer set can win and the search stops there. The
+    pair is the one whose two halves cover the most, then use the fewest classes, then take the most PC deals, first in
+    the pair list on a tie. halves[0] is A before B. open is the buildable orders a half's chain leaves, none the orders no class
+    builds. Nothing here is checked against a dealt game: it is a reading of `w`."""
+    wd = dict(ws)
+    lv = sorted(wd, key=lambda i: (-p5[i], i))
+    B = 0
+    for w in wd.values():
+        B |= w
+    sets = [c for n in range(1, SIMPLE_MAX + 1) for c in itertools.combinations(lv, n)]
+
+    def half(H):
+        H &= B
+        best = None
+        for c in sets:
+            if best is not None and best[0][0] == 0 and len(c) > best[0][1]:
+                break
+            take, left = chain_take(H, c, wd)
+            key = (pc(left), len(c), -sum(p5[i] * n for i, n in take))
+            if best is None or key < best[0]:
+                best = (key, [[i, n] for i, n in take], pc(left))
+        return best
+    top = None
+    for a, b in PAIRS:
+        h = [half(pre[a + b]), half(pre[b + a])]
+        key = tuple(x + y for x, y in zip(h[0][0], h[1][0]))
+        if top is None or key < top[0]:
+            top = (key, a + b, h)
+    _k, pr, h = top
+    return {"pair": pr, "halves": [{"chain": x[1], "open": x[2]} for x in h], "none": pc(FULL & ~B)}
+
+
 def build():
     art, cat = TP.load_inputs(str(ROOT))
     ls = lines(art, cat)
@@ -271,7 +325,7 @@ def build():
     cls0 = classes(run(ls, no180=True))
     pre = prec_sets(P)
     terms = terms_of(pre)
-    orders, plans, orders0, plans0, easy1, easy0 = {}, {}, {}, {}, {}, {}
+    orders, plans, orders0, plans0, easy1, easy0, simple1, simple0 = {}, {}, {}, {}, {}, {}, {}, {}
     for r, _ in TP.ranked(art, cat):
         per = {i: cls[(r["name"], i)] for i in TP.live(r)}
         check_cum(r, per)
@@ -285,6 +339,8 @@ def build():
         ws = [(i, int.from_bytes(base64.b64decode(orders[f"{r['name']}#{i}"]["w"]), "little")) for i in sorted(per)]
         plans[r["name"]] = plan(pre, terms, ws)
         easy1[r["name"]] = plan(pre, terms, easy(ws))
+        p5 = {i: r["classes"][i][2] for i in per}
+        simple1[r["name"]] = simple(pre, ws, p5)
         per0 = {i: cls0[(r["name"], i)] for i in TP.live(r)}
         for i, s in per0.items():
             # without the 180 the engine reaches a subset of the cells, so an order can only get dearer or be lost
@@ -296,10 +352,11 @@ def build():
         ws0 = [(i, int.from_bytes(base64.b64decode(orders0[f"{r['name']}#{i}"]["w"]), "little")) for i in sorted(per0)]
         plans0[r["name"]] = plan(pre, terms, ws0)
         easy0[r["name"]] = plan(pre, terms, easy(ws0))
+        simple0[r["name"]] = simple(pre, ws0, p5)
     with open(ROOT / "analysis" / "tst-openers-tp.json", "rb") as f:
         tp = md5(f.read())
     return {
-        "schema": "tst-openers-tp-orders/6",
+        "schema": "tst-openers-tp-orders/7",
         "report_eligible": False,
         "constructed": True,
         "about": ("Per ranked card and live class of docs/tst-openers.html: of the 5040 dealt orders of bag 2 (bag 1 on the "
@@ -315,7 +372,9 @@ def build():
                   "holds the same orders (n, w) and plans with the engine's 180 rotation removed for every bag-2 piece "
                   "(bag 1 stands on the board as before); its orders are a subset of the 180 ones and never cheaper. easy, in "
                   "each section, is the same decision list with the classes taken easiest first: the class most dealt "
-                  "orders build first, ties by the class order."),
+                  "orders build first, ties by the class order. simple, in each section, is one pair (A, B) splitting the orders by which "
+                  "is dealt first and per half a chain of at most two classes (three when two cannot cover the half), best PC "
+                  "rate first: build the first class that the order builds; halves[0] is A before B."),
         "rule_max": RULE_MAX,
         "budgets": [bk for bk, _ in BUDGETS],
         "pairs": ["".join(p) for p in PAIRS],
@@ -323,7 +382,8 @@ def build():
         "orders": orders,
         "plans": plans,
         "easy": easy1,
-        "no180": {"orders": orders0, "plans": plans0, "easy": easy0},
+        "simple": simple1,
+        "no180": {"orders": orders0, "plans": plans0, "easy": easy0, "simple": simple0},
     }
 
 

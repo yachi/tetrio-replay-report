@@ -270,13 +270,20 @@ def load_orders(repo=REPO):
         _need(od["md5"]["tst_openers_tp"] == hashlib.md5(f.read()).hexdigest(),
               "the orders artefact was built from another analysis/tst-openers-tp.json: re-run emit-tst-orders.py")
     _need(od["pairs"] == ["".join(p) for p in itertools.combinations("IJLOSTZ", 2)], "the orders artefact's pair list")
-    _need(od.get("schema") == "tst-openers-tp-orders/6", "the orders artefact's schema: re-run emit-tst-orders.py")
-    _need(set(od.get("no180") or {}) == {"orders", "plans", "easy"}, "the orders artefact has no no180 section")
+    _need(od.get("schema") == "tst-openers-tp-orders/7", "the orders artefact's schema: re-run emit-tst-orders.py")
+    _need(set(od.get("no180") or {}) == {"orders", "plans", "easy", "simple"}, "the orders artefact has no no180 section")
     for tag, sec, pairs in (("", od, True), ("no180 ", od["no180"], False)):
         if not pairs:
             _need(set(sec["orders"]) == set(od["orders"]) and set(sec["plans"]) == set(od["plans"]) == set(sec["easy"]),
                   "the no180 section's keys are not the 180 section's")
         _need(set(sec["easy"]) == set(sec["plans"]), f"{tag}the easiest-first plans are not one per card")
+        _need(set(sec["simple"]) == set(sec["plans"]), f"{tag}the simple plans are not one per card")
+        for card, sp in sec["simple"].items():
+            _need(set(sp) == {"pair", "halves", "none"} and sp["pair"] in od["pairs"] and len(sp["halves"]) == 2,
+                  f"{tag}simple plan {card}: keys")
+            for h in sp["halves"]:
+                _need(set(h) == {"chain", "open"} and 1 <= len(h["chain"]) <= 3
+                      and all(f"{card}#{i}" in sec["orders"] for i, _n in h["chain"]), f"{tag}simple plan {card}: a half")
         for key, v in sec["orders"].items():
             n = v["n"]
             _need(len(n) == 4 and 0 <= n[0] <= n[1] <= n[2] <= n[3] <= BAG, f"{tag}orders {key}: n must be non-decreasing in 0..5040")
@@ -305,6 +312,31 @@ def card_plan(od, r, key="plans"):
     return dict(r=pl["nr"], s=[[lv.index(i), rs, tot] for i, rs, tot in pl["steps"]],
                 e=[lv.index(pl["else"][0]), pl["else"][1]] if pl["else"] else None, o=pl["open"], z=pl["none"],
                 y=pl["none_open"])
+
+
+def card_simple(od, r):
+    """The card's simple plan for the island (yachi 2026-11-29: 「s 黎先砌呢個形, o 黎先就砌另一個形」): {p: the pair "AB",
+    h: [[[tile j, orders], ...], open] for "A before B" then "B before A", z: orders no class builds, c: the PC-rate line
+    [this plan's, the best-first list's] or None}. `od` is a section of the orders artefact."""
+    lv = live(r)
+    sp = od["simple"][r["name"]]
+    a, b = simple_pc(od, r), plan_pc(od, r, "plans")
+    return dict(p=sp["pair"], h=[[[[lv.index(i), n] for i, n in h["chain"]], h["open"]] for h in sp["halves"]],
+                z=sp["none"], c=[pct(a), pct(b)] if a is not None and b is not None else None)
+
+
+def simple_pc(sec, r):
+    """Bag-3 PC given built when bag 2 follows the card's simple plan: each half's orders go to the first class of its
+    chain that builds them. Exact: sum(n * p5) / (decided * 5040), from the artefact's recorded per-class counts."""
+    sp = sec["simple"].get(r["name"])
+    if sp is None:
+        return None
+    num = den = 0
+    for h in sp["halves"]:
+        for i, n in h["chain"]:
+            num += n * r["classes"][i][2]
+            den += n
+    return Fraction(num, den * BAG) if den else None
 
 
 _PERMS = None
@@ -928,7 +960,7 @@ def counts_line(b, k, C):
     return C["counts"].format(bk=C["bk_" + k], cum=f"{cum:,}", n2=f"{N2:,}", p3n=f"{n:,}", p3d=f"{cum * BAG:,}")
 
 
-CL_KEYS = ("od_title", "od_n", "od_n0", "od_held", "od_how", "od_before", "od_and", "od_count", "od_rmore", "od_note", "pl_title", "pl_if", "pl_or", "pl_then", "pl_else", "pl_always", "pl_open", "pl_none", "pl_nr", "pl_none_open", "pl_here", "pl_tile", "pl_r180", "pl_n180", "pl_best", "pl_easy", "pl_easy_note", "pl_n180_note", "pl_n180_none", "pcx_b3", "pcx_left", "pcx_deal3", "pcx_hold", "pcx_none3",
+CL_KEYS = ("od_title", "od_n", "od_n0", "od_held", "od_how", "od_before", "od_and", "od_count", "od_rmore", "od_note", "pl_title", "pl_if", "pl_or", "pl_then", "pl_else", "pl_always", "pl_open", "pl_none", "pl_nr", "pl_none_open", "pl_here", "pl_tile", "pl_r180", "pl_n180", "pl_best", "pl_easy", "pl_easy_note", "pl_simple", "pl_simple_note", "sp_if", "sp_else", "sp_open", "sp_none", "sp_pc", "pl_full", "pl_n180_note", "pl_n180_none", "pcx_b3", "pcx_left", "pcx_deal3", "pcx_hold", "pcx_none3",
            "cl_hint", "bo_title", "bo_note", "bo_b1", "bo_rest", "bo_tst", "bo_sd", "bo_step", "bo_first", "bo_prev", "bo_next",
            "bo_last", "bo_pc", "bo_pc_note", "bo_none", "bo_nobuild", "an_v3", "an_play", "an_pause", "an_speed",
            "an_slow", "an_mid", "an_fast", "an_seek", "an_clear", "an_left", "an_pcg", "an_pc_step", "an_pc_done", "an_static")
@@ -977,7 +1009,8 @@ def build_data(art, cat, R, PR, builds, pcxd, orders, pt=None):
         cards[r["name"]] = dict(tst=s["tst"], f=strings(r), rk={m: {k: RD[m][0][k][n] for k in BK} for m in MODES}, o={m: {k: RD[m][1][k][n] for k in BK} for m in MODES},
                                 t=card_rows(cat, r), n1=len(r["pieces"]), b=bb, x=xx, d=oo, pl=card_plan(orders, r),
                                 ple=card_plan(orders, r, "easy"), d1=o1, pl1=card_plan(orders["no180"], r),
-                                pl1e=card_plan(orders["no180"], r, "easy"), kind=r["kind"],
+                                pl1e=card_plan(orders["no180"], r, "easy"), sp=card_simple(orders, r),
+                                sp1=card_simple(orders["no180"], r), kind=r["kind"],
                                 cnt={k: counts_line(r, k, PR["card"]) for k in BK})
         if pt is not None:
             cards[r["name"]]["ft"] = tstrings(r, pt[r["name"]])
@@ -2314,6 +2347,56 @@ def audit_orders(island, R, orders):
                     bad.append(f"{tag}: the never-built orders no rule decides")
                 if c.get(ik) != card_plan(sec, r, key):
                     bad.append(f"{tag}: the island plan is not the artefact's")
+            if len(ws) == len(lv):
+                bad += audit_simple(sec, r, ws, pre, full, c.get("sp" if main else "sp1"), sname)
+    return bad
+
+
+def audit_simple(sec, r, ws, pre, full, isl, sname):
+    """The simple plan re-derived from `w` by a second route: every set of one to three live classes (no early stop),
+    each half's orders handed in turn to the set's classes best PC rate first, the half's key (buildable orders left,
+    classes, minus the PC deals taken), the pair minimising the sum of its halves' keys, first in IJLOSTZ pair order on
+    a tie. The artefact's pair, chains, counts, opens and never-built count must be exactly that, and the island's
+    `sp` / `sp1` must be card_simple's reading of it."""
+    tag = f"island card {r['name']} simple plan{sname}"
+    sp = sec["simple"].get(r["name"])
+    if sp is None:
+        return [f"{tag}: no simple plan"]
+    pc = int.bit_count
+    p5 = {i: r["classes"][i][2] for i in ws}
+    order = sorted(ws, key=lambda i: (-p5[i], i))
+    B = 0
+    for w in ws.values():
+        B |= w
+    cands = [list(c) for n in (1, 2, 3) for c in itertools.combinations(order, n)]
+
+    def best_half(H):
+        H &= B
+        top = None
+        for c in cands:
+            left, take, deals = H, [], 0
+            for i in c:
+                t = left & ws[i]
+                take.append([i, pc(t)])
+                deals += p5[i] * pc(t)
+                left &= ~t
+            k = (pc(left), len(c), -deals)
+            if top is None or k < top[0]:
+                top = (k, take, pc(left))
+        return top
+    want = None
+    for a, b in itertools.combinations("IJLOSTZ", 2):
+        h = [best_half(pre[a + b]), best_half(pre[b + a])]
+        k = tuple(x + y for x, y in zip(h[0][0], h[1][0]))
+        if want is None or k < want[0]:
+            want = (k, a + b, h)
+    _k, pr, h = want
+    exp = {"pair": pr, "halves": [{"chain": x[1], "open": x[2]} for x in h], "none": pc(full & ~B)}
+    bad = []
+    if sp != exp:
+        bad.append(f"{tag}: not the plan w gives ({sp} against {exp})")
+    if isl != card_simple(sec, r):
+        bad.append(f"{tag}: the island plan is not the artefact's")
     return bad
 
 
@@ -3754,6 +3837,30 @@ def selftest(repo=REPO):
     island_mut("the 180 and no-180 lines swapped", swap_sec)
     island_mut("an easiest-first plan swapped for the best-first one", lambda isl: next((c.__setitem__("pl1e", c["pl1"])
                                                                                   for _n, c in isl_iter(isl) if c["pl1e"] != c["pl1"]), False))
+    def sp_chain(sp, S, card):  # a two-class chain run the other way round: its counts move, or it is not the best
+        for h in sp["halves"]:
+            if card in ranked_names and len(h["chain"]) > 1:
+                h["chain"] = h["chain"][::-1]
+                return
+        return False
+
+    def sp_count(sp, S, card):
+        if card not in ranked_names:
+            return False
+        sp["halves"][1]["chain"][0][1] -= 1
+
+    def sp_pair(sp, S, card):  # the halves swapped: the pair then names the wrong half first
+        if card not in ranked_names or sp["halves"][0] == sp["halves"][1]:
+            return False
+        sp["halves"] = sp["halves"][::-1]
+    for f, lab in ((sp_chain, "a simple plan's chain reversed"), (sp_count, "a simple plan's count edited"),
+                   (sp_pair, "a simple plan's halves swapped")):
+        art_mut(lab, f, key="simple")
+    art_mut("a simple plan's chain reversed", sp_chain, sec=True, key="simple")
+    island_mut("the simple plans of the two sections swapped", lambda isl: next((c.update(sp=c["sp1"], sp1=c["sp"])
+                                                                              for _n, c in isl_iter(isl) if c["sp"] != c["sp1"]), False))
+    island_mut("a simple plan's tile moved", lambda isl: next((c["sp"]["h"][0][0][0].__setitem__(0, c["sp"]["h"][0][0][0][0] + 1)
+                                                             for _n, c in isl_iter(isl)), False))
     island_mut("a no-180 plan step's tile moved", lambda isl: next((c["pl1"]["s"][0].__setitem__(0, c["pl1"]["s"][0][0] + 1)
                                                                   for _n, c in isl_iter(isl) if c["pl1"]["s"]), False))
     island_mut("a no-180 n_inf edited", lambda isl: next((c["d1"][0].__setitem__(1, c["d1"][0][1] + 1)
