@@ -27,7 +27,7 @@ HELD BOARDS (schema tst-openers-tp/2) are added on top of the committed placed b
 
   H1  python3 $E --tpl-input --mirror-out $W/mirror.out > $W/tpl.in             # same lines as O3
   H2  FIXED=1 LASTONLY=1 JOBS=4 $B < $W/tpl.in > $W/lasth.out                   # no TPL: every six-kind board, built count per shape
-  H3  python3 $E --multi-input --held --mirror-art --last-held $W/lasth.out > $W/hmulti.in   # held prune (own or mirror ub), h<i> lines
+  H3  python3 $E --multi-input --held --mirror-art --last-held $W/lasth.out > $W/hmulti.in   # held prune (pair_ok under PRUNE_BY=pair), h<i> lines
   H4  for n in 0 1 2; do MULTI=1 SDB=$n JOBS=4 $B < $W/hmulti.in > $W/hsd$n.out; done ; MULTI=1 JOBS=4 $B < $W/hmulti.in > $W/hinf.out
   H5  python3 $E --merge --reuse-placed analysis/tst-openers-tp.json --last-held $W/lasth.out --hsd0 $W/hsd0.out --hsd1 $W/hsd1.out \
          --hsd2 $W/hsd2.out --hinf $W/hinf.out --out analysis/tst-openers-tp.json
@@ -52,7 +52,7 @@ preview the first bag's dealt order o1 is known before any hold decision, so the
   F2  with J_v(r) = sum_k (D_k(r) - D_{k-1}(r)) p5_k, the policy picks per o1 the variant maximising J_v(b - s_v(o1)) (ties:
       larger built count, then the earlier name); pc3_F = sum_o1 that maximum, joint_F = pc3_F / 5040^3, built_F = the sum of the
       chosen variants' bag-2 counts over 5040^2. The choice is made per budget.
-  F3  a variant pruned from the ranking (upper bound <= 36%) is still counted: every candidate board of the counter's
+  F3  a variant pruned from the ranking (fails the prune, see PRUNE BY PAIR) is still counted: every candidate board of the counter's
       enumeration that is a listed layout less one piece is an x board in `analysis/tst-openers-tp-x.json`, with its own cum
       (built by F1 forwards from tst-d's D and its own first-bag vector), so `families.complete` is true. Cards and ranks stay
       per mirror pair by the board's own joint; an x board has no card and no rank.
@@ -94,8 +94,12 @@ test pins boards by their pieces, never their names.
 
 UPPER BOUND. For a board listed by shapes S with single-shape built counts b_s (the LASTONLY run) and best leftover
 chance m_s = max p5 / 5040: ub = min( min(1, sum b_s/5040^2) * max m_s , sum (b_s/5040^2) * m_s ), exact Fractions.
-pc3 of the union is at most ub for every budget, so a board with ub <= 9/25 can never exceed 36%: ranks are complete
-above 36% and nowhere below it.
+pc3 of the union is at most ub for every budget, so a board with ub <= 9/25 can never exceed 36%.
+PRUNE BY PAIR (PRUNE_BY = "pair", written as prune.by): a board is kept when its ub plus its mirror board's ub exceeds
+9/25 (pair_ok). The two-hand figure of a pair (the policy over a board and its mirror) is at most the sum of the two
+ubs, so a pair both of whose boards were dropped can never exceed 36% on either figure, and both the single-hand and the
+two-hand ranks are complete above 36%. An artefact with no prune.by was pruned per board (ub > 9/25; a held board also
+when its mirror's ub is), and its two-hand ranks are complete only above 72%.
 """
 import argparse, collections, hashlib, json, sys
 from fractions import Fraction
@@ -325,9 +329,21 @@ def upper_bound(L, cat):
     return min(min(Fraction(1), s) * max(mp.values()), sum(bs[i] * mp[i] for i in bs))
 
 
+PRUNE_BY = "pair"
+
+
+def pair_ok(k, ub, th):
+    """The pair-union prune: keep a board when its upper bound plus its mirror's exceeds the threshold. The two-hand figure
+    of a mirror pair is at most the sum of the two hands' joints, so a pair with ub + ub_mirror <= th can never exceed it:
+    two-hand ranks are complete above the threshold. It keeps a superset of the per-board rule (ub > th), so single-hand
+    ranks stay complete too, and it keeps a pair together."""
+    return ub[k] + ub.get(mirror_board_key(k), 0) > th
+
+
 def kept_boards(boards, cat):
     ub = {k: upper_bound(L, cat) for k, L in boards.items()}
-    keep = [k for k in boards if ub[k] > Fraction(*THRESH)]
+    th = Fraction(*THRESH)
+    keep = [k for k in boards if (pair_ok(k, ub, th) if PRUNE_BY == "pair" else ub[k] > th)]
     keep.sort(key=lambda k: (-ub[k], k))
     return keep, ub
 
@@ -342,7 +358,7 @@ def kept_held(boards, cat):
         assert all(kk != "T" for kk, _ in k), "a T in a held board"
         mk = mirror_board_key(k)
         assert mk != k, "a held board equal to its own mirror"
-        if ub[k] > th or (mk in ub and ub[mk] > th):
+        if (pair_ok(k, ub, th) if PRUNE_BY == "pair" else (ub[k] > th or (mk in ub and ub[mk] > th))):
             keep.append(k)
     keep.sort(key=lambda k: (-ub[k], k))
     return keep, ub
@@ -588,10 +604,15 @@ def header(shapes, mirror_shapes, assumed, boards, prune):
     }
 
 
-def prune_of(placed, held):
-    """placed / held: [boards_total, kept]."""
-    return {"threshold": list(THRESH), "boards_total": placed[0] + held[0], "kept": placed[1] + held[1],
-            "kinds": {"placed": list(placed), "held": list(held)}}
+def prune_of(placed, held, by=None):
+    """placed / held: [boards_total, kept]. `by` is the rule both kinds were pruned by: "pair" (pair_ok) is written; an
+    artefact without the key was pruned per board, and the page then certifies two-hand ranks only above 2 x threshold."""
+    by = by or PRUNE_BY
+    out = {"threshold": list(THRESH), "boards_total": placed[0] + held[0], "kept": placed[1] + held[1],
+           "kinds": {"placed": list(placed), "held": list(held)}}
+    if by == "pair":
+        out["by"] = "pair"
+    return out
 
 
 def mk_artefact(old, shapes, mirror_shapes, assumed, plan, results, prune_total):
@@ -743,10 +764,12 @@ def validate(art, cat_given=None, path="artefact"):
             prev_b = c
         assert max(b["built1"]) <= b["cum"]["inf"][-1] <= sum(b["built1"]), f"{b['name']}: built bounds"
         L = dict(zip(b["shapes"], b["built1"]))
-        ok = upper_bound(L, cat) > th
-        if is_held and not ok and b["mirror"] is not None:
-            o = names[b["mirror"]]
-            ok = upper_bound(dict(zip(o["shapes"], o["built1"])), cat) > th
+        u = upper_bound(L, cat)
+        um = upper_bound(dict(zip(names[b["mirror"]]["shapes"], names[b["mirror"]]["built1"])), cat) if b["mirror"] is not None else 0
+        if art["prune"].get("by") == "pair":
+            ok = u + um > th
+        else:
+            ok = u > th or (is_held and um > th)
         assert ok, f"{b['name']}: upper bound under the threshold"
     if art["schema"] == SCHEMA:
         validate_families(art)
@@ -905,7 +928,7 @@ def merge_held(args):
     hb = board_records(plan, res, "h")
     assert {board_key(b["pieces"]) for b in placed}.isdisjoint({board_key(b["pieces"]) for b in hb})
     pk = prev["prune"].get("kinds", {"placed": [prev["prune"]["boards_total"], prev["prune"]["kept"]]})
-    art = header(shapes, ms, prev["mirror"]["assumed"], placed + hb, prune_of(pk["placed"], [len(boards), len(keep)]))
+    art = header(shapes, ms, prev["mirror"]["assumed"], placed + hb, prune_of(pk["placed"], [len(boards), len(keep)], prev["prune"].get("by", "board")))
     validate(art, cat_given=cat)
     write_art(art, args.out)
     print(f"wrote {args.out}: {len(placed)} placed + {len(hb)} held boards (of {len(boards)} held candidates)", file=sys.stderr)

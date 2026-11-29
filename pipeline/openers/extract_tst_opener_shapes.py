@@ -44,6 +44,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SHAPES = HERE / 'tst-openers-shapes.json'
+ENUM = HERE / 'tst-openers-shapes-enum.json'
+ENUM_SHA256 = 'a6144ac745823b87391a25d689fb556ba7b61860f27fecc2565574258f58ad6f'
+ENUM_MIN_PC3 = 5040 * 85 // 100  # enum_pc3 must EXCEED this (yachi 2026-11-29: over 85%)
 SCHEMA = 'tst-opener-shapes/1'
 
 FULL_CELLS = 52
@@ -394,6 +397,55 @@ def verify(data, wikitext_dir=None, routes_dir=HERE, pinned=PINNED):
     return probs, rep
 
 
+# ---- the enumerated finishes (tst-openers-shapes-enum.json) --------------------------------------
+
+def mirror_key(cells, slot):
+    return key([(9 - x, y) for x, y in cells], [(9 - x, y) for x, y in slot])
+
+
+def verify_enum(enum, data):
+    """Problems of the enumerated-finish file against the hand catalogue. Tags: enum-schema, enum-survey,
+    enum-clear3, enum-clash, enum-dup, enum-pc3. Each shape is re-checked from its own cells: the
+    survey rule, a stood T slot clearing exactly three rows that tsts() also finds, no catalogue shape
+    in either hand, no other enum shape in either hand, and enum_pc3 over 85% of 5040."""
+    probs = []
+    bad = lambda t, m: probs.append((t, m))
+    src = enum.get('source', {})
+    if enum.get('schema') != 'tst-openers-shapes-enum/1' or src.get('artifact_sha256') != ENUM_SHA256:
+        bad('enum-schema', 'schema or the enumeration artifact sha256 is not the recorded one')
+    cat = set()
+    for s in data['shapes']:
+        k = key(s['cells'], s['tst'])
+        cat.add(k)
+        cat.add(mirror_key(s['cells'], s['tst']))
+    cat_ids = {s['id'] for s in data['shapes']}
+    seen, ids = {}, set()
+    for s in enum['shapes']:
+        i = s['id']
+        if i in ids or i in cat_ids or i >= 1000:
+            bad('enum-dup', f'E{i}: id reused, or in the catalogue, or in the mirror range')
+        ids.add(i)
+        cells = {tuple(c) for c in s['cells']}
+        slot = {tuple(c) for c in s['tst']}
+        if len(cells) != len(s['cells']) or len(cells) != 52 or not survey_ok(cells):
+            bad('enum-survey', f'E{i}: not 52 distinct cells passing the survey rule')
+        if (not is_stood_t(slot) or slot & cells or len(clears(cells, slot)) != 3
+                or tuple(sorted(slot)) not in tsts(cells)):
+            bad('enum-clear3', f'E{i}: the slot is not a resting stood T clearing three rows')
+        k = key(cells, slot)
+        if k in cat:
+            bad('enum-clash', f'E{i}: already in the catalogue (either hand)')
+        for kk in (k, mirror_key(cells, slot)):
+            if kk in seen:
+                bad('enum-dup', f'E{i}: the same finish as E{seen[kk]} (either hand)')
+        seen.setdefault(k, i)
+        if not isinstance(s.get('enum_pc3'), int) or not ENUM_MIN_PC3 < s['enum_pc3'] <= 5040:
+            bad('enum-pc3', f'E{i}: enum_pc3 is not over 85% of 5040')
+        if s.get('names') != [f'窮舉收尾形 E{i}']:
+            bad('enum-schema', f'E{i}: name is not the generated one')
+    return probs
+
+
 # ---- selftest -----------------------------------------------------------------------------------
 
 def synthetic_wikitext(data, out: Path):
@@ -492,6 +544,41 @@ def selftest():
     mutant('d: a stale partial list', lambda d: None, 'stale',
            pinned=dict(PINNED, partial=PARTIAL_IDS[1:]))
 
+    enum = json.loads(ENUM.read_text())
+    eprobs = verify_enum(enum, data)
+    if eprobs:
+        print('selftest: the committed enum file does not verify:', eprobs[:3])
+        return 1
+
+    def emutant(name, fn, tag):
+        e = copy.deepcopy(enum)
+        fn(e)
+        results.append((name, any(t == tag for t, _ in verify_enum(e, data)), tag))
+
+    def e_move(e):
+        e['shapes'][0]['cells'][0] = [e['shapes'][0]['cells'][0][0], 30]
+
+    def e_slot(e):
+        e['shapes'][1]['tst'] = [[x, y + 1] for x, y in e['shapes'][1]['tst']]
+
+    def e_clash(e):
+        c = data['shapes'][0]
+        e['shapes'][2].update(cells=[[9 - x, y] for x, y in c['cells']], tst=[[9 - x, y] for x, y in c['tst']])
+
+    def e_dup(e):
+        a = e['shapes'][0]
+        e['shapes'][3].update(cells=[[9 - x, y] for x, y in a['cells']], tst=[[9 - x, y] for x, y in a['tst']])
+
+    def e_pc3(e):
+        e['shapes'][4]['enum_pc3'] = ENUM_MIN_PC3
+
+    emutant('e: an enum cell moved', e_move, 'enum-survey')
+    emutant('e: an enum slot moved up', e_slot, 'enum-clear3')
+    emutant('e: an enum shape is a catalogue shape mirrored', e_clash, 'enum-clash')
+    emutant('e: two enum shapes are mirrors', e_dup, 'enum-dup')
+    emutant('e: enum_pc3 at exactly 85%', e_pc3, 'enum-pc3')
+    emutant('e: the artifact sha256 changed', lambda e: e['source'].update(artifact_sha256='0' * 64), 'enum-schema')
+
     # control: the synthetic wikitext of the unmutated file must verify, or the wikitext mutants mean nothing
     with tempfile.TemporaryDirectory() as td:
         synthetic_wikitext(data, Path(td))
@@ -514,6 +601,10 @@ def main(argv=None):
         return selftest()
     data = json.loads(SHAPES.read_text())
     probs, rep = verify(data, wikitext_dir=a.wikitext_dir)
+    enum = json.loads(ENUM.read_text())
+    probs += verify_enum(enum, data)
+    print(f'enumerated finishes: {len(enum["shapes"])}, each 52 cells, a stood T clearing three rows, '
+          f'in no catalogue hand and no other enum hand, enum_pc3 over 85%')
     for tag, msg in probs:
         print(f'FAIL [{tag}] {msg}')
     print(f'shapes: {len(data["shapes"])}, ids unique, every slot a stood T clearing three rows; '
