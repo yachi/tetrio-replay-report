@@ -189,12 +189,20 @@ function planInto(box, c, j, go, redraw) {
   if (MODE === 'simple') {
     const sp = ROT180 ? c.sp : c.sp1, ol = el('ol', 'pl');
     const kb = k => { const x = el('b', 'od-k', k); x.style.color = COL[k]; return x; };
-    sp.h.forEach(([chain, open], hi) => {
-      const [a, b] = hi ? [sp.p[1], sp.p[0]] : [sp.p[0], sp.p[1]];
+    // Both halves choosing the same shapes in the same order: the pair decides nothing, so one step, counts summed.
+    const [c0, c1] = sp.h.map(([chain]) => chain.map(([k]) => k).join());
+    const halves = c0 === c1
+      ? [[sp.h[0][0].map(([k, m], i) => [k, m + sp.h[1][0][i][1]]), sp.h[0][1] + sp.h[1][1], -1]]
+      : sp.h.map(([chain, open], hi) => [chain, open, hi]);
+    halves.forEach(([chain, open, hi]) => {
       const li = el('li', 'od-s'), h = el('p', 'od-h');
       const n = chain.reduce((t, [, m]) => t + m, 0) + open;
-      const [pre, mid] = D.cl.sp_if.split('{a}'), [mid1, post] = mid.split('{b}');
-      h.append(pre, kb(a), mid1, kb(b), post.split('{n}').join(n));
+      if (hi < 0) h.append(D.cl.sp_any.split('{n}').join(n));
+      else {
+        const [a, b] = hi ? [sp.p[1], sp.p[0]] : [sp.p[0], sp.p[1]];
+        const [pre, mid] = D.cl.sp_if.split('{a}'), [mid1, post] = mid.split('{b}');
+        h.append(pre, kb(a), mid1, kb(b), post.split('{n}').join(n));
+      }
       li.append(h);
       chain.forEach(([k, m], i) => {
         const r = el('div', 'sp-row');
