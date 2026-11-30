@@ -33,11 +33,11 @@
   },
   "kickset": "SRS+",
   "allow180": true,
-  "date": "2026-10-16T00:00:00.000Z",
+  "date": "2026-11-30T00:00:00.000Z",
   "frames_per_input": 4
  },
  "inputs": {
-  "routes_md5": "5dc78492640ae47838f55c038425c438",
+  "routes_md5": "fc6137c47d5bae0f58cdcf2f11bf5eea",
   "planner_md5": "88ef0c9ba031e2776bf15125b4a6daa4",
   "emit_replay_md5": "2acf99b059380595cc3fa14df268e8bb",
   "classifier_md5": "a826d451c07fcf555f2680d3252943af"
