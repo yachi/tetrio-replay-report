@@ -28,14 +28,18 @@ export JOBS=${JOBS:-$(nproc)}
 TAG=""; [ "${NO180:-}" = 1 ] && TAG="-no180"
 mkdir -p "$W/out"
 
+# the run names a spec line stands for (a split run @<p> stands for four)
+names() { case $1 in @*) local p=${1#@}; echo "${p}sd0 ${p}sd1 ${p}sd2 ${p}inf" ;; *) echo "$1" ;; esac; }
+
 # run spec per stage: <name> <input> <binary> <env...>
 runs() {
   case $1 in
     A) echo "mirror mirror.in $B"; echo "enum enum.in $B"; [ -z "$TAG" ] || echo "orig orig.in $B" ;;
     B) echo "last tpl.in $B FIXED=1 TPL=1 LASTONLY=1"; echo "lasth tpl.in $B FIXED=1 LASTONLY=1"
        echo "T tpl.in $B FIXED=1 FIXED_BOARDS=1 TPL=1"; echo "H tpl.in $B FIXED=1 FIXED_BOARDS=1" ;;
-    C) for n in 0 1 2; do echo "sd$n multi.in $B MULTI=1 SDB=$n"; echo "hsd$n hmulti.in $B MULTI=1 SDB=$n"; done
-       echo "inf multi.in $B MULTI=1"; echo "hinf hmulti.in $B MULTI=1" ;;
+    # ALLSDB: one DP per input line for the four soft-drop budgets at once (each output line is `<b>\t<the SDB=<b> line>`);
+    # a run named @<p> is split by that tag into <p>sd0 <p>sd1 <p>sd2 <p>inf, the runs the merge reads
+    C) echo "@ multi.in $B MULTI=1 ALLSDB=1"; echo "@h hmulti.in $B MULTI=1 ALLSDB=1" ;;
     D) echo "kept kept.in $D"; echo "x x.in $D"; echo "b1 b1.in $V"; echo "xb1 xb1.in $V" ;;
     E) echo "tsd tsd.in $T" ;;
     *) echo "unknown stage $1" >&2; exit 2 ;;
@@ -53,19 +57,32 @@ shard() {
   runs "$S" | while read -r name input bin envs; do
     local t0=$SECONDS
     # shellcheck disable=SC2086
-    awk -v k="$k" -v n="$n" 'NF && (NR % n) == k' "$W/$input" | env $envs "$bin" > "$W/out/$name.$k"
-    echo "$S $name shard $k/$n: $(wc -l < "$W/out/$name.$k") lines in $((SECONDS - t0)) s" | tee -a "$W/out/times.$S.$k"
+    if [[ $name == @* ]]; then
+      local p=${name#@}
+      # shellcheck disable=SC2086
+      awk -v k="$k" -v n="$n" 'NF && (NR % n) == k' "$W/$input" | env $envs "$bin" \
+        | awk -F'\t' -v o="$W/out" -v p="$p" -v k="$k" '
+            BEGIN { f["0"] = p "sd0"; f["1"] = p "sd1"; f["2"] = p "sd2"; f["inf"] = p "inf"; for (t in f) printf "" > (o "/" f[t] "." k) }
+            !($1 in f) { print "bad ALLSDB tag: " $1 > "/dev/stderr"; exit 1 }
+            { print substr($0, length($1) + 2) > (o "/" f[$1] "." k) }'
+    else
+      # shellcheck disable=SC2086
+      awk -v k="$k" -v n="$n" 'NF && (NR % n) == k' "$W/$input" | env $envs "$bin" > "$W/out/$name.$k"
+    fi
+    for r in $(names "$name"); do
+      echo "$S $r shard $k/$n: $(wc -l < "$W/out/$r.$k") lines in $((SECONDS - t0)) s" | tee -a "$W/out/times.$S.$k"
+    done
   done
 }
 
 cat_runs() {
-  runs "$1" | while read -r name _; do
+  runs "$1" | while read -r spec _; do for name in $(names "$spec"); do
     # every shard of a run must be present (a missing shard is a smaller, silently wrong count)
     local got; got=$(ls "$W/out/$name".* 2>/dev/null | wc -l)
     [ "$got" -eq "${NSHARDS:-$got}" ] || { echo "$name: $got shard files, want $NSHARDS" >&2; exit 1; }
     cat "$W/out/$name".* > "$W/$name.out"
     echo "$name: $(wc -l < "$W/$name.out") lines"
-  done
+  done; done
 }
 
 prep() {
