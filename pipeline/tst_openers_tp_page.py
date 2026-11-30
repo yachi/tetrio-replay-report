@@ -1016,7 +1016,7 @@ def px_entry(rows, left, ex):
 
 
 @_idmemo
-def build_data(art, cat, R, PR, builds, pcxd, orders, pt=None):
+def build_data(art, cat, R, PR, builds, pcxd, orders, pt=None, spin=None):
     RD = rank_data(art, ranked_all(art, cat), len(R))
     cards, px = {}, {}
     for n, (r, _p) in enumerate(R):
@@ -1049,7 +1049,7 @@ def build_data(art, cat, R, PR, builds, pcxd, orders, pt=None):
         if pt is not None:
             cards[r["name"]]["ft"] = tstrings(r, pt[r["name"]])
     return dict(labels=PR["labels"], bk=BK, filter_default=PR["pos_centre"], kind_default=KIND_DEFAULT, sd_default=BK_SHOWN, hand_default=HAND_DEFAULT, cards=cards, px=px,
-                cl={k: PR["card"][k] for k in CL_KEYS})
+                cl={k: PR["card"][k + "_no180" if spin == "no180" and k + "_no180" in PR["card"] else k] for k in CL_KEYS})
 
 
 # ------------------------------------------------------------------ pcx lines
@@ -1886,8 +1886,8 @@ def render(art, cat, PR, pcxd, builds=None, L=None, orders=None, spin=None):
     rkmap = {r["name"]: rk0[n] for n, (r, _) in enumerate(R)}
     cards = "\n".join(card(rk0[n], r, m, cat, art, PR, pcxd, fam_block(r, m, fam, rkmap, cat, art, PR), L["pt"][r["name"]], orders)
                        for n, (r, m) in enumerate(R))
-    title = PR["title"] + RS.TITLE_MARK
-    data = json.dumps(build_data(art, cat, R, PR, builds, pcxd, orders, L["pt"]), separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+    title = PR["title"] + (PR["title_" + spin] if spin else "") + RS.TITLE_MARK
+    data = json.dumps(build_data(art, cat, R, PR, builds, pcxd, orders, L["pt"], spin), separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
     with open(OP.CSS_PATH, encoding="utf-8") as f:
         css = f.read().strip("\n")
     with open(CSS_PATH, encoding="utf-8") as f:
@@ -2773,7 +2773,7 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
         except ValueError:
             island = None
         try:
-            built = build_data(art, cat, R, PR, builds, pcxd, orders, L["pt"])
+            built = build_data(art, cat, R, PR, builds, pcxd, orders, L["pt"], spin)
         except ValueError as e:
             built = None
             bad.append(f"the artefact does not build an island: {e}")
