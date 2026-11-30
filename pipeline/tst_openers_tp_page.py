@@ -1624,26 +1624,45 @@ def finish_label(cat, b, sfx, PR):
     return PR["finish_prefix"].format(n=short_label(cat, b, sfx)) if rt or ot else b["name"]
 
 
-def sx_label(cat, b, sfx, PR):
-    """A board's name for people: its first catalogue name (route names first) and the held piece; the id stays secondary."""
-    return finish_label(cat, b, sfx, PR) + PR["card"]["hold_tag"].format(held=b["held"])
+def pair_rep(cat, by, b):
+    """The board that names `b`'s mirror pair: the same `rep_key` order the cards use, so a pair has one name everywhere."""
+    m = by.get(b["mirror"])
+    if m is None or m["name"] == b["name"]:
+        return b
+    return min((b, m), key=lambda x: rep_key(x, cat))
+
+
+def sx_label(cat, b, sfx, PR, by):
+    """A board's name for people: its pair's first catalogue name (route names first) and its own held piece; the mirror hand
+    of a pair is named after the pair's representative with the mirror tag, never by its own catalogue name, so the two hands
+    of one shape never read as two openers. The id stays secondary."""
+    r = pair_rep(cat, by, b)
+    tag = PR["sets"]["mir_tag"] if r is not b else ""
+    return finish_label(cat, r, sfx, PR) + tag + PR["card"]["hold_tag"].format(held=b["held"])
+
+
+def sx_pairs(cat, by, names):
+    """The names grouped by mirror pair, in order of first appearance: (representative, members present). The representative
+    is the pair's, whether or not it is itself in `names`."""
+    out, idx = [], {}
+    for n in names:
+        r = pair_rep(cat, by, by[n])["name"]
+        if r not in idx:
+            idx[r] = len(out)
+            out.append((r, []))
+        out[idx[r]][1].append(n)
+    return out
 
 
 def sx_set_names(cat, by, names, sfx, PR):
-    """The display names of a set: a board and its mirror (both in the set, same first name) are one 「X左右手」, else each
+    """The display names of a set: a board and its mirror both in the set are one 「X左右手」 under the pair's name, else the
     board's own label."""
-    out, done = [], set()
-    for n in names:
-        if n in done:
-            continue
-        b = by[n]
-        m = b["mirror"]
-        if m in names and m != n and short_label(cat, by[m], sfx) == short_label(cat, b, sfx):
-            done |= {n, m}
-            out.append(finish_label(cat, b, sfx, PR) + PR["sets"]["lr"])
+    out = []
+    for r, ms in sx_pairs(cat, by, names):
+        if len(ms) > 1:
+            out.append(finish_label(cat, by[r], sfx, PR) + PR["sets"]["lr"])
         else:
-            done.add(n)
-            out.append(sx_label(cat, b, sfx, PR))
+            out.append(sx_label(cat, by[ms[0]], sfx, PR, by))
     return out
 
 
@@ -1773,10 +1792,10 @@ def sets_island(PR, L, T, picks, fixtures, X, R, by):
     reps = {r["name"] for r, _ in R}
     rep_of = {p["name"]: r["name"] for r, p in R}
     lk = {n: sx_link(n, reps, rep_of) for n in names}
-    lab = {n: sx_label(cat, by[n], sfx, PR) for n in names}
+    lab = {n: sx_label(cat, by[n], sfx, PR, by) for n in names}
     for v in lk.values():
         if v:
-            lab.setdefault(v[1], sx_label(cat, by[v[1]], sfx, PR))
+            lab.setdefault(v[1], sx_label(cat, by[v[1]], sfx, PR, by))
     return {"ord": P7, "fix": fixtures, "bk": BK, "shown": BK_SHOWN, "ks": list(SX_KS), "k0": SX_K0, "m": mem, "p": picks,
             "col": OP.COL, "lb": lab, "lk": lk,
             "bd": {n: {"v": L["vecs"][n], "c": by[n]["pieces"]} for n in names},
@@ -1870,34 +1889,35 @@ def sets_block(art, cat, PR, L, R):
             parts.append(f'<p class="sx-lead" data-lead="1">{lead_html(SP, *lp)}</p>')
         mem = [x["name"] for x in _members(S, bk, 3)["boards"]]
         figs_ = []
-        for i, n in enumerate(mem):
+        for r, ms in sx_pairs(cat, by, mem):
+            n = r if r in ms else ms[0]
             b = by[n]
             cells = {}
             for k, cs in b["pieces"]:
                 for c in cs:
                     cells[(c % 10, c // 10)] = k
             H = max(4, max(y for _x, y in cells) + 1)
-            links = []
+            sh = sum(shares[bk][mem.index(x)] for x in ms)
             if n in reps:
-                links.append(f'<a href="#c{n}">{_esc(SP["to_card"])}</a>')
+                lnk = f'<a href="#c{n}">{_esc(SP["to_card"])}</a>'
             elif n in rep_of:
-                links.append(f'<a href="#c{rep_of[n]}">{_esc(SP["to_card"])}</a> {_esc(SP["mirror_card"].format(m=sx_label(cat, by[rep_of[n]], sfx, PR)))}')
+                lnk = f'<a href="#c{rep_of[n]}">{_esc(SP["to_card"])}</a>'
             else:
-                links.append(_esc(SP["no_card"]))
-            if b["mirror"] in mem:
-                links.append(_esc(SP["mirror_in"].format(m=sx_label(cat, by[b["mirror"]], sfx, PR))))
-            figs_.append(f'<figure class="sx-m" data-bd="{n}" data-share="{shares[bk][i]}">{svg2(cells, H, 15)}<figcaption>'
-                         f'<div class="sx-tt"><b>{_esc(sx_label(cat, b, sfx, PR))}</b> {sx_ids([n])}</div>'
+                lnk = _esc(SP["no_card"])
+            head = sx_set_names(cat, by, ms, sfx, PR)[0]
+            hands = "".join(f'<div class="muted sm" data-hand="{x}">{_esc(SP["hand"].format(l=sx_label(cat, by[x], sfx, PR, by), n=shares[bk][mem.index(x)]))}</div>' for x in ms)
+            figs_.append(f'<figure class="sx-m" data-bd="{n}" data-share="{sh}">{svg2(cells, H, 15)}<figcaption>'
+                         f'<div class="sx-tt"><b>{_esc(head)}</b> {sx_ids(ms)}</div>'
                          f'<div class="muted sm" data-np="{sx_pics(cat, b, sfx)}">{_esc(SP["n_pics"].format(c=sx_pics(cat, b, sfx)))}</div>'
-                         f'<div class="sx-sh">{_esc(SP["share"].format(n=shares[bk][i], p=pct(Fraction(shares[bk][i], BAG))))}</div>'
-                         f'<div class="sx-lnk">{"<br>".join(links)}</div></figcaption></figure>')
+                         f'<div class="sx-sh">{_esc(SP["share"].format(n=sh, p=pct(Fraction(sh, BAG))))}</div>{hands}'
+                         f'<div class="sx-lnk">{lnk}</div></figcaption></figure>')
         parts.append(f'<h3>{_esc(SP["boards_h"])}</h3><div class="sx-g">{"".join(figs_)}</div>')
         fx = S["fixed"]["values"][bk]
         e3 = _members(S, bk, 3)
         parts.append(f'<p class="sx-fx" data-fx="1">{fixed_html(SP, set(mem) == set(fxn), sx_set_names(cat, by, fxn, sfx, PR), fx, Fraction(e3["pc3"] - fx["pc3"], den3))}</p>')
         d = rule_depth(bb["rule"], den3)
         r = bb["rule"][d]
-        labels = [sx_label(cat, by[n], sfx, PR) for n in mem]
+        labels = [sx_label(cat, by[n], sfx, PR, by) for n in mem]
         parts.append(f'<h3>{_esc(SP["rule_h"])}</h3><p>{_esc(SP["rule_intro"].format(d=d))}</p>')
         parts.append(f'<div class="sx-r" data-depth="{d}">{tree_html(r["tree"], labels, SP)}</div>\n'
                      f'<p class="sx-loss" data-loss="1">{rule_loss_html(SP, r, e3, den3, den2)}</p>')
@@ -3155,20 +3175,23 @@ def _audit_sets(page, art, cat, PR, L):
         if lead != wl:
             bad.append(f"{bk}: the lead sentence is not the one the ladder gives")
         figs_ = _SXFIG.findall(blk)
-        if [f[0] for f in figs_] != mem:
-            bad.append(f"{bk}: the drawn boards are not the best three")
-        for i, (n, sh, fb) in enumerate(figs_):
-            if pk and int(sh) != pk[0].count(str(i)):
+        grp = sx_pairs(cat, by, mem)
+        if [f[0] for f in figs_] != [r if r in ms else ms[0] for r, ms in grp]:
+            bad.append(f"{bk}: the drawn boards are not one per pair of the best three")
+        for (n, sh, fb), (_r, ms) in zip(figs_, grp):
+            if pk and int(sh) != sum(pk[0].count(str(mem.index(x))) for x in ms):
                 bad.append(f"{bk}: {n}'s share of orders is not the recomputed one")
             if html.unescape(fb).count(pct(Fraction(int(sh), BAG))) < 1 or SP["share"].format(n=sh, p=pct(Fraction(int(sh), BAG))) not in html.unescape(fb):
                 bad.append(f"{bk}: {n}'s share sentence is not the figure's")
             card = f'href="#c{n if n in reps else rep_of.get(n, "")}"'
-            if (n in reps or n in rep_of) != (card in fb) or (n in rep_of and n not in reps and rep_of[n] not in html.unescape(fb)):
+            if (n in reps or n in rep_of) != (card in fb):
                 bad.append(f"{bk}: {n}'s card link is wrong")
-            if by[n]["mirror"] in mem and SP["mirror_in"].format(m=sx_label(cat, by[by[n]["mirror"]], sfx, PR)) not in html.unescape(fb):
-                bad.append(f"{bk}: {n} does not say it mirrors {by[n]['mirror']}")
-            if f'<b>{html.escape(sx_label(cat, by[n], sfx, PR), quote=False)}</b> {sx_ids([n])}' not in fb:
-                bad.append(f"{bk}: {n}'s heading is not its opener-and-hand name with the id beside it")
+            for x in ms:
+                hx = SP["hand"].format(l=sx_label(cat, by[x], sfx, PR, by), n=pk[0].count(str(mem.index(x))) if pk else 0)
+                if pk and f'data-hand="{x}">{html.escape(hx, quote=False)}<' not in fb:
+                    bad.append(f"{bk}: {n} does not name the hand {x} with its share")
+            if f'<b>{html.escape(sx_set_names(cat, by, ms, sfx, PR)[0], quote=False)}</b> {sx_ids(ms)}' not in fb:
+                bad.append(f"{bk}: {n}'s heading is not its pair's name with the ids beside it")
             if f'data-np="{sx_pics(cat, by[n], sfx)}"' not in fb:
                 bad.append(f"{bk}: {n}'s picture count is not the catalogue's")
             cells = len(re.findall(r"<rect", fb))
@@ -3191,7 +3214,7 @@ def _audit_sets(page, art, cat, PR, L):
         if tree is None or depth != d:
             bad.append(f"{bk}: the rule's tree is malformed or not the printed depth")
             continue
-        labels = [sx_label(cat, by[n], sfx, PR) for n in mem]
+        labels = [sx_label(cat, by[n], sfx, PR, by) for n in mem]
         if tree_html(tree, labels, SP) != rbody:
             bad.append(f"{bk}: the rule's wording is not the tree's")
         # evaluate the tree the page prints on every order, with positions rather than the artefact's feature code
@@ -3241,10 +3264,10 @@ def _audit_sets(page, art, cat, PR, L):
         lk = {n: sx_link(n, reps, rep_of) for n in allm}
         if isl["lk"] != lk:
             bad.append("the lookup's card links are not the page's cards")
-        lb = {n: sx_label(cat, by[n], sfx, PR) for n in allm}
+        lb = {n: sx_label(cat, by[n], sfx, PR, by) for n in allm}
         for v in lk.values():
             if v:
-                lb.setdefault(v[1], sx_label(cat, by[v[1]], sfx, PR))
+                lb.setdefault(v[1], sx_label(cat, by[v[1]], sfx, PR, by))
         if isl["lb"] != lb:
             bad.append("the lookup's board names are not each board's opener-and-hand name")
         T = set_tables(by, L, sx_names(S))
@@ -3551,6 +3574,8 @@ def selftest(repo=REPO):
     expect("a ladder built figure edited", sub(r'data-r="2:3"><td>[^<]*</td><td data-c="j">[^<]*</td><td data-c="b">(\d)', bump), True)
     expect("a ladder board name changed", sub(r'<td colspan="4" data-names="(t\d+)', lambda s: s + "9"), True)
     expect("a board's share of orders edited", sub(r'data-share="(\d)', bump), True)
+    expect("a hand's share of orders edited", sub(r'data-hand="\w+">[^<]*：(\d)', bump), True)
+    expect("a mirror hand named by its own catalogue name", sub(r'data-hand="\w+">([^<]*?) 鏡像', lambda t: t + "X"), True)
     if 'data-k="lx"' in page:  # the lead sentence exists only when the best single pair is not among the best two
         expect("the lead sentence's figure edited", sub(r'data-k="lx">(\d)', bump), True)
     expect("the fixed-set figure edited", sub(r'data-k="f[jb]">(\d)', bump), True)
