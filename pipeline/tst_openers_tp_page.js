@@ -256,6 +256,7 @@ function showBuild(panel, c, j) {
   if (e.b3) vars.push([D.cl.an_v3, e.b3, D.cl.pcx_deal3.replace('{d}', e.b3[0][0])]);
   const lf = e.l ? D.cl.pcx_left.replace('{left}', e.l) : '';
   panel.append(el('h4', null, D.cl.bo_title));
+  if (c.b[j][2]) panel.append(el('p', 'muted sm', D.cl.bo_t180));
   const vbar = el('div', 'an-v'), deal = el('p', 'muted sm');
   const wrap = el('div', 'bo-w'), side = el('div', 'bo-s'), pic = el('div', 'an-pic'), cap = el('p', 'an-cap');
   const nav = el('div', 'bo-nav an-nav'), seek = el('input'), list = el('ol', 'bo-l');

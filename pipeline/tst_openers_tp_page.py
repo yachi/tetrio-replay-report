@@ -237,6 +237,8 @@ def load_pcx(repo=REPO):
         ex = json.load(f)
     _need(ex.get("report_eligible") is False and ex.get("constructed") is True,
           "the PC examples artefact is not marked report_eligible: false / constructed: true")
+    _need(ex.get("schema") == "tst-openers-pc-examples/3" and ex.get("solver", {}).get("no180") is True,
+          "the PC examples artefact is not the no-180, least-cost schema /3: re-run emit-tst-pc-examples.py --tp")
     with open(os.path.join(repo, "analysis", "tst-openers-tp.json"), "rb") as f:
         _need(ex["md5"]["tst_openers_tp"] == hashlib.md5(f.read()).hexdigest(),
               "the PC examples artefact was built from another analysis/tst-openers-tp.json: re-run emit-tst-pc-examples.py --tp")
@@ -250,13 +252,27 @@ def load_builds(repo=REPO):
         bd = json.load(f)
     _need(bd.get("report_eligible") is False and bd.get("constructed") is True,
           "the builds artefact is not marked report_eligible: false / constructed: true")
+    _need(bd.get("no180") is True, "the builds artefact was not searched without 180: re-run emit-tst-builds.py")
     with open(os.path.join(repo, "analysis", "tst-openers-tp.json"), "rb") as f:
         _need(bd["md5"]["tst_openers_tp"] == hashlib.md5(f.read()).hexdigest(),
               "the builds artefact was built from another analysis/tst-openers-tp.json: re-run emit-tst-builds.py")
-    for key, v in bd["builds"].items():
-        _need(v.get("order") is not None, f"build {key}: the engine found no placement order")
-        _need(v.get("tst") is True, f"build {key}: the engine did not confirm the T reaches the TST slot with a full spin")
+    bad = builds_bad(bd["builds"])
+    _need(not bad, "; ".join(bad[:3]))
     return bd["builds"]
+
+
+def builds_bad(builds):
+    """Every build has an order, and the engine confirmed its T reaches the TST slot with a full spin: without 180
+    (`tst`), or, where not, with one (`tst180`, recorded exactly then; the page says so beside that build)."""
+    bad = []
+    for key, v in builds.items():
+        if v.get("order") is None:
+            bad.append(f"build {key}: the engine found no placement order")
+        if not (v.get("tst") is True or v.get("tst180") is True):
+            bad.append(f"build {key}: the engine did not confirm the T reaches the TST slot with a full spin, with or without 180")
+        if ("tst180" in v) != (v.get("tst") is False):
+            bad.append(f"build {key}: tst180 is recorded exactly when tst is false")
+    return bad
 
 
 def load_orders(repo=REPO):
@@ -961,7 +977,7 @@ def counts_line(b, k, C):
 
 
 CL_KEYS = ("od_title", "od_n", "od_n0", "od_held", "od_how", "od_before", "od_and", "od_count", "od_rmore", "od_note", "pl_title", "pl_if", "pl_or", "pl_then", "pl_else", "pl_always", "pl_open", "pl_none", "pl_nr", "pl_none_open", "pl_here", "pl_tile", "pl_r180", "pl_n180", "pl_best", "pl_easy", "pl_easy_note", "pl_simple", "pl_simple_note", "sp_if", "sp_any", "sp_else", "sp_open", "sp_none", "sp_pc", "pl_full", "pl_n180_note", "pl_n180_none", "pcx_b3", "pcx_left", "pcx_deal3", "pcx_hold", "pcx_none3",
-           "cl_hint", "bo_title", "bo_note", "bo_b1", "bo_rest", "bo_tst", "bo_sd", "bo_step", "bo_first", "bo_prev", "bo_next",
+           "cl_hint", "bo_title", "bo_note", "bo_b1", "bo_rest", "bo_tst", "bo_t180", "bo_sd", "bo_step", "bo_first", "bo_prev", "bo_next",
            "bo_last", "bo_pc", "bo_pc_note", "bo_none", "bo_nobuild", "an_v3", "an_play", "an_pause", "an_speed",
            "an_slow", "an_mid", "an_fast", "an_seek", "an_clear", "an_left", "an_pcg", "an_pc_step", "an_pc_done", "an_static")
 
@@ -976,7 +992,7 @@ def px_entry(rows, left, ex):
     original frame ([x, y, piece, step]) and the plan's steps."""
     def one(deal, d, h, plan):
         placed, _ = OP.replay(rows, left, deal, h, plan)
-        return [d, h, sorted([x, y, p, n] for (x, y), (p, n) in placed.items()), [[p, list(c), int(hd)] for p, c, hd in plan]]
+        return [d, h, sorted([x, y, p, n] for (x, y), (p, n) in placed.items()), [[st[0], list(st[1]), int(st[2])] + list(st[3:5]) for st in plan]]
     b3 = ex and ex["b3"]
     return dict(r=list(rows), l=left,
                 b3=one(b3["deal"], [b3["deal"]], b3["h"], b3["plan"]) if b3 else None)
@@ -993,7 +1009,8 @@ def build_data(art, cat, R, PR, builds, pcxd, orders, pt=None):
         for i in lv:
             si, left, p5 = r["classes"][i]
             b = builds.get(f'{r["name"]}#{i}')
-            bb.append([[[k, list(c), sd] for k, c, sd in b["order"]], b["sd"]] if b else None)
+            bb.append(([[[k, list(c), sd] for k, c, sd in b["order"]], b["sd"]] + ([1] if b.get("tst") is False else []))
+                      if b else None)
             ln = class_line(cat, r, i)
             xx.append([tst_cells(cat[r["shapes"][si]]), ln, int(p5 >= BAG)])
             ky = f'{r["name"]}#{i}'
@@ -2018,6 +2035,10 @@ def ex_counts(b, k, C):
     return f'{C["bk_" + k]}：{tot:,} / {5040 * 5040:,} 種兩包派牌砌得成 · 3 巡 PC {num:,} / {tot * 5040:,}'
 
 
+_PCX_COST = re.compile(r'<li data-p="[A-Z]" data-c="[\d,]+" data-h="[01]" data-sd="(\d+)" data-k="(\d+)">')
+_PCX_TOT = re.compile(r'<p class="muted sm pcx-tot" data-sd="(\d+)" data-k="(\d+)">')
+
+
 def audit_pcx(cards, R, cat, pcxd):
     bad = []
     by = {r["name"]: r for r, _ in R}
@@ -2043,10 +2064,21 @@ def audit_pcx(cards, R, cat, pcxd):
         for deal, h, fb in OP._PCX_FIG.findall(secs[0][1]):
             plan = [[p, [int(x) for x in c.split(",")], bool(int(hd))] for p, c, hd in OP._PCX_STEP.findall(fb)]
             got.append((deal, int(h), plan))
-            _, why = OP.replay(s["rows"], left, deal, int(h), plan)
+            sd = []
+            _, why = OP.replay(s["rows"], left, deal, int(h), plan, sd_out=sd)
             if why:
                 bad.append(f"card {rk}: a worked PC does not replay ({why[0]})")
-        norm = lambda w: [(d, h, [[p, list(c), bool(x)] for p, c, x in pl]) for d, h, pl in w]
+            cost = [(int(a), int(b)) for a, b in _PCX_COST.findall(fb)]
+            b3 = ex["b3"]
+            if b3 is None or cost != [(st[3], st[4]) for st in b3["plan"]]:
+                bad.append(f"card {rk}: a worked PC's per-piece soft drops / keys are not the artefact's")
+            elif [a for a, _ in cost] != sd:
+                bad.append(f"card {rk}: a worked PC's soft drops are not the SDB rule on the board as it stands")
+            tot = _PCX_TOT.search(fb)
+            if b3 is not None and (not tot or (int(tot.group(1)), int(tot.group(2))) != (sum(a for a, _ in cost), sum(b for _, b in cost))
+                                   or (b3["sd"], b3["keys"]) != (sum(a for a, _ in cost), sum(b for _, b in cost))):
+                bad.append(f"card {rk}: a worked PC's totals are not its steps' sums")
+        norm = lambda w: [(d, h, [[st[0], list(st[1]), bool(st[2])] for st in pl]) for d, h, pl in w]
         if norm(got) != norm(want):
             bad.append(f"card {rk}: the worked PCs are not the examples artefact's")
     return bad
@@ -2077,7 +2109,9 @@ def audit_builds(island, R, cat, pcxd):
             if c["b"][j] is None:
                 bad.append(f"{tag}: no build")
                 continue
-            order, sd = c["b"][j]
+            order, sd = c["b"][j][:2]
+            if len(c["b"][j]) not in (2, 3) or c["b"][j][2:] not in ([], [1]):
+                bad.append(f"{tag}: the build's 180 flag is malformed")
             b1 = frozenset((k, tuple(sorted(cs))) for k, cs, _ in order[:c["n1"]])
             if b1 != piece_set(r["pieces"]):
                 bad.append(f"{tag}: the build does not place the bag-1 board first")
@@ -2129,8 +2163,8 @@ def audit_builds(island, R, cat, pcxd):
             if got is None:
                 continue
             d, h, placed, steps = got
-            plan = [[p, list(cs), bool(hd)] for p, cs, hd in steps]
-            if plan != [[p, list(cs), bool(hd)] for p, cs, hd in part["plan"]] or h != part["h"]:
+            plan = [[st[0], list(st[1]), bool(st[2])] + list(st[3:5]) for st in steps]
+            if plan != [[st[0], list(st[1]), bool(st[2])] + list(st[3:5]) for st in part["plan"]] or h != part["h"]:
                 bad.append(f"worked PC {ln}: the {key} steps are not the artefact's plan")
             want_d = [part["deal"]]
             if d != want_d:
@@ -2716,7 +2750,7 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None):
         if island != built:
             bad.append("the data island is not what the artefact builds")
         if island:
-            bad += audit_builds(island, R, cat, pcxd)
+            bad += audit_builds(island, R, cat, pcxd) + builds_bad(builds)
             bad += audit_orders(island, R, orders)
         if built is not None and island == built:
             for n, (r, _) in enumerate(R):
@@ -3571,6 +3605,16 @@ def selftest(repo=REPO):
     z = next(i for i, st in enumerate(o) if not st[2])
     o[a][2], o[z][2] = 0, 1
     expect("a soft drop moved to another step, total unchanged", lambda: render(art, cat, PR, pcxd, bd), True, bd=bd)
+    k180 = next((k for k, v in builds.items() if v.get("tst") is False), None)
+    if k180 is None:
+        print("  skipped: a build whose T needs a 180 (none in the artefact)")
+    else:
+        bd = _dc(builds)
+        bd[k180]["tst180"] = False
+        expect("a build whose T reaches the slot neither without nor with 180", page, True, bd=bd)
+        bd = _dc(builds)
+        del bd[k180]["tst180"]
+        expect("a no-180 miss with its 180 result dropped", page, True, bd=bd)
     hk = next((r for r, _ in ranked(art, cat) if r["kind"] == "held"), None)
     if hk is None:
         print("  skipped: a held build with a T in its first six steps (no ranked held card)")
@@ -3588,6 +3632,19 @@ def selftest(repo=REPO):
     pl = px[ln]["b3"]["plan"]
     pl[0][1] = [q + 1 for q in pl[0][1]]
     expect("a class's worked-PC step moved", lambda: render(art, cat, PR, px), True, px=px)
+    expect("a worked-PC step's soft drop edited on the page", sub(r'data-sd="(\d+)" data-k="\d+">', lambda d: str(int(d) + 1)), True)
+    expect("a worked-PC step's key count edited on the page", sub(r'<li data-p="[A-Z]" data-c="[\d,]+" data-h="[01]" data-sd="\d+" data-k="(\d+)">', lambda d: str(int(d) + 1)), True)
+    expect("a worked-PC total edited on the page", sub(r'pcx-tot" data-sd="\d+" data-k="(\d+)">', lambda d: str(int(d) + 1)), True)
+    px = _dc(pcxd)
+    ex0 = next(v["b3"] for v in px.values() if v["b3"])
+    ex0["sd"] += 1
+    expect("a worked-PC soft-drop total edited in the artefact", lambda: render(art, cat, PR, px), True, px=px)
+    px = _dc(pcxd)
+    ex0 = next(v["b3"] for v in px.values() if v["b3"] and any(st[3] == 0 for st in v["b3"]["plan"]))
+    st0 = next(st for st in ex0["plan"] if st[3] == 0)
+    st0[3] = 1
+    ex0["sd"] += 1
+    expect("a soft drop claimed where nothing lies above (total kept consistent)", lambda: render(art, cat, PR, px), True, px=px)
     m = OP._ISLAND.search(page)
     isl = json.loads(m.group(1).replace("<\\/", "</"))
     e = next(v for v in isl["px"].values() if v["b3"])
