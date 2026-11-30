@@ -508,16 +508,19 @@ HARDDROP = {
 #: Shachiku Train it compares, and the second TSD. `fires` is measured per window, in the hand it fires (`stmb:`)
 STMB_CAVE = {
     'page': 'https://harddrop.com/wiki/STMB_Cave',
-    'oldid': 41496,
-    'oldid_note': 'the revision wiki-tspin-techniques.json pins for its STMB_Cave transcription (checked equal)',
-    'revision_sha1': '9be6de771a3ca9bc42cec4be9e0ab3df25cf41a4',
-    'revision_timestamp': '2024-12-27T16:27:37Z',
-    'fetched': '2026-10-19',
+    'oldid': 44685,
+    'oldid_note': 're-pinned 2026-11-30 from 41496, the revision wiki-tspin-techniques.json still pins for its (rawHTML) STMB_Cave '
+                  'transcription (`wiki_pin_oldid`, checked equal): revision 44685 (2026-10-29) only INSERTS a `==L,J-spin==` section of '
+                  'two tables (six L/J all-spin boards, no T) after the page\'s last table; every earlier table, table 17 included, is unchanged',
+    'wiki_pin_oldid': 41496,
+    'revision_sha1': 'dbe395ba3ec96254909b934236cb8ee3010f270d',
+    'revision_timestamp': '2026-10-29T08:50:12Z',
+    'fetched': '2026-11-30',
     'fetch_method': 'the pinned revision\'s own bytes from the MediaWiki API, as Shachiku_Train\'s (urllib, NOT curl); '
-                    '41496 was the page\'s latest revision when fetched',
+                    '44685 was the page\'s latest revision when fetched',
     'snapshot_file': 'STMB_Cave.wikitext',
-    'snapshot_sha256': 'b19a6b917858b3342f4d5afaf5e7bc5d191902e29421ff2e2f82b8444c31faf0',
-    'snapshot_bytes': 19937,
+    'snapshot_sha256': 'c6cdcbe9a66239f6c4121b0631706fe76be68fae18114a3a527aeb89ff6b7d7b',
+    'snapshot_bytes': 21773,
     'table': 17,
     'caption': 'Compare this variation of STMB Cave below with [[Shachiku Train]]. Although this variation uses a '
                'floating T-Spin Double over 3 columns wide hole, this still has the same shape and steps as Shachiku Train.',
@@ -988,8 +991,11 @@ def extra_checks(data: dict):
     else:
         wiki = json.loads((HERE / WIKI_FILE).read_text())
         pin = {p['page']: p for p in wiki['provenance']}.get('STMB_Cave', {})
-        if pin.get('oldid') != sc['oldid']:
-            bad.append(f'stmb: the STMB_Cave revision {sc["oldid"]} is not the one {WIKI_FILE} pins ({pin.get("oldid")})')
+        # the wiki file pins its own (rawHTML) transcription's revision; this record may pin a LATER wikitext revision
+        # of the page, stating the wiki pin it was compared with
+        if pin.get('oldid') != sc.get('wiki_pin_oldid') or sc['oldid'] < (pin.get('oldid') or 0):
+            bad.append(f'stmb: the STMB_Cave revision {sc["oldid"]} is older than, or does not name, the one {WIKI_FILE} pins '
+                       f'({pin.get("oldid")}; wiki_pin_oldid {sc.get("wiki_pin_oldid")})')
         says = {s['technique']: s['says'] for s in wiki['stmb_cave']['confusable']['says']}
         if says.get('Shachiku Train', '') not in sc['caption'].replace('[[', '').replace(']]', ''):
             bad.append(f'stmb: the recorded caption is not the sentence {WIKI_FILE} quotes for Shachiku Train')

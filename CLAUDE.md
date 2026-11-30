@@ -5339,6 +5339,8 @@ drawing its board as a fumen has one fumen character changed). A discovered tech
 SURVIVOR of the selftest, so the per-push `docs` job goes red on it: it used to be printed `NOT PLANTED` and
 passed, while the live weekly run was red by construction — 欄干's harddrop pin shipped that way for one pass.
 
+**Re-pinned 2026-11-30** (the weekly job's red since 2026-11-02): SDPC_Spin 42723 → 44731 (an additive 「All-spin continuation」 table of two boards, recorded in `source.boards_not_transcribed`, boards 16-17), SingleYou 43398 → 44735 (no boards), and STMB_Cave 41496 → 44685 in 社畜トレイン's `cross_source.stmb_cave` (an inserted `==L,J-spin==` section of two tables after the last table). The STMB record keeps `wiki_pin_oldid` 41496, the revision `wiki-tspin-techniques.json` still pins as rawHTML (not refetchable; checked as a pair, the new oldid must not be older), and 階段のドネイト's STMB table is now `tables_after` 2 from the page's end. No route or window semantics moved; the downstream artefacts moved in hash lines (and sdpcspin-demos' `date`) only.
+
 **Bag 1 has three cross-sources, all checked by the gate; bag 2 onward has none, and every page says
 so.** (1) harddrop's SingleYou page, table 0 — the page's 「stacked the same way as SDPC」 is that
 equality — through a new `harddrop_wikitext` route of the gate's rule 2; (2) stick spin's `bag1.pc` and

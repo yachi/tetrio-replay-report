@@ -509,12 +509,13 @@ BT_CANNON = {
             'it): this window fires on it once, mirrored, at its drawn T',
 }
 
-#: harddrop's STMB_Cave page, its last table: an STMB Cave variation beside a Kaidan. Pinned by 社畜トレイン's
+#: harddrop's STMB_Cave page, the last table before its `==L,J-spin==` section (two tables, `tables_after`, added by revision
+#: 44685; it was the page's last table at 41496): an STMB Cave variation beside a Kaidan. Pinned by 社畜トレイン's
 #: `cross_source.stmb_cave` (the same revision), NOT re-pinned here: this record names no revision sha1
 STMB_CAVE_KAIDAN = {
     'pin': f'{SHACHIKU_FILE} cross_source.stmb_cave',
     'page': 'https://harddrop.com/wiki/STMB_Cave',
-    'table': 20, 'board': 1,
+    'table': 20, 'board': 1, 'tables_after': 2,
     'caption': 'Compare this variation of STMB Cave below with [[Kaidan]]. On these kinds of terrain, one could choose '
                'either one of these techniques depending on their NEXT queue after the T-Spin Double or the terrain '
                'left over after the T-Spin Double.',
@@ -840,7 +841,7 @@ def page_problems(data: dict, key: str, text: str) -> list[str]:
 
 
 def stmb_page_problems(data: dict, text: str) -> list[str]:
-    """harddrop STMB_Cave's last table against the record (the revision 社畜トレイン pins): the board letter for letter
+    """harddrop STMB_Cave's table before the L,J-spin tables against the record (the revision 社畜トレイン pins): the board letter for letter
     and the table's caption."""
     sk = data['cross_source']['stmb_cave_kaidan']
     try:
@@ -853,8 +854,9 @@ def stmb_page_problems(data: dict, text: str) -> list[str]:
         rows = [''.join(kd_cell(c) for c in row) for row in tables[sk['table']][sk['board']]]
     if rows != sk['rows']:
         bad.append(f'stmb: STMB_Cave table {sk["table"]} board {sk["board"]} is not the recorded Kaidan (page {rows})')
-    if sk['table'] != len(tables) - 1:
-        bad.append(f'stmb: table {sk["table"]} is not the STMB_Cave page\'s last table ({len(tables)} tables)')
+    if sk['table'] != len(tables) - 1 - sk['tables_after']:
+        bad.append(f'stmb: table {sk["table"]} is not followed by exactly {sk["tables_after"]} tables on the STMB_Cave page '
+                   f'({len(tables)} tables)')
     opens = [m.start() for m in re.finditer(r'^\{\|', text, re.M)]
     seg = text[opens[sk['table']]:text.find('|}', opens[sk['table']])] if sk['table'] < len(opens) else ''
     if sk['caption'] not in seg:
@@ -1137,7 +1139,7 @@ def extra_checks(data: dict):
         else:
             if 'kaidan' not in d['record'].get('note', '').lower():
                 bad.append(f'bt: {bc["file"]} table {bc["table"]} board {bc["board"]}\'s own note does not name a Kaidan')
-    # stmb: STMB_Cave's last table, pinned by 社畜トレイン (same oldid); the Kaidan there leaves the window, and its
+    # stmb: STMB_Cave's table before the L,J-spin section, pinned by 社畜トレイン (same oldid); the Kaidan there leaves the window, and its
     # caption is the sentence wiki-tspin-techniques.json quotes
     sk = xs.get('stmb_cave_kaidan')
     if not sk:
@@ -1241,8 +1243,11 @@ def synthetic_page(data: dict, key: str) -> str:
 def _synthetic_stmb(data: dict) -> str:
     sk = data['cross_source']['stmb_cave_kaidan']
     tables = [[[EMPTY * WIDTH] * 4] for _ in range(sk['table'])] + [[[EMPTY * WIDTH] * 4, sk['rows']]]
+    tables += [[[EMPTY * WIDTH] * 4] for _ in range(sk['tables_after'])]
     w = '\n'.join(RT.synthetic_wikitext([t]) for t in tables)
     k = w.rfind('|}')
+    for _ in range(sk['tables_after']):
+        k = w.rfind('|}', 0, k)
     return w[:k] + f'\n|+ {sk["caption"]}\n' + w[k:]
 
 
