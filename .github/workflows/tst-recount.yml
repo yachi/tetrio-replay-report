@@ -8,6 +8,11 @@ name: tst-recount
 
 on:
   workflow_dispatch:
+    inputs:
+      no180:
+        description: "Recount with no 180 rotation anywhere (writes the -no180 artefacts)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -15,6 +20,7 @@ permissions:
 env:
   W: ${{ github.workspace }}/tst-recount-work
   NSHARDS: 40
+  NO180: ${{ inputs.no180 && '1' || '' }}
 
 jobs:
   prep:

@@ -23,12 +23,15 @@ D=$REL/tst-d-rs/target/release/tst-d
 V=$REL/tst-b1vec-rs/target/release/tst-b1vec
 T=$REL/tst-tsd-rs/target/release/tst-tsd
 export JOBS=${JOBS:-$(nproc)}
+# NO180=1 (exported, so every counter and the emitter read it): the no-180 ranking. Its artefacts are the -no180 siblings
+# of the 180 ones, and stage A also recounts the original shapes, which the 180 run reads from analysis/tst-openers.json.
+TAG=""; [ "${NO180:-}" = 1 ] && TAG="-no180"
 mkdir -p "$W/out"
 
 # run spec per stage: <name> <input> <binary> <env...>
 runs() {
   case $1 in
-    A) echo "mirror mirror.in $B"; echo "enum enum.in $B" ;;
+    A) echo "mirror mirror.in $B"; echo "enum enum.in $B"; [ -z "$TAG" ] || echo "orig orig.in $B" ;;
     B) echo "last tpl.in $B FIXED=1 TPL=1 LASTONLY=1"; echo "lasth tpl.in $B FIXED=1 LASTONLY=1"
        echo "T tpl.in $B FIXED=1 FIXED_BOARDS=1 TPL=1"; echo "H tpl.in $B FIXED=1 FIXED_BOARDS=1" ;;
     C) for n in 0 1 2; do echo "sd$n multi.in $B MULTI=1 SDB=$n"; echo "hsd$n hmulti.in $B MULTI=1 SDB=$n"; done
@@ -68,21 +71,23 @@ cat_runs() {
 prep() {
   $E --shape-input > "$W/mirror.in"
   $E --enum-input > "$W/enum.in"
-  wc -l "$W/mirror.in" "$W/enum.in"
+  [ -z "$TAG" ] || $E --orig-input > "$W/orig.in"
+  wc -l "$W"/*.in
 }
 
 merge() {
   local S=$1
   cat_runs "$S"
   case $S in
-    A) $E --enum-merge "$W/enum.out"
+    A) [ -z "$TAG" ] || $E --orig-merge "$W/orig.out"
+       $E --enum-merge "$W/enum.out"
        $E --tpl-input --mirror-out "$W/mirror.out" > "$W/tpl.in" ;;
     B) $E --multi-input --last "$W/last.out" --mirror-out "$W/mirror.out" > "$W/multi.in"
        $E --multi-input --held --last-held "$W/lasth.out" --mirror-out "$W/mirror.out" > "$W/hmulti.in" ;;
     C) $E --merge --last "$W/last.out" --mirror-out "$W/mirror.out" --sd0 "$W/sd0.out" --sd1 "$W/sd1.out" \
-          --sd2 "$W/sd2.out" --inf "$W/inf.out" --out analysis/tst-openers-tp.json
-       $E --merge --reuse-placed analysis/tst-openers-tp.json --last-held "$W/lasth.out" --hsd0 "$W/hsd0.out" \
-          --hsd1 "$W/hsd1.out" --hsd2 "$W/hsd2.out" --hinf "$W/hinf.out" --out analysis/tst-openers-tp.json
+          --sd2 "$W/sd2.out" --inf "$W/inf.out" --out "analysis/tst-openers-tp$TAG.json"
+       $E --merge --reuse-placed "analysis/tst-openers-tp$TAG.json" --last-held "$W/lasth.out" --hsd0 "$W/hsd0.out" \
+          --hsd1 "$W/hsd1.out" --hsd2 "$W/hsd2.out" --hinf "$W/hinf.out" --out "analysis/tst-openers-tp$TAG.json"
        $E --validate
        $E --cand-merge "$W/T.out" "$W/H.out" --cand-out "$W/cand.json"
        $E --x-input --cand "$W/cand.json" > "$W/x.in"

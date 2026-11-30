@@ -42,7 +42,8 @@ pub struct Pl { pub piece: u8, pub cells: [u8; 4], pub held: bool }
 pub struct Memo { pub m: HashMap<u128, Option<Box<[Pl]>>, FxBuild> }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Gen { Srs, Engine }
+/// `EngineNo180`: the engine's movegen without the 180 rotation.
+pub enum Gen { Srs, Engine, EngineNo180 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Verdict { Ok { h: i32, plan: Vec<Pl> }, False, Short }
@@ -54,6 +55,7 @@ type GenCache = HashMap<(u128, u8, i32), std::rc::Rc<[[u8; 4]]>, FxBuild>;
 thread_local! {
     static SRS_CACHE: std::cell::RefCell<GenCache> = Default::default();
     static ENG_CACHE: std::cell::RefCell<GenCache> = Default::default();
+    static ENG180_CACHE: std::cell::RefCell<GenCache> = Default::default();
 }
 
 fn rows_key(rows: &[u16]) -> u128 {
@@ -63,8 +65,8 @@ fn rows_key(rows: &[u16]) -> u128 {
     k
 }
 
-fn engine_gen(rows: &[u16], piece: u8, h: i32) -> Vec<[u8; 4]> {
-    crate::engine_gen::engine_placements(rows, piece, h as usize)
+fn engine_gen(rows: &[u16], piece: u8, h: i32, no180: bool) -> Vec<[u8; 4]> {
+    crate::engine_gen::engine_placements_with(rows, piece, h as usize, no180)
         .into_iter()
         .map(|c| { assert!(c.len() == 4); [c[0] as u8, c[1] as u8, c[2] as u8, c[3] as u8] })
         .collect()
@@ -72,11 +74,12 @@ fn engine_gen(rows: &[u16], piece: u8, h: i32) -> Vec<[u8; 4]> {
 
 pub fn placements(gen: Gen, rows: &[u16], piece: u8, h: i32) -> std::rc::Rc<[[u8; 4]]> {
     let key = (rows_key(rows), piece, h);
-    let cache = match gen { Gen::Srs => &SRS_CACHE, Gen::Engine => &ENG_CACHE };
+    let cache = match gen { Gen::Srs => &SRS_CACHE, Gen::Engine => &ENG_CACHE, Gen::EngineNo180 => &ENG180_CACHE };
     if let Some(v) = cache.with(|c| c.borrow().get(&key).cloned()) { return v; }
     let v: std::rc::Rc<[[u8; 4]]> = match gen {
         Gen::Srs => srs_placements(rows, piece_index(piece).expect("bad piece"), h).into(),
-        Gen::Engine => engine_gen(rows, piece, h).into(),
+        Gen::Engine => engine_gen(rows, piece, h, false).into(),
+        Gen::EngineNo180 => engine_gen(rows, piece, h, true).into(),
     };
     cache.with(|c| {
         let mut c = c.borrow_mut();

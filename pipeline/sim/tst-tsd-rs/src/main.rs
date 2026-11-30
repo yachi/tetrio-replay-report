@@ -36,7 +36,7 @@ impl ReachCache {
         self.m.entry(occ).or_insert_with(|| {
             let mut b = [[false; 10]; 40];
             for i in 0..120 { if occ >> i & 1 == 1 { b[i / 10][i % 10] = true; } }
-            let mut v: Vec<[u16; 4]> = reach::search(&b, T_SYM, (3.0, 22.04, 0), false).into_iter()
+            let mut v: Vec<[u16; 4]> = reach::search(&b, T_SYM, (3.0, 22.04, 0), no180()).into_iter()
                 .filter(|f| f.spin == 2).map(|f| { let mut c = f.cells; c.sort(); c }).collect();
             v.sort(); v.dedup(); v
         })
@@ -115,7 +115,7 @@ impl Ctx<'_> {
         if self.buf.len() <= depth { self.buf.push(Vec::with_capacity(16)); }
         for &(pc, nh, nc, np, held) in &opts[..no] {
             if pc == NONE { self.short = true; continue; }
-            let list = placements(Gen::Engine, rows, pc, h);
+            let list = placements(if no180() { Gen::EngineNo180 } else { Gen::Engine }, rows, pc, h);
             for cells in list.iter() {
                 let mut a = std::mem::take(&mut self.buf[depth]);
                 let ah = apply(rows, cells, h, &mut a);
@@ -215,7 +215,7 @@ fn run(l: &str, ps: &[Vec<u8>], base: bool, rc: &mut ReachCache) -> String {
     if base {
         for b in ps {
             let (c, h, s) = start(&left, b);
-            match check(&rows, c, h, &s, 0, &mut Memo::default(), 5, 2_000_000, Gen::Engine) { Verdict::Ok { .. } => p5 += 1, Verdict::Short => p5u += 1, Verdict::False => {} }
+            match check(&rows, c, h, &s, 0, &mut Memo::default(), 5, 2_000_000, if no180() { Gen::EngineNo180 } else { Gen::Engine }) { Verdict::Ok { .. } => p5 += 1, Verdict::Short => p5u += 1, Verdict::False => {} }
         }
     }
     let (mut pt3, mut pt3u, mut bad) = (0, 0, 0);
@@ -251,3 +251,6 @@ fn main() {
     let so = std::io::stdout(); let mut so = so.lock();
     for s in rx { writeln!(so, "{}", s).unwrap(); so.flush().unwrap(); }
 }
+
+/// `NO180=1`: no 180 rotation anywhere (bag-1/bag-2 builds and the PC check).
+fn no180() -> bool { static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("NO180").map(|v| v == "1").unwrap_or(false)) }

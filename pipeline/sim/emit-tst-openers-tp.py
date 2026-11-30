@@ -101,17 +101,26 @@ ubs, so a pair both of whose boards were dropped can never exceed 36% on either 
 two-hand ranks are complete above 36%. An artefact with no prune.by was pruned per board (ub > 9/25; a held board also
 when its mirror's ub is), and its two-hand ranks are complete only above 72%.
 """
-import argparse, collections, hashlib, json, sys
+import argparse, collections, hashlib, json, os, sys
 from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SIM = ROOT / "pipeline" / "sim"
 SHAPES = ROOT / "pipeline" / "openers" / "tst-openers-shapes.json"
-OLD = ROOT / "analysis" / "tst-openers.json"
-OUT = ROOT / "analysis" / "tst-openers-tp.json"
+# NO180=1: the no-180 ranking. The counters run with no 180 rotation anywhere (they read the same variable), every artefact
+# this emitter writes goes to a -no180 path beside the 180 one, and the original shapes' tilings (A, B, p5), which the 180
+# run takes from analysis/tst-openers.json, come from this run's own count of them (--orig-input / --orig-merge).
+NO180 = os.environ.get("NO180") == "1"
+TAG = "-no180" if NO180 else ""
+HELD_OLD = ROOT / "analysis" / "tst-openers.json"
+ORIG_OUT = ROOT / "analysis" / "tst-openers-tp-no180-orig.json"
+ORIG_SCHEMA = "tst-openers-tp-no180-orig/1"
+OLD = ORIG_OUT if NO180 else HELD_OLD
+OUT = ROOT / "analysis" / f"tst-openers-tp{TAG}.json"
+NO180_MARK = {"no180": True} if NO180 else {}
 ENUM_SHAPES = ROOT / "pipeline" / "openers" / "tst-openers-shapes-enum.json"
-ENUM_OUT = ROOT / "analysis" / "tst-openers-tp-enum.json"
+ENUM_OUT = ROOT / "analysis" / f"tst-openers-tp-enum{TAG}.json"
 ENUM_SCHEMA = "tst-openers-tp-enum/1"
 CRATES = ["tst2bag-tp-rs", "oracle-rs", "pc-solver-rs"]
 SCHEMA = "tst-openers-tp/5"
@@ -119,10 +128,10 @@ SCHEMA_V4 = "tst-openers-tp/4"
 SCHEMA_V2 = "tst-openers-tp/2"
 SCHEMA_V1 = "tst-openers-tp/1"
 B1_SCHEMA = "tst-openers-tp-b1/1"
-B1_OUT = ROOT / "analysis" / "tst-openers-tp-b1.json"
+B1_OUT = ROOT / "analysis" / f"tst-openers-tp-b1{TAG}.json"
 B1_CRATE = "tst-b1vec-rs"
 X_SCHEMA = "tst-openers-tp-x/1"
-X_OUT = ROOT / "analysis" / "tst-openers-tp-x.json"
+X_OUT = ROOT / "analysis" / f"tst-openers-tp-x{TAG}.json"
 D_CRATE = "tst-d-rs"
 B = 5040
 N2 = B * B
@@ -269,6 +278,46 @@ def build_mirror_shapes(old, shapes, mirror_out):
     return out
 
 
+def orig_input_lines(shapes):
+    """NO180 only: s<id>|cells|tst for every original shape, counted by the counter's default mode with NO180=1."""
+    return [f"s{s['id']}|{pt(s['cells'])}|{pt(s['tst'])}" for s in shapes]
+
+
+def orig_merge(path):
+    """--orig-merge <counter output>: the original shapes' tilings with this run's own A, B and p5, in
+    analysis/tst-openers.json's `til` order (so the mirror shapes, which are aligned to that order, still line up), written
+    to ORIG_OUT. It stands in for analysis/tst-openers.json wherever the NO180 run reads `old`."""
+    assert NO180, "--orig-merge is the NO180 run's"
+    held = json.loads(HELD_OLD.read_text())
+    shapes = json.loads(SHAPES.read_text())["shapes"]
+    got = {}
+    for l in Path(path).read_text().splitlines():
+        if l.strip():
+            r = json.loads(l)
+            assert r["name"] not in got
+            got[r["name"]] = r
+    by_held = {o["id"]: o for o in held["shapes"]}
+    recs = []
+    for sh in shapes:
+        o = by_held[sh["id"]]
+        r = got.pop(f"s{sh['id']}")
+        by = {piece_set(t["pieces"]): t for t in r["til"]}
+        assert len(by) == len(r["til"]) == len(o["til"]), f"shape {sh['id']}: tiling count differs"
+        til = []
+        for t in o["til"]:
+            m = by[piece_set(t["pieces"])]
+            assert m["left"] == t["left"], f"shape {sh['id']}: leftover differs"
+            assert m["p5u"] == 0, f"shape {sh['id']}: undecided bag-3 PCs"
+            til.append({"pieces": t["pieces"], "left": t["left"], "A": m["A"], "B": m["B"], "p5": m["p5"]})
+        recs.append({"id": sh["id"], "til": til})
+    assert not got, f"orig output names unknown shapes {sorted(got)[:5]}"
+    art = {"schema": ORIG_SCHEMA, **NO180_MARK, "report_eligible": False, "constructed": True, "quarantine": QUARANTINE,
+           "md5": {"crate": crate_md5(), "tst_openers": md5(HELD_OLD.read_bytes()), "shapes": md5(canon(shapes).encode())},
+           "shapes": recs}
+    ORIG_OUT.write_text(canon(art) + "\n")
+    print(f"wrote {ORIG_OUT}: {len(recs)} shapes", file=sys.stderr)
+
+
 # ---- the enumerated finishes (tst-openers-shapes-enum.json): their own tilings, counted by the counter's default mode ----
 def enum_catalogue(shapes):
     """The enumerated shapes and their mirrors (id + 1000), skipping any shape already in the transcribed catalogue, its
@@ -308,7 +357,7 @@ def enum_merge_cmd(args):
                         "full": t["full"], "tst": t["tst"]})
         recs.append(dict(e, rows=r["rows"], ntil=r["ntil"], til=til))
     assert not got, f"enum output names unknown shapes {sorted(got)[:5]}"
-    art = {"schema": ENUM_SCHEMA, "report_eligible": False, "constructed": True, "quarantine": QUARANTINE,
+    art = {"schema": ENUM_SCHEMA, **NO180_MARK, "report_eligible": False, "constructed": True, "quarantine": QUARANTINE,
            "md5": {"crate": crate_md5(), "enum_shapes": md5(ENUM_SHAPES.read_bytes()),
                    "shapes": md5(canon(shapes).encode())},
            "shapes": recs}
@@ -590,7 +639,7 @@ def x_merge_cmd(args):
                        "shapes": list(ids), "classes": [[si, l, v] for si, l, v in cls], "ntil": r["ntil"],
                        "cum": cum_from_D(r["D"], vec)})
     nt = sum(1 for k in cand if any(kk == "T" for kk, _ in k))
-    x = {"schema": X_SCHEMA, "report_eligible": False, "constructed": True,
+    x = {"schema": X_SCHEMA, **NO180_MARK, "report_eligible": False, "constructed": True,
          "means": "every candidate bag-1 board (enumerated, upper bound at or under the threshold) that is a variant of a family "
                   "layout with a kept variant: its cum per budget from tst-d's bag-2 counts D and its own first-bag vector (F1), and "
                   "that vector (per first-bag order the least soft-drop cost min(s, 9), '.' when none; zlib + base64)",
@@ -663,7 +712,7 @@ def board_records(plan, results, prefix="t"):
 
 def header(shapes, mirror_shapes, assumed, boards, prune):
     return {
-        "schema": SCHEMA_V2,
+        "schema": SCHEMA_V2, **NO180_MARK,
         "report_eligible": False,
         "constructed": True,
         "quarantine": QUARANTINE,
@@ -1011,7 +1060,8 @@ def merge_held(args):
 def compare_held(args):
     """FIXED_BOARDS order of every original shape's held boards (the --last-held output) against the committed
     analysis/tst-openers.json `fixed.cums[i][-1]`, which counted the same boards with the same engine."""
-    old = json.loads(OLD.read_text())
+    assert not NO180, "--compare-held reads the 180 page's fixed counts"
+    old = json.loads(HELD_OLD.read_text())
     by = {o["id"]: o for o in old["shapes"]}
     n = bad = 0
     for l in Path(args.compare_held).read_text().splitlines():
@@ -1170,7 +1220,7 @@ def b1_build(art, jsonl):
         assert r["name"] not in vec and len(r["v"]) == B and set(r["v"]) <= set(".0123456789"), r["name"]
         vec[r["name"]] = r["v"]
     assert sorted(vec) == sorted(b["name"] for b in art["boards"]), "the crate output does not cover the boards"
-    return {"schema": B1_SCHEMA, "report_eligible": False, "constructed": True,
+    return {"schema": B1_SCHEMA, **NO180_MARK, "report_eligible": False, "constructed": True,
             "means": "per board and first-bag dealt order (the counter's IOTSZJL recursion order), the least soft-drop cost "
                      "min(s, 9) of building the board from that order with one hold slot, '.' when none; zlib + base64",
             "md5": {"crate": b1_crate_md5(), "boards": boards_md5(art["boards"])},
@@ -1444,7 +1494,7 @@ def b1_cmd(args):
 import subprocess
 
 TSD_SCHEMA = "tst-openers-tp-tsd/1"
-TSD_OUT = ROOT / "analysis" / "tst-openers-tp-tsd.json"
+TSD_OUT = ROOT / "analysis" / f"tst-openers-tp-tsd{TAG}.json"
 TSD_CRATE = "tst-tsd-rs"
 
 
@@ -1495,7 +1545,7 @@ def tsd_merge_cmd(args):
         rows[r["line"]] = {"p5": r["p5"], "p5u": r["p5u"], "pt3": r["pt3"], "pt3u": r["pt3u"]}
     assert set(rows) == want, "crate output does not cover exactly the live lines (%d of %d)" % (len(rows), len(want))
     assert bad == 0, "the crate reports %d plans its own replay refused" % bad
-    out = {"schema": TSD_SCHEMA, "report_eligible": False, "constructed": True,
+    out = {"schema": TSD_SCHEMA, **NO180_MARK, "report_eligible": False, "constructed": True,
            "means": QUARANTINE + ". Per live (shape residue rows, leftover) line: p5 = how many of the 5040 bag-3 dealt orders the Perfect Clear "
                     "solver clears (the same figure as the class p5 of tst-openers-tp.json), pt3 = how many orders have SOME Perfect Clear plan holding a full T-spin Double "
                     "(a T placement the engine credits as spin code 2 and that clears exactly two rows; it may be the PC's own last lock), found by a "
@@ -1547,7 +1597,7 @@ def tsd_check_cmd(args):
 
 
 SETS_SCHEMA = "tst-openers-tp-sets/4"
-SETS_OUT = ROOT / "analysis" / "tst-openers-tp-sets.json"
+SETS_OUT = ROOT / "analysis" / f"tst-openers-tp-sets{TAG}.json"
 SETS_CRATE = "tst-sets-rs"
 KINDS = "IOTSZJL"
 FEATURES = [f"{KINDS[i]}<{KINDS[j]}" for i in range(7) for j in range(i + 1, 7)] + [f"first={k}" for k in KINDS]
@@ -1649,7 +1699,7 @@ def sets_artefact(art, b1, raw, rawt):
         return budgets, {"budget": fx["budget"], "pairs": [pr[c] for c in fx["set"]], "boards": [brd(i) for i in fx["ub"]], "values": fx["values"]}
     budgets, fixed = blk(raw)
     tb, tf = blk(rawt)
-    return {"schema": SETS_SCHEMA, "report_eligible": False, "constructed": True, "complete": False,
+    return {"schema": SETS_SCHEMA, **NO180_MARK, "report_eligible": False, "constructed": True, "complete": False,
             "means": QUARANTINE + " Per soft-drop budget, the set of k mirror pairs (learning a shape includes its mirror; a pair is the board and its mirror, one board when they coincide or the mirror is in neither artefact) maximising the number of "
                      "(first-bag order, bag-2 deal, bag-3 deal) triples that build and get a bag-3 Perfect Clear when the best member "
                      "of the union is picked for each first-bag order; exact over the boards counted in the two artefacts (the kept boards and the x boards); a board in neither is uncounted.",
@@ -2043,6 +2093,8 @@ def depth_of(nd):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--shape-input", action="store_true")
+    ap.add_argument("--orig-input", action="store_true")
+    ap.add_argument("--orig-merge")
     ap.add_argument("--tpl-input", action="store_true")
     ap.add_argument("--multi-input", action="store_true")
     ap.add_argument("--merge", action="store_true")
@@ -2089,8 +2141,11 @@ def main():
     ap.add_argument("--enum-merge")
     ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
-    if a.enum_input:
-        print("\n".join(enum_input_lines(load_inputs()[1])))
+    if a.enum_input:  # reads the shapes only: in a NO180 prep the stand-in for analysis/tst-openers.json is not yet counted
+        print("\n".join(enum_input_lines(json.loads(SHAPES.read_text())["shapes"])))
+        return
+    if a.shape_input:
+        print("\n".join(shape_input_lines(json.loads(SHAPES.read_text())["shapes"])))
         return
     if a.enum_merge:
         return enum_merge_cmd(a)
@@ -2135,10 +2190,12 @@ def main():
         return compare_scratch(a)
     if a.fallback:
         return fallback(a)
-    old, shapes = load_inputs()
-    if a.shape_input:
-        print("\n".join(shape_input_lines(shapes)))
+    if a.orig_merge:
+        return orig_merge(a.orig_merge)
+    if a.orig_input:
+        print("\n".join(orig_input_lines(json.loads(SHAPES.read_text())["shapes"])))
         return
+    old, shapes = load_inputs()
     if a.merge:
         return merge(a)
     if a.mirror_art and not a.mirror_out:

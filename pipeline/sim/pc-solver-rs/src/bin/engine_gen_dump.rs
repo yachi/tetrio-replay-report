@@ -2,6 +2,7 @@
 //! stdin line, `<piece> <H> <row0> <row1> ...` (rows as decimal bitmasks, bottom first), one answer
 //! per stdout line, placements joined by `;`, cells by `,`. With `--time`, also prints the elapsed
 //! microseconds on stderr. Includes the module by path so it builds without the rest of the crate.
+#[allow(dead_code)] // the lib uses `reachable`; this harness only calls `engine_placements`
 #[path = "../engine_gen.rs"]
 mod engine_gen;
 use std::io::{BufRead, Write};
