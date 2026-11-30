@@ -84,6 +84,16 @@ run_one() {
   done
 }
 
+cat_runs() {
+  runs "$1" | while read -r spec _; do for name in $(names "$spec"); do
+    # every shard of a run must be present (a missing shard is a smaller, silently wrong count)
+    local got; got=$(ls "$W/out/$name".* 2>/dev/null | wc -l)
+    [ "$got" -eq "${NSHARDS:-$got}" ] || { echo "$name: $got shard files, want $NSHARDS" >&2; exit 1; }
+    cat "$W/out/$name".* > "$W/$name.out"
+    echo "$name: $(wc -l < "$W/$name.out") lines"
+  done; done
+}
+
 prep() {
   $E --shape-input > "$W/mirror.in"
   $E --enum-input > "$W/enum.in"
