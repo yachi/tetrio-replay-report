@@ -270,7 +270,7 @@ def load_orders(repo=REPO):
         _need(od["md5"]["tst_openers_tp"] == hashlib.md5(f.read()).hexdigest(),
               "the orders artefact was built from another analysis/tst-openers-tp.json: re-run emit-tst-orders.py")
     _need(od["pairs"] == ["".join(p) for p in itertools.combinations("IJLOSTZ", 2)], "the orders artefact's pair list")
-    _need(od.get("schema") == "tst-openers-tp-orders/7", "the orders artefact's schema: re-run emit-tst-orders.py")
+    _need(od.get("schema") == "tst-openers-tp-orders/8", "the orders artefact's schema: re-run emit-tst-orders.py")
     _need(set(od.get("no180") or {}) == {"orders", "plans", "easy", "simple"}, "the orders artefact has no no180 section")
     for tag, sec, pairs in (("", od, True), ("no180 ", od["no180"], False)):
         if not pairs:
@@ -2355,7 +2355,7 @@ def audit_orders(island, R, orders):
 def audit_simple(sec, r, ws, pre, full, isl, sname):
     """The simple plan re-derived from `w` by a second route: every set of one to three live classes (no early stop),
     each half's orders handed in turn to the set's classes best PC rate first, the half's key (buildable orders left,
-    classes, minus the PC deals taken), the pair minimising the sum of its halves' keys, first in IJLOSTZ pair order on
+    minus the PC deals taken, classes), the pair minimising the sum of its halves' keys, first in IJLOSTZ pair order on
     a tie. The artefact's pair, chains, counts, opens and never-built count must be exactly that, and the island's
     `sp` / `sp1` must be card_simple's reading of it."""
     tag = f"island card {r['name']} simple plan{sname}"
@@ -2380,7 +2380,7 @@ def audit_simple(sec, r, ws, pre, full, isl, sname):
                 take.append([i, pc(t)])
                 deals += p5[i] * pc(t)
                 left &= ~t
-            k = (pc(left), len(c), -deals)
+            k = (pc(left), -deals, len(c))
             if top is None or k < top[0]:
                 top = (k, take, pc(left))
         return top
