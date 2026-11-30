@@ -1123,7 +1123,7 @@ def pcx3(rows, left, ex, C):
             f'<p class="muted sm">{_esc(C["pcx_note"])}</p><div class="pcxb">{part}</div></details>')
 
 
-def card(rkt, r, m, cat, art, PR, pcxd, famh="", pt=None, orders=None):
+def card(rkt, r, m, cat, art, PR, pcxd, famh="", pt=None, orders=None, vecs=None):
     C = PR["card"]
     pjs = "".join(f'<b class="num" data-fl="{k}" data-pj="1"{"" if k == BK_SHOWN else " hidden"}>{pct(pair_joint(art, r, m, k))}</b>' for k in BK)
     ci = shown_class(r)
@@ -1181,7 +1181,7 @@ def card(rkt, r, m, cat, art, PR, pcxd, famh="", pt=None, orders=None):
             f'<div class="sm pairl" data-pair="1">{fl_spans(C["pair_line"], pair_of(art, r["name"], m["name"]))}</div>\n'
             f'<div class="muted sm sdl">{_esc(C["sd_line"])} {sdl}</div>\n'
             f'<div class="muted sm cnt" data-cnt="1">{_esc(cnt)}</div>\n'
-            f'<div class="muted sm">{_esc(line)}</div>\n{b1_line(r, C)}{mirror_line(r, m, C)}\n{famh}{pcx}'
+            f'<div class="muted sm">{_esc(line)}</div>\n{b1_line(r, C)}{b1r_line(r, m, vecs, C)}{mirror_line(r, m, C)}\n{famh}{pcx}'
             f'<details data-s="{r["name"]}"><summary>{_esc(C["details"].format(nc=len(live(r))))}</summary><div class="tl"></div></details>'
             f'</div></article>')
 
@@ -1198,6 +1198,63 @@ def b1_line(b, C):
     else:
         t = C["b1_none"]
     return f'<div class="muted sm b1" data-b1="{_esc("|".join(ex))}" data-b1s="{_esc("|".join(same))}">{_esc(t)}</div>\n'
+def b1_masks(v, k):
+    """The dealt bag-1 orders (bits over `order_perms`) whose bag 1 builds the board with at most `k` soft drops, read off
+    the board's first-bag cost vector (one char per order: the least soft-drop cost capped at 9, or '.' for no build)."""
+    lim = 9 if k == "inf" else int(k)
+    return sum(1 << i for i, c in enumerate(v) if c != "." and int(c) <= lim)
+
+
+def b1_rule(va, vb, k):
+    """Which hand to build bag 1 in (yachi 2026-11-30: 「Opening 講咩條件先砌到」): with the board's and its mirror's
+    first-bag vectors, the ONE precedence 「x dealt before y」 that sends each order to the board when it holds and to the
+    mirror when not, chosen to cover the most orders (ties: the first pair in IJLOSTZ order). When one hand alone covers
+    every order either hand builds, no rule: ("this" or "mirror"). Returns (kind, x, y, cov, either)."""
+    a, b = b1_masks(va, k), b1_masks(vb, k)
+    e = (a | b).bit_count()
+    if a.bit_count() == e:
+        return ("this", "", "", e, e)
+    if b.bit_count() == e:
+        return ("mirror", "", "", e, e)
+    pre = _pre_masks()
+    best = None
+    for x in "IJLOSTZ":
+        for y in "IJLOSTZ":
+            if x != y:
+                c = ((pre[x + y] & a) | (pre[y + x] & b)).bit_count()
+                if best is None or c > best[0]:
+                    best = (c, x, y)
+    return ("rule", best[1], best[2], best[0], e)
+
+
+def b1r_text(C, rule, h, hm):
+    kind, x, y, cov, e = rule
+    if kind == "this":
+        t = C["b1r_this"].format(h=h)
+    elif kind == "mirror":
+        t = C["b1r_mirror"].format(hm=hm)
+    else:
+        t = C["b1r_rule"].format(x=x, y=y, h=h, hm=hm)
+    t += C["b1r_cov"].format(c=cov, n=BAG)
+    if cov < e:
+        t += C["b1r_gap"].format(e=e)
+    if e < BAG:
+        t += C["b1r_none"].format(n=BAG - e)
+    return t + C["b1r_end"]
+
+
+def b1r_line(r, m, vecs, C):
+    """The card's bag-1 hand line, one span per soft-drop budget (the budget bar shows one)."""
+    va, vb = vecs[r["name"]], vecs[m["name"]]
+    out = []
+    for k in BK:
+        rule = b1_rule(va, vb, k)
+        t = C["b1r_lead"] + b1r_text(C, rule, r["held"], m["held"])
+        out.append(f'<span data-fl="{k}" data-b1r="{rule[0]},{rule[1]},{rule[2]},{rule[3]},{rule[4]}"'
+                   f'{"" if k == BK_SHOWN else " hidden"}>{_esc(t)}</span>')
+    return f'<div class="sm b1r">{"".join(out)}</div>\n'
+
+
 ROUTE_FAMILY = {"hdgamushiro": "gamushiro"}   # one opener drawn by two sites: counted once, ガムシロ積み named first
 
 
@@ -1884,7 +1941,8 @@ def render(art, cat, PR, pcxd, builds=None, L=None, orders=None, spin=None):
     rk0 = rank_data(art, ranked_all(art, cat), len(R))["both"][0][BK_SHOWN]
     fam = families(art, cat)
     rkmap = {r["name"]: rk0[n] for n, (r, _) in enumerate(R)}
-    cards = "\n".join(card(rk0[n], r, m, cat, art, PR, pcxd, fam_block(r, m, fam, rkmap, cat, art, PR), L["pt"][r["name"]], orders)
+    cards = "\n".join(card(rk0[n], r, m, cat, art, PR, pcxd, fam_block(r, m, fam, rkmap, cat, art, PR), L["pt"][r["name"]], orders,
+                            L["vecs"])
                        for n, (r, m) in enumerate(R))
     title = PR["title"] + (PR["title_" + spin] if spin else "") + RS.TITLE_MARK
     data = json.dumps(build_data(art, cat, R, PR, builds, pcxd, orders, L["pt"], spin), separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
@@ -2463,6 +2521,62 @@ def audit_simple(sec, r, ws, pre, full, isl, sname):
     return bad
 
 
+_B1R = re.compile(r'<span data-fl="(\w+)" data-b1r="(\w+),(\w?),(\w?),(\d+),(\d+)"( hidden)?>(.*?)</span>', re.S)
+_B1R_SETS = None
+
+
+def _b1r_sets():
+    """{"xy": the indices of the dealt orders where x comes before y}, as Python sets built from each order's string: a
+    second route to `_pre_masks`' bitmasks for the audit."""
+    global _B1R_SETS
+    if _B1R_SETS is None:
+        P = order_perms()
+        _B1R_SETS = {x + y: frozenset(i for i, o in enumerate(P) if o.index(x) < o.index(y))
+                     for x in P7 for y in P7 if x != y}
+    return _B1R_SETS
+
+
+def audit_b1r(body, r, m, vecs, C):
+    """The card's bag-1 hand line, recomputed from the two first-bag vectors without the bitmask route: one span per
+    budget in BK order, the opening budget shown; the hands' covered sets and the union; the printed rule's coverage; that
+    no other precedence covers more; that a no-rule line is only printed when one hand alone covers the union; the text."""
+    name = r["name"]
+    sp = _B1R.findall(body)
+    if [x[0] for x in sp] != BK or [not x[6] for x in sp] != [k == BK_SHOWN for k in BK]:
+        return [f"card {name}: the bag-1 hand line is not one span per budget with the opening one shown"]
+    if name not in vecs or m["name"] not in vecs:
+        return [f"card {name}: no first-bag vector for the board or its mirror"]
+    va, vb = vecs[name], vecs[m["name"]]
+    S = _b1r_sets()
+    out = []
+    for k, kind, x, y, cov, e, _h, txt in sp:
+        lim = 9 if k == "inf" else int(k)
+        A = {i for i, c in enumerate(va) if c != "." and int(c) <= lim}
+        B = {i for i, c in enumerate(vb) if c != "." and int(c) <= lim}
+        U = A | B
+        cov, e = int(cov), int(e)
+        if e != len(U):
+            out.append(f"card {name}: the bag-1 union at budget {k} is {e}, recomputed {len(U)}")
+            continue
+        if kind == "this":
+            ok = not x and not y and cov == e and len(A) == e
+        elif kind == "mirror":
+            ok = not x and not y and cov == e and len(B) == e and len(A) < e
+        elif kind == "rule" and x in P7 and y in P7 and x != y:
+            got = len(A & S[x + y]) + len(B & S[y + x])
+            top = max(len(A & S[p]) + len(B & S[p[1] + p[0]]) for p in S)
+            ok = len(A) < e and len(B) < e and cov == got == top
+        else:
+            ok = False
+        if not ok:
+            out.append(f"card {name}: the bag-1 hand rule at budget {k} ({kind} {x}<{y} {cov}/{e}) is not the recomputed one")
+            continue
+        want = C["b1r_lead"] + b1r_text(C, (kind, x, y, cov, e), r["held"], m["held"])
+        if html.unescape(txt) != want:
+            out.append(f"card {name}: the bag-1 hand sentence at budget {k} is not its rule's")
+    return out
+
+
 def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=None):
     builds = builds if builds is not None else load_builds()
     L = L if L is not None else load_sets()
@@ -2567,6 +2681,7 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
         me = re.search(r'data-easy="1">(.*?)</b>', body, re.S)
         if not me or html.unescape(me.group(1)) != ex_easy(PR["card"], orders, r):
             bad.append(f"card {name}: the easiest-first line is not the recomputed one")
+        bad += audit_b1r(body, r, m, L["vecs"], PR["card"])
         if any(not 0 <= q <= c[2] for q, c in zip(L["pt"][name], r["classes"])):
             bad.append(f"card {name}: a TST->TSD->PC count is over the class's any-PC count")
         if [f.get("sd0"), f.get("sd1"), f.get("sd2")] != [ex[k][2] for k in ("0", "1", "2")]:
@@ -3480,6 +3595,11 @@ def selftest(repo=REPO):
     expect("a bag-1 opener name dropped from a title", sub(r'<div class="src">(' + re.escape(PR["b1_prefix"]).replace(re.escape("{n}"), "[^】]+") + ')', lambda t: ""), True)
     expect("a bag-1 name line emptied", re.sub(r'data-b1="[^"]+"', 'data-b1=""', page, count=1), True)
     expect("a bag-1 name planted on an unnamed board", re.sub(r'data-b1="" data-b1s=""', 'data-b1="迷走砲" data-b1s=""', page, count=1), True)
+    expect("a bag-1 hand-rule coverage edited", sub(r'data-b1r="\w+,\w?,\w?,(\d+),', lambda d: str(int(d) + 1)), True)
+    expect("a bag-1 hand rule's pieces swapped", sub(r'data-b1r="rule,(\w,\w)', lambda xy: xy[::-1]), True)
+    expect("a bag-1 hand-rule line dropped", re.sub(r'<div class="sm b1r">.*?</div>\n', "", page, count=1, flags=re.S), True)
+    expect("a hidden bag-1 hand-rule budget shown", re.sub(r'(data-b1r="[^"]*") hidden>', r'\1>', page, count=1), True)
+    expect("a bag-1 hand-rule sentence edited", page.replace(PR["card"]["b1r_lead"], PR["card"]["b1r_lead"] + "x", 1), True)
     worse = _dc(art)
     for b in worse["boards"]:
         if b["b1"][0] and b["name"] == ranked(art, cat)[0][0]["name"]:
