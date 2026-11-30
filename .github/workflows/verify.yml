@@ -1936,6 +1936,26 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: python3 pipeline/sim/emit-tst-orders.py --check
 
+      # The no-180 ranking (docs/tst-openers.html, the default; the 180 one is docs/tst-openers-180.html): the same five
+      # checks over the -no180 artefacts, run side by side because each is single-threaded and the runner has four cores.
+      - name: Re-check the no-180 TST opener artefacts
+        if: env.INPUTS_UNCHANGED != '1'
+        run: |
+          set -uo pipefail
+          d="$RUNNER_TEMP/no180"; mkdir -p "$d"
+          NO180=1 python3 pipeline/sim/emit-tst-openers-tp.py --check >"$d/families" 2>&1 & p1=$!
+          NO180=1 python3 pipeline/sim/emit-tst-openers-tp.py --tsd-check >"$d/tsd" 2>&1 & p2=$!
+          python3 pipeline/sim/emit-tst-builds.py --no180 --check >"$d/builds" 2>&1 & p3=$!
+          python3 pipeline/sim/emit-tst-orders.py --no180 --check >"$d/orders" 2>&1 & p4=$!
+          python3 pipeline/sim/emit-tst-pc-examples.py --tp --no180 --check >"$d/pcx" 2>&1 & p5=$!
+          rc=0
+          for j in "families $p1" "tsd $p2" "builds $p3" "orders $p4" "pcx $p5"; do
+            set -- $j
+            if wait "$2"; then echo "ok   $1"; else echo "FAIL $1"; rc=1; fi
+            cat "$d/$1"
+          done
+          exit $rc
+
       - name: Audit the input closure
         if: env.INPUTS_UNCHANGED != '1' && github.event.schedule == '41 5 * * *'
         run: python3 bin/input-hash audit tst-openers
@@ -1976,6 +1996,8 @@ jobs:
           # the Rust recount against the numpy one at one budget, and it must refuse three altered runs
           python3 pipeline/sim/emit-tst-openers-tp.py --sets-check-equal 2
           python3 pipeline/sim/emit-tst-openers-tp.py --sets-check
+          # the no-180 ranking's sets
+          NO180=1 python3 pipeline/sim/emit-tst-openers-tp.py --sets-check
 
       - name: Audit the input closure
         if: env.INPUTS_UNCHANGED != '1' && github.event.schedule == '41 5 * * *'

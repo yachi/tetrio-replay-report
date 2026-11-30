@@ -90,7 +90,18 @@ EXCLUDED = {
     'tst-openers-tp-pc-examples.json': 'written by `python3 pipeline/sim/emit-tst-pc-examples.py --tp` (Python over '
                                        'the tst-pcex-rs binary, not a bun emitter); re-run and byte-compared by its '
                                        'own `--tp --check`',
+    'tst-openers-tp-enum.json': 'written by `python3 pipeline/sim/emit-tst-openers-tp.py` from the tst-enum.yml CI '
+                                'run (dispatch only, hours of CPU); constructed, never re-emitted here',
+    'tst-openers-tp-no180-orig.json': 'written by `NO180=1 python3 pipeline/sim/emit-tst-openers-tp.py --orig-merge` '
+                                      'from the tst-recount.yml CI run (no 180 rotation); constructed, never re-emitted here',
 }
+# the no-180 ranking (`NO180=1` / `--no180`): each 180 artefact above has a -no180 twin written the same way
+for _k in ('tst-openers-tp.json', 'tst-openers-tp-b1.json', 'tst-openers-tp-x.json', 'tst-openers-tp-sets.json',
+           'tst-openers-tp-tsd.json', 'tst-openers-tp-builds.json', 'tst-openers-tp-orders.json',
+           'tst-openers-tp-pc-examples.json', 'tst-openers-tp-enum.json'):
+    EXCLUDED[_k[:-5] + '-no180.json'] = ('the no-180 twin of ' + _k + ' (NO180=1, or --no180 for builds, orders and pc '
+                                         'examples), written by the same emitter from the tst-recount.yml CI run; '
+                                         + EXCLUDED.get(_k, 'constructed, never re-emitted here'))
 
 #: emitters the registries do not describe.  `reads`: analysis/ artefacts they read (data edges);
 #: `sessions`: whether they read sessions/* themselves; `needs`: an executable that must exist, else skip;

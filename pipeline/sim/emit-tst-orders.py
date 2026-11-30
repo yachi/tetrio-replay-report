@@ -306,8 +306,11 @@ def simple(pre, ws, p5):
     return {"pair": pr, "halves": [{"chain": x[1], "open": x[2]} for x in h], "none": pc(FULL & ~B)}
 
 
+TAG = ""  # "-no180": the no-180 ranking's own artefacts (`--no180`)
+
+
 def build():
-    art, cat = TP.load_inputs(str(ROOT))
+    art, cat = TP.load_inputs(str(ROOT), TAG)
     ls = lines(art, cat)
     P = perms()
     pos = [{c: i for i, c in enumerate(o)} for o in P]
@@ -326,7 +329,8 @@ def build():
     orders, plans, orders0, plans0, easy1, easy0, simple1, simple0 = {}, {}, {}, {}, {}, {}, {}, {}
     for r, _ in TP.ranked(art, cat):
         per = {i: cls[(r["name"], i)] for i in TP.live(r)}
-        check_cum(r, per)
+        if not TAG:
+            check_cum(r, per)
         for i, s in per.items():
             W = [k for k, c in enumerate(s) if c != "."]
             n = [sum(c != "." and int(c) <= b for c in s) for _bk, b in BUDGETS]
@@ -340,6 +344,9 @@ def build():
         p5 = {i: r["classes"][i][2] for i in per}
         simple1[r["name"]] = simple(pre, ws, p5)
         per0 = {i: cls0[(r["name"], i)] for i in TP.live(r)}
+        if TAG:
+            # the no-180 ranking's cum is no-180 in both bags, so it is reproduced from this section
+            check_cum(r, per0)
         for i, s in per0.items():
             # without the 180 the engine reaches a subset of the cells, so an order can only get dearer or be lost
             assert all(cost(a) >= cost(b) for a, b in zip(s, per[i])), f"{r['name']} class {i}: no-180 cheaper than with 180"
@@ -351,10 +358,11 @@ def build():
         plans0[r["name"]] = plan(pre, terms, ws0)
         easy0[r["name"]] = plan(pre, terms, easy(ws0))
         simple0[r["name"]] = simple(pre, ws0, p5)
-    with open(ROOT / "analysis" / "tst-openers-tp.json", "rb") as f:
+    with open(ROOT / "analysis" / f"tst-openers-tp{TAG}.json", "rb") as f:
         tp = md5(f.read())
     return {
         "schema": "tst-openers-tp-orders/8",
+        **({"tag": TAG} if TAG else {}),
         "report_eligible": False,
         "constructed": True,
         "about": ("Per ranked card and live class of docs/tst-openers.html: of the 5040 dealt orders of bag 2 (bag 1 on the "
@@ -390,15 +398,20 @@ def dump(a):
     return json.dumps(a, ensure_ascii=False, separators=(",", ":"), sort_keys=False) + "\n"
 
 
-with open(ROOT / "analysis" / "tst-openers-tp-b1.json", encoding="utf-8") as _f:
-    B1 = json.load(_f)
+B1 = None
 
 
 def main():
+    global TAG, B1
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--no180", action="store_true", help="the no-180 ranking's own artefact (analysis/*-no180.json)")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
+    TAG = "-no180" if a.no180 else ""
+    a.out = a.out or str(ROOT / "analysis" / f"tst-openers-tp-orders{TAG}.json")
+    with open(ROOT / "analysis" / f"tst-openers-tp-b1{TAG}.json", encoding="utf-8") as f:
+        B1 = json.load(f)
     s = dump(build())
     if a.check:
         if Path(a.out).read_text(encoding="utf-8") != s:
