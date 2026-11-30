@@ -114,7 +114,11 @@ const YO: i32 = 4;
 const NY: i32 = 52;
 
 /// Every resting placement's cells (sorted ascending) the engine can reach for `piece` on `rows`.
-pub fn reachable(rows: &[u16], piece: u8) -> HashSet<[u16; 4]> {
+pub fn reachable(rows: &[u16], piece: u8) -> HashSet<[u16; 4]> { reachable_with(rows, piece, false) }
+
+/// `reachable`, and with `no180` the 180 rotation is left out (every other move unchanged), so the set is a
+/// subset of `reachable`'s.
+pub fn reachable_with(rows: &[u16], piece: u8, no180: bool) -> HashSet<[u16; 4]> {
     let b = Board::new(rows);
     let sts = states(piece);
     let idx = |r: usize, x: i32, fy: i32| (r as i32 * NX * NY + (x + XO) * NY + (fy + YO)) as usize;
@@ -146,6 +150,7 @@ pub fn reachable(rows: &[u16], piece: u8) -> HashSet<[u16; 4]> {
         if b.legal(st, x + 1, fy) { push((r, x + 1, fy), &mut queue); }
         if can_fall { push((r, x, fy - 1), &mut queue); }
         for amt in [1usize, 3, 2] {
+            if no180 && amt == 2 { continue; }
             let to = (r + amt) % 4;
             let ts = &sts[to];
             let n = if b.legal(ts, x, fy) {
@@ -161,7 +166,11 @@ pub fn reachable(rows: &[u16], piece: u8) -> HashSet<[u16; 4]> {
 }
 
 /// `enginePlacements(rows, piece, H)` of pc-engine-gen.ts, same list in the same order.
-pub fn engine_placements(rows: &[u16], piece: u8, h: usize) -> Vec<Vec<u16>> {
+pub fn engine_placements(rows: &[u16], piece: u8, h: usize) -> Vec<Vec<u16>> { engine_placements_with(rows, piece, h, false) }
+
+/// `engine_placements` filtered by `reachable_with(.., no180)`: the same list and order, less the placements only a
+/// 180 reaches when `no180`.
+pub fn engine_placements_with(rows: &[u16], piece: u8, h: usize, no180: bool) -> Vec<Vec<u16>> {
     let b = Board::new(rows);
     let mut reach: Option<HashSet<[u16; 4]>> = None;
     let mut out = Vec::new();
@@ -177,7 +186,7 @@ pub fn engine_placements(rows: &[u16], piece: u8, h: usize) -> Vec<Vec<u16>> {
                 let mut key = [0u16; 4];
                 for (i, &(x, y)) in cells.iter().enumerate() { key[i] = (y * W + x) as u16; }
                 key.sort_unstable();
-                let set = reach.get_or_insert_with(|| reachable(rows, piece));
+                let set = reach.get_or_insert_with(|| reachable_with(rows, piece, no180));
                 if set.contains(&key) { out.push(key.to_vec()); }
             }
             ay += 1;

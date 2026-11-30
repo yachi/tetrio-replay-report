@@ -60,7 +60,7 @@ impl Reach {
             let mut b = [[false; 10]; 40];
             for i in 0..128 { if occ >> i & 1 == 1 { b[i/10][i%10] = true; } }
             let start = if REACH[sym] == b'o' { (4.0, 22.04, 0) } else { (3.0, 22.04, 0) };
-            reach::search(&b, sym, start, false).into_iter().map(|f| (f.cells, f.spin)).collect()
+            reach::search(&b, sym, start, no180()).into_iter().map(|f| (f.cells, f.spin)).collect()
         })
     }
 }
@@ -257,3 +257,6 @@ fn main() {
     let so = std::io::stdout(); let mut so = so.lock();
     for s in out.lock().unwrap().iter() { writeln!(so, "{}", s).unwrap(); }
 }
+
+/// `NO180=1`: no 180 rotation anywhere (bag-1/bag-2 builds and the PC check).
+fn no180() -> bool { static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("NO180").map(|v| v == "1").unwrap_or(false)) }
