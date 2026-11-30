@@ -270,7 +270,7 @@ def load_orders(repo=REPO):
         _need(od["md5"]["tst_openers_tp"] == hashlib.md5(f.read()).hexdigest(),
               "the orders artefact was built from another analysis/tst-openers-tp.json: re-run emit-tst-orders.py")
     _need(od["pairs"] == ["".join(p) for p in itertools.combinations("IJLOSTZ", 2)], "the orders artefact's pair list")
-    _need(od.get("schema") == "tst-openers-tp-orders/7", "the orders artefact's schema: re-run emit-tst-orders.py")
+    _need(od.get("schema") == "tst-openers-tp-orders/8", "the orders artefact's schema: re-run emit-tst-orders.py")
     _need(set(od.get("no180") or {}) == {"orders", "plans", "easy", "simple"}, "the orders artefact has no no180 section")
     for tag, sec, pairs in (("", od, True), ("no180 ", od["no180"], False)):
         if not pairs:
@@ -960,7 +960,7 @@ def counts_line(b, k, C):
     return C["counts"].format(bk=C["bk_" + k], cum=f"{cum:,}", n2=f"{N2:,}", p3n=f"{n:,}", p3d=f"{cum * BAG:,}")
 
 
-CL_KEYS = ("od_title", "od_n", "od_n0", "od_held", "od_how", "od_before", "od_and", "od_count", "od_rmore", "od_note", "pl_title", "pl_if", "pl_or", "pl_then", "pl_else", "pl_always", "pl_open", "pl_none", "pl_nr", "pl_none_open", "pl_here", "pl_tile", "pl_r180", "pl_n180", "pl_best", "pl_easy", "pl_easy_note", "pl_simple", "pl_simple_note", "sp_if", "sp_else", "sp_open", "sp_none", "sp_pc", "pl_full", "pl_n180_note", "pl_n180_none", "pcx_b3", "pcx_left", "pcx_deal3", "pcx_hold", "pcx_none3",
+CL_KEYS = ("od_title", "od_n", "od_n0", "od_held", "od_how", "od_before", "od_and", "od_count", "od_rmore", "od_note", "pl_title", "pl_if", "pl_or", "pl_then", "pl_else", "pl_always", "pl_open", "pl_none", "pl_nr", "pl_none_open", "pl_here", "pl_tile", "pl_r180", "pl_n180", "pl_best", "pl_easy", "pl_easy_note", "pl_simple", "pl_simple_note", "sp_if", "sp_any", "sp_else", "sp_open", "sp_none", "sp_pc", "pl_full", "pl_n180_note", "pl_n180_none", "pcx_b3", "pcx_left", "pcx_deal3", "pcx_hold", "pcx_none3",
            "cl_hint", "bo_title", "bo_note", "bo_b1", "bo_rest", "bo_tst", "bo_sd", "bo_step", "bo_first", "bo_prev", "bo_next",
            "bo_last", "bo_pc", "bo_pc_note", "bo_none", "bo_nobuild", "an_v3", "an_play", "an_pause", "an_speed",
            "an_slow", "an_mid", "an_fast", "an_seek", "an_clear", "an_left", "an_pcg", "an_pc_step", "an_pc_done", "an_static")
@@ -2355,7 +2355,7 @@ def audit_orders(island, R, orders):
 def audit_simple(sec, r, ws, pre, full, isl, sname):
     """The simple plan re-derived from `w` by a second route: every set of one to three live classes (no early stop),
     each half's orders handed in turn to the set's classes best PC rate first, the half's key (buildable orders left,
-    classes, minus the PC deals taken), the pair minimising the sum of its halves' keys, first in IJLOSTZ pair order on
+    minus the PC deals taken, classes), the pair minimising the sum of its halves' keys, first in IJLOSTZ pair order on
     a tie. The artefact's pair, chains, counts, opens and never-built count must be exactly that, and the island's
     `sp` / `sp1` must be card_simple's reading of it."""
     tag = f"island card {r['name']} simple plan{sname}"
@@ -2380,7 +2380,7 @@ def audit_simple(sec, r, ws, pre, full, isl, sname):
                 take.append([i, pc(t)])
                 deals += p5[i] * pc(t)
                 left &= ~t
-            k = (pc(left), len(c), -deals)
+            k = (pc(left), -deals, len(c))
             if top is None or k < top[0]:
                 top = (k, take, pc(left))
         return top
