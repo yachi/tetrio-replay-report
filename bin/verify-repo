@@ -415,11 +415,15 @@ SESSION = ("{session}", "sessions/*/report/facts.json", "analysis/", "spec/") + 
 
 PLAN = {
     # ---- the two per-session matrices.  Not repo-wide, so not in any default run.
-    "verify": Entry(SESSIONS, matrix="artefact", needs=["dafny", "z3"], roots=SESSION, skips={
+    "verify": Entry(SESSIONS, matrix="artefact", needs=["dafny", "z3"],
+                    # bin/verify-session runs it by path from bash, which no import closure reads
+                    roots=SESSION + ("pipeline/check_lemma_vacuity.py",), skips={
         "Install Dafny ${{ env.DAFNY_VERSION }} (pinned by sha256)": _TOOLCHAIN_SKIP % "dafny",
         "Install z3 ${{ env.Z3_VERSION }} (pinned by sha256)": _TOOLCHAIN_SKIP % "z3",
     }),
-    "pipeline": Entry(SESSIONS, matrix="session", needs=["dafny", "z3", "cvc5"], roots=SESSION,
+    "pipeline": Entry(SESSIONS, matrix="session", needs=["dafny", "z3", "cvc5"],
+                      # the corpus sections (每粒攻擊's trend, the routes region) list every session
+                      roots=SESSION + ("sessions/",),
                       skips={
         "Install Dafny ${{ env.DAFNY_VERSION }} (pinned by sha256)": _TOOLCHAIN_SKIP % "dafny",
         "Install cvc5 ${{ env.CVC5_VERSION }} and z3 ${{ env.Z3_VERSION }} (pinned by sha256)":
@@ -430,7 +434,7 @@ PLAN = {
 
     # ---- the repo-wide set: what only this script reaches.
     "cross-extractor": Entry(DEFAULT, needs=["bun", "jq", "sha256sum"], roots=CORPUS),
-    "docs": Entry(FAST, roots=CORPUS + DOCS + ("spec/", "tools/")),
+    "docs": Entry(FAST, roots=CORPUS + DOCS + ("spec/", "tools/", "pipeline/video_verify_fixtures/")),
     # docs' selftests, split out on 2026-11-17 so the site render is not serial behind them.
     # The transcription gates read only the committed transcriptions (in their modules'
     # closure) and the fixtures beside them; the page audits read the corpus artefacts.
@@ -438,7 +442,8 @@ PLAN = {
     "docs-pages": Entry(FAST, roots=CORPUS + DOCS + ("spec/",)),
     "leave-one-out": Entry(FAST, roots=CORPUS + DOCS),
     "intense-round-corpus": Entry(FAST, roots=CORPUS + DOCS),
-    "preregistrations": Entry(FAST, roots=CORPUS + DOCS + ("spec/",)),
+    # check_preregistrations walks the TS import closure of the simulator, vendor engine included
+    "preregistrations": Entry(FAST, roots=CORPUS + DOCS + ("spec/", "pipeline/sim/")),
     "stat-sources": Entry(FAST, roots=CORPUS + DOCS),
     # The job's command is `--rerun`, and what it does is decided by whether Rscript is
     # installed, not by which runner it is on: CI has no R and prints that it checked the
@@ -462,7 +467,8 @@ PLAN = {
     # Sharded over four runners (`--shard=k/4`); each shard is a matrix entry with its own hash,
     # and both hash the same closure.
     "typescript": Entry(DEFAULT, needs=["bun"], matrix="shard",
-                        roots=CORPUS + ("spec/", "tools/", "nix/")),
+                        roots=CORPUS + ("spec/", "tools/", "nix/", ".github/workflows/", ".goal/",
+                                                         "LICENSES/")),
     "manifest": Entry(DEFAULT, needs=["bun"], roots=CORPUS + ("tools/",)),
     # the emitters build their own crates, which no import closure reaches, so pipeline/sim/ is a root
     "tst-openers": Entry(DEFAULT, roots=CORPUS + ("pipeline/sim/",)),
@@ -478,7 +484,8 @@ PLAN = {
                           skips={
         "Install Dafny ${{ env.DAFNY_VERSION }} (pinned by sha256)": _TOOLCHAIN_SKIP % "dafny",
     }),
-    "lean": Entry(DEFAULT, needs=["lean", "lake"], roots=("lean/", "analysis/sdpcspin-orders.json"),
+    "lean": Entry(DEFAULT, needs=["lean", "lake"],
+                  roots=("lean/", "analysis/sdpcspin-orders.json"),
                   skips={
         "Install Lean ${{ env.LEAN_VERSION }} (pinned by sha256)": _TOOLCHAIN_SKIP % "lean",
         "Mutation-test the Lean proofs": "schedule/inputs.mutation only — --weekly runs it",
@@ -487,7 +494,8 @@ PLAN = {
     # `nix build .#cc-oracle-image` targets aarch64-linux; the job's own comment says
     # it is built "the way the local Mac could not".
     "oracle-image": Entry(SLOW, needs=["nix", "bun"],
-                          roots=CORPUS + ("tools/", "nix/", "flake.nix", "flake.lock"), unless=(
+                          roots=CORPUS + ("tools/", "nix/", "flake.nix", "flake.lock", "lean/",
+                                           ".gitignore"), unless=(
         "aarch64-linux", "needs an aarch64 Linux runner (ubuntu-24.04-arm) — the image is aarch64-linux "
                  "and nix has no builder for it here")),
     "coverage-round": Entry(WEEKLY, roots=CORPUS + DOCS),

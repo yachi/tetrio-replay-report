@@ -2193,10 +2193,11 @@ jobs:
         run: |
           set -euo pipefail
           URL="https://github.com/leanprover/lean4/releases/download/v${LEAN_VERSION}/lean-${LEAN_VERSION}-linux.tar.zst"
-          curl -fsSL "$URL" -o lean.tar.zst
-          echo "${LEAN_SHA256}  lean.tar.zst" | sha256sum -c -
+          # into RUNNER_TEMP, not the checkout: the closure audit counts every file it sees there
+          curl -fsSL "$URL" -o "$RUNNER_TEMP/lean.tar.zst"
+          echo "${LEAN_SHA256}  $RUNNER_TEMP/lean.tar.zst" | sha256sum -c -
           mkdir -p "$HOME/lean-dist"
-          tar --zstd -xf lean.tar.zst -C "$HOME/lean-dist" --strip-components=1
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$HOME/lean-dist" --strip-components=1
           echo "$HOME/lean-dist/bin" >> "$GITHUB_PATH"
 
       - name: Build and check the Lean proofs
