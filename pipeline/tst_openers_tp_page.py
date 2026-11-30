@@ -146,17 +146,21 @@ def piece_set(ps):
     return frozenset((k, tuple(sorted(cs))) for k, cs in ps)
 
 
-def load_inputs(repo=REPO):
+def load_inputs(repo=REPO, tag=""):
     """(artefact, catalogue): `catalogue[sid]` = dict(names, cells, tst, rows, til=[dict(pieces, left, B, p5, set)]) for the
     127 transcribed shapes and the mirror shapes the artefact lists (id 1000 + the original's), the mirror's tilings in the
-    original's order with the counter's own B and p5. Refuses an artefact built from other inputs."""
-    with open(os.path.join(repo, "analysis", "tst-openers-tp.json"), "rb") as f:
+    original's order with the counter's own B and p5. Refuses an artefact built from other inputs.
+    `tag` "-no180" reads the no-180 siblings (`analysis/tst-openers-tp-no180*.json`): there the original shapes' tilings
+    come from `analysis/tst-openers-tp-no180-orig.json` (the run's own count, in tst-openers.json's `til` order, which that
+    artefact's own md5 pins) and only their `rows` from analysis/tst-openers.json."""
+    _need(tag in ("", "-no180"), f"unknown artefact tag {tag!r}")
+    with open(os.path.join(repo, "analysis", f"tst-openers-tp{tag}.json"), "rb") as f:
         raw = f.read()
     art = json.loads(raw)
     _need(art["schema"] == "tst-openers-tp/5" and art["report_eligible"] is False and art["constructed"] is True
           and "families" in art,
           "the artefact is not tst-openers-tp/5 (with families) marked report_eligible: false / constructed: true")
-    with open(os.path.join(repo, "analysis", "tst-openers-tp-x.json"), encoding="utf-8") as f:
+    with open(os.path.join(repo, "analysis", f"tst-openers-tp-x{tag}.json"), encoding="utf-8") as f:
         x = json.load(f)
     _need(x["schema"] == "tst-openers-tp-x/1" and x["report_eligible"] is False and x["constructed"] is True
           and art["md5"].get("x") == hashlib.md5(json.dumps(x, sort_keys=True, separators=(",", ":"),
@@ -164,9 +168,20 @@ def load_inputs(repo=REPO):
           "analysis/tst-openers-tp.json's families were built from another analysis/tst-openers-tp-x.json")
     with open(os.path.join(repo, "analysis", "tst-openers.json"), "rb") as f:
         old_raw = f.read()
-    _need(art["md5"]["tst_openers"] == hashlib.md5(old_raw).hexdigest(),
-          "analysis/tst-openers-tp.json was built from another analysis/tst-openers.json")
     old = json.loads(old_raw)
+    if tag:
+        with open(os.path.join(repo, "analysis", "tst-openers-tp-no180-orig.json"), "rb") as f:
+            orig_raw = f.read()
+        orig = json.loads(orig_raw)
+        _need(orig["schema"] == "tst-openers-tp-no180-orig/1" and orig.get("no180") is True
+              and orig["md5"]["tst_openers"] == hashlib.md5(old_raw).hexdigest()
+              and art["md5"]["tst_openers"] == hashlib.md5(orig_raw).hexdigest(),
+              "analysis/tst-openers-tp-no180.json was built from another tst-openers-tp-no180-orig.json")
+        rows = {o["id"]: o["rows"] for o in old["shapes"]}
+        old = {"shapes": [dict(id=o["id"], rows=rows[o["id"]], til=o["til"]) for o in orig["shapes"]]}
+    else:
+        _need(art["md5"]["tst_openers"] == hashlib.md5(old_raw).hexdigest(),
+              "analysis/tst-openers-tp.json was built from another analysis/tst-openers.json")
     with open(os.path.join(repo, "pipeline", "openers", "tst-openers-shapes.json"), encoding="utf-8") as f:
         shp = json.load(f)
     by = {s["id"]: s for s in shp["shapes"]}
@@ -186,7 +201,7 @@ def load_inputs(repo=REPO):
             til.append(dict(pieces=ps, left=mirror_left(t["left"]), B=b, p5=p5, set=piece_set(ps)))
         cat[ms["id"]] = dict(names=[n + sfx for n in o["names"]], cells=sorted([9 - x, y] for x, y in o["cells"]),
                              tst=sorted([9 - x, y] for x, y in o["tst"]), rows=[mirror_row(r) for r in o["rows"]], til=til)
-    ep = os.path.join(repo, "analysis", "tst-openers-tp-enum.json")
+    ep = os.path.join(repo, "analysis", f"tst-openers-tp-enum{tag}.json")
     if "enum" in art["md5"]:
         with open(ep, "rb") as f:
             eraw = f.read()

@@ -1514,7 +1514,7 @@ def tsd_line_map():
     the lines the crate is asked about are the lines the page's tilings name."""
     sys.path.insert(0, str(ROOT))
     from pipeline import tst_openers_tp_page as P
-    art, cat = P.load_inputs()
+    art, cat = P.load_inputs(tag=TAG)
     m = {}
     for b in art["boards"] + art["xboards"]:
         m[b["name"]] = {i: P.class_line(cat, b, i) for i in P.live(b)}
