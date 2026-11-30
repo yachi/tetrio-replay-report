@@ -6,9 +6,10 @@
 
 For every ranked card and every live class, the page draws one tiling (`tst_openers_tp_page.holders`). This feeds that
 tiling to `pipeline/sim/tst-build-rs` (built here when stale): bag 1 is the card's six pieces, the rest of the tiling after it, and
-the binary returns a placement ORDER (bag 1 first) in which the engine's own movegen (`oracle-rs` reach, SRS+, 180)
-reaches every piece from spawn, with the fewest soft-drop placements, and whether the T then reaches the TST slot with a
-full spin. It is an order the engine can play, not the order pieces are dealt. Nothing here is a figure.
+the binary returns a placement ORDER (bag 1 first) in which the engine's own movegen (`oracle-rs` reach, SRS+, with `NO180=1`: no
+180 rotation) reaches every piece from spawn, with the fewest soft-drop placements, and whether the T then reaches the TST slot with a
+full spin; where it does not, `tst180` says whether it does with a 180. It is an order the engine can play, not the order pieces
+are dealt. Nothing here is a figure.
 `--check` re-runs it and fails unless the committed artefact is byte-identical.
 """
 import argparse, hashlib, json, subprocess, sys
@@ -63,7 +64,8 @@ def build():
     ls = lines()
     exe = str(CRATE / "target" / "release" / "tst-build")
     chunks = [ls[i::JOBS] for i in range(JOBS)]
-    run = lambda c: subprocess.run([exe], input="\n".join(c) + "\n", text=True, capture_output=True, check=True).stdout
+    env = {"PATH": "/usr/bin:/bin", "NO180": "1"}
+    run = lambda c: subprocess.run([exe], input="\n".join(c) + "\n", text=True, capture_output=True, check=True, env=env).stdout
     with ThreadPoolExecutor(JOBS) as ex:
         outs = list(ex.map(run, chunks))
     by = {}
@@ -74,6 +76,18 @@ def build():
                 by[g["id"]] = g
     got = [by[l.split("|", 1)[0]] for l in ls]
     assert [g["id"] for g in got] == [l.split("|", 1)[0] for l in ls], "the binary did not answer every line in order"
+    # A build whose T cannot reach the TST slot without a 180 is re-run with 180 allowed, only to say whether 180 reaches it
+    # (`tst180`); its order and soft drops stay the no-180 ones the page draws.
+    miss = [l for l in ls if not by[l.split("|", 1)[0]]["tst"]]
+    t180 = {}
+    if miss:
+        o = subprocess.run([exe], input="\n".join(miss) + "\n", text=True, capture_output=True, check=True,
+                           env={"PATH": "/usr/bin:/bin"}).stdout
+        for l in o.splitlines():
+            if l.strip():
+                g = json.loads(l)
+                t180[g["id"]] = g["tst"]
+        assert set(t180) == {l.split("|", 1)[0] for l in miss}, "the 180 re-run did not answer every line"
     with open(ROOT / "analysis" / "tst-openers-tp.json", "rb") as f:
         tp = md5(f.read())
     return {
@@ -81,10 +95,12 @@ def build():
         "report_eligible": False,
         "constructed": True,
         "about": ("Per ranked card and live class of docs/tst-openers.html, a placement order of the drawn tiling (bag 1 "
-                  "first) that the engine's own movegen plays from spawn, with the fewest soft-drop placements, and "
+                  "first) that the engine's own movegen plays from spawn with no 180 rotation, with the fewest soft-drop placements, and "
                   "whether the T then reaches the TST slot with a full spin. A placement order, not a deal order."),
+        "no180": True,
         "md5": {"crate": crate_md5(), "tst_openers_tp": tp},
-        "builds": {g["id"]: {"order": g["order"], "sd": g["sd"], "tst": g["tst"]} for g in got},
+        "builds": {g["id"]: {"order": g["order"], "sd": g["sd"], "tst": g["tst"],
+                             **({"tst180": t180[g["id"]]} if g["id"] in t180 else {})} for g in got},
     }
 
 

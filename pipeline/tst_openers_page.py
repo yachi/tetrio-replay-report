@@ -85,7 +85,7 @@ def _rots(cs):
 SHAPE = {k: _rots(v) for k, v in _BASE.items()}
 _PCX = re.compile(r'<details class="pcx" data-line="([^"]*)">(.*?)</details>', re.S)
 _PCX_FIG = re.compile(r'<figure data-deal="([A-Z]*)" data-h="(\d+)">(.*?)</figure>', re.S)
-_PCX_STEP = re.compile(r'<li data-p="([A-Z])" data-c="([\d,]+)" data-h="([01])">')
+_PCX_STEP = re.compile(r'<li data-p="([A-Z])" data-c="([\d,]+)" data-h="([01])"[^>]*>')
 _CARD = re.compile(r'<article class="card[^"]*" data-pos="[^"]*" data-card="(\d+)" data-rk="([^"]*)"[^>]*>(.*?)</article>', re.S)
 _P3ROW = re.compile(r'<tr data-p3="(\d+)">(.*?)</tr>', re.S)
 _P3FIG = re.compile(r'data-g="(\w+)">(.*?)</td>', re.S)
@@ -457,7 +457,7 @@ def start(left, deal):
     return left[0], left[1], left[2:] + list(deal)
 
 
-def replay(rows, left, deal, h, plan):
+def replay(rows, left, deal, h, plan, sd_out=None):
     """Replay one solver plan from scratch. Returns ({(x, y) in the ORIGINAL frame: (piece, step)}, problems).
     Checks: the piece order follows the queue and hold rule of `start`, each placement is four empty cells of
     that piece's shape on the board as it stands, full rows clear, and the board ends empty."""
@@ -469,7 +469,8 @@ def replay(rows, left, deal, h, plan):
         bad.append(f"the residue is {len(rows)} rows, taller than the plan's {h}")
     ids = list(range(len(board)))
     out = {}
-    for n, (p, cells, held) in enumerate(plan, 1):
+    for n, st in enumerate(plan, 1):
+        p, cells, held = st[:3]
         nq = q[qi] if qi < len(q) else ""
         if not held:
             want, cur, qi = cur, nq, qi + 1
@@ -485,6 +486,8 @@ def replay(rows, left, deal, h, plan):
             return out, bad
         if _norm(xy) not in SHAPE.get(p, ()):
             bad.append(f"step {n}: cells {cells} are not a {p}")
+        if sd_out is not None:  # the SDB rule: 1 when a filled cell of the board as it stands lies above one of its cells
+            sd_out.append(int(any(board[yy] >> x & 1 for x, y in xy for yy in range(y + 1, len(board)) if (x, yy) not in xy)))
         for x, y in xy:
             if board[y] >> x & 1:
                 bad.append(f"step {n}: cell ({x},{y}) is already filled")
@@ -518,10 +521,25 @@ def pcx_svg(rows, h, placed, cs=16):
 def pcx_block(rows, left, deal, ex, title, deal_line, C):
     placed, bad = replay(rows, left, deal, ex["h"], ex["plan"])
     _need(not bad, f"PC example {title}: {'; '.join(bad[:3])}")
-    steps = "".join(f'<li data-p="{p}" data-c="{",".join(map(str, c))}" data-h="{int(hd)}">'
-                    f'<b style="color:{COL[p]}">{p}</b>{_esc(C["pcx_hold"]) if hd else ""}</li>' for p, c, hd in ex["plan"])
+    costs = "sd" in ex
+    li = []
+    for st in ex["plan"]:
+        p, c, hd = st[:3]
+        extra = ""
+        attrs = ""
+        if costs:
+            attrs = f' data-sd="{st[3]}" data-k="{st[4]}"'
+            extra = f' <span class="cost">{_esc(C["pcx_step_cost"].format(sd=st[3], k=st[4]))}</span>'
+        li.append(f'<li data-p="{p}" data-c="{",".join(map(str, c))}" data-h="{int(hd)}"{attrs}>'
+                  f'<b style="color:{COL[p]}">{p}</b>{_esc(C["pcx_hold"]) if hd else ""}{extra}</li>')
+    tot = ""
+    if costs:
+        tot = f'<p class="muted sm pcx-tot" data-sd="{ex["sd"]}" data-k="{ex["keys"]}">{_esc(C["pcx_total"].format(sd=ex["sd"], k=ex["keys"]))}'
+        if not ex["exact"]:
+            tot += " " + _esc(C["pcx_not_exact"])
+        tot += "</p>"
     return (f'<figure data-deal="{deal}" data-h="{ex["h"]}"><figcaption><b>{_esc(title)}</b> · {_esc(deal_line)}</figcaption>'
-            f'{pcx_svg(rows, ex["h"], placed)}<ol class="steps">{steps}</ol></figure>')
+            f'{pcx_svg(rows, ex["h"], placed)}<ol class="steps">{"".join(li)}</ol>{tot}</figure>')
 
 
 def pcx(e, b, ex, C):

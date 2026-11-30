@@ -10,9 +10,14 @@
 //!   skipped), then the FIRST bag-4 deal after it with one (frame up to 7 rows, 20 000 000 nodes: `pc4`'s
 //!   bag-4 call), and that plan; null when bag 3 always clears or no pair is found.
 //!
+//! Under `NO180=1` (with `MINSD=1`) the deal is the first the min-cost search clears with no 180 rotation;
+//! the solver's verdict (with 180) only rules deals out.
+//!
 //! A plan is the solver's own: per placement the piece, its four cells in the board AS IT STANDS at that
 //! step (rows already cleared are gone, row*10+col), and whether it came out of the hold. The page maps
 //! the cells back to the starting board and its audit replays every plan; nothing here is a figure.
+mod keys;
+mod mincost;
 use pc_solver_rs::solver::*;
 use std::io::{BufRead, Write};
 use std::sync::{Arc, atomic::{AtomicUsize, Ordering}};
@@ -27,8 +32,16 @@ fn plan_json(h: i32, plan: &[Pl]) -> String {
     let ps: Vec<String> = plan.iter().map(|p| format!("[\"{}\",[{},{},{},{}],{}]", p.piece as char, p.cells[0], p.cells[1], p.cells[2], p.cells[3], p.held)).collect();
     format!("\"h\":{},\"plan\":[{}]", h, ps.join(","))
 }
+fn steps_json(h: i32, c: (u32, u32), exact: bool, st: &[mincost::Step]) -> String {
+    let ps: Vec<String> = st.iter().map(|(p, sd, k)| format!("[\"{}\",[{},{},{},{}],{},{},{}]", p.piece as char, p.cells[0], p.cells[1], p.cells[2], p.cells[3], p.held, sd, k)).collect();
+    format!("\"h\":{},\"sd\":{},\"keys\":{},\"exact\":{},\"plan\":[{}]", h, c.0, c.1, exact, ps.join(","))
+}
 fn s(b: &[u8]) -> String { String::from_utf8(b.to_vec()).unwrap() }
 fn main() {
+    let minsd = std::env::var("MINSD").ok().as_deref() == Some("1");
+    let no180 = std::env::var("NO180").ok().as_deref() == Some("1");
+    assert!(!no180 || minsd, "NO180=1 needs MINSD=1");
+    let min_nodes: i64 = std::env::var("MIN_NODES").ok().and_then(|s| s.parse().ok()).unwrap_or(3_000_000);
     let nt: usize = std::env::var("JOBS").ok().and_then(|s| s.parse().ok()).unwrap_or(4);
     let lines: Arc<Vec<String>> = Arc::new(std::io::stdin().lock().lines().map(|l| l.unwrap()).filter(|l| !l.is_empty()).collect());
     let ps = Arc::new(perms()); let next = Arc::new(AtomicUsize::new(0)); let (tx, rx) = std::sync::mpsc::channel();
@@ -40,16 +53,27 @@ fn main() {
         let mut b3 = String::from("null");
         let mut fail: Option<&Vec<u8>> = None;
         for b in ps.iter() {
-            let (c, h, sq) = start(&left, b);
-            match check(&rows, c, h, &sq, 0, &mut Memo::default(), 5, 2_000_000, Gen::Engine) {
-                Verdict::Ok { h, plan } => { if b3 == "null" { b3 = format!("{{\"deal\":\"{}\",{}}}", s(b), plan_json(h, &plan)); } }
+            let (c, h0, sq) = start(&left, b);
+            match check(&rows, c, h0, &sq, 0, &mut Memo::default(), 5, 2_000_000, Gen::Engine) {
+                Verdict::Ok { h, plan } => { if b3 == "null" {
+                    let body = if minsd {
+                        match mincost::min_plan(&rows, c, h0, &sq, 5, min_nodes, no180) {
+                            Ok(Some((mh, mc, st))) => Some(steps_json(mh, mc, true, &st)),
+                            Ok(None) if no180 => None, // a deal only a 180 clears: try the next one
+                            Ok(None) => panic!("min search found no PC where the solver did: {}", l),
+                            Err(mincost::Over) if no180 => panic!("min search over budget under NO180 (no fallback): {}", l),
+                            Err(mincost::Over) => { let (cc, st) = mincost::cost_plan(&rows, h, &plan); Some(steps_json(h, cc, false, &st)) }
+                        }
+                    } else { Some(plan_json(h, &plan)) };
+                    if let Some(body) = body { b3 = format!("{{\"deal\":\"{}\",{}}}", s(b), body); }
+                } }
                 Verdict::False => { if fail.is_none() { fail = Some(b); } }
                 Verdict::Short => {}
             }
-            if b3 != "null" && fail.is_some() { break; }
+            if b3 != "null" && (minsd || fail.is_some()) { break; }
         }
         let mut b4 = String::from("null");
-        if let Some(f) = fail {
+        if let (false, Some(f)) = (minsd, fail) {
             for b in ps.iter() {
                 let mut d = f.clone(); d.extend(b.iter()); let (c, h, sq) = start(&left, &d);
                 if let Verdict::Ok { h, plan } = check(&rows, c, h, &sq, 0, &mut Memo::default(), 7, 20_000_000, Gen::Engine) {
