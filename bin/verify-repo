@@ -506,6 +506,8 @@ PLAN = {
                             unless=("github-actions", "packs tst-enum-shard's artifacts; CI dispatch only")),
     # tst-recount.yml: the one-off recount of the TST ranking over the enumerated catalogue, five stages each a
     # shard matrix and a merge, dispatch only. Like tst-enum it has no local run worth making.
+    "plan": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
+                  unless=("github-actions", "picks which tst-recount jobs a resumed dispatch runs; CI dispatch only")),
     "prep": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
                   unless=("github-actions", "prepares tst-recount's inputs; CI dispatch only")),
     "shard-A": Entry(WEEKLY, matrix="shard", never_skip="a one-off dispatch run, never on push or schedule",

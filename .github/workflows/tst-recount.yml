@@ -4,7 +4,8 @@ name: tst-recount
 # two-hand pair joint, prune by pair and catalogue the 669 enumerated finishes with bag-3 pc3 above 85% (the tst-enum run).
 # The recount is hours of CPU on one machine, so pipeline/sim/tst-recount.sh splits each of its five stages into 40 shards by
 # input line; a merge job between stages concatenates the shards and runs the emitter's merge steps. NOT a gate: nothing on
-# push or schedule runs it.
+# push or schedule runs it. A failed run can be resumed: dispatch again with from_job and resume_run, and the jobs before
+# from_job are skipped, their artifacts read from that run (shard artifacts last 7 days, merged states 30).
 
 on:
   workflow_dispatch:
@@ -13,9 +14,19 @@ on:
         description: "Recount with no 180 rotation anywhere (writes the -no180 artefacts)"
         type: boolean
         default: false
+      from_job:
+        description: "Resume: the first job to run (prep, shard-A, merge-A, ..., merge-E); earlier jobs are skipped"
+        type: choice
+        default: prep
+        options: [prep, shard-A, merge-A, shard-B, merge-B, shard-C, merge-C, shard-D, merge-D, shard-E, merge-E]
+      resume_run:
+        description: "Resume: the run id whose artifacts the skipped jobs made (required unless from_job is prep)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
+  actions: read
 
 env:
   W: ${{ github.workspace }}/tst-recount-work
@@ -23,7 +34,54 @@ env:
   NO180: ${{ inputs.no180 && '1' || '' }}
 
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run_prep: ${{ steps.p.outputs.run_prep }}
+      rid_prep: ${{ steps.p.outputs.rid_prep }}
+      run_shard_A: ${{ steps.p.outputs.run_shard_A }}
+      rid_shard_A: ${{ steps.p.outputs.rid_shard_A }}
+      run_merge_A: ${{ steps.p.outputs.run_merge_A }}
+      rid_merge_A: ${{ steps.p.outputs.rid_merge_A }}
+      run_shard_B: ${{ steps.p.outputs.run_shard_B }}
+      rid_shard_B: ${{ steps.p.outputs.rid_shard_B }}
+      run_merge_B: ${{ steps.p.outputs.run_merge_B }}
+      rid_merge_B: ${{ steps.p.outputs.rid_merge_B }}
+      run_shard_C: ${{ steps.p.outputs.run_shard_C }}
+      rid_shard_C: ${{ steps.p.outputs.rid_shard_C }}
+      run_merge_C: ${{ steps.p.outputs.run_merge_C }}
+      rid_merge_C: ${{ steps.p.outputs.rid_merge_C }}
+      run_shard_D: ${{ steps.p.outputs.run_shard_D }}
+      rid_shard_D: ${{ steps.p.outputs.rid_shard_D }}
+      run_merge_D: ${{ steps.p.outputs.run_merge_D }}
+      rid_merge_D: ${{ steps.p.outputs.rid_merge_D }}
+      run_shard_E: ${{ steps.p.outputs.run_shard_E }}
+      rid_shard_E: ${{ steps.p.outputs.rid_shard_E }}
+      run_merge_E: ${{ steps.p.outputs.run_merge_E }}
+      rid_merge_E: ${{ steps.p.outputs.rid_merge_E }}
+    steps:
+      - name: Plan the jobs
+        id: p
+        env:
+          FROM: ${{ inputs.from_job || 'prep' }}
+          RESUME: ${{ inputs.resume_run }}
+          RUN: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ "$FROM" != prep ] && ! [[ "$RESUME" =~ ^[0-9]+$ ]]; then echo "from_job $FROM needs a numeric resume_run" >&2; exit 1; fi
+          on=false
+          for j in prep shard-A merge-A shard-B merge-B shard-C merge-C shard-D merge-D shard-E merge-E; do
+            [ "$j" = "$FROM" ] && on=true
+            k=${j//-/_}
+            if $on; then echo "run_$k=true"; echo "rid_$k=$RUN"; else echo "run_$k=false"; echo "rid_$k=$RESUME"; fi >> "$GITHUB_OUTPUT"
+          done
+          $on || { echo "unknown from_job $FROM" >&2; exit 1; }
+          cat "$GITHUB_OUTPUT"
+
   prep:
+    needs: plan
+    if: ${{ needs.plan.outputs.run_prep == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -44,7 +102,8 @@ jobs:
         with: {name: rc-state-0, path: state, retention-days: 7}
 
   shard-A:
-    needs: prep
+    needs: [plan, prep]
+    if: ${{ !cancelled() && !failure() && needs.plan.outputs.run_shard_A == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     strategy:
@@ -54,10 +113,12 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: rcbin}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-state-0, path: rc-state}
+      - name: Download rc-bin
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_prep }}" 'rc-bin' rcbin
+      - name: Download rc-state-0
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_prep }}" 'rc-state-0' rc-state
       - name: Restore state
         run: |
           set -euo pipefail
@@ -73,15 +134,18 @@ jobs:
         with: {name: "rc-A-${{ matrix.shard }}", path: tst-recount-work/out, retention-days: 7}
 
   merge-A:
-    needs: shard-A
+    needs: [plan, shard-A]
+    if: ${{ !cancelled() && !failure() && needs.plan.outputs.run_merge_A == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: rcbin}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-state-0, path: rc-state}
+      - name: Download rc-bin
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_prep }}" 'rc-bin' rcbin
+      - name: Download rc-state-0
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_prep }}" 'rc-state-0' rc-state
       - name: Restore state
         run: |
           set -euo pipefail
@@ -91,8 +155,9 @@ jobs:
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {pattern: "rc-A-*", path: shards}
+      - name: Download rc-A-*
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_shard_A }}" 'rc-A-*' shards
       - name: Merge
         run: |
           set -euo pipefail
@@ -106,7 +171,8 @@ jobs:
         with: {name: rc-state-1, path: state, retention-days: 30}
 
   shard-B:
-    needs: merge-A
+    needs: [plan, merge-A]
+    if: ${{ !cancelled() && !failure() && needs.plan.outputs.run_shard_B == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     strategy:
@@ -116,10 +182,12 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: rcbin}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-state-1, path: rc-state}
+      - name: Download rc-bin
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_prep }}" 'rc-bin' rcbin
+      - name: Download rc-state-1
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_merge_A }}" 'rc-state-1' rc-state
       - name: Restore state
         run: |
           set -euo pipefail
@@ -135,15 +203,18 @@ jobs:
         with: {name: "rc-B-${{ matrix.shard }}", path: tst-recount-work/out, retention-days: 7}
 
   merge-B:
-    needs: shard-B
+    needs: [plan, shard-B]
+    if: ${{ !cancelled() && !failure() && needs.plan.outputs.run_merge_B == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: rcbin}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-state-1, path: rc-state}
+      - name: Download rc-bin
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_prep }}" 'rc-bin' rcbin
+      - name: Download rc-state-1
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_merge_A }}" 'rc-state-1' rc-state
       - name: Restore state
         run: |
           set -euo pipefail
@@ -153,8 +224,9 @@ jobs:
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {pattern: "rc-B-*", path: shards}
+      - name: Download rc-B-*
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_shard_B }}" 'rc-B-*' shards
       - name: Merge
         run: |
           set -euo pipefail
@@ -168,7 +240,8 @@ jobs:
         with: {name: rc-state-2, path: state, retention-days: 30}
 
   shard-C:
-    needs: merge-B
+    needs: [plan, merge-B]
+    if: ${{ !cancelled() && !failure() && needs.plan.outputs.run_shard_C == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     strategy:
@@ -178,10 +251,12 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: rcbin}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-state-2, path: rc-state}
+      - name: Download rc-bin
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_prep }}" 'rc-bin' rcbin
+      - name: Download rc-state-2
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_merge_B }}" 'rc-state-2' rc-state
       - name: Restore state
         run: |
           set -euo pipefail
@@ -197,15 +272,18 @@ jobs:
         with: {name: "rc-C-${{ matrix.shard }}", path: tst-recount-work/out, retention-days: 7}
 
   merge-C:
-    needs: shard-C
+    needs: [plan, shard-C]
+    if: ${{ !cancelled() && !failure() && needs.plan.outputs.run_merge_C == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: rcbin}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-state-2, path: rc-state}
+      - name: Download rc-bin
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_prep }}" 'rc-bin' rcbin
+      - name: Download rc-state-2
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_merge_B }}" 'rc-state-2' rc-state
       - name: Restore state
         run: |
           set -euo pipefail
@@ -215,8 +293,9 @@ jobs:
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {pattern: "rc-C-*", path: shards}
+      - name: Download rc-C-*
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_shard_C }}" 'rc-C-*' shards
       - name: Merge
         run: |
           set -euo pipefail
@@ -230,7 +309,8 @@ jobs:
         with: {name: rc-state-3, path: state, retention-days: 30}
 
   shard-D:
-    needs: merge-C
+    needs: [plan, merge-C]
+    if: ${{ !cancelled() && !failure() && needs.plan.outputs.run_shard_D == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     strategy:
@@ -240,10 +320,12 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: rcbin}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-state-3, path: rc-state}
+      - name: Download rc-bin
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_prep }}" 'rc-bin' rcbin
+      - name: Download rc-state-3
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_merge_C }}" 'rc-state-3' rc-state
       - name: Restore state
         run: |
           set -euo pipefail
@@ -259,15 +341,18 @@ jobs:
         with: {name: "rc-D-${{ matrix.shard }}", path: tst-recount-work/out, retention-days: 7}
 
   merge-D:
-    needs: shard-D
+    needs: [plan, shard-D]
+    if: ${{ !cancelled() && !failure() && needs.plan.outputs.run_merge_D == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: rcbin}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-state-3, path: rc-state}
+      - name: Download rc-bin
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_prep }}" 'rc-bin' rcbin
+      - name: Download rc-state-3
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_merge_C }}" 'rc-state-3' rc-state
       - name: Restore state
         run: |
           set -euo pipefail
@@ -277,8 +362,9 @@ jobs:
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {pattern: "rc-D-*", path: shards}
+      - name: Download rc-D-*
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_shard_D }}" 'rc-D-*' shards
       - name: Merge
         run: |
           set -euo pipefail
@@ -292,7 +378,8 @@ jobs:
         with: {name: rc-state-4, path: state, retention-days: 30}
 
   shard-E:
-    needs: merge-D
+    needs: [plan, merge-D]
+    if: ${{ !cancelled() && !failure() && needs.plan.outputs.run_shard_E == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     strategy:
@@ -302,10 +389,12 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: rcbin}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-state-4, path: rc-state}
+      - name: Download rc-bin
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_prep }}" 'rc-bin' rcbin
+      - name: Download rc-state-4
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_merge_D }}" 'rc-state-4' rc-state
       - name: Restore state
         run: |
           set -euo pipefail
@@ -321,15 +410,18 @@ jobs:
         with: {name: "rc-E-${{ matrix.shard }}", path: tst-recount-work/out, retention-days: 7}
 
   merge-E:
-    needs: shard-E
+    needs: [plan, shard-E]
+    if: ${{ !cancelled() && !failure() && needs.plan.outputs.run_merge_E == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-bin, path: rcbin}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {name: rc-state-4, path: rc-state}
+      - name: Download rc-bin
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_prep }}" 'rc-bin' rcbin
+      - name: Download rc-state-4
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_merge_D }}" 'rc-state-4' rc-state
       - name: Restore state
         run: |
           set -euo pipefail
@@ -339,8 +431,9 @@ jobs:
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with: {pattern: "rc-E-*", path: shards}
+      - name: Download rc-E-*
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_shard_E }}" 'rc-E-*' shards
       - name: Merge
         run: |
           set -euo pipefail

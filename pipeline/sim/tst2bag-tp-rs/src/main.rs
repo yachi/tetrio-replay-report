@@ -7,6 +7,8 @@
 //!   FIXED_BOARDS=1                      list the buildable boards, count nothing.
 //!   MULTI=1   name#b1#shape#...#classes one bag-1 board, the union of several shapes, `cum` per ranked class `sid:left`.
 //!   SDB=n     soft-drop budget: a placement under a filled cell in its column costs 1; plans over n are dropped (unset = 15, never reached).
+//!   ALLSDB=1  (with MULTI)              one DP for budgets 0, 1, 2 and unlimited at once: four lines `<b>\t<json>`,
+//!                                       each byte-identical to the line `SDB=<b>` (no SDB for `inf`) prints.
 //!   JOBS=n    worker threads (default 4).
 use std::collections::HashMap;
 use std::io::{BufRead, Write};
@@ -391,7 +393,19 @@ fn run_multi(line: &str) -> String {
     let root = u.node(vec![], keep.clone());
     let mut seen = std::collections::HashSet::new(); seen.insert(root); let mut qq = vec![root]; let mut b1_id = None;
     while let Some(id) = qq.pop() { if u.nodes[id as usize].set == b1 { b1_id = Some(id); } for (p, ch) in u.edges_of(id, &mut rc) { if b1.contains(&p) && seen.insert(ch) { qq.push(ch); } } }
-    let Some(b1_id) = b1_id else { return format!("{{\"name\":\"{}\",\"cum\":null}}", name); };
+    let Some(b1_id) = b1_id else {
+        let one = format!("{{\"name\":\"{}\",\"cum\":null}}", name);
+        if std::env::var("ALLSDB").is_ok() { return ["0", "1", "2", "inf"].iter().map(|t| format!("{}\t{}", t, one)).collect::<Vec<_>>().join("\n"); }
+        return one;
+    };
+    if std::env::var("ALLSDB").is_ok() {
+        // One DP for every class prefix k and every budget 0, 1, 2, unlimited (see VCounter).
+        let nk = classes.len();
+        let til_kmin: Vec<u8> = (0..tils.len()).map(|t| classes.iter().position(|(a, l)| *a == til_shape[t] && *l == til_left[t]).map_or(255, |k| k as u8)).collect();
+        let mut c = VCounter { u: &mut u, rc: &mut rc, b1: b1.clone(), b1_id, til_kmin, kmin: HashMap::new(), nk, memo: HashMap::new() };
+        let v = c.rec(vec![fenc(root, 0, 0)], 127, 0);
+        return ["0", "1", "2", "inf"].iter().enumerate().map(|(bi, tag)| format!("{}\t{{\"name\":\"{}\",\"ntil\":{},\"cum\":[{}]}}", tag, name, keep.len(), v[bi*nk..(bi+1)*nk].iter().map(|c| c.to_string()).collect::<Vec<_>>().join(","))).collect::<Vec<_>>().join("\n");
+    }
     let mut cum: Vec<u64> = vec![];
     for k in 0..classes.len() {
         let allowed: Vec<bool> = (0..tils.len()).map(|t| classes[..=k].iter().any(|(a, l)| *a == til_shape[t] && *l == til_left[t])).collect();
@@ -403,3 +417,77 @@ fn run_multi(line: &str) -> String {
 
 /// `NO180=1`: no 180 rotation anywhere (bag-1/bag-2 builds and the PC check).
 fn no180() -> bool { static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("NO180").map(|v| v == "1").unwrap_or(false)) }
+
+// ---- ALLSDB=1: every class prefix and every budget in one DP ---------------------------------------
+// `run_multi` used to re-run the whole memoised DP once per class prefix k and once per budget b, though
+// the transitions are the same in every run: only the Win/leaf test changes. Here the state keeps its
+// soft-drop cost (bits 24..27, saturated at 3: only "over 2" matters below unlimited) and nothing is
+// pruned; a value is a vector over (b, k). Cost never falls along a path, so the states the run with
+// budget b reaches are exactly this run's states of cost <= b, and every test below reads only those.
+// A tiling allowed for prefix k is allowed for every larger k, so a node wins for k >= its `kmin`.
+const BUD: [u32; 4] = [0, 1, 2, 99];
+struct VCounter<'a> { u: &'a mut Union, rc: &'a mut Reach, b1: Vec<usize>, b1_id: u32, til_kmin: Vec<u8>, kmin: HashMap<u32, u8>, nk: usize, memo: HashMap<Vec<u32>, Vec<u64>> }
+impl<'a> VCounter<'a> {
+    fn kmin(&mut self, id: u32) -> u8 {
+        if let Some(&v) = self.kmin.get(&id) { return v; }
+        let st = &self.u.nodes[id as usize];
+        let v = st.tils.iter().filter(|&&t| self.u.til_sets[t].len() == st.set.len() && self.u.til_tst[t]).map(|&t| self.til_kmin[t]).min().unwrap_or(255);
+        self.kmin.insert(id, v); v
+    }
+    /// Pushes every child (cost saturated at 3) and returns the least k for which placing `c` here wins (255: none).
+    fn place(&mut self, idw: u32, c: u8, ph: u32, out: &mut Vec<u32>) -> u8 {
+        let id = idw & 0xff_ffff; let s = idw >> 24;
+        let w = if ph == 1 && c == T && self.u.full_til(id).is_some() { self.kmin(id) } else { 255 };
+        for (p, ch, sd) in self.u.edges_sd(id, self.rc) {
+            if self.u.kind[p] != c { continue; }
+            if ph == 0 && !self.b1.contains(&p) { continue; }
+            assert!(ch < 1 << 24);
+            out.push((s + sd).min(3) << 24 | ch);
+        }
+        w
+    }
+    fn step(&mut self, st: &[u32], c: u8, ph: u32) -> ([u8; 4], Vec<u32>) {
+        let mut res = vec![]; let mut tmp = vec![]; let mut wmin = [255u8; 4];
+        for &s in st {
+            let f = s >> 31; let h = s >> 28 & 7; let id = s & 0x0fff_ffff; let cs = s >> 24 & 15;
+            let mut win = |w: u8, wmin: &mut [u8; 4]| for bi in 0..4 { if cs <= BUD[bi] { wmin[bi] = wmin[bi].min(w); } };
+            tmp.clear(); let w = self.place(id, c, ph, &mut tmp); win(w, &mut wmin);
+            for &m2 in &tmp { res.push(fenc(m2, h, 0)); }
+            if f == 1 { continue; }
+            if h == 0 { res.push(fenc(id, c as u32, 1)); }
+            else { tmp.clear(); let w = self.place(id, h as u8, ph, &mut tmp); win(w, &mut wmin); for &m2 in &tmp { res.push(fenc(m2, c as u32, 0)); } }
+        }
+        res.sort_unstable(); res.dedup(); (wmin, res)
+    }
+    fn rec(&mut self, st: Vec<u32>, r: u32, ph: u32) -> Vec<u64> {
+        let nk = self.nk;
+        if r == 0 {
+            if ph == 0 {
+                let mut v: Vec<u32> = st.iter().filter(|&&s| s & 0xff_ffff == self.b1_id).map(|&s| s & !(1 << 31)).collect();
+                v.sort_unstable(); v.dedup();
+                if v.is_empty() { return vec![0; 4 * nk]; }
+                return self.rec(v, 127, 1);
+            }
+            let mut out = vec![0u64; 4 * nk];
+            for &s in &st {
+                let h = s >> 28 & 7; let id = s & 0xff_ffff; let cs = s >> 24 & 15;
+                if h != T as u32 { continue; }
+                let km = self.kmin(id) as usize;
+                for bi in 0..4 { if cs <= BUD[bi] { for k in km.min(nk)..nk { out[bi*nk + k] = 1; } } }
+            }
+            return out;
+        }
+        let mut key = st.clone(); key.push(ph << 8 | r);
+        if let Some(v) = self.memo.get(&key) { return v.clone(); }
+        let rem = r.count_ones() as usize; let mut tot = vec![0u64; 4 * nk];
+        for i in 0..7 { if r >> i & 1 == 1 {
+            let (wmin, v) = self.step(&st, i as u8 + 1, ph);
+            let sub = if wmin.iter().all(|&w| w == 0) || v.is_empty() { None } else { Some(self.rec(v, r & !(1 << i), ph)) };
+            for bi in 0..4 { for k in 0..nk {
+                if k >= wmin[bi] as usize { tot[bi*nk + k] += FACT[rem-1]; }
+                else if let Some(s) = &sub { tot[bi*nk + k] += s[bi*nk + k]; }
+            }}
+        }}
+        self.memo.insert(key, tot.clone()); tot
+    }
+}

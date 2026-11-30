@@ -42,8 +42,11 @@ def key(card, i):
     return f"{card}#{i}"
 
 
+TAG = ""  # "-no180": the no-180 ranking's own artefact (`--no180`)
+
+
 def lines(repo=ROOT):
-    art, cat = TP.load_inputs(str(repo))
+    art, cat = TP.load_inputs(str(repo), TAG)
     out = []
     for r, _ in TP.ranked(art, cat):
         bs = TP.piece_set(r["pieces"])
@@ -88,10 +91,11 @@ def build():
                 g = json.loads(l)
                 t180[g["id"]] = g["tst"]
         assert set(t180) == {l.split("|", 1)[0] for l in miss}, "the 180 re-run did not answer every line"
-    with open(ROOT / "analysis" / "tst-openers-tp.json", "rb") as f:
+    with open(ROOT / "analysis" / f"tst-openers-tp{TAG}.json", "rb") as f:
         tp = md5(f.read())
     return {
         "schema": "tst-openers-tp-builds/1",
+        **({"tag": TAG} if TAG else {}),
         "report_eligible": False,
         "constructed": True,
         "about": ("Per ranked card and live class of docs/tst-openers.html, a placement order of the drawn tiling (bag 1 "
@@ -110,9 +114,13 @@ def dump(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=str(OUT))
+    global TAG
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--no180", action="store_true", help="the no-180 ranking's own artefact (analysis/*-no180.json)")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
+    TAG = "-no180" if a.no180 else ""
+    a.out = a.out or str(ROOT / "analysis" / f"tst-openers-tp-builds{TAG}.json")
     s = dump(build())
     if a.check:
         if Path(a.out).read_text(encoding="utf-8") != s:

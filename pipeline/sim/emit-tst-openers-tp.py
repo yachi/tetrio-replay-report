@@ -507,7 +507,8 @@ def multi_lines(keep, boards, cat, prefix="t"):
 
 # ---- candidates (every enumerated board, kept or pruned) and the closure over layouts ---------------------------------
 def boards_from_list(lines):
-    """board key -> {shape id: 0} from a FIXED_BOARDS output (no counts: cum is empty)."""
+    """board key -> {shape id: 0} from a FIXED run's output: a FIXED_BOARDS one (cum empty) or the same run with LASTONLY,
+    which lists the same boards in the same order; only names and pieces are read."""
     out = {}
     for l in lines:
         if not l.strip():
@@ -1513,7 +1514,7 @@ def tsd_line_map():
     the lines the crate is asked about are the lines the page's tilings name."""
     sys.path.insert(0, str(ROOT))
     from pipeline import tst_openers_tp_page as P
-    art, cat = P.load_inputs()
+    art, cat = P.load_inputs(tag=TAG)
     m = {}
     for b in art["boards"] + art["xboards"]:
         m[b["name"]] = {i: P.class_line(cat, b, i) for i in P.live(b)}

@@ -60,6 +60,8 @@ HERE = OP.HERE
 REPO = OP.REPO
 OVERVIEW = "tst-openers.html"
 HELD_PAGE = OP.OVERVIEW
+PAGE_180 = "tst-openers-180.html"  # the same ranking counted with 180 rotations allowed; OVERVIEW is the no-180 one (the default)
+SPIN_PAGES = {"no180": (OVERVIEW, "-no180"), "180": (PAGE_180, "")}  # spin -> (page, artefact tag)
 PREFIX = OP.PREFIX
 ART_PATH = os.path.join(REPO, "analysis", "tst-openers-tp.json")
 PCX_PATH = os.path.join(REPO, "analysis", "tst-openers-tp-pc-examples.json")
@@ -146,17 +148,21 @@ def piece_set(ps):
     return frozenset((k, tuple(sorted(cs))) for k, cs in ps)
 
 
-def load_inputs(repo=REPO):
+def load_inputs(repo=REPO, tag=""):
     """(artefact, catalogue): `catalogue[sid]` = dict(names, cells, tst, rows, til=[dict(pieces, left, B, p5, set)]) for the
     127 transcribed shapes and the mirror shapes the artefact lists (id 1000 + the original's), the mirror's tilings in the
-    original's order with the counter's own B and p5. Refuses an artefact built from other inputs."""
-    with open(os.path.join(repo, "analysis", "tst-openers-tp.json"), "rb") as f:
+    original's order with the counter's own B and p5. Refuses an artefact built from other inputs.
+    `tag` "-no180" reads the no-180 siblings (`analysis/tst-openers-tp-no180*.json`): there the original shapes' tilings
+    come from `analysis/tst-openers-tp-no180-orig.json` (the run's own count, in tst-openers.json's `til` order, which that
+    artefact's own md5 pins) and only their `rows` from analysis/tst-openers.json."""
+    _need(tag in ("", "-no180"), f"unknown artefact tag {tag!r}")
+    with open(os.path.join(repo, "analysis", f"tst-openers-tp{tag}.json"), "rb") as f:
         raw = f.read()
     art = json.loads(raw)
     _need(art["schema"] == "tst-openers-tp/5" and art["report_eligible"] is False and art["constructed"] is True
           and "families" in art,
           "the artefact is not tst-openers-tp/5 (with families) marked report_eligible: false / constructed: true")
-    with open(os.path.join(repo, "analysis", "tst-openers-tp-x.json"), encoding="utf-8") as f:
+    with open(os.path.join(repo, "analysis", f"tst-openers-tp-x{tag}.json"), encoding="utf-8") as f:
         x = json.load(f)
     _need(x["schema"] == "tst-openers-tp-x/1" and x["report_eligible"] is False and x["constructed"] is True
           and art["md5"].get("x") == hashlib.md5(json.dumps(x, sort_keys=True, separators=(",", ":"),
@@ -164,9 +170,20 @@ def load_inputs(repo=REPO):
           "analysis/tst-openers-tp.json's families were built from another analysis/tst-openers-tp-x.json")
     with open(os.path.join(repo, "analysis", "tst-openers.json"), "rb") as f:
         old_raw = f.read()
-    _need(art["md5"]["tst_openers"] == hashlib.md5(old_raw).hexdigest(),
-          "analysis/tst-openers-tp.json was built from another analysis/tst-openers.json")
     old = json.loads(old_raw)
+    if tag:
+        with open(os.path.join(repo, "analysis", "tst-openers-tp-no180-orig.json"), "rb") as f:
+            orig_raw = f.read()
+        orig = json.loads(orig_raw)
+        _need(orig["schema"] == "tst-openers-tp-no180-orig/1" and orig.get("no180") is True
+              and orig["md5"]["tst_openers"] == hashlib.md5(old_raw).hexdigest()
+              and art["md5"]["tst_openers"] == hashlib.md5(orig_raw).hexdigest(),
+              "analysis/tst-openers-tp-no180.json was built from another tst-openers-tp-no180-orig.json")
+        rows = {o["id"]: o["rows"] for o in old["shapes"]}
+        old = {"shapes": [dict(id=o["id"], rows=rows[o["id"]], til=o["til"]) for o in orig["shapes"]]}
+    else:
+        _need(art["md5"]["tst_openers"] == hashlib.md5(old_raw).hexdigest(),
+              "analysis/tst-openers-tp.json was built from another analysis/tst-openers.json")
     with open(os.path.join(repo, "pipeline", "openers", "tst-openers-shapes.json"), encoding="utf-8") as f:
         shp = json.load(f)
     by = {s["id"]: s for s in shp["shapes"]}
@@ -186,7 +203,7 @@ def load_inputs(repo=REPO):
             til.append(dict(pieces=ps, left=mirror_left(t["left"]), B=b, p5=p5, set=piece_set(ps)))
         cat[ms["id"]] = dict(names=[n + sfx for n in o["names"]], cells=sorted([9 - x, y] for x, y in o["cells"]),
                              tst=sorted([9 - x, y] for x, y in o["tst"]), rows=[mirror_row(r) for r in o["rows"]], til=til)
-    ep = os.path.join(repo, "analysis", "tst-openers-tp-enum.json")
+    ep = os.path.join(repo, "analysis", f"tst-openers-tp-enum{tag}.json")
     if "enum" in art["md5"]:
         with open(ep, "rb") as f:
             eraw = f.read()
@@ -230,30 +247,30 @@ def load_prose(path=PROSE_PATH):
     return OP.load_prose(path)
 
 
-def load_pcx(repo=REPO):
+def load_pcx(repo=REPO, tag=""):
     """The worked PCs of this page (`emit-tst-pc-examples.py --tp`), keyed by `rows|left`; refuses an artefact built from
     another analysis/tst-openers-tp.json."""
-    with open(os.path.join(repo, "analysis", "tst-openers-tp-pc-examples.json"), encoding="utf-8") as f:
+    with open(os.path.join(repo, "analysis", f"tst-openers-tp-pc-examples{tag}.json"), encoding="utf-8") as f:
         ex = json.load(f)
     _need(ex.get("report_eligible") is False and ex.get("constructed") is True,
           "the PC examples artefact is not marked report_eligible: false / constructed: true")
     _need(ex.get("schema") == "tst-openers-pc-examples/3" and ex.get("solver", {}).get("no180") is True,
           "the PC examples artefact is not the no-180, least-cost schema /3: re-run emit-tst-pc-examples.py --tp")
-    with open(os.path.join(repo, "analysis", "tst-openers-tp.json"), "rb") as f:
+    with open(os.path.join(repo, "analysis", f"tst-openers-tp{tag}.json"), "rb") as f:
         _need(ex["md5"]["tst_openers_tp"] == hashlib.md5(f.read()).hexdigest(),
               "the PC examples artefact was built from another analysis/tst-openers-tp.json: re-run emit-tst-pc-examples.py --tp")
     return {e["line"]: e for e in ex["examples"]}
 
 
-def load_builds(repo=REPO):
+def load_builds(repo=REPO, tag=""):
     """The engine-checked placement order of every live class (`emit-tst-builds.py`), keyed `<card>#<class index>`;
     refuses an artefact built from another analysis/tst-openers-tp.json."""
-    with open(os.path.join(repo, "analysis", "tst-openers-tp-builds.json"), encoding="utf-8") as f:
+    with open(os.path.join(repo, "analysis", f"tst-openers-tp-builds{tag}.json"), encoding="utf-8") as f:
         bd = json.load(f)
     _need(bd.get("report_eligible") is False and bd.get("constructed") is True,
           "the builds artefact is not marked report_eligible: false / constructed: true")
     _need(bd.get("no180") is True, "the builds artefact was not searched without 180: re-run emit-tst-builds.py")
-    with open(os.path.join(repo, "analysis", "tst-openers-tp.json"), "rb") as f:
+    with open(os.path.join(repo, "analysis", f"tst-openers-tp{tag}.json"), "rb") as f:
         _need(bd["md5"]["tst_openers_tp"] == hashlib.md5(f.read()).hexdigest(),
               "the builds artefact was built from another analysis/tst-openers-tp.json: re-run emit-tst-builds.py")
     bad = builds_bad(bd["builds"])
@@ -275,14 +292,14 @@ def builds_bad(builds):
     return bad
 
 
-def load_orders(repo=REPO):
+def load_orders(repo=REPO, tag=""):
     """Which dealt orders of bag 2 build each live class (`emit-tst-orders.py`), keyed `<card>#<class index>`; refuses an
     artefact built from another analysis/tst-openers-tp.json."""
-    with open(os.path.join(repo, "analysis", "tst-openers-tp-orders.json"), encoding="utf-8") as f:
+    with open(os.path.join(repo, "analysis", f"tst-openers-tp-orders{tag}.json"), encoding="utf-8") as f:
         od = json.load(f)
     _need(od.get("report_eligible") is False and od.get("constructed") is True,
           "the orders artefact is not marked report_eligible: false / constructed: true")
-    with open(os.path.join(repo, "analysis", "tst-openers-tp.json"), "rb") as f:
+    with open(os.path.join(repo, "analysis", f"tst-openers-tp{tag}.json"), "rb") as f:
         _need(od["md5"]["tst_openers_tp"] == hashlib.md5(f.read()).hexdigest(),
               "the orders artefact was built from another analysis/tst-openers-tp.json: re-run emit-tst-orders.py")
     _need(od["pairs"] == ["".join(p) for p in itertools.combinations("IJLOSTZ", 2)], "the orders artefact's pair list")
@@ -999,7 +1016,7 @@ def px_entry(rows, left, ex):
 
 
 @_idmemo
-def build_data(art, cat, R, PR, builds, pcxd, orders, pt=None):
+def build_data(art, cat, R, PR, builds, pcxd, orders, pt=None, spin=None):
     RD = rank_data(art, ranked_all(art, cat), len(R))
     cards, px = {}, {}
     for n, (r, _p) in enumerate(R):
@@ -1032,7 +1049,7 @@ def build_data(art, cat, R, PR, builds, pcxd, orders, pt=None):
         if pt is not None:
             cards[r["name"]]["ft"] = tstrings(r, pt[r["name"]])
     return dict(labels=PR["labels"], bk=BK, filter_default=PR["pos_centre"], kind_default=KIND_DEFAULT, sd_default=BK_SHOWN, hand_default=HAND_DEFAULT, cards=cards, px=px,
-                cl={k: PR["card"][k] for k in CL_KEYS})
+                cl={k: PR["card"][k + "_no180" if spin == "no180" and k + "_no180" in PR["card"] else k] for k in CL_KEYS})
 
 
 # ------------------------------------------------------------------ pcx lines
@@ -1050,10 +1067,10 @@ def class_line(cat, b, i):
     return ",".join(map(str, s["rows"])) + "|" + b["classes"][i][1]
 
 
-def pcx_lines(art=None, repo=REPO):
+def pcx_lines(art=None, repo=REPO, tag=""):
     """The worked-PC line of every live class of every ranked card (the shown one first), unique, in card order
     (`emit-tst-pc-examples.py --tp` solves these)."""
-    a, cat = load_inputs(repo)
+    a, cat = load_inputs(repo, tag)
     seen, out = set(), []
     for r, _ in ranked(art or a, cat):
         for ln in [shown_line(cat, r)] + [class_line(cat, r, i) for i in live(r)]:
@@ -1368,21 +1385,21 @@ def _canon_md5(x):
     return hashlib.md5(json.dumps(x, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
 
 
-def load_sets(repo=REPO):
+def load_sets(repo=REPO, tag=""):
     """The learn-these-boards artefact and the first-bag cost vectors (name -> 5040-char string, '.' = no build); refuses
     either when it was built from another artefact."""
     def rd(n):
         with open(os.path.join(repo, "analysis", n), encoding="utf-8") as f:
             return json.load(f)
-    S, A, B1 = rd("tst-openers-tp-sets.json"), rd("tst-openers-tp.json"), rd("tst-openers-tp-b1.json")
-    with open(os.path.join(repo, "analysis", "tst-openers-tp-tsd.json"), "rb") as f:
+    S, A, B1 = rd(f"tst-openers-tp-sets{tag}.json"), rd(f"tst-openers-tp{tag}.json"), rd(f"tst-openers-tp-b1{tag}.json")
+    with open(os.path.join(repo, "analysis", f"tst-openers-tp-tsd{tag}.json"), "rb") as f:
         traw = f.read()
     TS = json.loads(traw)
     _need(TS["schema"] == "tst-openers-tp-tsd/1" and TS["report_eligible"] is False and TS["constructed"] is True,
           "the tsd artefact is not tst-openers-tp-tsd/1 marked report_eligible: false / constructed: true")
     _need(S["md5"]["tsd"] == hashlib.md5(traw).hexdigest(),
           "analysis/tst-openers-tp-sets.json was built from another tst-openers-tp-tsd.json: re-run emit-tst-openers-tp.py --sets")
-    with open(os.path.join(repo, "analysis", "tst-openers-tp-x.json"), "rb") as f:
+    with open(os.path.join(repo, "analysis", f"tst-openers-tp-x{tag}.json"), "rb") as f:
         xraw = f.read()
     X = json.loads(xraw)
     _need(X["schema"] == "tst-openers-tp-x/1" and X["report_eligible"] is False and X["constructed"] is True,
@@ -1400,7 +1417,7 @@ def load_sets(repo=REPO):
     _need(S["x"] == len(X["boards"]) and S["boards"] == len(A["boards"]) + len(X["boards"]),
           "the sets artefact's board counts do not match the kept and x boards")
     _need(S["tsd"]["fixed"]["budget"] == "2" and set(S["tsd"]["budgets"]) == set(BK), "the tsd sets' fixed budget or budgets moved")
-    art, cat = load_inputs(repo)
+    art, cat = load_inputs(repo, tag)
     lines = TS["lines"]
     pt = {}
     for b in art["boards"] + art["xboards"]:
@@ -1846,7 +1863,18 @@ def rule_loss_html(SP, r, e3, den3, den2):
 
 
 
-def render(art, cat, PR, pcxd, builds=None, L=None, orders=None):
+def spin_line(PR, spin):
+    """The 有180 / 冇180 switch: which ranking this page is, and a link to the other one."""
+    other = "180" if spin == "no180" else "no180"
+    return f'<p class="ref">{PR["spin_note_" + spin]} <a href="{SPIN_PAGES[other][0]}">{PR["to_" + other]}</a></p>'
+
+
+def spin_bad(page, PR, spin):
+    """The switch on a page of SPIN_PAGES: present, and naming the other page."""
+    return [f"the {spin} page lacks its 180 / no-180 switch"] if spin and spin_line(PR, spin) not in page else []
+
+
+def render(art, cat, PR, pcxd, builds=None, L=None, orders=None, spin=None):
     builds = builds if builds is not None else load_builds()
     L = L if L is not None else load_sets()
     orders = orders if orders is not None else load_orders()
@@ -1858,8 +1886,8 @@ def render(art, cat, PR, pcxd, builds=None, L=None, orders=None):
     rkmap = {r["name"]: rk0[n] for n, (r, _) in enumerate(R)}
     cards = "\n".join(card(rk0[n], r, m, cat, art, PR, pcxd, fam_block(r, m, fam, rkmap, cat, art, PR), L["pt"][r["name"]], orders)
                        for n, (r, m) in enumerate(R))
-    title = PR["title"] + RS.TITLE_MARK
-    data = json.dumps(build_data(art, cat, R, PR, builds, pcxd, orders, L["pt"]), separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+    title = PR["title"] + (PR["title_" + spin] if spin else "") + RS.TITLE_MARK
+    data = json.dumps(build_data(art, cat, R, PR, builds, pcxd, orders, L["pt"], spin), separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
     with open(OP.CSS_PATH, encoding="utf-8") as f:
         css = f.read().strip("\n")
     with open(CSS_PATH, encoding="utf-8") as f:
@@ -1879,6 +1907,7 @@ def render(art, cat, PR, pcxd, builds=None, L=None, orders=None):
            f'<nav class="sm"><a href="index.html">{_esc(PR["back"])}</a></nav>',
            f'<div class="eyebrow">{RS.EYEBROW}</div>', f"<h1>{_esc(title)}</h1>",
            f'<p class="quar">{PR["quarantine"]}</p>',
+           *([spin_line(PR, spin)] if spin else []),
            f'<p class="ref">{PR["held_note"]} <a href="{HELD_PAGE}">{PR["to_held"]}</a></p>']
     out += [f'<div class="bar" data-bar="sd"><span class="muted sm">{_esc(PR["sd_bar"])}</span>{sdb}</div>', sxhtml]
     out += [f"<p>{t.format(**fm)}</p>" for t in PR["intro"]]
@@ -2434,7 +2463,7 @@ def audit_simple(sec, r, ws, pre, full, isl, sname):
     return bad
 
 
-def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None):
+def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=None):
     builds = builds if builds is not None else load_builds()
     L = L if L is not None else load_sets()
     orders = orders if orders is not None else load_orders()
@@ -2443,6 +2472,7 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None):
     bad += audit_sets(page, art, cat, PR, L)
     if PR["held_note"] not in page or f'<a href="{HELD_PAGE}">' not in page:
         bad.append("the note or the link to the reference page is missing")
+    bad += spin_bad(page, PR, spin)
     if set(page) & SIMPLIFIED:
         bad.append(f"the page carries simplified glyph(s) {sorted(set(page) & SIMPLIFIED)}")
     # every prose key the script reads from D.cl must be one the island carries
@@ -2743,7 +2773,7 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None):
         except ValueError:
             island = None
         try:
-            built = build_data(art, cat, R, PR, builds, pcxd, orders, L["pt"])
+            built = build_data(art, cat, R, PR, builds, pcxd, orders, L["pt"], spin)
         except ValueError as e:
             built = None
             bad.append(f"the artefact does not build an island: {e}")
@@ -3130,18 +3160,22 @@ def _audit_sets(page, art, cat, PR, L):
 # ------------------------------------------------------------------ driver
 
 def render_all(repo=REPO, inputs=None, prose=None):
-    art, cat = inputs or load_inputs(repo)
+    """Two pages: the no-180 ranking (OVERVIEW, the default) and the 180 one (PAGE_180), each from its own artefacts
+    (the board and class indices differ between the two counts), each linking to the other."""
     PR = prose or load_prose()
-    pcxd = load_pcx(repo)
-    L = load_sets(repo)
-    page = render(art, cat, PR, pcxd, L=L)
-    bad = audit(page, art, cat, PR, pcxd, L=L)
-    _need(not bad, "; ".join(bad[:5]))
-    return {OVERVIEW: page}
+    out = {}
+    for spin, (name, tag) in SPIN_PAGES.items():
+        art, cat = (inputs if inputs and not tag else None) or load_inputs(repo, tag)
+        pcxd, L, builds, orders = load_pcx(repo, tag), load_sets(repo, tag), load_builds(repo, tag), load_orders(repo, tag)
+        page = render(art, cat, PR, pcxd, builds, L, orders, spin=spin)
+        bad = audit(page, art, cat, PR, pcxd, builds, L, orders, spin=spin)
+        _need(not bad, f"{name}: " + "; ".join(bad[:5]))
+        out[name] = page
+    return out
 
 
 def site_card(inputs=None, prose=None):
-    art, cat = inputs or load_inputs()
+    art, cat = inputs or load_inputs(REPO, SPIN_PAGES["no180"][1])
     PR = prose or load_prose()
     return {"href": OVERVIEW, "cases": len(ranked(art, cat)), "unit": "個板", "kicker": PR["index_card"]["kicker"],
             "title": PR["overview_title"], "blurb": PR["index_card"]["blurb"]}
@@ -3380,6 +3414,16 @@ def selftest(repo=REPO):
     expect("a pt3 above p5 in the tsd lines", page, True, L={**Lsets, "pt": ptb})
     expect("the objectives swapped (any-PC sets as the main ones)", page, True, L={**Lsets, "S": Lsets["Sref"]})
     expect("the folded reference block dropped", re.sub(r'<details class="sx-ref".*?</details>', "", page, count=1, flags=re.S), True)
+    for sp in SPIN_PAGES:  # the switch: each page's own line passes, a deleted or swapped one is refused
+        ok = page.replace("</h1>", "</h1>" + spin_line(PR, sp), 1)
+        _need(not spin_bad(ok, PR, sp), f"the {sp} switch line is refused on a page that carries it")
+        for lab, mut in (("deleted", page), ("swapped", page.replace("</h1>", "</h1>" + spin_line(PR, "180" if sp == "no180" else "no180"), 1))):
+            if spin_bad(mut, PR, sp):
+                killed += 1
+                print(f"killed  : the {sp} switch {lab}")
+            else:
+                survived += 1
+                print(f"SURVIVED: the {sp} switch {lab}")
     expect("the reference note deleted", page.replace(PR["held_note"], "", 1), True)
     expect("the link to the reference page deleted", page.replace(f'<a href="{HELD_PAGE}">', "<a>", 1), True)
     expect("a claim badge planted", page.replace("</h1>", '<span data-claim="C001">✓</span></h1>', 1), True)
