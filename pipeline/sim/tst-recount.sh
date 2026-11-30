@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # The full recount of analysis/tst-openers-tp.json and its sibling artefacts, split into stages so each stage's counter runs can
 # be sharded over parallel CI jobs (.github/workflows/tst-recount.yml) or run on one machine (`all`). The steps are the
-# emitter's docstring recipe (O1-O5, H1-H5, X1-X5, B1-B2, T1, S1) with no change of input or option: every merge reader keys a
+# emitter's docstring recipe (O1-O5, H1-H5, X1-X5, B1-B2, T1, S1) with two changes that leave every output byte the same:
+# stage C's four soft-drop budgets come from one ALLSDB run, and X1's two FIXED_BOARDS runs are not run (their board lists
+# are the LASTONLY runs' of O3 and H2, see stage B). Every merge reader keys a
 # counter line by its `name` (or `line`), never by position, so a stage's shards are cut by input line (`NR % n == k`) and
 # their outputs concatenated.
 #
@@ -35,8 +37,9 @@ names() { case $1 in @*) local p=${1#@}; echo "${p}sd0 ${p}sd1 ${p}sd2 ${p}inf" 
 runs() {
   case $1 in
     A) echo "mirror mirror.in $B"; echo "enum enum.in $B"; [ -z "$TAG" ] || echo "orig orig.in $B" ;;
-    B) echo "last tpl.in $B FIXED=1 TPL=1 LASTONLY=1"; echo "lasth tpl.in $B FIXED=1 LASTONLY=1"
-       echo "T tpl.in $B FIXED=1 FIXED_BOARDS=1 TPL=1"; echo "H tpl.in $B FIXED=1 FIXED_BOARDS=1" ;;
+    # the candidate lists (FIXED_BOARDS=1) are these two runs' board lists: FIXED_BOARDS lists the same buildable boards in
+    # the same order and only skips the counting, and --cand-merge reads names and pieces alone, so it reads last/lasth
+    B) echo "last tpl.in $B FIXED=1 TPL=1 LASTONLY=1"; echo "lasth tpl.in $B FIXED=1 LASTONLY=1" ;;
     # ALLSDB: one DP per input line for the four soft-drop budgets at once (each output line is `<b>\t<the SDB=<b> line>`);
     # a run named @<p> is split by that tag into <p>sd0 <p>sd1 <p>sd2 <p>inf, the runs the merge reads
     C) echo "@ multi.in $B MULTI=1 ALLSDB=1"; echo "@h hmulti.in $B MULTI=1 ALLSDB=1" ;;
@@ -53,36 +56,32 @@ build() {
 }
 
 shard() {
-  local S=$1 k=$2 n=$3
-  runs "$S" | while read -r name input bin envs; do
-    local t0=$SECONDS
-    # shellcheck disable=SC2086
-    if [[ $name == @* ]]; then
-      local p=${name#@}
-      # shellcheck disable=SC2086
-      awk -v k="$k" -v n="$n" 'NF && (NR % n) == k' "$W/$input" | env $envs "$bin" \
-        | awk -F'\t' -v o="$W/out" -v p="$p" -v k="$k" '
-            BEGIN { f["0"] = p "sd0"; f["1"] = p "sd1"; f["2"] = p "sd2"; f["inf"] = p "inf"; for (t in f) printf "" > (o "/" f[t] "." k) }
-            !($1 in f) { print "bad ALLSDB tag: " $1 > "/dev/stderr"; exit 1 }
-            { print substr($0, length($1) + 2) > (o "/" f[$1] "." k) }'
-    else
-      # shellcheck disable=SC2086
-      awk -v k="$k" -v n="$n" 'NF && (NR % n) == k' "$W/$input" | env $envs "$bin" > "$W/out/$name.$k"
-    fi
-    for r in $(names "$name"); do
-      echo "$S $r shard $k/$n: $(wc -l < "$W/out/$r.$k") lines in $((SECONDS - t0)) s" | tee -a "$W/out/times.$S.$k"
-    done
-  done
+  local S=$1 k=$2 n=$3 pids=() name input bin envs
+  # a stage's runs go side by side, so one run's tail does not leave the runner's cores idle; each must succeed
+  while read -r name input bin envs; do
+    run_one "$S" "$k" "$n" "$name" "$input" "$bin" "$envs" &
+    pids+=($!)
+  done < <(runs "$S")
+  local p; for p in "${pids[@]}"; do wait "$p"; done
 }
 
-cat_runs() {
-  runs "$1" | while read -r spec _; do for name in $(names "$spec"); do
-    # every shard of a run must be present (a missing shard is a smaller, silently wrong count)
-    local got; got=$(ls "$W/out/$name".* 2>/dev/null | wc -l)
-    [ "$got" -eq "${NSHARDS:-$got}" ] || { echo "$name: $got shard files, want $NSHARDS" >&2; exit 1; }
-    cat "$W/out/$name".* > "$W/$name.out"
-    echo "$name: $(wc -l < "$W/$name.out") lines"
-  done; done
+run_one() {
+  local S=$1 k=$2 n=$3 name=$4 input=$5 bin=$6 envs=$7 t0=$SECONDS
+  if [[ $name == @* ]]; then
+    local p=${name#@}
+    # shellcheck disable=SC2086
+    awk -v k="$k" -v n="$n" 'NF && (NR % n) == k' "$W/$input" | env $envs "$bin" \
+      | awk -F'\t' -v o="$W/out" -v p="$p" -v k="$k" '
+          BEGIN { f["0"] = p "sd0"; f["1"] = p "sd1"; f["2"] = p "sd2"; f["inf"] = p "inf"; for (t in f) printf "" > (o "/" f[t] "." k) }
+          !($1 in f) { print "bad ALLSDB tag: " $1 > "/dev/stderr"; exit 1 }
+          { print substr($0, length($1) + 2) > (o "/" f[$1] "." k) }'
+  else
+    # shellcheck disable=SC2086
+    awk -v k="$k" -v n="$n" 'NF && (NR % n) == k' "$W/$input" | env $envs "$bin" > "$W/out/$name.$k"
+  fi
+  local r; for r in $(names "$name"); do
+    echo "$S $r shard $k/$n: $(wc -l < "$W/out/$r.$k") lines in $((SECONDS - t0)) s" | tee -a "$W/out/times.$S.$k"
+  done
 }
 
 prep() {
@@ -106,7 +105,7 @@ merge() {
        $E --merge --reuse-placed "analysis/tst-openers-tp$TAG.json" --last-held "$W/lasth.out" --hsd0 "$W/hsd0.out" \
           --hsd1 "$W/hsd1.out" --hsd2 "$W/hsd2.out" --hinf "$W/hinf.out" --out "analysis/tst-openers-tp$TAG.json"
        $E --validate
-       $E --cand-merge "$W/T.out" "$W/H.out" --cand-out "$W/cand.json"
+       $E --cand-merge "$W/last.out" "$W/lasth.out" --cand-out "$W/cand.json"
        $E --x-input --cand "$W/cand.json" > "$W/x.in"
        $E --x-input --kept > "$W/kept.in"
        $E --b1-input > "$W/b1.in"

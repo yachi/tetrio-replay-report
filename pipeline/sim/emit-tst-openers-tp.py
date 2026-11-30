@@ -507,7 +507,8 @@ def multi_lines(keep, boards, cat, prefix="t"):
 
 # ---- candidates (every enumerated board, kept or pruned) and the closure over layouts ---------------------------------
 def boards_from_list(lines):
-    """board key -> {shape id: 0} from a FIXED_BOARDS output (no counts: cum is empty)."""
+    """board key -> {shape id: 0} from a FIXED run's output: a FIXED_BOARDS one (cum empty) or the same run with LASTONLY,
+    which lists the same boards in the same order; only names and pieces are read."""
     out = {}
     for l in lines:
         if not l.strip():
