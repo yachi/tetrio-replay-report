@@ -530,9 +530,10 @@ def atk_strings(b, at):
 
 
 def atk_rank(R, ats, k):
-    """(rank strings, card orders) over the cards `R` at budget `k`, by expected attack: competition rank (1 + the number of
-    strictly larger), order a stable sort by (-expected, position); a card with nothing built is unranked and last."""
-    v = [atk_figs(r, k, ats[r["name"]])[0] for r, _p in R]
+    """(rank strings, card orders) over the cards `R` at budget `k`, by expected attack over ALL deals (built rate x the expected
+    attack given built, the shape unbuilt counting 0): competition rank (1 + the number of strictly larger), order a stable
+    sort by (-value, position); a card with nothing built is unranked and last."""
+    v = [None if not r["cum"][k][-1] else atk_figs(r, k, ats[r["name"]])[0] * Fraction(r["cum"][k][-1], BAG * BAG) for r, _p in R]
     key = [x if x is not None else Fraction(-1) for x in v]
     rk = ["#" + str(1 + sum(1 for y in key if y > key[i])) if v[i] is not None else "–" for i in range(len(R))]
     pos = sorted(range(len(R)), key=lambda i: (-key[i], i))
@@ -2739,13 +2740,13 @@ def ex_atk(b, k, at):
 
 
 def ex_atk_rank(R, ats, k):
-    """Competition ranks and card orders by expected attack at budget `k`, recomputed from the display-independent integers."""
+    """Competition ranks and card orders by expected attack over all deals (built x given built) at budget `k`, recomputed from the display-independent integers."""
     v = []
     for r, _p in R:
         tot = r["cum"][k][-1]
         c = r["cum"][k]
         d = [c[i] - (c[i - 1] if i else 0) for i in range(len(c))]
-        v.append(None if not tot else Fraction(6 * tot * BAG + sum(x * (u[0] + u[1]) for x, u in zip(d, ats[r["name"]])), tot * BAG))
+        v.append(None if not tot else Fraction(6 * tot * BAG + sum(x * (u[0] + u[1]) for x, u in zip(d, ats[r["name"]])), BAG ** 3))
     rk, order = [], [0] * len(R)
     for i, x in enumerate(v):
         rk.append("–" if x is None else "#" + str(1 + sum(1 for y in v if y is not None and y > x)))
@@ -3762,6 +3763,20 @@ def selftest(repo=REPO):
     expect("the beam width in the caveat edited", sub(r'data-atk="beam">(\d+)', lambda d: str(int(d) + 1)), True)
     expect("the sort bar's default moved to the attack ranking",
            page.replace('aria-pressed="true" data-s="pc"', 'aria-pressed="false" data-s="pc"', 1), True)
+    # the rank formula: expected attack over ALL deals (built x given built), not given built alone. Two mutants of the formula
+    # (the conditional figure; the unconditional one with the unbuilt not counted 0 is the same thing) must each give another order
+    # than the audit's independent recomputation on this artefact, and the page's own ranking must equal that recomputation.
+    atk_ = Lsets["atk"]["rows"]
+    R = ranked(art, cat)
+    rank_diff = 0
+    for k in BK:
+        rk, od = atk_rank(R, atk_, k)
+        _need((rk, od) == ex_atk_rank(R, atk_, k), "selftest: atk_rank and the audit's ex_atk_rank disagree")
+        cond = [atk_figs(r, k, atk_[r["name"]])[0] for r, _p in R]
+        cond = [x if x is not None else Fraction(-1) for x in cond]
+        crk = ["#" + str(1 + sum(1 for y in cond if y > cond[i])) if cond[i] != -1 else "–" for i in range(len(R))]
+        rank_diff += crk != rk
+    _need(rank_diff > 0, "selftest: the conditional rank equals the all-deals rank at every budget, so the formula mutant has no teeth")
     mflip = {**Lsets["atk"], "meta": {**Lsets["atk"]["meta"], "no180": True}}
     pg180 = page.replace("</h1>", "</h1>" + spin_line(PR, "180"), 1)
     pgno = page.replace("</h1>", "</h1>" + spin_line(PR, "no180"), 1)
