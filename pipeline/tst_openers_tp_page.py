@@ -455,6 +455,94 @@ def attack_lb(b, pt):
     return out
 
 
+def load_atk(repo=REPO, tag="", art=None, cat=None):
+    """The first-three-bag attack artefact of this spin mode (analysis/tst-openers-tp-atk{tag}.json, schema
+    tst-openers-tp-atk/1): `{"meta": the artefact less its lines, "rows": {board name: [(pc_sum, fail_sum, free_sum) per class]}}`
+    where a class that is not live carries zeros. Refuses an artefact of the other spin mode, one built from another
+    tst-openers-tp.json, one whose p5 is not the board's class p5, or one with a plan its own replay refused."""
+    with open(os.path.join(repo, "analysis", f"tst-openers-tp-atk{tag}.json"), encoding="utf-8") as f:
+        T = json.load(f)
+    _need(T["schema"] == "tst-openers-tp-atk/1" and T["report_eligible"] is False and T["constructed"] is True,
+          "the atk artefact is not tst-openers-tp-atk/1 marked report_eligible: false / constructed: true")
+    _need(bool(T.get("no180")) == (tag == "-no180"), f"the atk artefact is not the {tag or '180'} spin mode's")
+    _need(T["bad_plans"] == 0 and T["den"] == BAG, "the atk artefact carries refused plans or another denominator")
+    if art is None or cat is None:
+        art, cat = load_inputs(repo, tag)
+    # `art` carries the loader's additions (xboards), so the md5 is of the file as committed, as the sets artefact's is.
+    with open(os.path.join(repo, "analysis", f"tst-openers-tp{tag}.json"), encoding="utf-8") as f:
+        _need(T["md5"]["tst_openers_tp"] == _canon_md5(json.load(f)), "the atk artefact was built from another tst-openers-tp.json")
+    rows = {}
+    for b in art["boards"] + art["xboards"]:
+        lv = set(live(b))
+        vec = []
+        for i, (_s, _l, p5) in enumerate(b["classes"]):
+            if i in lv:
+                r = T["lines"][class_line(cat, b, i)]
+                _need(r["p5"] == p5 and r["pc_sum"] >= 0 and r["fail_sum"] >= 0 and r["free_sum"] >= r["pc_sum"] + r["fail_sum"],
+                      f"the atk line of {b['name']} class {i} disagrees with the artefact")
+                vec.append((r["pc_sum"], r["fail_sum"], r["free_sum"]))
+            else:
+                vec.append((0, 0, 0))
+        rows[b["name"]] = vec
+    meta = {k: v for k, v in T.items() if k not in ("lines", "md5", "means")}
+    meta["nlines"] = len(T["lines"])
+    meta["u_pc"] = sum(r["u_pc"] for r in T["lines"].values())
+    meta["u_clean"] = sum(r["u_clean"] for r in T["lines"].values())
+    return {"meta": meta, "rows": rows}
+
+
+@_idmemo
+def atk_nums(b, k, at):
+    """(built, sum d*(pc+fail), sum d*pc, sum d*fail, sum d*(5040-p5), sum d*free) over the classes of `b` at budget `k`.
+    WEIGHTS: each class counts with d = its cum difference, the number of two-bag deals that build it, which is exactly how
+    `figs` weights p5 for the pc3 and joint figures. Each line's sums run over the 5040 bag-3 orders, so every ratio below is
+    a build-weighted mix of lines; a board is judged given that it is built."""
+    d = deltas(b, k)
+    p5 = [c[2] for c in b["classes"]]
+    return (b["cum"][k][-1], sum(x * (u[0] + u[1]) for x, u in zip(d, at)), sum(x * u[0] for x, u in zip(d, at)),
+            sum(x * u[1] for x, u in zip(d, at)), sum(x * (BAG - q) for x, q in zip(d, p5)), sum(x * u[2] for x, u in zip(d, at)))
+
+
+@_idmemo
+def atk_figs(b, k, at):
+    """(expected attack, PC share of attack, average attack when the PC fails, unrestricted) as Fractions, None where undefined:
+    expected = 6 + mix(pc+fail)/5040 given the shape is built; share = mix(pc) / mix(6*5040 + pc + fail); fail average =
+    mix(fail) / mix(5040 - p5); unrestricted = 6 + mix(free)/5040. The 6 is the TST."""
+    tot, a, pc, fl, nf, fr = atk_nums(b, k, at)
+    if not tot:
+        return (None, None, None, None)
+    return (6 + Fraction(a, tot * BAG), Fraction(pc, 6 * tot * BAG + a),
+            Fraction(fl, nf) if nf else None, 6 + Fraction(fr, tot * BAG))
+
+
+@_idmemo
+def atk_strings(b, at):
+    """budget -> [expected, PC share, fail average, unrestricted] display strings (lines floored to one decimal, the share
+    floored as every percentage here); 未計 where nothing is built, – where the figure has no orders to average."""
+    out = {}
+    for k in BK:
+        e, sh, fa, fr = atk_figs(b, k, at)
+        if e is None:
+            out[k] = ["未計"] * 4
+        else:
+            out[k] = [lines1(e), pct(sh), lines1(fa) if fa is not None else "–", lines1(fr)]
+    return out
+
+
+def atk_rank(R, ats, k):
+    """(rank strings, card orders) over the cards `R` at budget `k`, by expected attack over ALL deals (built rate x the expected
+    attack given built, the shape unbuilt counting 0): competition rank (1 + the number of strictly larger), order a stable
+    sort by (-value, position); a card with nothing built is unranked and last."""
+    v = [None if not r["cum"][k][-1] else atk_figs(r, k, ats[r["name"]])[0] * Fraction(r["cum"][k][-1], BAG * BAG) for r, _p in R]
+    key = [x if x is not None else Fraction(-1) for x in v]
+    rk = ["#" + str(1 + sum(1 for y in key if y > key[i])) if v[i] is not None else "–" for i in range(len(R))]
+    pos = sorted(range(len(R)), key=lambda i: (-key[i], i))
+    od = [0] * len(R)
+    for at_, i in enumerate(pos):
+        od[i] = at_
+    return rk, od
+
+
 def plan_mem(pl):
     """(steps, rules) of a decision list: a step per listed class plus the else, a rule per never-built rule and per step rule."""
     if pl is None:
@@ -1016,8 +1104,9 @@ def px_entry(rows, left, ex):
 
 
 @_idmemo
-def build_data(art, cat, R, PR, builds, pcxd, orders, pt=None, spin=None):
+def build_data(art, cat, R, PR, builds, pcxd, orders, pt=None, spin=None, atk=None):
     RD = rank_data(art, ranked_all(art, cat), len(R))
+    AR = {k: atk_rank(R, atk["rows"], k) for k in BK} if atk is not None else None
     cards, px = {}, {}
     for n, (r, _p) in enumerate(R):
         s = cat[r["shapes"][r["classes"][shown_class(r)][0]]]
@@ -1048,7 +1137,11 @@ def build_data(art, cat, R, PR, builds, pcxd, orders, pt=None, spin=None):
                                 cnt={k: counts_line(r, k, PR["card"]) for k in BK})
         if pt is not None:
             cards[r["name"]]["ft"] = tstrings(r, pt[r["name"]])
-    return dict(labels=PR["labels"], bk=BK, filter_default=PR["pos_centre"], kind_default=KIND_DEFAULT, sd_default=BK_SHOWN, hand_default=HAND_DEFAULT, cards=cards, px=px,
+        if atk is not None:
+            cards[r["name"]]["ak"] = atk_strings(r, atk["rows"][r["name"]])
+            cards[r["name"]]["ar"] = {k: AR[k][0][n] for k in BK}
+            cards[r["name"]]["ao"] = {k: AR[k][1][n] for k in BK}
+    return dict(labels=PR["labels"], bk=BK, filter_default=PR["pos_centre"], kind_default=KIND_DEFAULT, sd_default=BK_SHOWN, hand_default=HAND_DEFAULT, sort_default=SORT_DEFAULT, cards=cards, px=px,
                 cl={k: PR["card"][k + "_no180" if spin == "no180" and k + "_no180" in PR["card"] else k] for k in CL_KEYS})
 
 
@@ -1123,7 +1216,7 @@ def pcx3(rows, left, ex, C):
             f'<p class="muted sm">{_esc(C["pcx_note"])}</p><div class="pcxb">{part}</div></details>')
 
 
-def card(rkt, r, m, cat, art, PR, pcxd, famh="", pt=None, orders=None, vecs=None):
+def card(rkt, r, m, cat, art, PR, pcxd, famh="", pt=None, orders=None, vecs=None, at=None):
     C = PR["card"]
     pjs = "".join(f'<b class="num" data-fl="{k}" data-pj="1"{"" if k == BK_SHOWN else " hidden"}>{pct(pair_joint(art, r, m, k))}</b>' for k in BK)
     ci = shown_class(r)
@@ -1160,6 +1253,12 @@ def card(rkt, r, m, cat, art, PR, pcxd, famh="", pt=None, orders=None, vecs=None
     ft = tstrings(r, pt)[BK_SHOWN]
     eas = "".join(f'<b class="num" data-fl="{k}" data-ea="{k}"{"" if k == BK_SHOWN else " hidden"}>{v}</b>' for k, v in attack_lb(r, pt).items())
     mem = mem_text(C, plan_mem(orders["no180"]["plans"].get(r["name"])))
+    A = PR["atk"]
+    ak = atk_strings(r, at)[BK_SHOWN]
+    atkrow = (f'<span class="j atk">{_esc(A["row_ex"])} <b class="num" data-f="aex">{_esc(ak[0])}</b> {_esc(A["unit"])}</span>'
+              f'<span class="atk">{_esc(A["row_sh"])} <b class="num" data-f="ash">{_esc(ak[1])}</b></span>'
+              f'<span class="atk">{_esc(A["row_fail"])} <b class="num" data-f="afl">{_esc(ak[2])}</b> {_esc(A["unit"])}</span>'
+              f'<span class="atk">{_esc(A["row_free"])} <b class="num" data-f="afr">{_esc(ak[3])}</b> {_esc(A["unit"])}</span>')
     stats = (f'<span>{C["two"]} <b class="num" data-f="two">{fs[0]}</b></span>'
              f'<span>{C["pc3"]} <b class="num" data-f="pc3">{_esc(fs[1])}</b></span>'
              f'<span class="j">{C["joint"]} <b class="num" data-f="joint">{fs[2]}</b></span>'
@@ -1167,6 +1266,7 @@ def card(rkt, r, m, cat, art, PR, pcxd, famh="", pt=None, orders=None, vecs=None
              f'<span class="j">{C["tsdj"]} <b class="num" data-f="tsdj">{ft[1]}</b></span>'
              f'<span class="j">{C["pj"]} {pjs}</span>'
              f'<span>{C["ea"]} {eas} {C["ea_unit"]}</span>'
+             f'{atkrow}'
              f'<span>{C["mem"]} <b data-mem="1">{_esc(mem)}</b></span>'
              f'<span>{C["easy"]} <b data-easy="1">{_esc(easy_text(C, orders, r))}</b></span>')
     sdl = " · ".join(f'{_esc(C["bk_" + k])} <b class="num" data-f="sd{k}">{sd[k][2]}</b>' for k in ("0", "1", "2"))
@@ -1395,6 +1495,8 @@ def fmt_for(art, cat, R, U, M=()):
 
 KIND_DEFAULT = "all"
 HAND_DEFAULT = "both"
+SORT_DEFAULT = "pc"            # the ranking the page opens on; "atk" re-sorts by the first-three-bag expected attack
+SORTS = ("pc", "atk")
 
 
 def kind_labels(R, PR):
@@ -1408,6 +1510,25 @@ def hand_bar(PR):
     btn = "".join(f'<button aria-pressed="{"true" if k == HAND_DEFAULT else "false"}" data-h="{k}">{_esc(PR["hand_" + k])}</button>'
                   for k in MODES)
     return f'<div class="bar" data-bar="hand"><span class="muted sm">{_esc(PR["hand_bar"])}</span>{btn}</div>'
+
+
+def sort_bar(PR):
+    btn = "".join(f'<button aria-pressed="{"true" if k == SORT_DEFAULT else "false"}" data-s="{k}">{_esc(PR["atk"]["sort_" + k])}</button>'
+                  for k in SORTS)
+    return f'<div class="bar" data-bar="sort"><span class="muted sm">{_esc(PR["atk"]["sort_bar"])}</span>{btn}</div>'
+
+
+def atk_note(PR, atk):
+    """The attack ranking's caveat block: the prose sentences with the artefact's own settings and counts in `data-atk` spans,
+    and the artefact's rules text quoted verbatim in a folded block."""
+    m = atk["meta"]
+    fm = {"beam": f'<b data-atk="beam">{m["beam"]}</b>', "pcnodes": f'<b data-atk="pcnodes">{m["pcnodes"]}</b>',
+          "upc": f'<b data-atk="u_pc">{m["u_pc"]}</b>', "uclean": f'<b data-atk="u_clean">{m["u_clean"]}</b>',
+          "nl": f'<b data-atk="nlines">{m["nlines"]}</b>'}
+    A = PR["atk"]
+    lis = "".join(f"<li>{t.format(**fm)}</li>" for t in A["caveat"])
+    return (f'<details class="sm atkn" open><summary><b>{_esc(A["summary"])}</b></summary><p>{A["sort_note"]}</p><ul>{lis}</ul>'
+            f'<details><summary>{_esc(A["rules_summary"])}</summary><p class="muted sm" data-atk="rules">{_esc(m["rules"])}</p></details></details>')
 
 
 def kind_bar(R, PR):
@@ -1490,7 +1611,7 @@ def load_sets(repo=REPO, tag=""):
                 vec.append(0)
         pt[b["name"]] = vec
     St = {**S, "budgets": S["tsd"]["budgets"], "fixed": S["tsd"]["fixed"], "cands": S["tsd"]["cands"]}
-    return {"S": St, "Sref": S, "vecs": vecs, "X": X, "pt": pt}
+    return {"S": St, "Sref": S, "vecs": vecs, "X": X, "pt": pt, "atk": load_atk(repo, tag, art, cat)}
 
 
 def _members(S, bk, k):
@@ -1962,10 +2083,10 @@ def render(art, cat, PR, pcxd, builds=None, L=None, orders=None, spin=None):
     fam = families(art, cat)
     rkmap = {r["name"]: rk0[n] for n, (r, _) in enumerate(R)}
     cards = "\n".join(card(rk0[n], r, m, cat, art, PR, pcxd, fam_block(r, m, fam, rkmap, cat, art, PR), L["pt"][r["name"]], orders,
-                            L["vecs"])
+                            L["vecs"], L["atk"]["rows"][r["name"]])
                        for n, (r, m) in enumerate(R))
     title = PR["title"] + (PR["title_" + spin] if spin else "") + RS.TITLE_MARK
-    data = json.dumps(build_data(art, cat, R, PR, builds, pcxd, orders, L["pt"], spin), separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+    data = json.dumps(build_data(art, cat, R, PR, builds, pcxd, orders, L["pt"], spin, L["atk"]), separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
     with open(OP.CSS_PATH, encoding="utf-8") as f:
         css = f.read().strip("\n")
     with open(CSS_PATH, encoding="utf-8") as f:
@@ -1994,7 +2115,7 @@ def render(art, cat, PR, pcxd, builds=None, L=None, orders=None, spin=None):
     out += ["</ul></details>",
             f'<div class="bar" data-bar="pos"><button aria-pressed="true" data-f="{PR["pos_centre"]}">{_esc(PR["filter_centre"].format(**fm))}</button>'
             f'<button aria-pressed="false" data-f="all">{_esc(PR["filter_all"])}</button></div>',
-            kind_bar(R, PR), hand_bar(PR),
+            kind_bar(R, PR), hand_bar(PR), sort_bar(PR), atk_note(PR, L["atk"]),
             f'<p class="muted sm">{_esc(PR["filter_note"].format(**fm))}</p>',
             *top_table(art, cat, R, PR),
             f'<h2>{_esc(PR["h2_cards"].format(**fm))}</h2>', '<div class="grid" id="g">', cards, "</div>",
@@ -2597,6 +2718,87 @@ def audit_b1r(body, r, m, vecs, C):
     return out
 
 
+def ex_atk(b, k, at):
+    """The four attack figures of a card at budget `k` as display strings, recomputed with integers from the cum counts and the
+    artefact's per-class sums (a second reading of `atk_strings`): [expected, PC share, fail average, unrestricted]."""
+    c = b["cum"][k]
+    tot = c[-1]
+    if not tot:
+        return ["未計"] * 4
+    d = [c[i] - (c[i - 1] if i else 0) for i in range(len(c))]
+    den = tot * BAG
+    a = sum(x * (u[0] + u[1]) for x, u in zip(d, at))
+    pc = sum(x * u[0] for x, u in zip(d, at))
+    fl = sum(x * u[1] for x, u in zip(d, at))
+    nf = sum(x * (BAG - q[2]) for x, q in zip(d, b["classes"]))
+    fr = sum(x * u[2] for x, u in zip(d, at))
+
+    def fl1(num, dn):
+        n = (10 * num) // dn
+        return f"{n // 10}.{n % 10}"
+    return [fl1(6 * den + a, den), pct(Fraction(pc, 6 * den + a)), fl1(fl, nf) if nf else "–", fl1(6 * den + fr, den)]
+
+
+def ex_atk_rank(R, ats, k):
+    """Competition ranks and card orders by expected attack over all deals (built x given built) at budget `k`, recomputed from the display-independent integers."""
+    v = []
+    for r, _p in R:
+        tot = r["cum"][k][-1]
+        c = r["cum"][k]
+        d = [c[i] - (c[i - 1] if i else 0) for i in range(len(c))]
+        v.append(None if not tot else Fraction(6 * tot * BAG + sum(x * (u[0] + u[1]) for x, u in zip(d, ats[r["name"]])), BAG ** 3))
+    rk, order = [], [0] * len(R)
+    for i, x in enumerate(v):
+        rk.append("–" if x is None else "#" + str(1 + sum(1 for y in v if y is not None and y > x)))
+    seq = sorted(range(len(R)), key=lambda i: (v[i] is None, -(v[i] or 0), i))
+    for pos, i in enumerate(seq):
+        order[i] = pos
+    return rk, order
+
+
+def audit_atk(page, R, PR, L, spin, island, cards):
+    """The first-three-bag attack ranking: the artefact is this page's spin mode's, every printed figure is the recomputed one,
+    the island's strings, ranks and orders are the recomputed ones, the sort bar defaults to the PC ranking and every caveat
+    sentence is printed with the artefact's own settings."""
+    bad = []
+    at, A = L["atk"], PR["atk"]
+    if spin and bool(at["meta"].get("no180")) != (spin == "no180"):
+        bad.append(f"the {spin} page loads the attack artefact of the other spin mode")
+    if at["meta"].get("bad_plans") != 0 or at["meta"].get("report_eligible") is not False or at["meta"].get("constructed") is not True:
+        bad.append("the attack artefact is not constructed, quarantined and free of refused plans")
+    for name, _rk, body in cards:
+        rr = next(r for r, _ in R if r["name"] == name)
+        got = [html.unescape(x) for x in [(re.search(rf'data-f="{f}">(.*?)</b>', body, re.S) or [0, ""])[1] for f in ("aex", "ash", "afl", "afr")]]
+        if got != ex_atk(rr, BK_SHOWN, at["rows"][name]):
+            bad.append(f"card {name}: the attack figures {got} are not the recomputed {ex_atk(rr, BK_SHOWN, at['rows'][name])}")
+    sb = re.search(r'<div class="bar" data-bar="sort">(.*?)</div>', page, re.S)
+    if not sb or re.findall(r'aria-pressed="(\w+)" data-s="(\w+)"', sb.group(1)) != [("true", "pc"), ("false", "atk")]:
+        bad.append("the sort bar is missing or does not open on the PC ranking")
+    if island is not None:
+        if island.get("sort_default") != SORT_DEFAULT:
+            bad.append("the island's default sort is not the PC ranking")
+        for r, _ in R:
+            c = island["cards"][r["name"]]
+            if c.get("ak") != {k: ex_atk(r, k, at["rows"][r["name"]]) for k in BK}:
+                bad.append(f"island card {r['name']}: the attack figures are not the recomputed ones")
+        for k in BK:
+            rk, od = ex_atk_rank(R, at["rows"], k)
+            for n, (r, _) in enumerate(R):
+                c = island["cards"][r["name"]]
+                if c.get("ar", {}).get(k) != rk[n] or c.get("ao", {}).get(k) != od[n]:
+                    bad.append(f"island card {r['name']}: the rank or order by expected attack at budget {k} is not the recomputed one")
+    m = at["meta"]
+    fm = {"beam": f'<b data-atk="beam">{m["beam"]}</b>', "pcnodes": f'<b data-atk="pcnodes">{m["pcnodes"]}</b>',
+          "upc": f'<b data-atk="u_pc">{m["u_pc"]}</b>', "uclean": f'<b data-atk="u_clean">{m["u_clean"]}</b>',
+          "nl": f'<b data-atk="nlines">{m["nlines"]}</b>'}
+    for t in A["caveat"]:
+        if f"<li>{t.format(**fm)}</li>" not in page:
+            bad.append(f"an attack caveat sentence is missing or carries another figure: {t[:20]}")
+    if A["sort_note"] not in page or f'<p class="muted sm" data-atk="rules">{_esc(m["rules"])}</p>' not in page:
+        bad.append("the attack ranking's note or the artefact's rules text is missing")
+    return bad
+
+
 def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=None):
     builds = builds if builds is not None else load_builds()
     L = L if L is not None else load_sets()
@@ -2908,7 +3110,7 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
         except ValueError:
             island = None
         try:
-            built = build_data(art, cat, R, PR, builds, pcxd, orders, L["pt"], spin)
+            built = build_data(art, cat, R, PR, builds, pcxd, orders, L["pt"], spin, L["atk"])
         except ValueError as e:
             built = None
             bad.append(f"the artefact does not build an island: {e}")
@@ -2917,6 +3119,7 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
         if island:
             bad += audit_builds(island, R, cat, pcxd) + builds_bad(builds)
             bad += audit_orders(island, R, orders)
+        bad += audit_atk(page, R, PR, L, spin, island if built is not None and island == built else None, cards)
         if built is not None and island == built:
             for n, (r, _) in enumerate(R):
                 c = island["cards"][r["name"]]
@@ -3501,8 +3704,8 @@ def selftest(repo=REPO):
     pool = _ForkPool()
     pending = []
 
-    def expect(label, mutated, want, a=None, c=None, bd=None, px=None, L=None):
-        args = (mutated, a or art, c or cat, PR, px or pcxd, bd or builds, L or Lsets)
+    def expect(label, mutated, want, a=None, c=None, bd=None, px=None, L=None, sp=None):
+        args = (mutated, a or art, c or cat, PR, px or pcxd, bd or builds, L or Lsets) + ((None, sp) if sp else ())
         # the copies made since the last mutant are this mutant's; their unedited parts are shared with the clean
         # inputs before the worker forks. The parent drops them here: each is gigabytes, and the closure keeps what it needs
         # sharing runs here, not in the worker: comparing a copy with the clean inputs touches their refcounts, and in
@@ -3547,6 +3750,46 @@ def selftest(repo=REPO):
     expect("a card's decision-list step count edited", sub(r'data-mem="1">[^\d<]*(\d+)', lambda d: str(int(d) + 1)), True)
     expect("a card's easiest-first PC rate edited", sub(r'data-easy="1">[^<]*?→ (\d)', bump), True)
     expect("a reference row figure edited", sub(r'data-ref="0:2"><td>[^<]*</td><td class="num">(\d)', bump), True)
+    # the first-three-bag attack ranking
+    expect("a card's expected attack edited", sub(r'data-f="aex">(\d)', bump), True)
+    expect("a card's attack figure after the point edited", sub(r'data-f="afr">\d+\.(\d)', bump), True)
+    swp = re.search(r'(data-f="ash">)([^<]*)(</b></span><span class="atk">[^<]*<b class="num" data-f="afl">)([^<]*)(</b>)', page)
+    _need(swp and swp.group(2) != swp.group(4), "selftest: nothing to swap between the PC share and the fail average")
+    expect("a card's PC share swapped with its fail average",
+           page[:swp.start()] + swp.group(1) + swp.group(4) + swp.group(3) + swp.group(2) + swp.group(5) + page[swp.end():], True)
+    expect("a rank under the attack toggle edited", re.sub(r'"ar":\{"0":"#(\d+)"', lambda m: '"ar":{"0":"#' + str(int(m.group(1)) + 1) + '"', page, count=1), True)
+    expect("an order under the attack toggle edited", re.sub(r'"ao":\{"0":(\d+)', lambda m: '"ao":{"0":' + str(int(m.group(1)) + 1), page, count=1), True)
+    expect("an attack caveat sentence deleted", page.replace(f"<li>{PR['atk']['caveat'][0]}</li>", "", 1), True)
+    expect("the beam width in the caveat edited", sub(r'data-atk="beam">(\d+)', lambda d: str(int(d) + 1)), True)
+    expect("the sort bar's default moved to the attack ranking",
+           page.replace('aria-pressed="true" data-s="pc"', 'aria-pressed="false" data-s="pc"', 1), True)
+    # the rank formula: expected attack over ALL deals (built x given built), not given built alone. Two mutants of the formula
+    # (the conditional figure; the unconditional one with the unbuilt not counted 0 is the same thing) must each give another order
+    # than the audit's independent recomputation on this artefact, and the page's own ranking must equal that recomputation.
+    atk_ = Lsets["atk"]["rows"]
+    R = ranked(art, cat)
+    rank_diff = 0
+    for k in BK:
+        rk, od = atk_rank(R, atk_, k)
+        _need((rk, od) == ex_atk_rank(R, atk_, k), "selftest: atk_rank and the audit's ex_atk_rank disagree")
+        cond = [atk_figs(r, k, atk_[r["name"]])[0] for r, _p in R]
+        cond = [x if x is not None else Fraction(-1) for x in cond]
+        crk = ["#" + str(1 + sum(1 for y in cond if y > cond[i])) if cond[i] != -1 else "–" for i in range(len(R))]
+        rank_diff += crk != rk
+    _need(rank_diff > 0, "selftest: the conditional rank equals the all-deals rank at every budget, so the formula mutant has no teeth")
+    mflip = {**Lsets["atk"], "meta": {**Lsets["atk"]["meta"], "no180": True}}
+    pg180 = page.replace("</h1>", "</h1>" + spin_line(PR, "180"), 1)
+    pgno = page.replace("</h1>", "</h1>" + spin_line(PR, "no180"), 1)
+    expect("the 180 page with its own attack artefact (control)", pg180, False, sp="180")
+    expect("the no-180 page loading the 180 attack artefact", pgno, True, sp="no180")
+    expect("the 180 page loading the no-180 attack artefact", pg180, True, L={**Lsets, "atk": mflip}, sp="180")
+    for tg, ar in (("-no180", art),):  # an artefact built from another tst-openers-tp.json is refused by the loader
+        try:
+            load_atk(repo, tg, ar, cat)
+            _need(False, "selftest: load_atk accepted the other spin mode's artefact")
+        except ValueError:
+            killed += 1
+            print("  killed: the loader refuses the no-180 attack artefact against the 180 inputs")
     n0 = ranked(art, cat)[0][0]["name"]  # a card's board: the audit reads pt3 for the cards
     ptb = {**Lsets["pt"], n0: [q + 10 ** 6 for q in Lsets["pt"][n0]]}
     expect("a pt3 above p5 in the tsd lines", page, True, L={**Lsets, "pt": ptb})

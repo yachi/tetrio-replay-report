@@ -1,0 +1,65 @@
+name: tst-atk
+
+# A ONE-OFF run of pipeline/sim/tst-atk-rs: the expected first-three-bag attack of every live (rows, leftover) line of the TST
+# ranking, over the 5040 bag-3 dealt orders. Hours of CPU, so the lines are split across shards by line index; a merge job
+# concatenates the shards and runs the emitter's --atk and --atk-check, then uploads analysis/tst-openers-tp-atk{,-no180}.json
+# to be committed. NOT a gate: nothing on push or schedule runs it.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  ATK_SHARDS: 16
+
+jobs:
+  atk-shard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        # "<i>" counts shard i with 180; "n<i>" shard i with no 180 rotation (one matrix dimension: bin/verify-repo reads one).
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, "n0", "n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "n9", "n10", "n11", "n12", "n13", "n14", "n15"]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - name: Build the crate
+        run: cargo build --release --locked --manifest-path pipeline/sim/tst-atk-rs/Cargo.toml
+      - name: Count this shard's lines
+        env: {SHARD: "${{ matrix.shard }}"}
+        run: |
+          set -euo pipefail
+          case "$SHARD" in n*) export NO180=1; idx=${SHARD#n} ;; *) export NO180=; idx=$SHARD ;; esac
+          mkdir -p out
+          python3 pipeline/sim/emit-tst-openers-tp.py --atk-input \
+            | awk -v n="$ATK_SHARDS" -v s="$idx" '(NR-1) % n == s' > out/in.txt
+          wc -l out/in.txt
+          JOBS=$(nproc) pipeline/sim/tst-atk-rs/target/release/tst-atk < out/in.txt > out/atk-$SHARD.jsonl
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: "atk-${{ matrix.shard }}", path: "out/atk-${{ matrix.shard }}.jsonl", retention-days: 7}
+
+  atk-merge:
+    needs: atk-shard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - name: Download the shards
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+        run: pipeline/sim/gh-artifacts.sh "$RUN" 'atk-*' shards
+      - name: Merge, write and check
+        run: |
+          set -euo pipefail
+          cat shards/atk-[0-9]*/*.jsonl > merged.jsonl
+          cat shards/atk-n*/*.jsonl > merged-no180.jsonl
+          python3 pipeline/sim/emit-tst-openers-tp.py --atk merged.jsonl
+          python3 pipeline/sim/emit-tst-openers-tp.py --atk-check
+          NO180=1 python3 pipeline/sim/emit-tst-openers-tp.py --atk merged-no180.jsonl
+          NO180=1 python3 pipeline/sim/emit-tst-openers-tp.py --atk-check
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: tst-openers-tp-atk, path: "analysis/tst-openers-tp-atk*.json", retention-days: 30}
