@@ -28,10 +28,21 @@ LIMIT=${DAFNY_TIME_LIMIT:-300}  # 60 s left the holdNoPlace mutant a TIMEOUT on 
 # Measured 2026-11-30 on the weekly run: the HoldOnly mutant drove z3 until the runner itself died
 # ("The runner has received a shutdown signal", exit 143) about 2 minutes in, so the job reported
 # nothing. Each z3 is now capped (MB) and two run at a time; a z3 that hits the cap makes Dafny print
-# "out of resource" / "out of memory", which verdict() scores UNRESOLVED like a timeout, never a kill.
+# "out of resource" / "out of memory", which verdict() scores UNRESOLVED unless a real verification error was also printed.
 MEM=${DAFNY_Z3_MEMORY_MB:-4000}
 CORES=${DAFNY_CORES:-2}
 DOPTS=(--verification-time-limit "$LIMIT" --cores "$CORES" --boogie "/proverOpt:O:memory_max_size=$MEM")
+# Measured 2026-12-01 (run 46536086878, and again by hand): under that cap the "'*' be placed" mutant
+# prints its real assertion error, then z3 dies with "out of memory" and Dafny never exits, so the job
+# hit its 90-minute limit with no table. A cap of 8000 MB took the whole 16 GB machine down instead.
+# So every run also has a wall clock; a run it stops is marked WALLCLOCK and verdict() scores it.
+WALL=${DAFNY_WALL_S:-600}
+dv() {  # file -> dafny's output, plus a WALLCLOCK line when the wall clock stopped it
+  local out rc
+  out=$(timeout -k 30 "$WALL" dafny verify "${DOPTS[@]}" "$1" 2>&1); rc=$?
+  printf '%s\n' "$out"
+  if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then echo "WALLCLOCK: stopped after ${WALL}s"; fi
+}
 
 # The summary line Dafny prints after a run that got as far as verification. A mutant whose output
 # lacks it (or carries a parse / resolution error) never reached the verifier, so it says nothing
@@ -61,19 +72,26 @@ where() {
 
 verdict() {  # file out -> prints: error | timeout | clean | harness
   local out="$2" m
-  if grep -q "resolution/type errors\|parse errors" <<<"$out" || ! grep -q "$SUMMARY" <<<"$out"; then
+  if grep -q "resolution/type errors\|parse errors" <<<"$out"; then echo harness; return; fi
+  # A run the wall clock stopped has no summary. It is a kill only if Dafny had already printed a real
+  # verification error (an "Error:" line that is not a timeout or a resource limit); otherwise UNRESOLVED.
+  if grep -q "^WALLCLOCK:" <<<"$out"; then
+    if grep "Error:" <<<"$out" | grep -qvi "timed out\|out of resource\|out of memory"; then echo error; else echo timeout; fi
+    return
+  fi
+  if ! grep -q "$SUMMARY" <<<"$out"; then
     echo harness; return
   fi
   m=$(grep -o "$SUMMARY" <<<"$out" | tail -1 | sed 's/.*verified, \([0-9]*\) error.*/\1/')
-  if grep -qi "out of resource\|out of memory" <<<"$out"; then echo timeout
-  elif [ "$m" -gt 0 ] && grep "Error:" <<<"$out" | grep -qv "timed out"; then echo error
+  if [ "$m" -gt 0 ] && grep "Error:" <<<"$out" | grep -qvi "timed out\|out of resource\|out of memory"; then echo error
+  elif grep -qi "out of resource\|out of memory" <<<"$out"; then echo timeout
   elif grep -q "Error:.*timed out" <<<"$out"; then echo timeout
   elif [ "$m" -eq 0 ]; then echo clean
   else echo harness; fi
 }
 
 # --- baseline: the unmutated file must verify, and must verify SOMETHING -----------------------
-base=$(dafny verify "${DOPTS[@]}" "$SRC" 2>&1)
+base=$(dv "$SRC")
 count=$(grep -o '[0-9]* verified' <<<"$base" | grep -o '[0-9]*' || echo 0)
 if [ "$(verdict "$SRC" "$base")" != clean ] || [ "${count:-0}" -eq 0 ]; then
   echo "BASELINE BROKEN: $SRC does not verify cleanly with a nonzero count"; exit 1
@@ -83,7 +101,7 @@ echo "baseline: $count verified, 0 errors"
 # --- control: a mutant that breaks the syntax or the types must be scored HARNESS, never a kill ---
 for ctl in 's@^module RouteOrders {@module RouteOrders { lemma @' 's@^  const NoMut: Mut := @  const NoMut: Mut := NoSuchThing; const Unused: Mut := @'; do
   sed "$ctl" "$SRC" > "$DIR/control.dfy"
-  v=$(verdict "$DIR/control.dfy" "$(dafny verify "${DOPTS[@]}" "$DIR/control.dfy" 2>&1)")
+  v=$(verdict "$DIR/control.dfy" "$(dv "$DIR/control.dfy")")
   if [ "$v" != harness ]; then echo "CONTROL FAILED: a parse/resolution-broken file scored '$v', not harness ($ctl)"; exit 1; fi
 done
 echo "control: parse-broken and resolution-broken copies both scored HARNESS"
@@ -95,7 +113,7 @@ run() {  # name, sed-script (one or more `;`-separated commands)
   local f="$DIR/RouteOrders.dfy" out
   sed "$2" "$SRC" > "$f"
   if cmp -s "$SRC" "$f"; then echo "  NO-OP   $1  <- the pattern matched nothing"; fail=1; return; fi
-  out=$(dafny verify "${DOPTS[@]}" "$f" 2>&1)
+  out=$(dv "$f")
   printf '%s\n' "$out" > "$DIR/mutant-$idx.log"
   case "$(verdict "$f" "$out")" in
     error)   echo "  killed  $1"; echo "            [$(where "$f" "$out")]" ;;

@@ -2020,7 +2020,7 @@ jobs:
   # was that no job ran it.
   spec:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 150  # the weekly mutation suites: one wall-clocked RouteOrders mutant can take 10 min (2026-12-01)
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
