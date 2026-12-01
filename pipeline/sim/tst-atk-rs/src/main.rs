@@ -3,7 +3,7 @@
 //! Per live `rows|left` line (tst-tsd's input) and each of the 5040 bag-3 dealt orders (start state = tst2bag-tp's `pc_rate`,
 //! `start(left, b)`), the attack of the bag-3 locks after the TST. The TST itself is 6 (b2b 0 -> state b2b 0, combo 0 after it;
 //! no earlier clear, so b2b was -1 and combo -1 before it). Three values per order:
-//!   pc    a bag-3 Perfect Clear exists (pc_solver_rs::solver::check, frames <= 5, 2M nodes): the largest attack over every PC plan of
+//!   pc    a bag-3 Perfect Clear exists (pc_solver_rs::solver::check, frames <= 5): the largest attack over every PC plan of
 //!         every frame (exhaustive max search, PCNODES per order); if that search runs out the check's own first plan is used and `u` counts it
 //!   clean no PC: best attack with ALL dealt pieces placed except at most one left in hold and a CLEAN final board
 //!   free  no PC: the same without the final-board constraint (frame MAX_ROWS = 8)
@@ -17,7 +17,7 @@
 //! is shared by every order of a line. Upper bound = a relaxation that ignores geometry but keeps the piece counts (T, I) and the
 //! line budget floor((cells + 4 pieces)/10) (admissible). Every reported best plan is extracted and replayed by separate code
 //! (hold rule, placements, clears, a fresh reach query for the spin, literal engine b2b/combo logic, the final-board condition).
-//! Env: JOBS (threads, 4), NO180=1, NODES (per line and mode, 30M), PCNODES (per order, 2M), MODES (subset of "cf", both).
+//! Env: JOBS (threads, 4), NO180=1, NODES (per line and mode, 30M), PCNODES (per order, 20000), MODES (subset of "cf", both).
 //! Output per line: JSON {"line","p5","a","pc_sum","fail_sum","free_sum","u",...}; `a` = 3 chars per order [pc][clean][free],
 //! each 0-9a-zA-Z (attack 0..61), '-' not applicable, '.' undecided, '!' no plan (clean infeasible).
 use std::collections::HashMap;
@@ -408,7 +408,7 @@ fn ch(v: i32) -> char {
     match v { 0..=9 => (b'0' + v as u8) as char, 10..=35 => (b'a' + (v - 10) as u8) as char, 36..=61 => (b'A' + (v - 36) as u8) as char, _ => '?' }
 }
 
-const RULES: &str = "oracle-rs Engine::lock: combo+=1 on a clear else -1; b2b+=1 on a spin or >=4 lines else -1 (clear only); garbage_calc(max(b2b,0),max(combo,0),lines,spin,chaining=true) floored; Perfect Clear +10 (allclear_garbage 10, allclear_b2b 0); gmult 1; no garbage; spin = best engine arrival credit of a T placement (reach::search); after the TST b2b=0 combo=0 (TST itself 6, not counted); clean = height<=4, no covered hole except cells inside one engine-full T-spin placement clearing 2-3 rows; all dealt pieces placed except at most one left in hold. clean/free values are a LOWER BOUND from a per-order beam search (width BEAM, env, default 32; ranked by 8*attack minus covered holes/height penalty); an order with no clean terminal found is counted in u_clean with attack 0. PC values are the exhaustive max over plans within PCNODES nodes per order (default 500); an order that hits the cap takes the best plan found so far and counts in u_pc. Defaults BEAM=32, PCNODES=500 (recorded in the output as beam, pcnodes).";
+const RULES: &str = "oracle-rs Engine::lock: combo+=1 on a clear else -1; b2b+=1 on a spin or >=4 lines else -1 (clear only); garbage_calc(max(b2b,0),max(combo,0),lines,spin,chaining=true) floored; Perfect Clear +10 (allclear_garbage 10, allclear_b2b 0); gmult 1; no garbage; spin = best engine arrival credit of a T placement (reach::search); after the TST b2b=0 combo=0 (TST itself 6, not counted); clean = height<=4, no covered hole except cells inside one engine-full T-spin placement clearing 2-3 rows; all dealt pieces placed except at most one left in hold. clean/free values are a LOWER BOUND from a per-order beam search (width BEAM, env, default 32; ranked by 8*attack minus covered holes/height penalty); an order with no clean terminal found is counted in u_clean with attack 0. PC values are the exhaustive max over plans within PCNODES nodes per order (default 20000); an order that hits the cap takes the best plan found so far and counts in u_pc. Defaults BEAM=32, PCNODES=20000 (recorded in the output as beam, pcnodes).";
 
 struct Cfg { beam: usize, nodes: i64, pcnodes: i64, do_clean: bool, do_free: bool }
 
@@ -532,7 +532,7 @@ fn main() {
     let nt: usize = std::env::var("JOBS").ok().and_then(|s| s.parse().ok()).unwrap_or(4);
     let envn = |k: &str, d: i64| std::env::var(k).ok().and_then(|s| s.parse().ok()).unwrap_or(d);
     let modes = std::env::var("MODES").unwrap_or_else(|_| "cf".into());
-    let cfg = Arc::new(Cfg { beam: envn("BEAM", 32) as usize, nodes: envn("NODES", 30_000_000), pcnodes: envn("PCNODES", 500), do_clean: modes.contains('c'), do_free: modes.contains('f') });
+    let cfg = Arc::new(Cfg { beam: envn("BEAM", 32) as usize, nodes: envn("NODES", 30_000_000), pcnodes: envn("PCNODES", 20000), do_clean: modes.contains('c'), do_free: modes.contains('f') });
     let lines: Arc<Vec<String>> = Arc::new(std::io::stdin().lock().lines().map(|l| l.unwrap()).filter(|l| !l.is_empty()).collect());
     let ps = Arc::new(perms()); let next = Arc::new(AtomicUsize::new(0));
     let (tx, rx) = std::sync::mpsc::channel();
