@@ -4586,19 +4586,22 @@ plan A). A HOLE is a row with one empty cell, filled under it and open above; it
 where the row above beside it is also one short (eight filled, the cell over the hole empty), if it appeared after
 the opener (0-based lock > 21), never became a ready C-Spin slot (a reachable full TST matching harddrop's C-Spin
 boards) and was not fired through by a T-spin. cold-clear (the cc-coach rollout, the round's real queue and
-garbage) plays 14 pieces from that board; the hole cell is carried through clears and garbage, and the first
-placement on it decides: a T with a full spin clearing three is a C-Spin. A CASE is a window where cold-clear
-fired and the player did not; at none of them was the slot ready at one of the player's T's
-(`ready_at_t`, gated), so none is a misdrop. Bot and simulator output: no claim id, no ✓, and cold-clear is a bot,
+garbage) plays 14 pieces from that board, and 21 more; the hole cell is carried through clears and garbage, and
+the first placement on it decides: a T with a full spin clearing three is a TST, and it is a C-Spin only when,
+within 21 locks after it, a T makes a full spin clearing two with a cell in one of the TST's columns (harddrop's
+C-Spin page: a TST and then a TSD; yachi, 2026-12-01: 「C spin 好似係tst + tsd」). A TST alone is tallied apart
+(`cc_tst`, `human_tst`), never as a C-Spin. A CASE is a window where cold-clear built a C-Spin and the player did
+not; at none of them was the slot ready at one of the player's T's (`ready_at_t`, gated), so none is a misdrop. Bot and simulator output: no claim id, no ✓, and cold-clear is a bot,
 not the right answer, which the section says.
 
-**cold-clear's steps are committed inside the artefact** (each window's `cc.steps`, cut at the deciding step),
+**cold-clear's steps are committed inside the artefact** (each window's `cc.steps`, cut at the TSD, or at the TST or the deciding step when none follows),
 so `cspin-miss.test.ts` rebuilds EVERY night byte for byte from the replays and those steps without re-running
 the search; the md5s of the emitter, `cc-positions.ts`, the C-Spin boards and the coach harness stale every
 artefact loudly. Re-running cold-clear is `cspin-miss.ts --windows` → the coach → `--cc <jsonl> --out`. Of the
-three rules the test mutates on 10-20, only the opener cut moves the windows: the slot check and the full-spin
-rule are measured EQUIVALENT there and named (`NO_SLOT_MOVES`, `ANY_SPIN_MOVED`), so the day either bites is a
-red build. Counts are the artefacts', never typed here.
+four rules the test mutates on 10-20, only the opener cut moves the windows; the slot check and the full-spin
+rule are measured EQUIVALENT there and named (`NO_SLOT_MOVES`, `ANY_SPIN_MOVED`), dropping the TSD rule moves one
+verdict (`NO_TSD_MOVED`), and `CC_TST_CSPIN` pins, over every night, cold-clear's TSTs and how many a TSD
+followed, so the day any of them changes is a red build. Counts are the artefacts', never typed here.
 
 ## 重播 — the animated replay, the third quarantined section
 

@@ -10,8 +10,9 @@ catches a CODE edit that drops a control sentence, and re-derives what the rende
   2. the region carries every sentence in `cspin_miss_section.REQUIRED`;
   3. no claim badge or `data-claim` inside the region;
   4. the artefact says `report_eligible: false`;
-  5. the counts are recomputed from the windows (cold-clear fired, the player fired, both, neither), and
-     the cases are exactly the windows where cold-clear fired and the player did not;
+  5. the counts are recomputed from the windows (a C-Spin is a TST through the hole followed by a TSD, so
+     the TSTs are tallied apart from the C-Spins), and the cases are exactly the windows where cold-clear
+     built a C-Spin and the player did not;
   6. no case has a C-Spin slot ready at one of the player's T's (`ready_at_t` empty);
   7. the player's first placement in every case is the one the replay page decodes at that lock (with the
      garbage the replay inserts at that lock added under it): the same
@@ -47,9 +48,13 @@ def count_problems(data):
     want = []
     for w in data["windows"]:
         u = w["id"].split("/")[2]
-        t = tally.setdefault(u, {"windows": 0, "cc": 0, "miss": 0, "both": 0, "human_only": 0})
-        cc, hu = bool(w["cc"]["fire"]), bool(w["human"]["fire"])
+        t = tally.setdefault(u, {"windows": 0, "cc_tst": 0, "cc": 0, "human_tst": 0, "miss": 0, "both": 0,
+                                 "human_only": 0})
+        cs = lambda v: v["fire"] is not None and v.get("tsd") is not None
+        cc, hu = cs(w["cc"]), cs(w["human"])
         t["windows"] += 1
+        t["cc_tst"] += w["cc"]["fire"] is not None
+        t["human_tst"] += w["human"]["fire"] is not None
         t["cc"] += cc
         t["miss"] += cc and not hu
         t["both"] += cc and hu
@@ -182,6 +187,9 @@ def _selftest(report_dir):
     fire = cp(); w = next(w for w in fire["windows"] if w["id"] == fire["cases"][0]["id"])
     w["cc"]["steps"][w["cc"]["at"]]["piece"] = "S"
     cases.append(("cold-clear's deciding step is not a T", fire, doc, True))
+    notsd = cp(); w = next(w for w in notsd["windows"] if w["id"] == notsd["cases"][0]["id"])
+    w["cc"]["tsd"] = None
+    cases.append(("a cold-clear TST with no TSD counted as a C-Spin", notsd, doc, True))
     start, end = region.markers(NAME, "pipeline/build_report.py")
     cases.append(("an artefact with no region", data, doc.replace(body, "").replace(start, "").replace(end, ""), True))
 

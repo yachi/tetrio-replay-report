@@ -1,10 +1,10 @@
 /**
  * C-Spin 冇砌: a mid-game hole cold-clear turns into a C-Spin and the player did not.
  *
- *   REPLAY_DIR=sessions/<date> bun pipeline/sim/cspin-miss.ts --windows <cc-input.jsonl>
+ *   REPLAY_DIR=sessions/<date> bun pipeline/sim/cspin-miss.ts --windows <cc-input.jsonl> [--k 35] [--only-fired <artefact>]
  *   CC_NODES=40000 COACH_MODE=rollout <cc-coach> < <cc-input.jsonl> > <cc-output.jsonl>
  *   REPLAY_DIR=sessions/<date> bun pipeline/sim/cspin-miss.ts --cc <cc-output.jsonl> \
- *     --out sessions/<date>/sim/cspin-miss-facts.json
+ *     [--base <committed artefact>] --out sessions/<date>/sim/cspin-miss-facts.json
  *   REPLAY_DIR=sessions/<date> bun pipeline/sim/cspin-miss.ts --rebuild sessions/<date>/sim/cspin-miss-facts.json
  *
  * The boards are the decision points of `cc-positions.ts` with clutch ON (TETR.IO's default), inside
@@ -22,9 +22,14 @@
  * cold-clear (tools/cc-coach, the pinned rev and patch) plays the window from that board with the
  * round's real queue and the garbage the player really took, lock by lock. Both sides are then read
  * by one CARRIED-CELL rule: follow the hole cell through every line clear and every garbage row; the
- * first placement with a cell on it decides — a T with a full T-spin clearing three is a C-Spin, any
- * other piece fills it. The hole disappearing (its row cleared, or covered over) also decides. A MISS
- * is a window where cold-clear's C-Spin comes and the player's does not.
+ * first placement with a cell on it decides — a T with a full T-spin clearing three is a TST, any
+ * other piece fills it. The hole disappearing (its row cleared, or covered over) also decides. A TST
+ * is a C-SPIN only when a T-spin Double follows it (harddrop's C-Spin page: a TST 「usually followed by
+ * a T-Spin Double within three bags」): within the `EXT` locks after the TST, a T lands as a full
+ * T-spin clearing two with a cell in one of the TST's columns. A MISS is a window where cold-clear's
+ * C-Spin comes and the player's does not. cold-clear's rollout is run `K + EXT` pieces deep (`--k`);
+ * each step is seeded by its window and index and sees only the next pieces, so a deeper run of a
+ * committed window must repeat its committed steps, which `--cc --base` checks before it extends them.
  *
  * cold-clear's placements up to its decision are committed in the artefact, so the verdicts are
  * re-derived from the artefact and the replay alone (`--rebuild`, `cspin-miss.test.ts`); cold-clear
@@ -39,6 +44,8 @@ import { detectTSpin } from './sim.ts';
 import { tryMove, tryRotate, hardDrop, getPieceCells } from './vendor/core/srs.ts';
 
 export const K = 14;
+/** Locks after the TST read for its TSD: harddrop's C-Spin page, 「usually followed by a T-Spin Double within three bags」. */
+export const EXT = 21;
 export const OPENER = 21;
 export const GARBAGE_CAP = 8;
 export const CC = { rev: '279edd7', nodes: 40000, mode: 'rollout' };
@@ -152,51 +159,78 @@ export function lockClear(board: string[], cells: number[][], mark: string): { a
 /** Where the carried cell's row goes: null if its row was cleared. */
 const carryRow = (r: number, full: number[], g: number) => full.includes(r) ? null : r + full.filter(y => y > r).length - g;
 
-export type Verdict = { fire: number | null; why: string | null; at: number | null };
-/** cold-clear's side: its committed steps, garbage rows rebuilt from their hole columns. */
+export type Verdict = { fire: number | null; why: string | null; at: number | null; tsd: number | null; tsd_why: string | null };
+const cols = (cells: number[][]) => new Set(cells.map(([x]) => x));
+const isTsd = (piece: string, full: boolean, lines: number, cells: number[][], tst: Set<number>) =>
+  piece === 'T' && full && lines === 2 && cells.some(([x]) => tst.has(x));
+/** cold-clear's side: its committed steps, garbage rows rebuilt from their hole columns. After a TST through the hole,
+ * the next `EXT` steps are read for the T-spin Double that makes it a C-Spin (a full TSD with a cell in the TST's columns). */
 export function ccVerdict(field: string[], hole: [number, number], steps: any[], check?: (j: number, board: string[]) => void,
-  opts: { anySpin?: boolean } = {}): Verdict & { boards: string[][] } {
+  opts: { anySpin?: boolean; noTsd?: boolean } = {}): Verdict & { boards: string[][] } {
   let [r, c] = hole; let board = pad(field); const boards: string[][] = [];
-  for (let j = 0; j < steps.length; j++) {
-    const s = steps[j];
-    if (s.dead) return { fire: null, why: 'dead', at: j, boards };
-    if (s.cells.some(([x, y]: number[]) => x === c && y === r)) {
-      if (s.piece === 'T' && (opts.anySpin || s.tspin === 'Full') && s.lines === 3) return { fire: j, why: null, at: j, boards };
-      return { fire: null, why: `filled by ${s.piece}`, at: j, boards };
-    }
-    const { after, full } = lockClear(board, s.cells, s.piece);
+  const v = (fire: number | null, why: string | null, at: number | null) => ({ fire, why, at, tsd: null, tsd_why: null, boards });
+  const step = (j: number) => {
+    const s = steps[j]; const { after, full } = lockClear(board, s.cells, s.piece);
     const g = s.garbage_cols.length;
     const next = [...after.slice(g), ...s.garbage_cols.map((gc: number) => 'G'.repeat(gc) + '.' + 'G'.repeat(9 - gc))];
-    check?.(j, next);
-    boards.push(next);
+    check?.(j, next); boards.push(next); board = next;
+    return { full, g };
+  };
+  for (let j = 0; j < steps.length; j++) {
+    const s = steps[j];
+    if (s.dead) return v(null, 'dead', j);
+    if (s.cells.some(([x, y]: number[]) => x === c && y === r)) {
+      if (!(s.piece === 'T' && (opts.anySpin || s.tspin === 'Full') && s.lines === 3)) return v(null, `filled by ${s.piece}`, j);
+      const res = v(j, null, j); if (opts.noTsd) return { ...res, tsd: j };
+      const tst = cols(s.cells);
+      for (let i = j + 1; i <= j + EXT; i++) {
+        step(i - 1);
+        const t = steps[i];
+        if (!t) throw new Error(`cold-clear's rollout ends ${i - j - 1} steps after its TST, before the ${EXT} the TSD rule reads`);
+        if (t.dead) return { ...res, tsd_why: 'dead' };
+        if (isTsd(t.piece, t.tspin === 'Full', t.lines, t.cells, tst)) return { ...res, tsd: i };
+      }
+      return { ...res, tsd_why: 'no TSD' };
+    }
+    const { full, g } = step(j);
     const nr = carryRow(r, full, g);
-    if (nr === null || nr < 0) return { fire: null, why: 'hole gone', at: j, boards };
-    r = nr; board = next;
-    if (board[r][c] !== '.') return { fire: null, why: 'hole gone', at: j, boards };
+    if (nr === null || nr < 0) return v(null, 'hole gone', j);
+    r = nr;
+    if (board[r][c] !== '.') return v(null, 'hole gone', j);
   }
-  return { fire: null, why: 'window ended', at: null, boards };
+  return v(null, 'window ended', null);
 }
 /** The player's side, over the recorded decision points (garbage found by matching the next board). */
-export function humanVerdict(ps: any[], k: number, hole: [number, number], opts: { anySpin?: boolean } = {}): Verdict {
+export function humanVerdict(ps: any[], k: number, hole: [number, number], opts: { anySpin?: boolean; noTsd?: boolean } = {}): Verdict {
   let [r, c] = hole;
+  const v = (fire: number | null, why: string | null, at: number | null) => ({ fire, why, at, tsd: null, tsd_why: null });
   for (let j = 0; j < K; j++) {
     const p = ps[k + j], pl = p.played;
     if (pl.cells.some(([x, y]: number[]) => x === c && y === r)) {
-      if (pl.piece === 'T' && (opts.anySpin || pl.spin === 'normal') && pl.lines === 3) return { fire: j, why: null, at: j };
-      return { fire: null, why: `filled by ${pl.piece}`, at: j };
+      if (!(pl.piece === 'T' && (opts.anySpin || pl.spin === 'normal') && pl.lines === 3)) return v(null, `filled by ${pl.piece}`, j);
+      const res = v(j, null, j); if (opts.noTsd) return { ...res, tsd: j };
+      const tst = cols(pl.cells);
+      for (let i = j + 1; i <= j + EXT; i++) {
+        const q = ps[k + i];
+        if (!q) return { ...res, tsd_why: 'round ended' };
+        if (isTsd(q.played.piece, q.played.spin === 'normal', q.played.lines, q.played.cells, tst)) return { ...res, tsd: i };
+      }
+      return { ...res, tsd_why: 'no TSD' };
     }
     const nxt = ps[k + j + 1];
-    if (!nxt) return { fire: null, why: 'round ended', at: j };
+    if (!nxt) return v(null, 'round ended', j);
     const { after, full } = lockClear(p.field, pl.cells, '#');
     const nf = norm(nxt.field); let g = 0;
     while (g <= 12 && norm(after.slice(g)).join('/') !== nf.slice(0, H - g).join('/')) g++;
     if (g > 12) throw new Error(`board mismatch at ${p.id}`);
     const nr = carryRow(r, full, g);
-    if (nr === null || nr < 0 || nxt.field[nr][c] !== '.') return { fire: null, why: 'hole gone', at: j };
+    if (nr === null || nr < 0 || nxt.field[nr][c] !== '.') return v(null, 'hole gone', j);
     r = nr;
   }
-  return { fire: null, why: 'window ended', at: null };
+  return v(null, 'window ended', null);
 }
+/** A C-Spin: the TST through the hole, then the TSD within EXT locks. */
+export const cspin = (v: Verdict) => v.fire !== null && v.tsd !== null;
 
 // ---- windows ---------------------------------------------------------------------------------
 export type Win = { id: string; file: string; round: number; user: string; lock: number; hole: [number, number];
@@ -230,12 +264,12 @@ export function windows(ps: any[], meta: any, opts: { noSlotCheck?: boolean; ope
   return { wins, short };
 }
 /** cold-clear's input for one window (the coach's rollout format). */
-export function ccInput(w: Win, ps: any[], meta: any): any {
+export function ccInput(w: Win, ps: any[], meta: any, k = K): any {
   const st: any = { ...ps[w.lock] }; delete st.played;
-  const dec = ps.slice(w.lock, w.lock + K);
+  const dec = ps.slice(w.lock, w.lock + k);
   const cur = st.seqIndex, nn = st.next.length;
-  st.id = w.id; st.future = [...meta.seq.slice(cur + 1 + nn, cur + 1 + nn + K + 2)];
-  st.k = K; st.garbage_cap = GARBAGE_CAP; st.record_fields = true;
+  st.id = w.id; st.future = [...meta.seq.slice(cur + 1 + nn, cur + 1 + nn + k + 2)];
+  st.k = k; st.garbage_cap = GARBAGE_CAP; st.record_fields = true;
   st.garbage_schedule = dec.map((p: any) => p.played.tanks);
   st.incoming_schedule = dec.map((p: any) => p.incoming);
   st.player_window = dec.map((p: any) => ({ piece: p.played.piece, lines: p.played.lines, spin: p.played.spin, cells: p.played.cells }));
@@ -268,24 +302,25 @@ export function build(dir: string, rs: Round[], cc: Map<string, any[]>, opts: { 
       if (!raw) throw new Error(`no cold-clear output for ${win.id}`);
       const field = ps[win.lock].field;
       const v = ccVerdict(field, win.hole, raw, opts.checkFields ? (j, b) => {
-        if (norm(b).join('/') !== norm(pad(raw[j].field)).join('/')) throw new Error(`rebuilt board != cold-clear's at ${win.id} step ${j}`);
+        if (raw[j].field && norm(b).join('/') !== norm(pad(raw[j].field)).join('/')) throw new Error(`rebuilt board != cold-clear's at ${win.id} step ${j}`);
       } : undefined);
-      const end = v.at ?? K - 1;
+      const end = v.tsd ?? (v.fire !== null ? v.fire + EXT : v.at ?? K - 1);
       const steps = raw.slice(0, Math.min(raw.length, end + 1)).map(packStep);
       const hu = humanVerdict(ps, win.lock, win.hole);
-      const t = tally[win.user] ??= { windows: 0, cc: 0, miss: 0, both: 0, human_only: 0 };
-      t.windows++; if (v.fire !== null) t.cc++;
-      const kind = v.fire !== null ? (hu.fire !== null ? 'both' : 'miss') : hu.fire !== null ? 'human_only' : null;
+      const t = tally[win.user] ??= { windows: 0, cc_tst: 0, cc: 0, human_tst: 0, miss: 0, both: 0, human_only: 0 };
+      t.windows++; if (v.fire !== null) t.cc_tst++; if (cspin(v)) t.cc++; if (hu.fire !== null) t.human_tst++;
+      const kind = cspin(v) ? (cspin(hu) ? 'both' : 'miss') : cspin(hu) ? 'human_only' : null;
       if (kind) t[kind]++;
-      const rec: any = { id: win.id, lock: win.lock, hole: win.hole, garbage: win.garbage, cc: { fire: v.fire, why: v.why, at: v.at, steps },
-        human: hu };
+      const rec: any = { id: win.id, lock: win.lock, hole: win.hole, garbage: win.garbage,
+        cc: { fire: v.fire, why: v.why, at: v.at, tsd: v.tsd, tsd_why: v.tsd_why, steps }, human: hu };
       if (kind === 'miss') {
         rec.ready_at_t = readyAtT(ps, win.lock, hu.fire ?? K - 1);
         const st = ps[win.lock];
+        const hEnd = Math.max(K - 1, hu.tsd ?? (hu.fire !== null ? hu.fire + EXT : K - 1));
         cases.push({ id: win.id, file: win.file, round: win.round, user: win.user, lock: win.lock, hole: win.hole, garbage: win.garbage,
           field: trim(st.field), current: st.current, hold: st.hold, next: st.next,
-          cc_boards: v.boards.map(trim), human: ps.slice(win.lock, win.lock + K).map((p: any) => ({ piece: p.played.piece, cells: p.played.cells, spin: p.played.spin, lines: p.played.lines })),
-          human_boards: ps.slice(win.lock + 1, win.lock + K + 1).map((p: any) => trim(p.field)) });
+          cc_boards: v.boards.map(trim), human: ps.slice(win.lock, win.lock + hEnd + 1).map((p: any) => ({ piece: p.played.piece, cells: p.played.cells, spin: p.played.spin, lines: p.played.lines })),
+          human_boards: ps.slice(win.lock + 1, win.lock + hEnd + 2).map((p: any) => trim(p.field)) });
       }
       out.push(rec);
     }
@@ -295,14 +330,15 @@ export function build(dir: string, rs: Round[], cc: Map<string, any[]>, opts: { 
   const ttrm: Record<string, string> = {};
   for (const r of rs) ttrm[r.meta.file] ??= md5(readFileSync(`${dir}/${r.meta.file}`));
   return {
-    schema: 'cspin-miss/1', session, report_eligible: false,
+    schema: 'cspin-miss/2', session, report_eligible: false,
     note: "Simulator and bot output. cold-clear's placements are a bot's, not a player's; nothing here is in a count, a claim or a badge.",
-    rules: { window_locks: K, opener_locks: OPENER, garbage_cap: GARBAGE_CAP, clutch: true, cold_clear: CC,
+    rules: { window_locks: K, tsd_locks: EXT, opener_locks: OPENER, garbage_cap: GARBAGE_CAP, clutch: true, cold_clear: CC,
       hole: 'a row with 9 filled cells, a filled cell under its empty cell and the column open above it',
       stage2: 'a side neighbour one row up is empty, that row holds 8 filled cells and the cell over the hole is empty',
       stage3: "a full TST through the hole, reachable by SRS BFS, matching one of harddrop's C-Spin boards (as drawn and mirrored)",
       window: 'opened at the first stage-2 board, for a hole that appeared after the opener, never reached stage 3 and was filled or covered by a placement',
-      verdict: 'the hole cell is carried through every clear and garbage row; the first placement on it decides: a T with a full T-spin clearing 3 is a C-Spin' },
+      verdict: 'the hole cell is carried through every clear and garbage row; the first placement on it decides: a T with a full T-spin clearing 3 is a TST',
+      cspin: "a TST followed within tsd_locks locks by a T with a full T-spin clearing 2 with a cell in one of the TST's columns (harddrop: a TST usually followed by a TSD within three bags)" },
     md5: { files: md5s, ttrm },
     counts: { windows: nWin, skipped_short: short, by_player: tally },
     cases, windows: out,
@@ -321,13 +357,22 @@ if (import.meta.main) {
   if (!dir) throw new Error('REPLAY_DIR is required');
   const rs = rounds(dir);
   if (arg('--windows')) {
+    // --k N: cold-clear plays N locks; --only-fired <artefact>: only the windows where that artefact's cold-clear fired its TST.
+    const k = Number(arg('--k') ?? K + EXT); const base = arg('--only-fired') ? JSON.parse(readFileSync(arg('--only-fired')!, 'utf8')) : null;
+    const fired = base ? new Set(base.windows.filter((w: any) => w.cc.fire !== null).map((w: any) => w.id)) : null;
     const lines: string[] = [];
-    for (const r of rs) for (const w of windows(r.ps, r.meta).wins) lines.push(JSON.stringify(ccInput(w, r.ps, r.meta)));
-    writeFileSync(arg('--windows')!, lines.join('\n') + '\n');
+    for (const r of rs) for (const w of windows(r.ps, r.meta).wins) if (!fired || fired.has(w.id)) lines.push(JSON.stringify(ccInput(w, r.ps, r.meta, k)));
+    writeFileSync(arg('--windows')!, lines.join('\n') + (lines.length ? '\n' : ''));
     console.error(`${lines.length} windows`);
   } else if (arg('--cc')) {
-    const cc = new Map<string, any[]>();
-    for (const l of readFileSync(arg('--cc')!, 'utf8').split('\n')) if (l.trim()) { const o = JSON.parse(l); cc.set(o.id, o.steps); }
+    // --base <artefact>: start from its committed steps; the jsonl's windows replace them, and must agree on every committed step.
+    const cc = arg('--base') ? committedSteps(JSON.parse(readFileSync(arg('--base')!, 'utf8'))) : new Map<string, any[]>();
+    for (const l of readFileSync(arg('--cc')!, 'utf8').split('\n')) if (l.trim()) {
+      const o = JSON.parse(l); const old = cc.get(o.id);
+      if (old) for (let j = 0; j < old.length; j++)
+        if (JSON.stringify(packStep(o.steps[j] ?? {})) !== JSON.stringify(old[j])) throw new Error(`${o.id}: step ${j} differs from the committed one`);
+      cc.set(o.id, o.steps);
+    }
     const a = build(dir, rs, cc, { checkFields: true });
     writeFileSync(arg('--out')!, stringify(a));
     console.error(JSON.stringify(a.counts));

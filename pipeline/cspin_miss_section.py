@@ -8,8 +8,10 @@ where the hole is one step from a C-Spin slot (a side neighbour one row up empty
 cells, the cell over the hole empty), for a hole that appeared after the opener, never became a slot
 and was then filled or covered. cold-clear plays 14 pieces from that board with the round's own pieces
 and garbage; the hole cell is carried through every clear and garbage row, and the first placement on
-it decides. A case is a window where cold-clear's decision is a T with a full T-spin clearing three and
-the player's is not.
+it decides. Its decision is a TST when that placement is a T with a full T-spin clearing three; a C-Spin is a TST
+followed within 21 locks by a T with a full T-spin clearing two with a cell in one of the TST's columns
+(harddrop's C-Spin page: a TST and then a TSD). A case is a window where cold-clear builds a C-Spin and
+the player does not (a TST alone is not one).
 
 WHY IT IS QUARANTINED. One simulator and one bot: whether cold-clear builds a C-Spin has no second
 implementation, and a bot's line is not a standard answer, so the section mints no claim ids, carries no
@@ -26,6 +28,7 @@ from pipeline.pc_miss_section import PIECE, Locator, chip
 
 FACTS_REL = os.path.join("sim", "cspin-miss-facts.json")
 H = 40
+TSD_LOCKS = 21
 
 QUARANTINE_MARKER = "呢節唔屬於信任鏈"
 BOT_MARKER = "cold-clear 係 bot，佢嘅擺法唔係標準答案"
@@ -213,12 +216,20 @@ def lookup(data):
 
 
 def cc_side(case, w):
-    steps = w["cc"]["steps"][: w["cc"]["at"] + 1]
+    """cold-clear's steps through its TSD: the TST at `at` goes through the hole and clears 3, the last
+    step is a T clearing 2 with a cell in one of the TST's columns (harddrop's C-Spin: a TST, then a TSD)."""
+    at, tsd = w["cc"]["at"], w["cc"]["tsd"]
     tag = case["id"]
+    if at is None or tsd is None or tsd <= at:
+        _fail(f"{tag}: cold-clear's verdict is not a TST followed by a TSD")
+    steps = w["cc"]["steps"][: tsd + 1]
     ld = ladder(case["field"], case["cc_boards"], steps, case["hole"], tag)
-    t = ld[-1]
+    t = ld[at]
     if t["piece"] != "T" or len(t["full"]) != 3 or not t["hole"] or [t["hole"][1], t["hole"][0]] not in [list(x) for x in t["cells"]]:
-        _fail(f"{tag}: cold-clear's last step is not a T clearing 3 through the hole")
+        _fail(f"{tag}: cold-clear's step {at + 1} is not a T clearing 3 through the hole")
+    d = ld[-1]
+    if d["piece"] != "T" or len(d["full"]) != 2 or not {x for x, _ in d["cells"]} & {x for x, _ in t["cells"]}:
+        _fail(f"{tag}: cold-clear's step {tsd + 1} is not a T clearing 2 in the TST's columns")
     return ld
 
 
@@ -235,17 +246,22 @@ def card(case, w, loc):
     at = hu["at"]
     _, rep_at, vid_at = loc.links(case["file"], case["round"], case["user"], case["lock"] + (at or 0))
     cl = cc_side(case, w)
-    h1, f1 = frames(cl, ["C-Spin！清 3 行"])
+    tst, tsd = w["cc"]["at"] + 1, w["cc"]["tsd"] + 1
+    h1, f1 = frames(cl, [f"C-Spin！第 {tst} 粒 TST 清 3 行，第 {tsd} 粒 TSD 清 2 行"])
     pl = human_side(case)
     last = pl[-1]
     why = hu["why"] or ""
-    end = (f"擺 {last['piece']} 落個窿" if why.startswith("filled by") else
+    tw = hu.get("tsd_why")
+    no_tsd = "局完咗都冇接 TSD" if tw == "round ended" else f"之後 {TSD_LOCKS} 粒都冇接 TSD"
+    end = (f"TST 清 3 行，但{no_tsd}" if hu["fire"] is not None else
+           f"擺 {last['piece']} 落個窿" if why.startswith("filled by") else
            "個窿冇咗" if why == "hole gone" else "14 粒都冇用到個窿")
     h2, f2 = frames(pl, [end])
     hold = chip(case["hold"]) if case["hold"] else "空"
     vlink = (f' · <a href="{html.escape(vid)}" target="_blank" rel="noopener">▶ 影片</a>' if vid else "")
     where = "垃圾行入面" if case["garbage"] else "自己疊嘅行入面"
-    you = (f"佢第 {at + 1} 粒擺 {chip(last['piece'])} 落個窿" if why.startswith("filled by") else
+    you = (f"佢第 {at + 1} 粒打咗 TST，但{no_tsd}，所以唔算 C-Spin" if hu["fire"] is not None else
+           f"佢第 {at + 1} 粒擺 {chip(last['piece'])} 落個窿" if why.startswith("filled by") else
            f"佢第 {at + 1} 粒之後個窿冇咗（清走或者蓋住）" if why == "hole gone" else "佢 14 粒都冇用個窿")
     return "\n".join([
         '      <div class="cm-card">',
@@ -254,7 +270,7 @@ def card(case, w, loc):
         f'<span><a href="{html.escape(rep)}">重播呢一刻</a>{vlink}</span></div>',
         f'        <p>手上 {chip(case["current"])}　hold {hold}　next {"".join(chip(p) for p in case["next"])}</p>',
         '        <div class="cm-boards">',
-        f'          {anim(h1, f1, len(f1) - 2, f"cold-clear：第 {len(cl)} 粒打 C-Spin")}',
+        f'          {anim(h1, f1, len(f1) - 2, f"cold-clear：第 {tst} 粒 TST、第 {tsd} 粒 TSD")}',
         f'          {anim(h2, f2, len(f2) - 2, "佢嘅擺法")}',
         '        </div>',
         f'        <p>紅框係個窿。{you}（<a href="{html.escape(rep_at)}">重播</a>）。</p>',
@@ -329,7 +345,8 @@ def _who(i, user):
 
 def player_block(i, user, t, cases, wins, loc):
     body = [f'    <h3>{_who(i, user)}</h3>',
-            f'    <p>{t["windows"]} 個窿；cold-clear 喺 {t["cc"]} 個砌到 C-Spin，佢自己都砌到 {t["both"]} 個；'
+            f'    <p>{t["windows"]} 個窿；cold-clear 喺 {t["cc_tst"]} 個打到 TST，其中 {t["cc"]} 個接到 TSD（C-Spin），'
+            f'佢自己都砌到 {t["both"]} 個；'
             f'cold-clear 砌到而佢冇：<strong>{t["miss"]}</strong> 個。</p>']
     mine = [c for c in cases if c["user"] == user]
     if len(mine) != t["miss"]:
@@ -352,7 +369,9 @@ def method_note(data):
         f'{WINDOW_MARKER}。由嗰塊板開始叫 cold-clear 行 {r["window_locks"]} 粒，'
         f'{SAME_MARKER}；個窿跟住清行同垃圾郁，第一粒擺落個窿嘅決定結果。'
         '冇 claim 編號、冇 ✓ 標記。</p>',
-        f'      <p>下面每張卡都係 cold-clear 用 T 打 full T-spin 清 3 行（C-Spin）而佢冇嘅窿。'
+        f'      <p>C-Spin 係 TST 之後接 TSD（harddrop 嘅 C-Spin 頁）：一粒 T 打 full T-spin 穿過個窿清 3 行，'
+        f'之後 {r["tsd_locks"]} 粒（三個 bag）之內再有一粒 T 打 full T-spin 清 2 行，至少一格喺 TST 用過嘅直行入面。'
+        f'淨係 TST 唔算。下面每張卡都係 cold-clear 砌到 C-Spin 而佢冇嘅窿。'
         f'{READY_MARKER}。{BOT_MARKER}，佢有時用 hold 等一粒遲啲先嚟嘅 T；兩塊板都可以撳「示範」逐粒睇。</p>',
         '    </div>',
     ]
