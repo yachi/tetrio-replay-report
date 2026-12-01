@@ -1926,6 +1926,15 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: python3 pipeline/sim/emit-tst-openers-tp.py --tsd-check
 
+      # First-three-bag attack (pipeline/sim/tst-atk-rs, run by tst-atk.yml): the cheap check recomputes the artefact's md5s and
+      # the per-line identities. It passes with a printed 'no artefact yet' ONLY until analysis/tst-openers-tp-atk*.json lands;
+      # remove that escape (atk_check_cmd) in the commit that adds the artefacts.
+      - name: Check the TST opener first-three-bag attack counts
+        if: env.INPUTS_UNCHANGED != '1'
+        run: |
+          python3 pipeline/sim/emit-tst-openers-tp.py --atk-check
+          NO180=1 python3 pipeline/sim/emit-tst-openers-tp.py --atk-check
+
       - name: Re-run the TST opener T-placed builds
         if: env.INPUTS_UNCHANGED != '1'
         run: python3 pipeline/sim/emit-tst-builds.py --check

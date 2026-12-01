@@ -67,6 +67,7 @@ preview the first bag's dealt order o1 is known before any hold decision, so the
       python3 $E --cross-check <tst2bag-tp binary>                             # MULTI=1 B1ONLY=1 SDB=n against the vectors, on sampled boards
   S1  python3 $E --sets                                                        # writes analysis/tst-openers-tp-sets.json via pipeline/sim/tst-sets-rs (about 5 s)
   T1  python3 $E --tsd-input > $W/tsd.in ; pipeline/sim/tst-tsd-rs/target/release/tst-tsd < $W/tsd.in > $W/tsd.out   # offline, about 30 min on 4 cores
+      python3 $E --atk-input | tst-atk (see tst-atk.yml) ; python3 $E --atk <merged jsonl> ; python3 $E --atk-check   # tst-openers-tp-atk.json (first-three-bag attack)
       python3 $E --tsd $W/tsd.out ; python3 $E --tsd-check                   # writes / checks analysis/tst-openers-tp-tsd.json (TST->TSD->PC, bag 3 only)
   S2  python3 $E --sets-check                                                  # CI: byte-compares a fresh crate run, recounts every set, pick and tree in tst-sets-check-rs (SETS_NATIVE=off: the numpy recount, one forked worker per budget and objective)
   S3  python3 $E --sets-check-equal 2                                          # CI: the Rust and numpy recounts' notes agree at one budget, and the Rust one refuses three altered runs
@@ -1597,6 +1598,75 @@ def tsd_check_cmd(args):
     print(f"ok: {len(lines)} lines, p5 equals the artefact's class p5, pt3 <= p5; undecided orders {bad_u}")
 
 
+ATK_SCHEMA = "tst-openers-tp-atk/1"
+ATK_OUT = ROOT / "analysis" / f"tst-openers-tp-atk{TAG}.json"
+ATK_CRATE = "tst-atk-rs"
+
+
+def atk_crate_md5():
+    h = hashlib.md5()
+    fs = [SIM / ATK_CRATE / "Cargo.toml", SIM / ATK_CRATE / "Cargo.lock"]
+    for c in (ATK_CRATE, "oracle-rs", "pc-solver-rs"):
+        fs += list((SIM / c / "src").rglob("*.rs"))
+    for p in sorted(set(fs), key=lambda p: p.relative_to(SIM).as_posix()):
+        h.update(f"{p.relative_to(SIM).as_posix()}\0{md5(p.read_bytes())}\n".encode())
+    return h.hexdigest()
+
+
+def atk_md5s():
+    return {**tsd_input_md5s(), "crate": atk_crate_md5()}
+
+
+def atk_merge_cmd(args):
+    """--atk <merged crate jsonl>: tst-atk's per-line JSON -> analysis/tst-openers-tp-atk.json (sums only)."""
+    want = set(tsd_input_lines())
+    rows, bad, rules, cfg = {}, 0, None, None
+    for ln in Path(args.atk).read_text().splitlines():
+        if not ln.strip():
+            continue
+        r = json.loads(ln)
+        assert r["line"] not in rows, "duplicate line " + r["line"]
+        assert r["no180"] == (TAG != ""), "crate output is for the other spin mode"
+        bad += r["bad_plans"]
+        rules = rules or r["rules"]
+        c = (r["beam"], r["pcnodes"])
+        assert cfg in (None, c) and r["rules"] == rules, "lines were run with different settings"
+        cfg = c
+        rows[r["line"]] = {k: r[k] for k in ("p5", "pc_sum", "fail_sum", "free_sum", "u_pc", "u_clean", "u_free", "bad_plans")}
+    assert set(rows) == want, "crate output does not cover exactly the live lines (%d of %d)" % (len(rows), len(want))
+    assert bad == 0, "the crate reports %d plans its own replay refused" % bad
+    out = {"schema": ATK_SCHEMA, **NO180_MARK, "report_eligible": False, "constructed": True,
+           "means": QUARANTINE + ". Per live (shape residue rows, leftover) line, over the 5040 bag-3 dealt orders: pc_sum = total best attack of "
+                    "bag 3 over the orders with a Perfect Clear (plus the 10-line PC bonus), fail_sum = total best attack over the orders with no PC "
+                    "when every piece but at most one in hold is placed and the final board is clean, free_sum = the same with every order and no "
+                    "final-board rule. The TST itself (6) is not included. Clean and free are LOWER BOUNDS from a beam search; u_pc counts PC orders "
+                    "whose max hit the node cap, u_clean the non-PC orders where no clean finish was found (attack 0 counted).",
+           "rules": rules, "beam": cfg[0], "pcnodes": cfg[1], "den": B,
+           "md5": atk_md5s(), "bad_plans": bad, "lines": {k: rows[k] for k in sorted(rows)}}
+    ATK_OUT.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False) + "\n")
+    print(f"wrote {ATK_OUT} ({len(rows)} lines)", file=sys.stderr)
+
+
+def atk_check_cmd(args):
+    if not ATK_OUT.exists():
+        # TEMPORARY ESCAPE: remove once analysis/tst-openers-tp-atk*.json has landed from the tst-atk.yml CI run.
+        print(f"no artefact yet ({ATK_OUT.name}); this escape is removed when the artefact lands")
+        return
+    t = json.loads(ATK_OUT.read_text())
+    assert t["schema"] == ATK_SCHEMA and t["report_eligible"] is False and t["constructed"] is True
+    assert t["md5"] == atk_md5s(), f"{ATK_OUT.name} is stale"
+    assert t["bad_plans"] == 0
+    lines = t["lines"]
+    assert set(lines) == set(tsd_input_lines()), "lines are not the live lines"
+    tsd = tsd_load_lines()
+    for ln, r in lines.items():
+        assert r["p5"] == tsd[ln]["p5"], f"{ln}: p5 {r['p5']} != tsd artefact {tsd[ln]['p5']}"
+        assert r["free_sum"] >= r["pc_sum"] + r["fail_sum"], ln
+        assert r["bad_plans"] == 0, ln
+    print(f"ok: {len(lines)} lines, p5 equals the tsd artefact's, free >= pc+clean, bad_plans 0; "
+          f"u_pc {sum(r['u_pc'] for r in lines.values())}, u_clean {sum(r['u_clean'] for r in lines.values())}")
+
+
 SETS_SCHEMA = "tst-openers-tp-sets/4"
 SETS_OUT = ROOT / "analysis" / f"tst-openers-tp-sets{TAG}.json"
 SETS_CRATE = "tst-sets-rs"
@@ -2129,6 +2199,9 @@ def main():
     ap.add_argument("--tsd-input", action="store_true")
     ap.add_argument("--tsd-check", action="store_true")
     ap.add_argument("--tsd-objective", action="store_true")
+    ap.add_argument("--atk")
+    ap.add_argument("--atk-input", action="store_true")
+    ap.add_argument("--atk-check", action="store_true")
     ap.add_argument("--cross-check")
     ap.add_argument("--cand-merge", nargs=2, metavar=("T_OUT", "H_OUT"))
     ap.add_argument("--cand-out", default="cand.json")
@@ -2167,6 +2240,13 @@ def main():
         return tsd_merge_cmd(a)
     if a.tsd_check:
         return tsd_check_cmd(a)
+    if a.atk_input:
+        print("\n".join(tsd_input_lines()))
+        return
+    if a.atk:
+        return atk_merge_cmd(a)
+    if a.atk_check:
+        return atk_check_cmd(a)
     if a.sets_check:
         return sets_check_cmd(a)
     if a.sets_check_equal:
