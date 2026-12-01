@@ -10,7 +10,8 @@ catches a CODE edit that drops a control sentence, and re-derives what the rende
   2. the region carries every sentence in `cspin_miss_section.REQUIRED`;
   3. no claim badge or `data-claim` inside the region;
   4. the artefact says `report_eligible: false`;
-  5. the counts are recomputed from the windows (a C-Spin is a TST through the hole followed by a TSD, so
+  5. the counts are recomputed from the windows (a C-Spin is a TST through the hole followed by a TSD over
+     the cell above its spine and the cell under its nose, so
      the TSTs are tallied apart from the C-Spins), and the cases are exactly the windows where cold-clear
      built a C-Spin and the player did not;
   6. no case has a C-Spin slot ready at one of the player's T's (`ready_at_t` empty);
@@ -190,6 +191,10 @@ def _selftest(report_dir):
     notsd = cp(); w = next(w for w in notsd["windows"] if w["id"] == notsd["cases"][0]["id"])
     w["cc"]["tsd"] = None
     cases.append(("a cold-clear TST with no TSD counted as a C-Spin", notsd, doc, True))
+    miss = cp(); w = next(w for w in miss["windows"] if w["id"] == miss["cases"][0]["id"])
+    tc = w["cc"]["steps"][w["cc"]["tsd"]]["cells"]
+    tc[:] = [[x, y - 1] for x, y in tc]
+    cases.append(("cold-clear's TSD drawn off the TST's two TSD cells", miss, doc, True))
     start, end = region.markers(NAME, "pipeline/build_report.py")
     cases.append(("an artefact with no region", data, doc.replace(body, "").replace(start, "").replace(end, ""), True))
 

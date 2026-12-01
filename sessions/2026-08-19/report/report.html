@@ -1247,6 +1247,7 @@
     /* Scoped under #cspin-miss and every class carries the cm- prefix: a generated section's <style>
        lands in the body and beats the report's own stylesheet. */
     #cspin-miss h3 { margin: 2.2rem 0 .3rem; font-size: 1.05rem; }
+    #cspin-miss h4 { margin: 1.2rem 0 .3rem; font-size: .95rem; }
     #cspin-miss .cm-dot { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%;
       margin-right: .4rem; }
     #cspin-miss .cm-dot.is-p1 { background: var(--yachi, var(--p1)); }
@@ -1265,8 +1266,10 @@
     #cspin-miss .cm-board { display: grid; grid-template-columns: repeat(10, .8rem); grid-auto-rows: .8rem;
       gap: 1px; }
     #cspin-miss .cm-board span { border-radius: 1px; background: rgba(127,127,127,.15); }
-    #cspin-miss .cm-board span.cm-hole { outline: 2px solid #e8364f; outline-offset: -2px; }
     #cspin-miss .cm-board span.cm-new { outline: 2px solid #fff; outline-offset: -2px; }
+    /* After .cm-new, and drawn inside the cell, so the hole stays red when a piece lands on it. */
+    #cspin-miss .cm-board span.cm-hole { outline: 2px solid #e8364f; outline-offset: -2px;
+      box-shadow: inset 0 0 0 2px #e8364f; }
     #cspin-miss .cm-board span.cm-full { filter: brightness(1.6) saturate(.6); }
     #cspin-miss .pm-p { display: inline-block; min-width: 1.2em; text-align: center; border-radius: 3px;
       color: #fff; font-family: var(--mono, ui-monospace, monospace); padding: 0 2px; margin-right: 1px; }
@@ -1277,7 +1280,15 @@
       background: transparent; color: inherit; cursor: pointer; }
     #cspin-miss .cm-ctl button.cm-play { min-width: 3.2rem; }
     #cspin-miss .cm-ctl[hidden] { display: none; }
-    #cspin-miss .cm-step { font-size: .75rem; min-height: 1.4em; margin: .2rem 0 0; white-space: nowrap; }
+    #cspin-miss .cm-step { font-size: .75rem; min-height: 1.4em; margin: .2rem 0 0; }
+    @media (max-width: 30rem) {
+      #cspin-miss .cm-boards { flex-wrap: nowrap; gap: .5rem; }
+      #cspin-miss .cm-boards figure { flex: 0 1 10rem; max-width: 10.2rem; min-width: 0; }
+      #cspin-miss .cm-board { grid-template-columns: repeat(10, minmax(0, .8rem)); grid-auto-rows: auto; }
+      #cspin-miss .cm-board span { aspect-ratio: 1; }
+      #cspin-miss .cm-ctl button { padding: .25rem .3rem; min-width: 1.6rem; }
+      #cspin-miss .cm-ctl button.cm-play { min-width: 2.6rem; }
+    }
   </style>
   <div class="wrap-wide">
     <div class="eyebrow">模擬器同 bot 推導 · 唔屬於信任鏈</div>
@@ -1285,14 +1296,14 @@
 
     <div class="method-note">
       <p><strong>同其他模擬器推導嘅幾節一樣，呢節唔屬於信任鏈。</strong>呢節搵盤底嘅窿：一行得一格空、空格下面有嘢、上面通天。窿隔籬上一行再空一格，就差少少可以砌成 C-Spin 位（harddrop 嘅 C-Spin 圖）。只計開局之後先出現、未砌成 C-Spin 位就俾人填咗或者蓋住嘅窿。由嗰塊板開始叫 cold-clear 行 14 粒，cold-clear 用嗰局真係派嘅粒同真係嚟嘅垃圾；個窿跟住清行同垃圾郁，第一粒擺落個窿嘅決定結果。冇 claim 編號、冇 ✓ 標記。</p>
-      <p>C-Spin 係 TST 之後接 TSD（harddrop 嘅 C-Spin 頁）：一粒 T 打 full T-spin 穿過個窿清 3 行，之後 21 粒（三個 bag）之內再有一粒 T 打 full T-spin 清 2 行，至少一格喺 TST 用過嘅直行入面。淨係 TST 唔算。下面每張卡都係 cold-clear 砌到 C-Spin 而佢冇嘅窿。佢落 T 嗰陣 C-Spin 位都未砌好，所以唔係 misdrop。cold-clear 係 bot，佢嘅擺法唔係標準答案，佢有時用 hold 等一粒遲啲先嚟嘅 T；兩塊板都可以撳「示範」逐粒睇。</p>
+      <p>C-Spin 係 TST 之後接 TSD（harddrop 嘅 C-Spin 頁）：一粒 T 打 full T-spin 穿過個窿清 3 行，之後 21 粒（三個 bag）之內再有一粒 T 打 full T-spin 清 2 行，要蓋住 TST 留低嘅兩格：TST 直嗰行頂上一格，同埋鼻下面一格；兩格跟住清行同垃圾郁，中間俾第二粒擺咗落去就唔算。淨係 TST 唔算。下面每張卡都係 cold-clear 砌到 C-Spin 而佢冇嘅窿。佢落 T 嗰陣，穿過個窿嘅 TST 位都未砌好，所以唔係 misdrop。cold-clear 係 bot，佢嘅擺法唔係標準答案，佢有時用 hold 等一粒遲啲先嚟嘅 T；兩塊板都可以撳「示範」逐粒睇。</p>
     </div>
 
     <h3><span class="cm-dot is-p1"></span>yachi</h3>
-    <p>78 個窿；cold-clear 喺 0 個打到 TST，其中 0 個接到 TSD（C-Spin），佢自己都砌到 0 個；cold-clear 砌到而佢冇：<strong>0</strong> 個。</p>
+    <p>78 個窿；cold-clear 喺 0 個打到 TST，其中 0 個接到 TSD（C-Spin）。呢 0 個入面佢自己都砌到 0 個，冇砌到：<strong>0</strong> 個。佢自己喺 0 個打到 TST；cold-clear 冇砌而佢砌到 C-Spin 嘅有 0 個。</p>
     <p>呢晚冇一個。</p>
     <h3><span class="cm-dot is-p2"></span>pinglamb</h3>
-    <p>70 個窿；cold-clear 喺 0 個打到 TST，其中 0 個接到 TSD（C-Spin），佢自己都砌到 0 個；cold-clear 砌到而佢冇：<strong>0</strong> 個。</p>
+    <p>70 個窿；cold-clear 喺 0 個打到 TST，其中 0 個接到 TSD（C-Spin）。呢 0 個入面佢自己都砌到 0 個，冇砌到：<strong>0</strong> 個。佢自己喺 0 個打到 TST；cold-clear 冇砌而佢砌到 C-Spin 嘅有 0 個。</p>
     <p>呢晚冇一個。</p>
   </div>
   <script>
@@ -1303,23 +1314,13 @@
     var grid = fig.querySelector(".cm-board"), cells = grid.children;
     var ctl = fig.querySelector(".cm-ctl"), out = fig.querySelector(".cm-step");
     var play = ctl.querySelector('[data-act="play"]');
-    var orig = [];
-    for (var i = 0; i < cells.length; i++) orig.push([cells[i].getAttribute("style"), cells[i].className]);
-    var pos = -1, timer = null;
+    var pos = 0, timer = null;
     function chip(p) {
       var s = document.createElement("span");
       s.className = "pm-p"; s.style.background = COL[p]; s.textContent = p; return s;
     }
     function draw() {
       out.textContent = "";
-      if (pos < 0) {
-        for (var i = 0; i < cells.length; i++) {
-          var o = orig[i];
-          if (o[0] === null) cells[i].removeAttribute("style"); else cells[i].setAttribute("style", o[0]);
-          cells[i].className = o[1];
-        }
-        return;
-      }
       var f = data.fr[pos], nw = {}, fl = {};
       f.n.forEach(function (k) { nw[k] = 1; });
       f.f.forEach(function (r) { fl[r] = 1; });
@@ -1331,20 +1332,20 @@
       }
       f.c.forEach(function (c) { out.appendChild(typeof c === "string" ? document.createTextNode(c) : chip(c.p)); });
     }
-    function stop() { if (timer) { clearInterval(timer); timer = null; } play.textContent = pos < 0 ? "示範" : "播"; }
-    function go(p) { pos = Math.max(-1, Math.min(data.fr.length - 1, p)); draw(); }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } play.textContent = pos === 0 ? "示範" : "播"; }
+    function go(p) { pos = Math.max(0, Math.min(data.fr.length - 1, p)); draw(); }
     function tick() { if (pos >= data.fr.length - 1) { stop(); return; } go(pos + 1); }
     ctl.addEventListener("click", function (e) {
       var a = e.target.getAttribute && e.target.getAttribute("data-act");
       if (!a) return;
       if (a === "play") {
         if (timer) { stop(); return; }
-        if (pos >= data.fr.length - 1) go(-1);
+        if (pos >= data.fr.length - 1) go(0);
         go(pos + 1); timer = setInterval(tick, 650); play.textContent = "停";
         return;
       }
       stop();
-      if (a === "start") go(-1);
+      if (a === "start") go(0);
       else if (a === "back") go(pos - 1);
       else if (a === "fwd") go(pos + 1);
       stop();

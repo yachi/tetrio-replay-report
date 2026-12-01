@@ -4588,10 +4588,12 @@ the opener (0-based lock > 21), never became a ready C-Spin slot (a reachable fu
 boards) and was not fired through by a T-spin. cold-clear (the cc-coach rollout, the round's real queue and
 garbage) plays 14 pieces from that board, and 21 more; the hole cell is carried through clears and garbage, and
 the first placement on it decides: a T with a full spin clearing three is a TST, and it is a C-Spin only when,
-within 21 locks after it, a T makes a full spin clearing two with a cell in one of the TST's columns (harddrop's
+within 21 locks after it, a T makes a full spin clearing two whose cells cover both cells the TST leaves for it: the cell over the
+TST's spine and the cell under its nose, each carried through clears and garbage and still empty until that T (harddrop's
 C-Spin page: a TST and then a TSD; yachi, 2026-12-01: 「C spin 好似係tst + tsd」). A TST alone is tallied apart
 (`cc_tst`, `human_tst`), never as a C-Spin. A CASE is a window where cold-clear built a C-Spin and the player did
-not; at none of them was the slot ready at one of the player's T's (`ready_at_t`, gated), so none is a misdrop. Bot and simulator output: no claim id, no ✓, and cold-clear is a bot,
+not; at none of them was the slot ready at one of the player's T's (`ready_at_t`, gated), so none is a misdrop. A case where the player fired a TST through the hole but no TSD followed is drawn in its
+own subsection. Bot and simulator output: no claim id, no ✓, and cold-clear is a bot,
 not the right answer, which the section says.
 
 **cold-clear's steps are committed inside the artefact** (each window's `cc.steps`, cut at the TSD, or at the TST or the deciding step when none follows),

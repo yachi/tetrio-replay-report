@@ -9,7 +9,8 @@ cells, the cell over the hole empty), for a hole that appeared after the opener,
 and was then filled or covered. cold-clear plays 14 pieces from that board with the round's own pieces
 and garbage; the hole cell is carried through every clear and garbage row, and the first placement on
 it decides. Its decision is a TST when that placement is a T with a full T-spin clearing three; a C-Spin is a TST
-followed within 21 locks by a T with a full T-spin clearing two with a cell in one of the TST's columns
+followed within 21 locks by a T with a full T-spin clearing two that covers the cell over the TST's
+spine and the cell under its nose (both carried, both still empty until that T)
 (harddrop's C-Spin page: a TST and then a TSD). A case is a window where cold-clear builds a C-Spin and
 the player does not (a TST alone is not one).
 
@@ -34,7 +35,8 @@ QUARANTINE_MARKER = "呢節唔屬於信任鏈"
 BOT_MARKER = "cold-clear 係 bot，佢嘅擺法唔係標準答案"
 WINDOW_MARKER = "只計開局之後先出現、未砌成 C-Spin 位就俾人填咗或者蓋住嘅窿"
 SAME_MARKER = "cold-clear 用嗰局真係派嘅粒同真係嚟嘅垃圾"
-READY_MARKER = "佢落 T 嗰陣 C-Spin 位都未砌好，所以唔係 misdrop"
+READY_MARKER = "佢落 T 嗰陣，穿過個窿嘅 TST 位都未砌好，所以唔係 misdrop"
+TST_NO_TSD = "佢打咗 TST，但之後冇接 TSD"
 REQUIRED = (QUARANTINE_MARKER, BOT_MARKER, WINDOW_MARKER, SAME_MARKER, READY_MARKER)
 TITLE = "C-Spin 冇砌：cold-clear 會砌嘅窿（未經證明）"
 
@@ -42,6 +44,7 @@ CSS = """  <style>
     /* Scoped under #cspin-miss and every class carries the cm- prefix: a generated section's <style>
        lands in the body and beats the report's own stylesheet. */
     #cspin-miss h3 { margin: 2.2rem 0 .3rem; font-size: 1.05rem; }
+    #cspin-miss h4 { margin: 1.2rem 0 .3rem; font-size: .95rem; }
     #cspin-miss .cm-dot { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%;
       margin-right: .4rem; }
     #cspin-miss .cm-dot.is-p1 { background: var(--yachi, var(--p1)); }
@@ -60,8 +63,10 @@ CSS = """  <style>
     #cspin-miss .cm-board { display: grid; grid-template-columns: repeat(10, .8rem); grid-auto-rows: .8rem;
       gap: 1px; }
     #cspin-miss .cm-board span { border-radius: 1px; background: rgba(127,127,127,.15); }
-    #cspin-miss .cm-board span.cm-hole { outline: 2px solid #e8364f; outline-offset: -2px; }
     #cspin-miss .cm-board span.cm-new { outline: 2px solid #fff; outline-offset: -2px; }
+    /* After .cm-new, and drawn inside the cell, so the hole stays red when a piece lands on it. */
+    #cspin-miss .cm-board span.cm-hole { outline: 2px solid #e8364f; outline-offset: -2px;
+      box-shadow: inset 0 0 0 2px #e8364f; }
     #cspin-miss .cm-board span.cm-full { filter: brightness(1.6) saturate(.6); }
     #cspin-miss .pm-p { display: inline-block; min-width: 1.2em; text-align: center; border-radius: 3px;
       color: #fff; font-family: var(--mono, ui-monospace, monospace); padding: 0 2px; margin-right: 1px; }
@@ -72,7 +77,15 @@ CSS = """  <style>
       background: transparent; color: inherit; cursor: pointer; }
     #cspin-miss .cm-ctl button.cm-play { min-width: 3.2rem; }
     #cspin-miss .cm-ctl[hidden] { display: none; }
-    #cspin-miss .cm-step { font-size: .75rem; min-height: 1.4em; margin: .2rem 0 0; white-space: nowrap; }
+    #cspin-miss .cm-step { font-size: .75rem; min-height: 1.4em; margin: .2rem 0 0; }
+    @media (max-width: 30rem) {
+      #cspin-miss .cm-boards { flex-wrap: nowrap; gap: .5rem; }
+      #cspin-miss .cm-boards figure { flex: 0 1 10rem; max-width: 10.2rem; min-width: 0; }
+      #cspin-miss .cm-board { grid-template-columns: repeat(10, minmax(0, .8rem)); grid-auto-rows: auto; }
+      #cspin-miss .cm-board span { aspect-ratio: 1; }
+      #cspin-miss .cm-ctl button { padding: .25rem .3rem; min-width: 1.6rem; }
+      #cspin-miss .cm-ctl button.cm-play { min-width: 2.6rem; }
+    }
   </style>"""
 
 
@@ -162,9 +175,11 @@ def _top(rows):
 
 
 def frames(ld, final_cap):
-    """Each step drawn on its board with the piece placed (`n` its cells, `f` full rows, `o` the hole);
-    the last frame is the board after the last lock. All frames share one height, bottom-aligned."""
-    shots = []
+    """Frame 0 is the board before the first lock with the hole outlined; then each step drawn on its board
+    with the piece placed (`n` its cells, `f` full rows, `o` the hole); the last frame is the board after
+    the last lock. All frames share one height, bottom-aligned."""
+    first = ld[0]
+    shots = [(first["board"], [], [], first["hole"], ["開始：紅框係個窿"])]
     for k, st in enumerate(ld):
         g = [list(r) for r in st["board"]]
         for x, y in st["cells"]:
@@ -215,9 +230,24 @@ def lookup(data):
     return {w["id"]: w for w in data["windows"]}
 
 
+def tsd_cells(tst):
+    """cspin-miss.ts's tsdCells: W over the top of the TST's spine, N under its nose; None off the board."""
+    xs = [x for x, _ in tst]
+    xsp = next((x for x in xs if xs.count(x) == 3), None)
+    if xsp is None:
+        return None
+    spine = [y for x, y in tst if x == xsp]
+    nose = next(c for c in tst if c[0] != xsp)
+    top, bot = min(spine), max(spine)
+    if bot + 1 >= H or top - 1 < 0:
+        return None
+    return (xsp, top - 1), (nose[0], bot + 1)
+
+
 def cc_side(case, w):
     """cold-clear's steps through its TSD: the TST at `at` goes through the hole and clears 3, the last
-    step is a T clearing 2 with a cell in one of the TST's columns (harddrop's C-Spin: a TST, then a TSD)."""
+    step is a T clearing 2 that covers both TSD cells (`tsd_cells`), carried through every clear and garbage
+    row, empty and untouched until then (harddrop's C-Spin: a TST, then a TSD in the slot it leaves)."""
     at, tsd = w["cc"]["at"], w["cc"]["tsd"]
     tag = case["id"]
     if at is None or tsd is None or tsd <= at:
@@ -227,9 +257,23 @@ def cc_side(case, w):
     t = ld[at]
     if t["piece"] != "T" or len(t["full"]) != 3 or not t["hole"] or [t["hole"][1], t["hole"][0]] not in [list(x) for x in t["cells"]]:
         _fail(f"{tag}: cold-clear's step {at + 1} is not a T clearing 3 through the hole")
+    cells = tsd_cells(t["cells"])
+    if cells is None:
+        _fail(f"{tag}: cold-clear's TST leaves no TSD cells on the board")
+    pts = [list(c) for c in cells]
+    for i in range(at + 1, tsd + 1):
+        prev, cur = ld[i - 1], ld[i]
+        for p in pts:
+            r = carry(p[1], prev["full"], prev.get("garbage", 0))
+            if r is None or r < 0 or cur["board"][r][p[0]] != ".":
+                _fail(f"{tag}: a TSD cell is gone or filled before cold-clear's step {i + 1}")
+            p[1] = r
+        hit = [p in [list(c) for c in cur["cells"]] for p in pts]
+        if i < tsd and any(hit):
+            _fail(f"{tag}: cold-clear's step {i + 1} lands on a TSD cell before the TSD")
     d = ld[-1]
-    if d["piece"] != "T" or len(d["full"]) != 2 or not {x for x, _ in d["cells"]} & {x for x, _ in t["cells"]}:
-        _fail(f"{tag}: cold-clear's step {tsd + 1} is not a T clearing 2 in the TST's columns")
+    if d["piece"] != "T" or len(d["full"]) != 2 or not all(p in [list(c) for c in d["cells"]] for p in pts):
+        _fail(f"{tag}: cold-clear's step {tsd + 1} is not a T clearing 2 over both TSD cells")
     return ld
 
 
@@ -270,8 +314,8 @@ def card(case, w, loc):
         f'<span><a href="{html.escape(rep)}">重播呢一刻</a>{vlink}</span></div>',
         f'        <p>手上 {chip(case["current"])}　hold {hold}　next {"".join(chip(p) for p in case["next"])}</p>',
         '        <div class="cm-boards">',
-        f'          {anim(h1, f1, len(f1) - 2, f"cold-clear：第 {tst} 粒 TST、第 {tsd} 粒 TSD")}',
-        f'          {anim(h2, f2, len(f2) - 2, "佢嘅擺法")}',
+        f'          {anim(h1, f1, 0, f"cold-clear：第 {tst} 粒 TST、第 {tsd} 粒 TSD")}',
+        f'          {anim(h2, f2, 0, "佢嘅擺法")}',
         '        </div>',
         f'        <p>紅框係個窿。{you}（<a href="{html.escape(rep_at)}">重播</a>）。</p>',
         '      </div>'])
@@ -285,23 +329,13 @@ SCRIPT = r"""  <script>
     var grid = fig.querySelector(".cm-board"), cells = grid.children;
     var ctl = fig.querySelector(".cm-ctl"), out = fig.querySelector(".cm-step");
     var play = ctl.querySelector('[data-act="play"]');
-    var orig = [];
-    for (var i = 0; i < cells.length; i++) orig.push([cells[i].getAttribute("style"), cells[i].className]);
-    var pos = -1, timer = null;
+    var pos = 0, timer = null;
     function chip(p) {
       var s = document.createElement("span");
       s.className = "pm-p"; s.style.background = COL[p]; s.textContent = p; return s;
     }
     function draw() {
       out.textContent = "";
-      if (pos < 0) {
-        for (var i = 0; i < cells.length; i++) {
-          var o = orig[i];
-          if (o[0] === null) cells[i].removeAttribute("style"); else cells[i].setAttribute("style", o[0]);
-          cells[i].className = o[1];
-        }
-        return;
-      }
       var f = data.fr[pos], nw = {}, fl = {};
       f.n.forEach(function (k) { nw[k] = 1; });
       f.f.forEach(function (r) { fl[r] = 1; });
@@ -313,20 +347,20 @@ SCRIPT = r"""  <script>
       }
       f.c.forEach(function (c) { out.appendChild(typeof c === "string" ? document.createTextNode(c) : chip(c.p)); });
     }
-    function stop() { if (timer) { clearInterval(timer); timer = null; } play.textContent = pos < 0 ? "示範" : "播"; }
-    function go(p) { pos = Math.max(-1, Math.min(data.fr.length - 1, p)); draw(); }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } play.textContent = pos === 0 ? "示範" : "播"; }
+    function go(p) { pos = Math.max(0, Math.min(data.fr.length - 1, p)); draw(); }
     function tick() { if (pos >= data.fr.length - 1) { stop(); return; } go(pos + 1); }
     ctl.addEventListener("click", function (e) {
       var a = e.target.getAttribute && e.target.getAttribute("data-act");
       if (!a) return;
       if (a === "play") {
         if (timer) { stop(); return; }
-        if (pos >= data.fr.length - 1) go(-1);
+        if (pos >= data.fr.length - 1) go(0);
         go(pos + 1); timer = setInterval(tick, 650); play.textContent = "停";
         return;
       }
       stop();
-      if (a === "start") go(-1);
+      if (a === "start") go(0);
       else if (a === "back") go(pos - 1);
       else if (a === "fwd") go(pos + 1);
       stop();
@@ -345,17 +379,26 @@ def _who(i, user):
 
 def player_block(i, user, t, cases, wins, loc):
     body = [f'    <h3>{_who(i, user)}</h3>',
-            f'    <p>{t["windows"]} 個窿；cold-clear 喺 {t["cc_tst"]} 個打到 TST，其中 {t["cc"]} 個接到 TSD（C-Spin），'
-            f'佢自己都砌到 {t["both"]} 個；'
-            f'cold-clear 砌到而佢冇：<strong>{t["miss"]}</strong> 個。</p>']
+            f'    <p>{t["windows"]} 個窿；cold-clear 喺 {t["cc_tst"]} 個打到 TST，其中 {t["cc"]} 個接到 TSD（C-Spin）。'
+            f'呢 {t["cc"]} 個入面佢自己都砌到 {t["both"]} 個，'
+            f'冇砌到：<strong>{t["miss"]}</strong> 個。'
+            f'佢自己喺 {t["human_tst"]} 個打到 TST；cold-clear 冇砌而佢砌到 C-Spin 嘅有 {t["human_only"]} 個。</p>']
     mine = [c for c in cases if c["user"] == user]
     if len(mine) != t["miss"]:
         _fail(f"{user}: {len(mine)} cases against a tally of {t['miss']}")
     if not mine:
         return body + ["    <p>呢晚冇一個。</p>"]
-    body.append('    <div class="cm-grid">')
-    body += [card(c, wins[c["id"]], loc) for c in mine]
-    body.append('    </div>')
+    fired = [c for c in mine if wins[c["id"]]["human"]["fire"] is not None]
+    rest = [c for c in mine if c not in fired]
+    if rest:
+        body.append('    <div class="cm-grid">')
+        body += [card(c, wins[c["id"]], loc) for c in rest]
+        body.append('    </div>')
+    if fired:
+        body.append(f'    <h4>{TST_NO_TSD}</h4>')
+        body.append('    <div class="cm-grid">')
+        body += [card(c, wins[c["id"]], loc) for c in fired]
+        body.append('    </div>')
     return body
 
 
@@ -370,7 +413,8 @@ def method_note(data):
         f'{SAME_MARKER}；個窿跟住清行同垃圾郁，第一粒擺落個窿嘅決定結果。'
         '冇 claim 編號、冇 ✓ 標記。</p>',
         f'      <p>C-Spin 係 TST 之後接 TSD（harddrop 嘅 C-Spin 頁）：一粒 T 打 full T-spin 穿過個窿清 3 行，'
-        f'之後 {r["tsd_locks"]} 粒（三個 bag）之內再有一粒 T 打 full T-spin 清 2 行，至少一格喺 TST 用過嘅直行入面。'
+        f'之後 {r["tsd_locks"]} 粒（三個 bag）之內再有一粒 T 打 full T-spin 清 2 行，要蓋住 TST 留低嘅兩格：TST 直嗰行頂上一格，同埋鼻下面一格；'
+        '兩格跟住清行同垃圾郁，中間俾第二粒擺咗落去就唔算。'
         f'淨係 TST 唔算。下面每張卡都係 cold-clear 砌到 C-Spin 而佢冇嘅窿。'
         f'{READY_MARKER}。{BOT_MARKER}，佢有時用 hold 等一粒遲啲先嚟嘅 T；兩塊板都可以撳「示範」逐粒睇。</p>',
         '    </div>',
