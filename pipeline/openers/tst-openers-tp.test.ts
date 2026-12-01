@@ -945,3 +945,34 @@ test('(k) pilot lines re-run through the tst-tsd binary reproduce the artefact (
     expect([g.p5, g.p5u, g.pt3, g.pt3u]).toEqual([a.p5, a.p5u, a.pt3, a.pt3u]);
   }
 }, 600_000);
+
+// ---- (l) first-three-bag expected attack (analysis/tst-openers-tp-atk{,-no180}.json) -------------------------------------
+function atkCrateMd5(): string {
+  const files = ['tst-atk-rs/Cargo.lock', 'tst-atk-rs/Cargo.toml'];
+  for (const c of ['tst-atk-rs', 'oracle-rs', 'pc-solver-rs'])
+    for (const f of readdirSync(join(SIM, c, 'src'), { recursive: true }) as string[]) if (f.endsWith('.rs')) files.push(`${c}/src/${f}`);
+  const h = createHash('md5');
+  for (const f of [...new Set(files)].sort()) h.update(`${f}\0${md5(readFileSync(join(SIM, f)))}\n`);
+  return h.digest('hex');
+}
+
+for (const tag of ['', '-no180']) {
+  test(`(l) pins${tag}: the atk artefact is current, constructed, built from this spin mode's artefacts, and its lines are the tsd artefact's`, () => {
+    const A = JSON.parse(readFileSync(join(ROOT, 'analysis', `tst-openers-tp-atk${tag}.json`), 'utf8'));
+    const T = tag ? JSON.parse(readFileSync(join(ROOT, 'analysis', `tst-openers-tp-tsd${tag}.json`), 'utf8')) : TSD;
+    expect(A.schema).toBe('tst-openers-tp-atk/1');
+    expect(A.constructed).toBe(true);
+    expect(A.report_eligible).toBe(false);
+    expect(Boolean(A.no180)).toBe(tag === '-no180');
+    expect(A.den).toBe(B);
+    expect(A.bad_plans).toBe(0);
+    expect(A.md5.crate).toBe(atkCrateMd5());
+    expect(A.md5.tst_openers_tp).toBe(md5(canon(JSON.parse(readFileSync(join(ROOT, 'analysis', `tst-openers-tp${tag}.json`), 'utf8')))));
+    expect(A.md5.x).toBe(md5(readFileSync(join(ROOT, 'analysis', `tst-openers-tp-x${tag}.json`))));
+    expect(Object.keys(A.lines).sort()).toEqual(Object.keys(T.lines).sort());
+    for (const [k, r] of Object.entries(A.lines) as [string, any][]) {
+      expect(r.p5).toBe(T.lines[k].p5);
+      expect(r.pc_sum >= 0 && r.fail_sum >= 0 && r.free_sum >= r.pc_sum + r.fail_sum).toBe(true);
+    }
+  });
+}

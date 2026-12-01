@@ -5,9 +5,10 @@ const sdBtns = [...document.querySelectorAll('.bar[data-bar="sd"] button')];
 const posBtns = [...document.querySelectorAll('.bar[data-bar="pos"] button')];
 const kindBtns = [...document.querySelectorAll('.bar[data-bar="kind"] button')];
 const handBtns = [...document.querySelectorAll('.bar[data-bar="hand"] button')];
+const sortBtns = [...document.querySelectorAll('.bar[data-bar="sort"] button')];
 const lab = {};
 for (const b of sdBtns) lab[b.dataset.b] = b.textContent;
-let sd = D.sd_default, pos = D.filter_default, kind = D.kind_default || 'all', hand = D.hand_default || 'both';
+let sd = D.sd_default, pos = D.filter_default, kind = D.kind_default || 'all', hand = D.hand_default || 'both', sortm = D.sort_default || 'pc';
 // Bag-1 pieces are upper case and drawn solid; bag-2 pieces are lower case and drawn lighter.
 function mini(g, cs = 11) {
   const H = g.length / 10, sv = document.createElementNS(NS, 'svg');
@@ -374,9 +375,12 @@ function apply() {
   for (const card of document.querySelectorAll('.card')) {
     const id = card.dataset.card, c = D.cards[id];
     card.classList.toggle('hide', (pos !== 'all' && card.dataset.pos !== pos) || (kind !== 'all' && card.dataset.kind !== kind));
-    card.style.order = c.o[hand][sd];
-    card.dataset.rk = c.rk[hand][sd];
-    card.querySelector('.rk').textContent = c.rk[hand][sd];
+    // The attack ranking orders the displayed cards by expected attack (the representative hand); the PC ranking is the default.
+    const rkv = sortm === 'atk' ? c.ar[sd] : c.rk[hand][sd];
+    card.style.order = sortm === 'atk' ? c.ao[sd] : c.o[hand][sd];
+    card.dataset.rk = rkv;
+    card.querySelector('.rk').textContent = rkv;
+    ['aex', 'ash', 'afl', 'afr'].forEach((f, i) => { card.querySelector('[data-f="' + f + '"]').textContent = c.ak[sd][i]; });
     card.querySelector('[data-cnt]').textContent = c.cnt[sd];
     card.querySelector('[data-f="two"]').textContent = c.f[sd][0];
     card.querySelector('[data-f="pc3"]').textContent = c.f[sd][1];
@@ -388,12 +392,14 @@ function apply() {
   for (const b of kindBtns) b.setAttribute('aria-pressed', b.dataset.k === kind);
   for (const b of handBtns) b.setAttribute('aria-pressed', b.dataset.h === hand);
   for (const b of sdBtns) b.setAttribute('aria-pressed', b.dataset.b === sd);
+  for (const b of sortBtns) b.setAttribute('aria-pressed', b.dataset.s === sortm);
   for (const e of document.querySelectorAll('[data-fl]')) e.hidden = e.dataset.fl !== sd;
 }
 posBtns.forEach(b => b.onclick = () => { pos = b.dataset.f; apply(); });
 kindBtns.forEach(b => b.onclick = () => { kind = b.dataset.k; apply(); });
 handBtns.forEach(b => b.onclick = () => { hand = b.dataset.h; apply(); });
 sdBtns.forEach(b => b.onclick = () => { sd = b.dataset.b; apply(); });
+sortBtns.forEach(b => b.onclick = () => { sortm = b.dataset.s; apply(); });
 // A link to a card the filters hide resets both filters, then scrolls to it.
 function reveal() {
   const m = /^#(c[\w]+)$/.exec(location.hash);
