@@ -1648,10 +1648,6 @@ def atk_merge_cmd(args):
 
 
 def atk_check_cmd(args):
-    if not ATK_OUT.exists():
-        # TEMPORARY ESCAPE: remove once analysis/tst-openers-tp-atk*.json has landed from the tst-atk.yml CI run.
-        print(f"no artefact yet ({ATK_OUT.name}); this escape is removed when the artefact lands")
-        return
     t = json.loads(ATK_OUT.read_text())
     assert t["schema"] == ATK_SCHEMA and t["report_eligible"] is False and t["constructed"] is True
     assert t["md5"] == atk_md5s(), f"{ATK_OUT.name} is stale"

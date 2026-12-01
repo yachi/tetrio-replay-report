@@ -7,11 +7,6 @@ name: tst-atk
 
 on:
   workflow_dispatch:
-  # TEMPORARY: GitHub dispatches only workflows on the default branch, so the one recount runs from a push of this file
-  # on the dev branch. Every run counts both modes (shards 0-15 and n0-n15). Remove this trigger before merge.
-  push:
-    branches: [claude/project-thread-fxdl5g]
-    paths: [.github/workflows/tst-atk.yml]
 
 permissions:
   contents: read
