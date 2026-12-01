@@ -47,9 +47,9 @@ DESC = "每晚每個玩家，開局之後差少少可以砌成 C-Spin 位嘅窿�
 ALL_MARKER = "下面畫晒每一個，最新嗰晚排先"
 KICKER = "C-Spin · cold-clear"
 BLURB = "盤底差少少可以砌成 C-Spin 位嘅窿：cold-clear 用同一啲粒砌到 C-Spin，而玩家冇，逐晚逐個玩家數。"
-KEYS = ("windows", "cc", "both", "human_only", "miss")
+KEYS = ("windows", "cc_tst", "cc", "both", "human_only", "miss")
 NIGHT_KEYS = ("windows", "cc", "miss")
-NAMES = (("windows", "窿"), ("cc", "cold-clear 砌到"), ("both", "兩邊都砌到"),
+NAMES = (("windows", "窿"), ("cc_tst", "cold-clear 打到 TST"), ("cc", "cold-clear 砌到（TST 接 TSD）"), ("both", "兩邊都砌到"),
          ("human_only", "淨係佢砌到"), ("miss", "cold-clear 砌到而佢冇"))
 
 _FIGURE = re.compile(r'data-figure="([^"]+)">([^<]*)<')
@@ -83,14 +83,20 @@ def players(arts, repo=REPO):
     return ps
 
 
+def cspin(v):
+    """A C-Spin is a TST through the hole followed by a TSD (harddrop's C-Spin page); a TST alone is not."""
+    return v["fire"] is not None and v.get("tsd") is not None
+
+
 def tally(windows, user):
     """The five counts, from the windows' own verdicts (never from the artefact's counts)."""
     t = dict.fromkeys(KEYS, 0)
     for w in windows:
         if w["id"].split("/")[2] != user:
             continue
-        cc, hu = bool(w["cc"]["fire"]), bool(w["human"]["fire"])
+        cc, hu = cspin(w["cc"]), cspin(w["human"])
         t["windows"] += 1
+        t["cc_tst"] += w["cc"]["fire"] is not None
         t["cc"] += cc
         t["both"] += cc and hu
         t["human_only"] += hu and not cc
@@ -118,7 +124,7 @@ def every_case(arts):
     """(session, case) for every case, newest night first, then the artefact's order."""
     out = []
     for d in reversed(arts):
-        want = [w["id"] for w in d["windows"] if w["cc"]["fire"] and not w["human"]["fire"]]
+        want = [w["id"] for w in d["windows"] if cspin(w["cc"]) and not cspin(w["human"])]
         _need([c["id"] for c in d["cases"]] == want, f"{d['session']}: cases are not cc-fire-and-not-human")
         out += [(d["session"], c) for c in d["cases"]]
     return out
@@ -282,7 +288,7 @@ def selftest(repo=REPO):
     a = json.loads(json.dumps(arts))
     cid = next(c["id"] for d in a for c in d["cases"])
     w = next(w for d in a for w in d["windows"] if w["id"] == cid)
-    w["human"]["fire"] = True
+    w["human"]["fire"], w["human"]["tsd"] = w["cc"]["fire"], w["cc"]["tsd"]
     expect("a window's verdict moved after rendering", _guard(lambda: audit(page, a, repo)), True)
     print(f"selftest: {killed} killed, {survived} survived")
     return 1 if survived else 0
