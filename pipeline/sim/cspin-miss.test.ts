@@ -87,7 +87,8 @@ test('cold-clear\'s TSTs without a TSD are not C-Spins', () => {
 // EQUIVALENT mutant on that night, named here so the day it stops being one is a red build.
 const ANY_SPIN_MOVED = 0;
 const NO_SLOT_MOVES = false;
-// noTsd on 10-20: windows whose C-Spin verdict a TST alone would change (pinglamb m4r8, cold-clear and the player both fire a TST, neither a TSD).
-const NO_TSD_MOVED = 1;
+// noTsd on 10-20: windows whose C-Spin verdict a TST alone would change: pinglamb m4r8 (cold-clear and the
+// player both fire a TST, neither a TSD) and yachi m4r7 (cold-clear fires a TST, no TSD covers its two cells).
+const NO_TSD_MOVED = 2;
 // Over every night: [cold-clear's TSTs through a hole, of those followed by a TSD].
-const CC_TST_CSPIN = [72, 30];
+const CC_TST_CSPIN = [72, 8];

@@ -19,11 +19,12 @@
   "stage3": "a full TST through the hole, reachable by SRS BFS, matching one of harddrop's C-Spin boards (as drawn and mirrored)",
   "window": "opened at the first stage-2 board, for a hole that appeared after the opener, never reached stage 3 and was filled or covered by a placement",
   "verdict": "the hole cell is carried through every clear and garbage row; the first placement on it decides: a T with a full T-spin clearing 3 is a TST",
-  "cspin": "a TST followed within tsd_locks locks by a T with a full T-spin clearing 2 with a cell in one of the TST's columns (harddrop: a TST usually followed by a TSD within three bags)"
+  "cspin": "a TST followed within tsd_locks locks by a T with a full T-spin clearing 2 that covers the TST's two TSD cells: the cell over its spine and the cell under its nose, both carried through every clear and garbage row and empty until then (harddrop: a TST usually followed by a TSD within three bags)",
+  "ready_at_t": "the player's T locks before their TST (the whole window when there was none) at which a full TST through the carried hole cell was reachable"
  },
  "md5": {
   "files": {
-   "pipeline/sim/cspin-miss.ts": "0d202a0f9884b37098d55c024320ea7c",
+   "pipeline/sim/cspin-miss.ts": "02746a1ffeb0b28adf393fb4f85bc576",
    "pipeline/sim/cc-positions.ts": "78348fedc030e81d360e24b78434e501",
    "pipeline/sim/wiki-cspin-boards.json": "0d5ab0ec9c8c664c01f8f313edaaf7f2",
    "tools/cc-coach/cc-coach.rs": "6b6c6c91f7010b05e5ef91b956fcc3fb",

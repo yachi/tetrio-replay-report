@@ -26,7 +26,9 @@
  * other piece fills it. The hole disappearing (its row cleared, or covered over) also decides. A TST
  * is a C-SPIN only when a T-spin Double follows it (harddrop's C-Spin page: a TST 「usually followed by
  * a T-Spin Double within three bags」): within the `EXT` locks after the TST, a T lands as a full
- * T-spin clearing two with a cell in one of the TST's columns. A MISS is a window where cold-clear's
+ * T-spin clearing two that covers both of the TST's TSD cells — the cell over the top of its spine
+ * and the cell under its nose (`tsdCells`), each carried through every clear and garbage row and
+ * empty until then; either cell filled by another piece first, or gone, ends the wait. A MISS is a window where cold-clear's
  * C-Spin comes and the player's does not. cold-clear's rollout is run `K + EXT` pieces deep (`--k`);
  * each step is seeded by its window and index and sees only the next pieces, so a deeper run of a
  * committed window must repeat its committed steps, which `--cc --base` checks before it extends them.
@@ -160,11 +162,42 @@ export function lockClear(board: string[], cells: number[][], mark: string): { a
 const carryRow = (r: number, full: number[], g: number) => full.includes(r) ? null : r + full.filter(y => y > r).length - g;
 
 export type Verdict = { fire: number | null; why: string | null; at: number | null; tsd: number | null; tsd_why: string | null };
-const cols = (cells: number[][]) => new Set(cells.map(([x]) => x));
-const isTsd = (piece: string, full: boolean, lines: number, cells: number[][], tst: Set<number>) =>
-  piece === 'T' && full && lines === 2 && cells.some(([x]) => tst.has(x));
+/** The two cells a C-Spin's TSD must cover, on the board before the TST: W, the cell over the TST's spine, and N, the
+ * cell under its nose (the nose is the T's one cell outside the spine's column). After the TST clears its three rows W
+ * lands beside N, one row up: the arms row and the nub cell of the TSD slot it leaves. Null when N is under the floor. */
+export function tsdCells(tst: number[][]): { w: [number, number]; n: [number, number] } | null {
+  const xs = tst.map(([x]) => x); const xsp = xs.find(x => xs.filter(y => y === x).length === 3);
+  if (xsp === undefined) return null;
+  const spine = tst.filter(([x]) => x === xsp).map(([, y]) => y); const nose = tst.find(([x]) => x !== xsp)!;
+  const top = Math.min(...spine), bot = Math.max(...spine);
+  if (bot + 1 >= H || top - 1 < 0) return null;
+  return { w: [xsp, top - 1], n: [nose[0], bot + 1] };
+}
+const covers = (cells: number[][], [x, y]: [number, number]) => cells.some(([a, b]) => a === x && b === y);
+/** The TSD rule, read lock by lock after the TST: `move(i)` steps the board over lock i - 1 (its cleared rows and the
+ * garbage rows that came in) and returns the board after it; `play(i)` is lock i. W and N are carried through every
+ * clear and garbage row; the first lock on either decides, and only a full T-spin clearing two on both is the TSD. */
+function tsdAfter(j: number, tst: number[][], move: (i: number) => { full: number[]; g: number; board: string[] } | null,
+  play: (i: number) => { piece: string; full: boolean; lines: number; cells: number[][]; dead?: boolean } | null): { tsd: number | null; tsd_why: string | null } {
+  const c0 = tsdCells(tst); if (!c0) return { tsd: null, tsd_why: 'no TSD slot' };
+  let { w, n } = c0;
+  for (let i = j + 1; i <= j + EXT; i++) {
+    const m = move(i); if (!m) return { tsd: null, tsd_why: 'round ended' };
+    const wr = carryRow(w[1], m.full, m.g), nr = carryRow(n[1], m.full, m.g);
+    if (wr === null || nr === null || wr < 0 || nr < 0) return { tsd: null, tsd_why: i === j + 1 ? 'no TSD slot' : 'TSD slot gone' };
+    w = [w[0], wr]; n = [n[0], nr];
+    if (m.board[wr][w[0]] !== '.' || m.board[nr][n[0]] !== '.') return { tsd: null, tsd_why: i === j + 1 ? 'no TSD slot' : 'TSD slot gone' };
+    const t = play(i); if (!t) return { tsd: null, tsd_why: 'round ended' };
+    if (t.dead) return { tsd: null, tsd_why: 'dead' };
+    const hw = covers(t.cells, w), hn = covers(t.cells, n);
+    if (hw && hn && t.piece === 'T' && t.full && t.lines === 2) return { tsd: i, tsd_why: null };
+    if (hw || hn) return { tsd: null, tsd_why: `TSD slot filled by ${t.piece}` };
+  }
+  return { tsd: null, tsd_why: 'no TSD' };
+}
 /** cold-clear's side: its committed steps, garbage rows rebuilt from their hole columns. After a TST through the hole,
- * the next `EXT` steps are read for the T-spin Double that makes it a C-Spin (a full TSD with a cell in the TST's columns). */
+ * the next `EXT` steps are read for the T-spin Double that makes it a C-Spin (`tsdAfter`). Only the first `K` steps can
+ * decide the hole; a deeper rollout is read only for the TSD. */
 export function ccVerdict(field: string[], hole: [number, number], steps: any[], check?: (j: number, board: string[]) => void,
   opts: { anySpin?: boolean; noTsd?: boolean } = {}): Verdict & { boards: string[][] } {
   let [r, c] = hole; let board = pad(field); const boards: string[][] = [];
@@ -176,21 +209,17 @@ export function ccVerdict(field: string[], hole: [number, number], steps: any[],
     check?.(j, next); boards.push(next); board = next;
     return { full, g };
   };
-  for (let j = 0; j < steps.length; j++) {
+  for (let j = 0; j < Math.min(K, steps.length); j++) {
     const s = steps[j];
     if (s.dead) return v(null, 'dead', j);
     if (s.cells.some(([x, y]: number[]) => x === c && y === r)) {
       if (!(s.piece === 'T' && (opts.anySpin || s.tspin === 'Full') && s.lines === 3)) return v(null, `filled by ${s.piece}`, j);
       const res = v(j, null, j); if (opts.noTsd) return { ...res, tsd: j };
-      const tst = cols(s.cells);
-      for (let i = j + 1; i <= j + EXT; i++) {
-        step(i - 1);
+      return { ...res, ...tsdAfter(j, s.cells, i => ({ ...step(i - 1), board }), i => {
         const t = steps[i];
         if (!t) throw new Error(`cold-clear's rollout ends ${i - j - 1} steps after its TST, before the ${EXT} the TSD rule reads`);
-        if (t.dead) return { ...res, tsd_why: 'dead' };
-        if (isTsd(t.piece, t.tspin === 'Full', t.lines, t.cells, tst)) return { ...res, tsd: i };
-      }
-      return { ...res, tsd_why: 'no TSD' };
+        return t.dead ? { dead: true, piece: '', full: false, lines: 0, cells: [] } : { piece: t.piece, full: t.tspin === 'Full', lines: t.lines, cells: t.cells };
+      }) };
     }
     const { full, g } = step(j);
     const nr = carryRow(r, full, g);
@@ -200,7 +229,15 @@ export function ccVerdict(field: string[], hole: [number, number], steps: any[],
   }
   return v(null, 'window ended', null);
 }
-/** The player's side, over the recorded decision points (garbage found by matching the next board). */
+/** One recorded lock of the player's: its cleared rows and the garbage rows found by matching the next board. */
+function humanStep(p: any, nxt: any): { full: number[]; g: number } {
+  const { after, full } = lockClear(p.field, p.played.cells, '#');
+  const nf = norm(nxt.field); let g = 0;
+  while (g <= 12 && norm(after.slice(g)).join('/') !== nf.slice(0, H - g).join('/')) g++;
+  if (g > 12) throw new Error(`board mismatch at ${p.id}`);
+  return { full, g };
+}
+/** The player's side, over the recorded decision points. */
 export function humanVerdict(ps: any[], k: number, hole: [number, number], opts: { anySpin?: boolean; noTsd?: boolean } = {}): Verdict {
   let [r, c] = hole;
   const v = (fire: number | null, why: string | null, at: number | null) => ({ fire, why, at, tsd: null, tsd_why: null });
@@ -209,20 +246,17 @@ export function humanVerdict(ps: any[], k: number, hole: [number, number], opts:
     if (pl.cells.some(([x, y]: number[]) => x === c && y === r)) {
       if (!(pl.piece === 'T' && (opts.anySpin || pl.spin === 'normal') && pl.lines === 3)) return v(null, `filled by ${pl.piece}`, j);
       const res = v(j, null, j); if (opts.noTsd) return { ...res, tsd: j };
-      const tst = cols(pl.cells);
-      for (let i = j + 1; i <= j + EXT; i++) {
-        const q = ps[k + i];
-        if (!q) return { ...res, tsd_why: 'round ended' };
-        if (isTsd(q.played.piece, q.played.spin === 'normal', q.played.lines, q.played.cells, tst)) return { ...res, tsd: i };
-      }
-      return { ...res, tsd_why: 'no TSD' };
+      return { ...res, ...tsdAfter(j, pl.cells, i => {
+        const a = ps[k + i - 1], b = ps[k + i];
+        return b ? { ...humanStep(a, b), board: b.field } : null;
+      }, i => {
+        const q = ps[k + i]?.played;
+        return q ? { piece: q.piece, full: q.spin === 'normal', lines: q.lines, cells: q.cells } : null;
+      }) };
     }
     const nxt = ps[k + j + 1];
     if (!nxt) return v(null, 'round ended', j);
-    const { after, full } = lockClear(p.field, pl.cells, '#');
-    const nf = norm(nxt.field); let g = 0;
-    while (g <= 12 && norm(after.slice(g)).join('/') !== nf.slice(0, H - g).join('/')) g++;
-    if (g > 12) throw new Error(`board mismatch at ${p.id}`);
+    const { full, g } = humanStep(p, nxt);
     const nr = carryRow(r, full, g);
     if (nr === null || nr < 0 || nxt.field[nr][c] !== '.') return v(null, 'hole gone', j);
     r = nr;
@@ -275,10 +309,19 @@ export function ccInput(w: Win, ps: any[], meta: any, k = K): any {
   st.player_window = dec.map((p: any) => ({ piece: p.played.piece, lines: p.played.lines, spin: p.played.spin, cells: p.played.cells }));
   return st;
 }
-/** At each of the player's T locks before their decision: was a C-Spin already ready? */
-export function readyAtT(ps: any[], k: number, upto: number): number[] {
-  const out: number[] = [];
-  for (let j = 0; j <= upto && j < K; j++) if (ps[k + j].played.piece === 'T' && slots(toBoard(ps[k + j].field)).length) out.push(j);
+/** At each of the player's T locks before their TST (or through the window when there was none): could a full TST
+ *  already go through the carried hole cell? Empty means the slot was never ready when they had a T, so no case is a misdrop. */
+export function readyAtT(ps: any[], k: number, hole: [number, number], upto: number): number[] {
+  const out: number[] = []; let [r, c] = hole;
+  for (let j = 0; j <= upto && j < K; j++) {
+    const p = ps[k + j];
+    if (p.played.piece === 'T' && tsts(toBoard(p.field)).some(t => t.some(x => x.row === r && x.col === c))) out.push(j);
+    if (p.played.cells.some(([x, y]: number[]) => x === c && y === r)) break;
+    const nxt = ps[k + j + 1]; if (!nxt) break;
+    const { full, g } = humanStep(p, nxt); const nr = carryRow(r, full, g);
+    if (nr === null || nr < 0 || nxt.field[nr][c] !== '.') break;
+    r = nr;
+  }
   return out;
 }
 
@@ -314,7 +357,7 @@ export function build(dir: string, rs: Round[], cc: Map<string, any[]>, opts: { 
       const rec: any = { id: win.id, lock: win.lock, hole: win.hole, garbage: win.garbage,
         cc: { fire: v.fire, why: v.why, at: v.at, tsd: v.tsd, tsd_why: v.tsd_why, steps }, human: hu };
       if (kind === 'miss') {
-        rec.ready_at_t = readyAtT(ps, win.lock, hu.fire ?? K - 1);
+        rec.ready_at_t = readyAtT(ps, win.lock, win.hole, hu.fire !== null ? hu.fire - 1 : K - 1);
         const st = ps[win.lock];
         const hEnd = Math.max(K - 1, hu.tsd ?? (hu.fire !== null ? hu.fire + EXT : K - 1));
         cases.push({ id: win.id, file: win.file, round: win.round, user: win.user, lock: win.lock, hole: win.hole, garbage: win.garbage,
@@ -338,7 +381,8 @@ export function build(dir: string, rs: Round[], cc: Map<string, any[]>, opts: { 
       stage3: "a full TST through the hole, reachable by SRS BFS, matching one of harddrop's C-Spin boards (as drawn and mirrored)",
       window: 'opened at the first stage-2 board, for a hole that appeared after the opener, never reached stage 3 and was filled or covered by a placement',
       verdict: 'the hole cell is carried through every clear and garbage row; the first placement on it decides: a T with a full T-spin clearing 3 is a TST',
-      cspin: "a TST followed within tsd_locks locks by a T with a full T-spin clearing 2 with a cell in one of the TST's columns (harddrop: a TST usually followed by a TSD within three bags)" },
+      cspin: "a TST followed within tsd_locks locks by a T with a full T-spin clearing 2 that covers the TST's two TSD cells: the cell over its spine and the cell under its nose, both carried through every clear and garbage row and empty until then (harddrop: a TST usually followed by a TSD within three bags)",
+      ready_at_t: "the player's T locks before their TST (the whole window when there was none) at which a full TST through the carried hole cell was reachable" },
     md5: { files: md5s, ttrm },
     counts: { windows: nWin, skipped_short: short, by_player: tally },
     cases, windows: out,
