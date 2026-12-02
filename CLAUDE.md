@@ -6493,7 +6493,7 @@ harddrop's `C-Spin` page (pinned by revision like King Crimson's, so `check_wiki
 at yachi's request (2026-12-01, 「加埋cspin 落中盤」; the rule is the one the cspin-miss section already uses, 「C spin
 好似係tst + tsd」): `pipeline/openers/cspin-technique.json` (held as a literal in `extract_cspin_shapes.py`),
 `technique-profile-cspin.ts` → `analysis/cspin-facts.json` (`cspin.test.ts`), `technique-demos-cspin.ts` →
-`analysis/cspin-demos.json` (`cspin-demos.test.ts`), and `docs/cspin.html` + `docs/cspin-demos.html` from
+`analysis/cspin-demos.json` (`cspin-demos.test.ts`), and `docs/cspinmid.html` + `docs/cspinmid-demos.html` from
 `cspin_page.py` + `cspin_prose.json`, the sixteenth card under 中盤手法. Every figure is read off the artefacts and
 tests, never typed here.
 

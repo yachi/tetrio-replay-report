@@ -22,7 +22,7 @@ from pipeline.technique_page import HERE, TechniqueSite, TechniqueSiteProfile
 
 PROFILE = TechniqueSiteProfile(
     module="cspin_page",
-    prefix="cspin",
+    prefix="cspinmid",
     transcription_rel=os.path.join("pipeline", "openers", "cspin-technique.json"),
     facts_rel=os.path.join("analysis", "cspin-facts.json"),
     demos_rel=os.path.join("analysis", "cspin-demos.json"),
