@@ -5430,7 +5430,7 @@ fail. Their matchable children whose parent is never filed are named in `CLASSIF
 The shared edit moved every sibling's artefacts in their md5 lines only and none of their pages
 (no sibling profile names a `uFiresBefore` node, so `noUBefore` cannot reach them).
 
-## 中盤手法頁（STSD、STMB Cave、インペリアルクロス、ダブルダガー、BT砲、千鳥格子、社畜トレイン、欄干、階段のドネイト、途中DT砲、基本的なドネイト、King Crimson、Cave TSS 接 TST、ハンバーガー、意外 T-spin）— every mid-game technique page, quarantined like the route pages
+## 中盤手法頁（STSD、STMB Cave、インペリアルクロス、ダブルダガー、BT砲、千鳥格子、社畜トレイン、欄干、階段のドネイト、途中DT砲、基本的なドネイト、King Crimson、Cave TSS 接 TST、ハンバーガー、意外 T-spin、C-Spin）— every mid-game technique page, quarantined like the route pages
 
 shiwehi.com's 「中盤テンプレ・ドネイト」 pages draw a technique on a PARTIAL stack, at whatever lock it
 happens, which the route machinery cannot express: `route-facts.ts` compares whole boards (at most 8
@@ -6486,6 +6486,28 @@ variant may carry no payoff; `detect.match` gets the variant id and may return a
 and `snapshot_check`), `technique_page.py` (the thumbnail for a `spin_rule` hit, and an opt-in prose `source_line`
 replacing the web-page credit), and `replay_labels.technique_matches` (a `spin_rule` label checks the spin and its
 lines; the rest of the rule is the artefact's). Counts and named lists live in the two tests.
+
+### C-Spin（TST 接 TSD）
+
+harddrop's `C-Spin` page (pinned by revision like King Crimson's, so `check_wikitext_sources` re-reads it weekly), added
+at yachi's request (2026-12-01, 「加埋cspin 落中盤」; the rule is the one the cspin-miss section already uses, 「C spin
+好似係tst + tsd」): `pipeline/openers/cspin-technique.json` (held as a literal in `extract_cspin_shapes.py`),
+`technique-profile-cspin.ts` → `analysis/cspin-facts.json` (`cspin.test.ts`), `technique-demos-cspin.ts` →
+`analysis/cspin-demos.json` (`cspin-demos.test.ts`), and `docs/cspinmid.html` + `docs/cspinmid-demos.html` from
+`cspin_page.py` + `cspin_prose.json`, the sixteenth card under 中盤手法. Every figure is read off the artefacts and
+tests, never typed here.
+
+**A full TST with the T stood up, then a full TSD into the two cells the TST leaves**, carried through the TST's
+clear by the row map (the follow-up is data, as for BT砲 and King Crimson). The window is the agreement box of the
+page's drawings. C-Spin is an opener first, so most hits are inside the opener window; the qualifier is the DEFAULT
+one wrapped in `withMidGameOnly(withWholeShape(...))`, and every opener hit fails `in_opener`. No `QUALIFY_OPTIONS`
+entry was added: `technique-qualify.ts` is hashed by every technique artefact, and the default key cells (the roof)
+were judged enough. **What to know before reading the mid-game count**: most qualifying mid-game hits have garbage
+inside the window (garbage reads filled, and only the roof cells are key cells), and the `no_roof` ablation equals
+the headline; both are pinned in `cspin.test.ts` (`GARBAGE_IN_WINDOW`, `CONTROLS`). C-Spin is not in
+基本的なドネイト's or 意外 T-spin's `OTHER_PAGES` (adding it would move both artefacts in content). No demo is built
+(`cspin-demos.test.ts` re-derives each reason: the TST board needs more non-T pieces than two bags deal, the after
+and TSD boards are not multiples of four). Named lists and their sizes live in the two tests.
 
 ### 用完整方塊砌出嚟先算 — the shared `qualify` hook of the other nine pages
 

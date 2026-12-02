@@ -1,0 +1,1847 @@
+{
+  "schema": "technique-shapes/1",
+  "technique": "cspin",
+  "source": {
+    "url": "https://harddrop.com/wiki/C-Spin",
+    "edit_url": "https://harddrop.com/w/index.php?title=C-Spin&action=edit",
+    "title": "C-Spin",
+    "site": "harddrop.com (Hard Drop Tetris Wiki, MediaWiki)",
+    "author_note": "the page is harddrop's, edited by its wiki editors; it says the setup 「is invented by TKI」",
+    "oldid": 42266,
+    "parentid": 37433,
+    "revision_sha1": "0fa75e5a12a8a8a454907a11f1ea84ded0414d02",
+    "revision_timestamp": "2025-01-30T09:17:20Z",
+    "updated": "2025-01-30",
+    "revision_note": "MediaWiki's own sha1 of revision 42266 (read from the API), equal to sha1 of the saved bytes: a second authority beside snapshot_sha256, which is ours; the page's latest revision when fetched",
+    "fetched": "2026-12-02",
+    "fetch_method": "the pinned revision's own bytes from the MediaWiki API (api.php?action=query&prop=revisions&titles=C-Spin&rvprop=ids|sha1|content|timestamp&rvslots=main&format=json&formatversion=2), with Python's urllib and a descriptive User-Agent (NOT curl). Boards are {{pfstart}} … {{pfend}} templates, read by route_transcription.wikitext_boards with `wikitext_readings`",
+    "snapshot_file": "C-Spin.wikitext",
+    "snapshot_sha256": "fc6b9fd9f7e715a77f73a83d9a9433db921efd0a8c6d7201bd7b995f20c4718b",
+    "snapshot_bytes": 31806,
+    "snapshot_note": "sha256 of the revision's bytes as the API serves them. The page is not committed; the weekly `wikitext-sources` job refetches the pinned revision, checks both hashes and re-runs --wikitext-dir, and fails when the page has a newer revision.",
+    "wikitext_readings": {
+      "-I": "i",
+      "-J": "j",
+      "-L": "l",
+      "-O": "o",
+      "-S": "s",
+      "-T": "t",
+      "-Z": "z",
+      "T": "t",
+      "X": "-",
+      "P": "U"
+    },
+    "wikitext_readings_note": "P the T placed (read U); T a T drawn as a piece (read t); -I, -J, -L, -O, -S, -T, -Z a piece drawn muted, read as that piece; X the page's marked free cell, read empty",
+    "boards_not_transcribed": [
+      {
+        "boards": [
+          6,
+          95
+        ],
+        "heading": "C-Spin Opener (the other openers), C-Spin Opener Continuations",
+        "reason": "other openers and the continuations; recorded in cross_source.page (the window measured on each), not transcribed as nodes"
+      }
+    ],
+    "shiwehi": {
+      "checked": "2026-12-02",
+      "index": "https://shiwehi.com/tetris/template/ (its 中盤テンプレ・ドネイト list names no C-Spin)",
+      "note": "no shiwehi.com page draws a C-Spin, so harddrop's page is the primary source"
+    }
+  },
+  "terms": {
+    "url": "https://harddrop.com/wiki/Hard_Drop_Tetris_Wiki:About",
+    "dated": "not stated: harddrop publishes no licence or terms page for wiki content",
+    "read": "2026-10-15, for SDPC Spin (sdpcspin-routes.json): the page footer and the About page it links (no body); not re-read for this page",
+    "allows": "not stated (no licence is published)",
+    "excludes": "not stated (no licence is published)",
+    "requests": "not stated; credited by link, as this repo credits every harddrop page it reads",
+    "how_met": "source link to the harddrop page in every page header; no ads on GitHub Pages"
+  },
+  "legend": {
+    "orientation": "rows top to bottom as drawn; 10 columns, column 0 the left wall",
+    "-": "empty",
+    "c": "a cell drawn grey (harddrop G): placed before this diagram, any piece or garbage",
+    "U": "a cell of the T the spin places (harddrop P)",
+    "t": "a cell of a T drawn as a piece (harddrop T or -T)",
+    "i": "a cell of an I",
+    "j": "a cell of a J",
+    "l": "a cell of an L",
+    "o": "a cell of an O",
+    "s": "a cell of an S",
+    "z": "a cell of a Z",
+    "muting": "harddrop never draws the rows a spin clears muted, so each spin board is a named `:muting` discrepancy"
+  },
+  "empty_letters": "",
+  "quotes": [
+    {
+      "id": "intro",
+      "verbatim": "The '''C-Spin''' ('''TKI積み''') is a kind of [[Triple Double Attack Setups|Triple Double Attack]]. It is invented by ''TKI''."
+    },
+    {
+      "id": "many",
+      "verbatim": "There are many C-Spin openers, both with a vertical T and horizontal T piece."
+    },
+    {
+      "id": "zst",
+      "verbatim": "* '''ZST Core''': This is the most common C-Spin opener."
+    },
+    {
+      "id": "trinity",
+      "verbatim": "Below is an example with a [[Trinity]] followup in the third bag."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "opener",
+      "table": 0,
+      "board": 0,
+      "kind": "base",
+      "caption_quote": "zst",
+      "label": "the ZST Core opener: the TST slot stood up at the left, roofed by the J",
+      "rows": [
+        "----------",
+        "----------",
+        "----------",
+        "jj--------",
+        "j---------",
+        "j-ttt-----",
+        "l--ts---oo",
+        "l-zzss--oo",
+        "ll-zzsiiii"
+      ]
+    },
+    {
+      "id": "opener.muted",
+      "table": 0,
+      "board": 1,
+      "kind": "base",
+      "caption_quote": "zst",
+      "label": "the same opener drawn muted",
+      "same_occupancy_as": "opener",
+      "rows": [
+        "----------",
+        "----------",
+        "----------",
+        "jj--------",
+        "j---------",
+        "j-ttt-----",
+        "l--ts---oo",
+        "l-zzss--oo",
+        "ll-zzsiiii"
+      ]
+    },
+    {
+      "id": "tst.spin",
+      "table": 0,
+      "board": 2,
+      "kind": "spin",
+      "caption_quote": "many",
+      "label": "the T stood up into the slot: a T-spin Triple",
+      "rows": [
+        "----------",
+        "---------j",
+        "---------j",
+        "jj--sllijj",
+        "j---sslioo",
+        "jUtttslioo",
+        "lUUtszzioo",
+        "lUzzsszzoo",
+        "ll-zzsiiii"
+      ],
+      "spin_piece": "U",
+      "spin": "TST",
+      "lines": 3
+    },
+    {
+      "id": "tst.after",
+      "table": 0,
+      "board": 3,
+      "kind": "after",
+      "caption_quote": "many",
+      "label": "what the TST leaves: the TSD slot over W and N",
+      "rows": [
+        "----------",
+        "----------",
+        "----------",
+        "----------",
+        "---------j",
+        "---------j",
+        "jj--sllijj",
+        "j---sslioo",
+        "ll-zzsiiii"
+      ],
+      "after_of": "tst.spin"
+    },
+    {
+      "id": "tst.after.muted",
+      "table": 0,
+      "board": 4,
+      "kind": "after",
+      "caption_quote": "many",
+      "label": "the same board drawn muted",
+      "after_of": "tst.spin",
+      "same_occupancy_as": "tst.after",
+      "rows": [
+        "----------",
+        "----------",
+        "----------",
+        "----------",
+        "---------j",
+        "---------j",
+        "jj--sllijj",
+        "j---sslioo",
+        "ll-zzsiiii"
+      ]
+    },
+    {
+      "id": "tsd",
+      "table": 0,
+      "board": 5,
+      "kind": "spin",
+      "caption_quote": "trinity",
+      "label": "the T laid flat, nub down, into W and N: the T-spin Double, with the Trinity stacked above",
+      "rows": [
+        "----------",
+        "i---------",
+        "i--zz--l--",
+        "i---zz-l--",
+        "iss-oojllj",
+        "ss--oojjjj",
+        "jj--sllijj",
+        "jUUUsslioo",
+        "llUzzsiiii"
+      ],
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2
+    }
+  ],
+  "page_order": [
+    "opener",
+    "opener.muted",
+    "tst.spin",
+    "tst.after",
+    "tst.after.muted",
+    "tsd"
+  ],
+  "basic_form": [],
+  "variants": [
+    {
+      "id": "cspin",
+      "board": "tst.spin",
+      "spin": "TST",
+      "lines": 3,
+      "window_basis": "agreement",
+      "window": {
+        "rows": [
+          3,
+          8
+        ],
+        "cols": [
+          0,
+          3
+        ]
+      },
+      "t_cells": [
+        [
+          5,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          7,
+          1
+        ]
+      ],
+      "roof_cells": [
+        [
+          3,
+          0
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          4,
+          0
+        ]
+      ],
+      "window_note": "in tst.spin's frame, row 0 the top: the AGREEMENT BOX of the page's two opener drawings and its TST board. Rows 5-7 are the rows the TST clears (entailed by the clear at a full TST, NaiveClauseForced); row 4 holds W, the cell over the spine, empty; row 8 holds N, the cell in the nub column under the spine's foot, empty; row 3 and column 0 are the J roofing the slot. Occupancy only, never colour; garbage is filled.",
+      "agreement": [
+        {
+          "board": "opener",
+          "t_cells": [
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              7,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": "opener.muted",
+          "t_cells": [
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              7,
+              1
+            ]
+          ],
+          "mirrored": false
+        }
+      ],
+      "untested_drawn": {
+        "cells": [
+          [
+            1,
+            9
+          ],
+          [
+            2,
+            9
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            3,
+            6
+          ],
+          [
+            3,
+            7
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            3,
+            9
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            6
+          ],
+          [
+            4,
+            7
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            4,
+            9
+          ],
+          [
+            8,
+            4
+          ],
+          [
+            8,
+            5
+          ],
+          [
+            8,
+            6
+          ],
+          [
+            8,
+            7
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            8,
+            9
+          ]
+        ],
+        "reason": "right of column 3 the drawings disagree (the opener boards build the right side with other pieces than the TST board), so no rectangle holding the slot reaches there; the top-right J roofs nothing the TST needs"
+      },
+      "followup": {
+        "board": "tst.after",
+        "spin": "TSD",
+        "lines": 2,
+        "t_cells_pre_clear": [
+          [
+            4,
+            1
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            8,
+            2
+          ]
+        ],
+        "t_cells_after": [
+          [
+            7,
+            1
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            8,
+            2
+          ]
+        ],
+        "note": "the TSD the page draws next (its Trinity board): the T flat, nub down, its arms on W's row and its nub on N, the two cells the TST left, carried through the TST's three cleared rows"
+      },
+      "fires_on": [],
+      "misses": [
+        "tst.after",
+        "tst.after.muted",
+        "tsd"
+      ]
+    }
+  ],
+  "cross_source": {
+    "kind": "routes",
+    "label_pattern": "cspin",
+    "note": "the window, by the gate's predicate (technique_transcription.window_fires), over every U-slot board of every committed *-routes.json, with the U cells as the T.",
+    "fires": [
+      {
+        "file": "gamushiro-routes.json",
+        "node": "2.normal.tst",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "shiwehi.com's ガムシロ積み: the bag-2 TST board"
+      },
+      {
+        "file": "gamushiro-routes.json",
+        "node": "2.compromise.tst",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "shiwehi.com's ガムシロ積み: the bag-2 TST board"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.a1",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "harddrop's Gamushiro Stacking: the bag-2 TST board"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.a2",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "harddrop's Gamushiro Stacking: the bag-2 TST board"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.b",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "harddrop's Gamushiro Stacking: the bag-2 TST board"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.c",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "harddrop's Gamushiro Stacking: the bag-2 TST board"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.d",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "harddrop's Gamushiro Stacking: the bag-2 TST board"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.a.redraw",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "harddrop's Gamushiro Stacking: the bag-2 TST board"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.b.redraw",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "harddrop's Gamushiro Stacking: the bag-2 TST board"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.c.redraw",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "harddrop's Gamushiro Stacking: the bag-2 TST board"
+      },
+      {
+        "file": "honeycup-routes.json",
+        "node": "2.ideal.tst",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "shiwehi.com's はちみつ砲: the bag-2 TST board"
+      },
+      {
+        "file": "honeycup-routes.json",
+        "node": "2.compromise.tst",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "shiwehi.com's はちみつ砲: the bag-2 TST board"
+      },
+      {
+        "file": "meisou-routes.json",
+        "node": "2.ideal",
+        "variant": "cspin",
+        "mirrored": true,
+        "note": "shiwehi.com's 迷走砲: the bag-2 TST board, drawn mirrored"
+      },
+      {
+        "file": "meisou-routes.json",
+        "node": "2.normal_OS",
+        "variant": "cspin",
+        "mirrored": true,
+        "note": "shiwehi.com's 迷走砲: the bag-2 TST board, drawn mirrored"
+      },
+      {
+        "file": "meisou-routes.json",
+        "node": "2.normal_SO",
+        "variant": "cspin",
+        "mirrored": true,
+        "note": "shiwehi.com's 迷走砲: the bag-2 TST board, drawn mirrored"
+      },
+      {
+        "file": "meisou-routes.json",
+        "node": "2.i_early",
+        "variant": "cspin",
+        "mirrored": true,
+        "note": "shiwehi.com's 迷走砲: the bag-2 TST board, drawn mirrored"
+      },
+      {
+        "file": "meisou-routes.json",
+        "node": "2.z_left",
+        "variant": "cspin",
+        "mirrored": true,
+        "note": "shiwehi.com's 迷走砲: the bag-2 TST board, drawn mirrored"
+      },
+      {
+        "file": "mountainous2-routes.json",
+        "node": "2.ideal",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "shiwehi.com's 山岳積み2号: the bag-2 TST board"
+      },
+      {
+        "file": "mountainous2-routes.json",
+        "node": "2.normal#1",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "shiwehi.com's 山岳積み2号: the bag-2 TST board"
+      },
+      {
+        "file": "mountainous2-routes.json",
+        "node": "2.normal#2",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "shiwehi.com's 山岳積み2号: the bag-2 TST board"
+      },
+      {
+        "file": "mountainous2-routes.json",
+        "node": "2.normal#3",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "shiwehi.com's 山岳積み2号: the bag-2 TST board"
+      },
+      {
+        "file": "mountainous2-routes.json",
+        "node": "2.compromise",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "shiwehi.com's 山岳積み2号: the bag-2 TST board"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.first",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "harddrop's SDPC Spin: the bag-3 TST build"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.second",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "harddrop's SDPC Spin: the bag-3 TST build"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.third",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "harddrop's SDPC Spin: the bag-3 TST build"
+      },
+      {
+        "file": "stickspin-routes.json",
+        "node": "2.fire.td#1",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "shiwehi.com's stick spin: the fire branch's TST board"
+      },
+      {
+        "file": "stickspin-routes.json",
+        "node": "2.fire.td#2",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "shiwehi.com's stick spin: the fire branch's TST board"
+      },
+      {
+        "file": "stickspin-routes.json",
+        "node": "2.fire.td#3",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "shiwehi.com's stick spin: the fire branch's TST board"
+      },
+      {
+        "file": "stickspin-routes.json",
+        "node": "2.fire.td#4",
+        "variant": "cspin",
+        "mirrored": false,
+        "note": "shiwehi.com's stick spin: the fire branch's TST board"
+      }
+    ],
+    "also": [],
+    "labelled_not_fired": [
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.second.cspin",
+        "reason": "the C-Spin's TSD, the follow-up the window's TST leads to (W and N carried through the clear), not the stood T the window anchors on"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.second.cspin.z_early",
+        "reason": "the same TSD with the Z placed early: the follow-up, as 3.second.cspin"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.second.cspin.dt#1",
+        "reason": "a DT Cannon built on the C-Spin's residue after both spins: no stood T into a C-Spin slot"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.second.cspin.dt#2",
+        "reason": "a DT Cannon on the residue, as dt#1"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.second.cspin.first#1",
+        "reason": "a bag-5 T-spin on the C-Spin's residue (its slot, or the one the build makes): after both spins, no C-Spin slot"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.second.cspin.first#2",
+        "reason": "a bag-5 T-spin on the C-Spin's residue (its slot, or the one the build makes): after both spins, no C-Spin slot"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.second.cspin.o_first#1",
+        "reason": "a bag-5 T-spin on the C-Spin's residue (its slot, or the one the build makes): after both spins, no C-Spin slot"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.second.cspin.o_first#2",
+        "reason": "a bag-5 T-spin on the C-Spin's residue (its slot, or the one the build makes): after both spins, no C-Spin slot"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.second.cspin.l_first#1",
+        "reason": "a bag-5 T-spin on the C-Spin's residue (its slot, or the one the build makes): after both spins, no C-Spin slot"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.second.cspin.l_first#2",
+        "reason": "a bag-5 T-spin on the C-Spin's residue (its slot, or the one the build makes): after both spins, no C-Spin slot"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.second.cspin.l_first#3",
+        "reason": "a bag-5 T-spin on the C-Spin's residue (its slot, or the one the build makes): after both spins, no C-Spin slot"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.second.cspin.l_first#4",
+        "reason": "a bag-5 T-spin on the C-Spin's residue (its slot, or the one the build makes): after both spins, no C-Spin slot"
+      }
+    ],
+    "page": {
+      "note": "every board of the pinned revision after the six transcribed ones, read with `wikitext_readings`. A board whose drawn T (P) the window fires on is a `drawing`; a board with a drawn T the window misses is in `drawn_t_not_fired` with how the T lies and why; a board with no T drawn on which a resting T placement fires is in `fires_without_slot`, one entry per hand. Complete both ways, measured by the gate on every --wikitext-dir run. Boards 38, 83, 84 and 95 draw the T lower case (`t`), already locked with its rows not yet cleared: that is stack, not a slot, so they are read as boards with no T drawn.",
+      "drawings": [
+        {
+          "board": 13,
+          "rows": [
+            "----------",
+            "cc--------",
+            "c---------",
+            "cUccciiiil",
+            "cUUcczzlll",
+            "cUcccczzcc",
+            "cc-ccc--cc"
+          ],
+          "t_cells": [
+            [
+              3,
+              1
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              5,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 14,
+          "rows": [
+            "----------",
+            "cc--------",
+            "c---------",
+            "cUcccsiiii",
+            "cUUccsslll",
+            "cUccccslcc",
+            "cc-ccc--cc"
+          ],
+          "t_cells": [
+            [
+              3,
+              1
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              5,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 15,
+          "rows": [
+            "----------",
+            "cc--------",
+            "c---------",
+            "cUcccslloo",
+            "cUUccssloo",
+            "cUccccslcc",
+            "cc-ccc--cc"
+          ],
+          "t_cells": [
+            [
+              3,
+              1
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              5,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 16,
+          "rows": [
+            "----------",
+            "cc--------",
+            "c---------",
+            "cUcccoojjj",
+            "cUUccoossj",
+            "cUccccsscc",
+            "cc-ccc--cc"
+          ],
+          "t_cells": [
+            [
+              3,
+              1
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              5,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 17,
+          "rows": [
+            "----------",
+            "cc--------",
+            "c---------",
+            "cUcccjjjoo",
+            "cUUcczzjoo",
+            "cUcccczzcc",
+            "cc-ccc--cc"
+          ],
+          "t_cells": [
+            [
+              3,
+              1
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              5,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 22,
+          "rows": [
+            "----------",
+            "i---------",
+            "i---------",
+            "i---------",
+            "i----zs---",
+            "cc--zzss--",
+            "c---zoos--",
+            "cUjjjoocll",
+            "cUUcjccccl",
+            "cUcccccccl",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              7,
+              1
+            ],
+            [
+              8,
+              1
+            ],
+            [
+              8,
+              2
+            ],
+            [
+              9,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 25,
+          "rows": [
+            "----------",
+            "l---------",
+            "l---------",
+            "ll--jj----",
+            "cc--js----",
+            "c---jssioo",
+            "cUzzccsioo",
+            "cUUzzccicc",
+            "cUcccccicc",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              6,
+              1
+            ],
+            [
+              7,
+              1
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              8,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 27,
+          "rows": [
+            "----------",
+            "----------",
+            "-ss-------",
+            "ss-------i",
+            "cc--oo---i",
+            "c---oollli",
+            "cUzzccljji",
+            "cUUzzccjcc",
+            "cUcccccjcc",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              6,
+              1
+            ],
+            [
+              7,
+              1
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              8,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 32,
+          "rows": [
+            "----------",
+            "----lll---",
+            "cc--loozz-",
+            "c---jooszz",
+            "cUccjjjssi",
+            "cUUcccccsi",
+            "cUccccccci",
+            "cc-cccccci"
+          ],
+          "t_cells": [
+            [
+              4,
+              1
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              6,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 35,
+          "rows": [
+            "----------",
+            "----------",
+            "----------",
+            "cc---jjjoo",
+            "c----ssjoo",
+            "cUzzssccll",
+            "cUUzzccccl",
+            "cUcccccccl",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              7,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 36,
+          "rows": [
+            "----------",
+            "oo--------",
+            "oo---ll---",
+            "cc---jls--",
+            "c----jlssi",
+            "cUzzjjccsi",
+            "cUUzzcccci",
+            "cUccccccci",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              7,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 41,
+          "rows": [
+            "----------",
+            "----oo----",
+            "cc--ooslli",
+            "c---zzssli",
+            "cUjjjzzsli",
+            "cUUcjcccci",
+            "cUcccccccc",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              4,
+              1
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              6,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 44,
+          "rows": [
+            "----------",
+            "--------oo",
+            "--------oo",
+            "jj---iiiiz",
+            "j----sllzz",
+            "jUcccsslzc",
+            "cUUcccslcc",
+            "cUcccccccc",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              7,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 45,
+          "rows": [
+            "----------",
+            "----------",
+            "------iiii",
+            "jj---oolll",
+            "j----oolss",
+            "jUccczzssc",
+            "cUUccczzcc",
+            "cUcccccccc",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              7,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 49,
+          "rows": [
+            "----------",
+            "---------i",
+            "-----ss--i",
+            "jj--ssz--i",
+            "j---lzzooi",
+            "jUlllzcooc",
+            "cUUccccccc",
+            "cUcccccccc",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              7,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 50,
+          "rows": [
+            "----------",
+            "--------ll",
+            "--------zl",
+            "jj---oozzl",
+            "j----oozss",
+            "jUiiiicssc",
+            "cUUccccccc",
+            "cUcccccccc",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              7,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 51,
+          "rows": [
+            "----------",
+            "----------",
+            "----------",
+            "jj---oolll",
+            "j----oolss",
+            "jUiiiicssc",
+            "cUUccccccc",
+            "cUcccccccc",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              7,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 52,
+          "rows": [
+            "----------",
+            "----------",
+            "----------",
+            "jj---llloo",
+            "j----lzzoo",
+            "jUiiiiczzc",
+            "cUUccccccc",
+            "cUcccccccc",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              7,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 63,
+          "rows": [
+            "----------",
+            "---------j",
+            "---------j",
+            "jj--sllijj",
+            "j---sslioo",
+            "jUtttslioo",
+            "lUUtszzioo",
+            "lUzzsszzoo",
+            "ll-zzsiiii"
+          ],
+          "t_cells": [
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              7,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 68,
+          "rows": [
+            "----------",
+            "-z--------",
+            "zz--------",
+            "z-----jj-i",
+            "cc----js-i",
+            "c-----jssi",
+            "cUccclllsi",
+            "cUUcclccoo",
+            "cUccccccoo",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              6,
+              1
+            ],
+            [
+              7,
+              1
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              8,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 72,
+          "rows": [
+            "----------",
+            "---------j",
+            "---------j",
+            "cc--sllijj",
+            "c---sslioo",
+            "cUcccslioo",
+            "cUUcczzicc",
+            "cUcccczzcc",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              7,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 76,
+          "rows": [
+            "----------",
+            "-z--------",
+            "zz--------",
+            "z---------",
+            "cc--llls--",
+            "c---loossi",
+            "cUjjjoocsi",
+            "cUUcjcccci",
+            "cUccccccci",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              6,
+              1
+            ],
+            [
+              7,
+              1
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              8,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 80,
+          "rows": [
+            "----------",
+            "cc---jjlll",
+            "c----jsloo",
+            "cUcccjssoo",
+            "cUUcczzscc",
+            "cUcccczzcc",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              3,
+              1
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              5,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 86,
+          "rows": [
+            "----------",
+            "cc--iiiiss",
+            "c-----zssl",
+            "cUccczzlll",
+            "cUUcczoocc",
+            "cUccccoocc",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              3,
+              1
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              5,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 87,
+          "rows": [
+            "----------",
+            "cc--iiiioo",
+            "c-----ssoo",
+            "cUcccsslll",
+            "cUUcczzlcc",
+            "cUcccczzcc",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              3,
+              1
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              5,
+              1
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "board": 91,
+          "rows": [
+            "----------",
+            "-------zz-",
+            "cc--lllszz",
+            "c---loossi",
+            "cUjjjoocsi",
+            "cUUcjcccci",
+            "cUccccccci",
+            "cc-ccccccc"
+          ],
+          "t_cells": [
+            [
+              4,
+              1
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              6,
+              1
+            ]
+          ],
+          "mirrored": false
+        }
+      ],
+      "drawn_t_not_fired": [
+        {
+          "board": 29,
+          "rows": [
+            "----------",
+            "----------",
+            "i---------",
+            "i--zz-----",
+            "i---zz-jjj",
+            "icc-oo-ssj",
+            "cc--oosslc",
+            "cc--cclllc",
+            "cUUUcccccc",
+            "ccUccccccc"
+          ],
+          "lie": "flat, nub down",
+          "reason": "not the window's T"
+        },
+        {
+          "board": 60,
+          "rows": [
+            "----------",
+            "-z--------",
+            "zz--------",
+            "zUUUsscccc",
+            "ccUssccccc",
+            "c----ccccc",
+            "cc-ccccccc"
+          ],
+          "lie": "flat, nub down",
+          "reason": "not the window's T"
+        },
+        {
+          "board": 66,
+          "rows": [
+            "----------",
+            "i---------",
+            "i--zz--l--",
+            "i---zz-l--",
+            "iss-oojllj",
+            "ss--oojjjj",
+            "jj--sllijj",
+            "jUUUsslioo",
+            "llUzzsiiii"
+          ],
+          "lie": "flat, nub down",
+          "reason": "not the window's T"
+        },
+        {
+          "board": 69,
+          "rows": [
+            "----------",
+            "----------",
+            "----------",
+            "------ooll",
+            "-c---jooil",
+            "cc--sjjjil",
+            "cUUUssccic",
+            "ccUzzsccic",
+            "c---zzcccc",
+            "cc-ccccccc"
+          ],
+          "lie": "flat, nub down",
+          "reason": "not the window's T"
+        },
+        {
+          "board": 70,
+          "rows": [
+            "----------",
+            "----------",
+            "----------",
+            "----------",
+            "jj----iiii",
+            "jUUUsscccc",
+            "jcUssccccc",
+            "cc--cccccc",
+            "c---cccccc",
+            "cc-ccccccc"
+          ],
+          "lie": "flat, nub down",
+          "reason": "not the window's T"
+        },
+        {
+          "board": 73,
+          "rows": [
+            "----------",
+            "s---------",
+            "ss-----i--",
+            "ls-----ijj",
+            "l---zooijc",
+            "ll-zzooijc",
+            "cc-zcccccc",
+            "cUUUcccccc",
+            "ccUccccccc"
+          ],
+          "lie": "flat, nub down",
+          "reason": "not the window's T"
+        },
+        {
+          "board": 74,
+          "rows": [
+            "----------",
+            "----------",
+            "------isll",
+            "c----jissl",
+            "cc---jicsl",
+            "cc--jjiccc",
+            "cUUUcccccc",
+            "ccUccccccc",
+            "cc-ccccccc"
+          ],
+          "lie": "flat, nub down",
+          "reason": "not the window's T"
+        },
+        {
+          "board": 77,
+          "rows": [
+            "----------",
+            "----------",
+            "jj--------",
+            "j---------",
+            "jc-ils--z-",
+            "cc-ilsszz-",
+            "c--illszoo",
+            "cc-iccccoo",
+            "cUUUcccccc",
+            "ccUccccccc"
+          ],
+          "lie": "flat, nub down",
+          "reason": "not the window's T"
+        },
+        {
+          "board": 89,
+          "rows": [
+            "----------",
+            "----------",
+            "----------",
+            "----------",
+            "ccUjcccccc",
+            "cUUjjjcccc",
+            "ccUccccccc"
+          ],
+          "lie": "stood up",
+          "reason": "disagrees"
+        },
+        {
+          "board": 93,
+          "rows": [
+            "----------",
+            "----------",
+            "----------",
+            "lllssoojjj",
+            "liiiiooccj",
+            "ccsscccccc",
+            "cUUUcccccc",
+            "ccUccccccc"
+          ],
+          "lie": "flat, nub down",
+          "reason": "not the window's T"
+        }
+      ],
+      "fires_without_slot": [
+        {
+          "board": 6,
+          "mirrored": false
+        },
+        {
+          "board": 7,
+          "mirrored": false
+        },
+        {
+          "board": 9,
+          "mirrored": false
+        },
+        {
+          "board": 10,
+          "mirrored": false
+        },
+        {
+          "board": 11,
+          "mirrored": false
+        },
+        {
+          "board": 12,
+          "mirrored": false
+        },
+        {
+          "board": 19,
+          "mirrored": false
+        },
+        {
+          "board": 20,
+          "mirrored": false
+        },
+        {
+          "board": 21,
+          "mirrored": false
+        },
+        {
+          "board": 26,
+          "mirrored": false
+        },
+        {
+          "board": 30,
+          "mirrored": false
+        },
+        {
+          "board": 31,
+          "mirrored": false
+        },
+        {
+          "board": 40,
+          "mirrored": false
+        },
+        {
+          "board": 61,
+          "mirrored": false
+        },
+        {
+          "board": 62,
+          "mirrored": false
+        },
+        {
+          "board": 67,
+          "mirrored": false
+        },
+        {
+          "board": 71,
+          "mirrored": false
+        },
+        {
+          "board": 79,
+          "mirrored": false
+        },
+        {
+          "board": 85,
+          "mirrored": false
+        }
+      ]
+    },
+    "other_techniques": [
+      {
+        "file": "dtcannon-technique.json",
+        "node": "nozomi.2",
+        "mirrored": true,
+        "note": "途中DT砲's のそみ砲 board: its TST slot is a C-Spin slot, drawn mirrored"
+      }
+    ]
+  },
+  "known_discrepancies": [
+    {
+      "id": "tst.spin:muting",
+      "note": "harddrop draws the rows the TST clears in the same letters as the rest (it never mutes a cleared row)"
+    },
+    {
+      "id": "tst.spin:colour",
+      "note": "harddrop colours by piece letter and draws several pieces of one letter touching (two O's, two L's, two S's), so a letter group is not one piece"
+    },
+    {
+      "id": "tsd:colour",
+      "note": "the TSD board draws the pieces the TST's clear cut (a J, two L's, an I, an O, a Z) as their residues, so their letter groups are not whole pieces"
+    },
+    {
+      "id": "tsd:muting",
+      "note": "harddrop draws the rows the TSD clears in the same letters as the rest"
+    }
+  ]
+}
