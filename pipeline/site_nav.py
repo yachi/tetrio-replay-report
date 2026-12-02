@@ -42,7 +42,7 @@ PRACTICE_PARENT = "cutcopy.html"
 class Context:
     """What the whole site publishes, in index order. Lists hold (href, label)."""
     reports: list = field(default_factory=list)      # (href, date) newest first
-    replays: list = field(default_factory=list)      # (href, date) oldest first
+    replays: list = field(default_factory=list)      # (href, date) newest first
     openers: list = field(default_factory=list)      # index cards of 定式路線
     techniques: list = field(default_factory=list)   # index cards of 中盤手法
     tools: list = field(default_factory=list)        # (href, label)
@@ -132,8 +132,8 @@ def _a(href, text, cls=None, cur=False):
 
 STYLE = """<style id="sn-style">
 #site-nav{--sn-bg:#f6f7f9;--sn-fg:#1f2328;--sn-mut:#59636e;--sn-bd:#d0d7de;--sn-ac:#0969da;
- font:14px/1.45 system-ui,-apple-system,"PingFang HK","Noto Sans HK",sans-serif;background:var(--sn-bg);
- color:var(--sn-fg);border-bottom:1px solid var(--sn-bd);padding:6px 12px;margin:0 0 8px;box-sizing:border-box;
+ font:13px/1.4 system-ui,-apple-system,"PingFang HK","Noto Sans HK",sans-serif;background:var(--sn-bg);
+ color:var(--sn-fg);border-bottom:1px solid var(--sn-bd);padding:4px 12px;margin:0 0 6px;box-sizing:border-box;
  max-width:100%;overflow-wrap:anywhere;position:relative;z-index:100}
 @media (prefers-color-scheme:dark){#site-nav{--sn-bg:#161b22;--sn-fg:#e6edf3;--sn-mut:#9198a1;--sn-bd:#30363d;--sn-ac:#4493f8}}
 #site-nav a{color:var(--sn-ac);text-decoration:none}
@@ -151,11 +151,12 @@ STYLE = """<style id="sn-style">
 #site-nav .sn-panel b{display:block;color:var(--sn-mut);font-size:12px;margin:6px 0 2px}
 #site-nav .sn-panel a{display:block;padding:3px 0}
 #site-nav .sn-panel a.sn-sub{padding-left:12px;font-size:13px}
-#site-nav .sn-step{margin-top:4px}
+#site-nav .sn-step{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+#site-nav details.sn-menu{margin-left:auto}
 #site-nav .sn-step select{max-width:min(240px,48vw);font:inherit;color:var(--sn-fg);background:var(--sn-bg);
  border:1px solid var(--sn-bd);border-radius:6px;padding:1px 4px}
 #site-nav .sn-off{color:var(--sn-mut)}
-#site-nav .sn-pills{display:flex;gap:6px;overflow-x:auto;margin-top:5px;padding-bottom:2px;scrollbar-width:thin}
+#site-nav .sn-pills{display:flex;gap:6px;overflow-x:auto;margin-top:3px;padding-bottom:2px;scrollbar-width:thin}
 #site-nav .sn-pills a{flex:0 0 auto;border:1px solid var(--sn-bd);border-radius:14px;padding:1px 10px;font-size:13px}
 #site-nav .sn-pills a[aria-current]{background:var(--sn-ac);border-color:var(--sn-ac);color:#fff}
 #sn-top{position:fixed;right:14px;bottom:18px;z-index:20;width:42px;height:42px;border-radius:50%;
@@ -163,7 +164,16 @@ STYLE = """<style id="sn-style">
  box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer;display:none;padding:0}
 @media (prefers-color-scheme:dark){#sn-top{background:#161b22;border-color:#30363d;color:#4493f8}}
 #sn-top.sn-show{display:block}
-@media print{#site-nav,#sn-top{display:none}}
+#sn-prog{position:fixed;left:0;top:0;height:3px;width:100%;z-index:1000;pointer-events:none;
+ background:var(--accent,#0969da);transform:scaleX(0);transform-origin:0 50%;display:none}
+@media (prefers-color-scheme:dark){#sn-prog{background:var(--accent,#4493f8)}}
+#sn-prog.sn-show{display:block}
+nav.scp-top,nav.rpg-top{display:none!important}
+details.sn-fold>summary{cursor:pointer;list-style:none;color:var(--accent,#0969da);font-size:.9em;margin:.3em 0}
+details.sn-fold>summary::-webkit-details-marker{display:none}
+details.sn-fold[open]>summary .sn-more{display:none}
+details.sn-fold:not([open])>summary .sn-less{display:none}
+@media print{#site-nav,#sn-top,#sn-prog{display:none!important}}
 </style>"""
 
 SCRIPT = """<script id="sn-script">(function(){
@@ -174,6 +184,29 @@ var top=document.getElementById('sn-top');
 if(top){var f=function(){top.classList.toggle('sn-show',window.scrollY>600);};
  window.addEventListener('scroll',f,{passive:true});f();
  top.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});}
+var pb=document.createElement('div');pb.id='sn-prog';pb.setAttribute('aria-hidden','true');
+document.body.appendChild(pb);var pq=0;
+var pf=function(){pq=0;var r=document.documentElement.scrollHeight-window.innerHeight;
+ pb.classList.toggle('sn-show',r>200);if(r>0)pb.style.transform='scaleX('+Math.min(1,Math.max(0,window.scrollY/r))+')';};
+var ps=function(){if(!pq){pq=1;requestAnimationFrame(pf);}};
+window.addEventListener('scroll',ps,{passive:true});window.addEventListener('resize',ps);
+document.addEventListener('toggle',ps,true);pf();
+var KEEP=/模擬器|未經證明|信任鏈|證明鏈|claim|✓|示範|唔係 corpus|唔計入/;
+[].forEach.call(document.querySelectorAll('.method-note'),function(m){
+ if(location.hash&&m.querySelector(location.hash.replace(/[^#\\w-]/g,'')||'#x'))return;
+ for(var k=0;k<m.childNodes.length;k++){var c=m.childNodes[k];if(c.nodeType===3&&c.textContent.trim())return;}
+ var els=[].filter.call(m.children,function(c){return !/^(SCRIPT|STYLE)$/.test(c.tagName);});
+ if(els.length!==m.children.length)return;
+ var cut=0;while(cut<els.length&&/^H\\d$/.test(els[cut].tagName))cut++;
+ for(var i=cut+1;i<els.length;i++)if(KEEP.test(els[i].textContent||''))cut=i;
+ var rest=els.slice(cut+1),n=rest.reduce(function(a,c){return a+(c.textContent||'').length;},0);
+ if(n<300)return;
+ var d=document.createElement('details');d.className='sn-fold';
+ d.innerHTML='<summary><span class="sn-more">睇晒方法說明 ▾</span><span class="sn-less">收埋方法說明 ▴</span></summary>';
+ m.insertBefore(d,rest[0]);rest.forEach(function(c){d.appendChild(c);});});
+var opened=[];
+window.addEventListener('beforeprint',function(){opened=[].filter.call(document.querySelectorAll('details.sn-fold:not([open])'),function(d){d.open=true;return true;});});
+window.addEventListener('afterprint',function(){opened.forEach(function(d){d.open=false;});opened=[];});
 var toc=nav.querySelector('.sn-toc');if(!toc)return;
 var hs=[].filter.call(document.querySelectorAll('h2'),function(h){return !nav.contains(h)&&h.offsetParent!==null});
 if(hs.length<3)return;
@@ -204,11 +237,8 @@ def header(name, ctx):
     menu += [_a(f"index.html#{sid}", lab) for sid, lab in SECTIONS]
     menu.append('<div class="sn-toc"></div></div></details>' if sec != "reports"
                 else "</div></details>")
-    rows = [f'<div class="sn-row"><div class="sn-crumb">{" ".join(crumb)}</div>{"".join(menu)}</div>']
-
-    step = _step(name, sec, run, ctx)
-    if step:
-        rows.append(step)
+    step = _step(name, sec, run, ctx) or ""
+    rows = [f'<div class="sn-row"><div class="sn-crumb">{" ".join(crumb)}</div>{step}{"".join(menu)}</div>']
     if len(fam) > 1:
         ot = title_of_ctx(fam[0], ctx)
         pills = [_a(h, "總覽" if i == 0 else _short(title_of_ctx(h, ctx), ot), cur=(h == name))
@@ -235,11 +265,8 @@ def _step(name, sec, run, ctx):
     if cur not in hrefs:
         return None
     i = hrefs.index(cur)
-    if sec == "reports":       # newest first: the earlier night is the next card
+    if sec in ("reports", "replays"):   # newest first, as on the index: the earlier night is the next card
         older, newer = (hrefs[i + 1] if i + 1 < len(hrefs) else None), (hrefs[i - 1] if i else None)
-        prev_t, next_t, lab = "← 上一晚", "下一晚 →", "揀一晚"
-    elif sec == "replays":     # oldest first
-        older, newer = (hrefs[i - 1] if i else None), (hrefs[i + 1] if i + 1 < len(hrefs) else None)
         prev_t, next_t, lab = "← 上一晚", "下一晚 →", "揀一晚"
     else:
         older, newer = (hrefs[i - 1] if i else None), (hrefs[i + 1] if i + 1 < len(hrefs) else None)
@@ -259,7 +286,7 @@ def _step(name, sec, run, ctx):
         rp = [h for h, d in ctx.reports if d == date]
         if rp:
             pair = " " + _a(rp[0], "📄 戰報")
-    return (f'<div class="sn-row sn-step">{p}<select class="sn-jump" aria-label="{lab}">{opts}</select>'
+    return (f'<div class="sn-step">{p}<select class="sn-jump" aria-label="{lab}">{opts}</select>'
             f'{n}{pair}</div>')
 
 
@@ -323,7 +350,7 @@ def _hdr(page):
 def selftest():
     ctx = Context(
         reports=[("b.html", "2026-02-02"), ("a.html", "2026-01-01")],
-        replays=[("2026-01-01-replay.html", "2026-01-01"), ("2026-02-02-replay.html", "2026-02-02")],
+        replays=[("2026-02-02-replay.html", "2026-02-02"), ("2026-01-01-replay.html", "2026-01-01")],
         openers=[("x.html", "X 全路線"), ("y.html", "Y")],
         techniques=[("cutcopy.html", "千鳥格子"), ("z.html", "Z")],
         tools=[("tool.html", "工具")],

@@ -264,6 +264,10 @@ a{color:var(--accent)}
 .jump{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:8px 0;margin:0 0 4px;background:var(--bg)}
 .jump a{flex:none;padding:4px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-size:.85rem;background:var(--card)}
 h2[id]{scroll-margin-top:48px}
+details.older{margin-top:1rem}
+details.older>summary{cursor:pointer;list-style:none;color:var(--accent);font-size:.9rem;padding:6px 0}
+details.older>summary::-webkit-details-marker{display:none}
+details.older>.grid{margin-top:.5rem}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em}
 """
 
@@ -272,6 +276,21 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em}
 # every page's shared header links to). Sticky, so the sections stay one tap away while scrolling.
 JUMP = ("<nav class='jump' aria-label='跳去'>" + "".join(
     f"<a href='#{sid}'>{escape(label)}</a>" for sid, label in site_nav.SECTIONS) + "</nav>")
+
+
+# How many nights the index shows open in 戰報 and 逐局重播; the older ones fold under them.
+SHOWN = 6
+
+
+def _folds(items):
+    """Fold only when it hides more than two nights; one or two would not be worth a click."""
+    return len(items) > SHOWN + 2
+
+
+def _older(n):
+    """Close the open grid and open a folded one holding the `n` older nights."""
+    return (f"</div><details class='older'><summary>睇返之前 {n} 晚 ▾</summary>"
+            "<div class='grid'>")
 
 
 def render_index(cards, totals, pooled_html=None, replays=(), openers=None, techniques=None):
@@ -294,7 +313,10 @@ def render_index(cards, totals, pooled_html=None, replays=(), openers=None, tech
         "<h2 id='reports'>戰報</h2><div class='grid'>",
     ]
     # Newest first: ARTEFACTS is kept in date order, the page lists the latest night at the top.
-    for c in sorted(cards, key=lambda c: c["date"], reverse=True):
+    # Only the newest SHOWN nights are open; the rest sit in one folded <details> under them.
+    for i, c in enumerate(sorted(cards, key=lambda c: c["date"], reverse=True)):
+        if i == SHOWN and _folds(cards):
+            parts.append(_older(len(cards) - SHOWN))
         s = c["summary"]
         parts.append(
             f"<a class='card' href='{escape(c['href'])}'>"
@@ -308,7 +330,7 @@ def render_index(cards, totals, pooled_html=None, replays=(), openers=None, tech
             f"<p class='blurb'>{escape(c['blurb'])}</p>"
             f"<span class='pill'>✓ {s['claims']} 條 claim 已證明</span></a>"
         )
-    parts.append("</div>")
+    parts.append("</div></details>" if _folds(cards) else "</div>")
     # Simulator-derived, and placed AFTER the proved reports so nothing above it is coloured by
     # it. Renders nothing at all when no session has a forecast artefact — see forecast_pooled.
     if pooled_html:
@@ -320,14 +342,16 @@ def render_index(cards, totals, pooled_html=None, replays=(), openers=None, tech
                      "<p class='lede'>每晚每一局嘅模擬重播：兩個盤面並排、可以一粒一粒行，"
                      "下面有一幅由 replay 記錄嘅射埋事件畫嘅攻擊圖。盤面係模擬器推導，"
                      "唔屬於信任鏈，冇 claim 編號、冇 ✓ 標記。</p><div class='grid'>")
-        for r in replays:
+        for i, r in enumerate(sorted(replays, key=lambda r: r["date"], reverse=True)):
+            if i == SHOWN and _folds(replays):
+                parts.append(_older(len(replays) - SHOWN))
             parts.append(
                 f"<a class='card' href='{escape(r['href'])}'>"
                 f"<div class='date'>{escape(r['date'])}</div>"
                 f"<div class='title'>逐局重播</div>"
                 f"<div class='meta'>{r['matches']} 場 · {r['rounds']} 局</div>"
                 "<span class='pill'>模擬器 · 唔喺證明鏈入面</span></a>")
-        parts.append("</div>")
+        parts.append("</div></details>" if _folds(replays) else "</div>")
     # The opener route pages (迷走砲, …): simulator output like the replays, so after them and with
     # the same pill. Each case count is rendered from that opener's facts artefact, never typed, and
     # each card's words are its prose file's `index_card`.
@@ -772,7 +796,7 @@ def main(argv=None):
                              pc_miss_page.PREFIX, cspin_miss_page.PREFIX, cutcopy_practice_page.PREFIX]})
     ctx = site_nav.Context(
         reports=[(c["href"], c["date"]) for c in sorted(cards, key=lambda c: c["date"], reverse=True)],
-        replays=[(r["href"], r["date"]) for r in sorted(replays, key=lambda r: r["date"])],
+        replays=[(r["href"], r["date"]) for r in sorted(replays, key=lambda r: r["date"], reverse=True)],
         openers=[(c["href"], c["title"]) for c in openers],
         techniques=[(c["href"], c["title"]) for c in techniques],
         tools=tools, prefixes=nav_prefixes,
