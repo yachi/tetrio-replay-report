@@ -103,13 +103,24 @@ def _overview_of(name, run):
     return max(hits, key=len) if hits else None
 
 
+_BREAKS = " ：:，,（()）・·/—-"
+
+
 def _short(title, overview_title):
     """A family pill's label: the page title less what it shares with the overview's."""
     n = 0
     while n < min(len(title), len(overview_title)) and title[n] == overview_title[n]:
         n += 1
-    rest = title[n:].lstrip(" ：:，,（(").rstrip("）)") if n >= 2 else title
-    rest = rest or title
+    if n < len(title) and n < len(overview_title):  # stopped mid-word: back up to a break
+        while n and title[n - 1] not in _BREAKS:
+            n -= 1
+    rest = title[n:].lstrip(" ：:，,・·/") if n >= 2 else title
+    for o, c in (("（", "）"), ("(", ")")):
+        while rest.endswith(c) and rest.count(c) > rest.count(o):
+            rest = rest[:-1]
+        if rest.startswith(o) and rest.endswith(c) and rest.count(o) == 1:
+            rest = rest[1:-1]
+    rest = rest.strip() or title
     return rest if len(rest) <= 16 else rest[:15] + "…"
 
 
@@ -123,7 +134,7 @@ STYLE = """<style id="sn-style">
 #site-nav{--sn-bg:#f6f7f9;--sn-fg:#1f2328;--sn-mut:#59636e;--sn-bd:#d0d7de;--sn-ac:#0969da;
  font:14px/1.45 system-ui,-apple-system,"PingFang HK","Noto Sans HK",sans-serif;background:var(--sn-bg);
  color:var(--sn-fg);border-bottom:1px solid var(--sn-bd);padding:6px 12px;margin:0 0 8px;box-sizing:border-box;
- max-width:100%;overflow-wrap:anywhere;position:relative;z-index:30}
+ max-width:100%;overflow-wrap:anywhere;position:relative;z-index:100}
 @media (prefers-color-scheme:dark){#site-nav{--sn-bg:#161b22;--sn-fg:#e6edf3;--sn-mut:#9198a1;--sn-bd:#30363d;--sn-ac:#4493f8}}
 #site-nav a{color:var(--sn-ac);text-decoration:none}
 #site-nav a:hover{text-decoration:underline}
@@ -164,7 +175,7 @@ if(top){var f=function(){top.classList.toggle('sn-show',window.scrollY>600);};
  window.addEventListener('scroll',f,{passive:true});f();
  top.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});}
 var toc=nav.querySelector('.sn-toc');if(!toc)return;
-var hs=[].filter.call(document.querySelectorAll('h2'),function(h){return !nav.contains(h)&&h.offsetParent!==null||h.closest('details')});
+var hs=[].filter.call(document.querySelectorAll('h2'),function(h){return !nav.contains(h)&&h.offsetParent!==null});
 if(hs.length<3)return;
 var b=document.createElement('b');b.textContent='本頁目錄';toc.appendChild(b);
 hs.forEach(function(h,i){if(!h.id)h.id='sn-h'+i;var a=document.createElement('a');
@@ -289,6 +300,8 @@ def apply(name, page, ctx):
     extra = "" if name == PRACTICE else TOP_BUTTON
     page = page[:at] + STYLE + h + page[at:]
     end = page.rfind("</body>")
+    if end < 0:
+        end = page.rfind("</html>")
     tail = extra + SCRIPT
     return page[:end] + tail + page[end:] if end >= 0 else page + tail
 

@@ -772,7 +772,7 @@ def main(argv=None):
                              pc_miss_page.PREFIX, cspin_miss_page.PREFIX, cutcopy_practice_page.PREFIX]})
     ctx = site_nav.Context(
         reports=[(c["href"], c["date"]) for c in sorted(cards, key=lambda c: c["date"], reverse=True)],
-        replays=[(r["href"], r["date"]) for r in sorted(replays, key=lambda r: r["date"], reverse=True)],
+        replays=[(r["href"], r["date"]) for r in sorted(replays, key=lambda r: r["date"])],
         openers=[(c["href"], c["title"]) for c in openers],
         techniques=[(c["href"], c["title"]) for c in techniques],
         tools=tools, prefixes=nav_prefixes,
