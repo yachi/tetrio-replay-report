@@ -10,7 +10,7 @@ from pipeline import stray_cannon_page
 from pipeline import btcannon_page, doubledagger_page, imperialcross_page, stmbcave_page, stsd_page
 from pipeline import cutcopy_page, shachikutrain_page, parapet_page, kaidan_page, dtcannon_page
 from pipeline import basicdonating_page, kingcrimson_page, cavetsstst_page, hamburger_page
-from pipeline import accidental_page
+from pipeline import accidental_page, cspin_page
 
 #: every opener route site, in the order its card appears under 定式路線
 ROUTE_SITES = [stray_cannon_page.SITE, honey_cup_page.SITE, mountainous2_page.SITE, stickspin_page.SITE,
@@ -29,4 +29,4 @@ TECHNIQUE_SITES = [stsd_page.SITE, stmbcave_page.SITE, imperialcross_page.SITE, 
                    btcannon_page.SITE, cutcopy_page.SITE, shachikutrain_page.SITE, parapet_page.SITE,
                    kaidan_page.SITE, dtcannon_page.SITE, basicdonating_page.SITE,
                    kingcrimson_page.SITE, cavetsstst_page.SITE, hamburger_page.SITE,
-                   accidental_page.SITE]
+                   accidental_page.SITE, cspin_page.SITE]
