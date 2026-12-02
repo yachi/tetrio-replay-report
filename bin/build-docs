@@ -27,9 +27,7 @@ being deployed closes that hole by construction; --check survives as the determi
 and still exits 1 naming the files that differ.
 """
 import argparse
-import filecmp
 import json
-import shutil
 import sys
 from html import escape
 from pathlib import Path
@@ -57,7 +55,7 @@ def _root(session):
 
 sys.path.insert(0, str(REPO))
 from pipeline import docs_gate, forecast_pooled, replay_page, replay_section, route_page  # noqa: E402
-from pipeline import cspin_miss_page, cutcopy_practice_page, dpc_page, forecast_page, pc_miss_page, sdpc_loop_page, tst_openers_page, tst_openers_tp_page, replay_labels, replay_links, secondpc_page, section_anchors, technique_page, video_links  # noqa: E402
+from pipeline import cspin_miss_page, cutcopy_practice_page, dpc_page, forecast_page, pc_miss_page, sdpc_loop_page, tst_openers_page, tst_openers_tp_page, replay_labels, replay_links, secondpc_page, section_anchors, site_nav, technique_page, video_links  # noqa: E402
 from pipeline.sites import INDEX_ROUTE_SITES, TECHNIQUE_SITES  # noqa: E402
 
 # (session dir, artefact subdir, output name, label, blurb)
@@ -263,8 +261,17 @@ h2{font-size:1.05rem;letter-spacing:.02em;margin:3rem 0 1rem;
 footer{margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--line);
   font-size:.85rem;color:var(--muted)}
 a{color:var(--accent)}
+.jump{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:8px 0;margin:0 0 4px;background:var(--bg)}
+.jump a{flex:none;padding:4px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-size:.85rem;background:var(--card)}
+h2[id]{scroll-margin-top:48px}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em}
 """
+
+
+# A jump bar under the lede, one pill per index section (the ids `site_nav.SECTIONS` names, which
+# every page's shared header links to). Sticky, so the sections stay one tap away while scrolling.
+JUMP = ("<nav class='jump' aria-label='跳去'>" + "".join(
+    f"<a href='#{sid}'>{escape(label)}</a>" for sid, label in site_nav.SECTIONS) + "</nav>")
 
 
 def render_index(cards, totals, pooled_html=None, replays=(), openers=None, techniques=None):
@@ -283,7 +290,8 @@ def render_index(cards, totals, pooled_html=None, replays=(), openers=None, tech
         f"<strong>{totals['matches']}</strong> 場 match · "
         f"<strong>{totals['rounds']}</strong> 局 · "
         f"<strong>{totals['claims']}</strong> 條已驗證 claim</p>",
-        "<h2>戰報</h2><div class='grid'>",
+        JUMP,
+        "<h2 id='reports'>戰報</h2><div class='grid'>",
     ]
     # Newest first: ARTEFACTS is kept in date order, the page lists the latest night at the top.
     for c in sorted(cards, key=lambda c: c["date"], reverse=True):
@@ -308,7 +316,7 @@ def render_index(cards, totals, pooled_html=None, replays=(), openers=None, tech
     # One per session that has a replay artefact. Simulator output, so these sit after the proved
     # reports, carry no claim count, and say what they are on the pill.
     if replays:
-        parts.append("<h2>逐局重播</h2>"
+        parts.append("<h2 id='replays'>逐局重播</h2>"
                      "<p class='lede'>每晚每一局嘅模擬重播：兩個盤面並排、可以一粒一粒行，"
                      "下面有一幅由 replay 記錄嘅射埋事件畫嘅攻擊圖。盤面係模擬器推導，"
                      "唔屬於信任鏈，冇 claim 編號、冇 ✓ 標記。</p><div class='grid'>")
@@ -324,7 +332,7 @@ def render_index(cards, totals, pooled_html=None, replays=(), openers=None, tech
     # the same pill. Each case count is rendered from that opener's facts artefact, never typed, and
     # each card's words are its prose file's `index_card`.
     if openers:
-        parts.append("<h2>定式路線</h2><div class='grid'>")
+        parts.append("<h2 id='openers'>定式路線</h2><div class='grid'>")
         for o in openers:
             parts.append(
                 f"<a class='card' href='{escape(o['href'])}'>"
@@ -338,7 +346,7 @@ def render_index(cards, totals, pooled_html=None, replays=(), openers=None, tech
     # Each case count is rendered from that technique's facts artefact; the words are its prose's
     # `index_card`. No group at all while no technique is registered.
     if techniques:
-        parts.append("<h2>中盤手法</h2><div class='grid'>")
+        parts.append("<h2 id='midgame'>中盤手法</h2><div class='grid'>")
         for o in techniques:
             parts.append(
                 f"<a class='card' href='{escape(o['href'])}'>"
@@ -350,7 +358,7 @@ def render_index(cards, totals, pooled_html=None, replays=(), openers=None, tech
         parts.append("</div>")
     # Another game, measured from video rather than from replay files. It lives in its own repo and
     # site, so this card is a plain link and carries no figure: a count typed here could not be checked.
-    parts.append("<h2>其他遊戲</h2><div class='grid'>")
+    parts.append("<h2 id='games'>其他遊戲</h2><div class='grid'>")
     parts.append(
         "<a class='card' href='https://yachi.github.io/ppt2-replay-report/'>"
         "<div class='date'>PUYO PUYO TETRIS 2</div>"
@@ -359,7 +367,7 @@ def render_index(cards, totals, pooled_html=None, replays=(), openers=None, tech
         "分對手睇，每一局都有影片連結。唔係 TETR.IO 數字。另一個網站。</p>"
         "<span class='pill'>影片抽取 · 唔喺證明鏈入面</span></a>")
     parts.append("</div>")
-    parts.append("<h2>工具</h2><div class='grid'>")
+    parts.append("<h2 id='tools'>工具</h2><div class='grid'>")
     parts.append(
         "<a class='card' href='analyzer.html'>"
         "<div class='date'>TOOL</div><div class='title'>Replay 分析器</div>"
@@ -418,7 +426,8 @@ def replay_page_of(d, report_of, label_sources):
 
 def only(session):
     """`--only`: one night's report and replay page, written into the site directory. Nothing else is
-    rendered, written or removed, so it is a preview of those two pages and never a publish."""
+    rendered, written or removed, so it is a preview of those two pages and never a publish.
+    The shared site header (pipeline/site_nav.py) needs every page's siblings, so it is not added here."""
     rows = [a for a in ARTEFACTS if a[0] == session]
     if not rows:
         print(f"FAIL --only {session}: no published artefact has that date", file=sys.stderr)
@@ -465,6 +474,9 @@ def main(argv=None):
             return 2
         return only(args.only)
     drift = []
+    # Every page is rendered first and written (or compared) only at the end, once the whole site
+    # is known: `site_nav.apply` adds the shared header, which names every page's siblings.
+    pending = []
 
     DOCS.mkdir(exist_ok=True)
     cards = []
@@ -503,12 +515,8 @@ def main(argv=None):
             return 1
         # Linked to the night's replay page, or copied for a subset (see `report_page`).
         page, linked, lk = report_page(session, src)
-        if check:
-            dst = DOCS / out_name
-            if not dst.exists() or dst.read_text(encoding="utf-8") != page:
-                drift.append(f"docs/{out_name} differs from its published render of {src.relative_to(REPO)}")
-        else:
-            (DOCS / out_name).write_text(page, encoding="utf-8")
+        pending.append((out_name, page,
+                        f"docs/{out_name} differs from its published render of {src.relative_to(REPO)}"))
         cards.append(
             {"href": out_name, "date": session, "label": label,
              "blurb": blurb, "summary": summary}
@@ -537,14 +545,8 @@ def main(argv=None):
     for src in tool_pages:
         if not src.exists():
             continue
-        dst = DOCS / src.name
         rel = src.relative_to(REPO)
-        if check:
-            if not dst.exists() or not filecmp.cmp(src, dst, shallow=False):
-                drift.append(f"docs/{src.name} differs from {rel}")
-        else:
-            shutil.copyfile(src, dst)
-            print(f"  copied {rel} -> docs/{src.name}")
+        pending.append((src.name, src.read_bytes().decode("utf-8"), f"docs/{src.name} differs from {rel}"))
 
     # Per-session replay pages, RENDERED here (like index.html) rather than copied: --check
     # re-renders each from its session's sim/replay-facts.json + facts.json and byte-compares, so a
@@ -569,13 +571,7 @@ def main(argv=None):
                   file=sys.stderr)
             return 1
         produced.add(name)
-        dst = DOCS / name
-        if check:
-            if not dst.exists() or dst.read_text(encoding="utf-8") != page:
-                drift.append(f"docs/{name} differs from what {d.name}'s replay facts render")
-        else:
-            dst.write_text(page, encoding="utf-8")
-            print(f"  rendered {d.relative_to(REPO)} -> docs/{name} ({len(page.encode())} bytes)")
+        pending.append((name, page, f"docs/{name} differs from what {d.name}'s replay facts render"))
         replays.append({"href": name, "date": d.name, "matches": len(facts["matches"]),
                         "rounds": sum(len(m["rounds"]) for m in facts["matches"])})
     for stale in sorted(DOCS.glob("*-replay.html")):
@@ -606,13 +602,7 @@ def main(argv=None):
             if name.endswith("-replay.html") or not name.startswith(site.p.prefix):
                 print(f"FAIL {who} renders {name}, outside its prefix or in -replay.html", file=sys.stderr)
                 return 1
-            dst = DOCS / name
-            if check:
-                if not dst.exists() or dst.read_text(encoding="utf-8") != page:
-                    drift.append(f"docs/{name} differs from what the {who} artefacts render")
-            else:
-                dst.write_text(page, encoding="utf-8")
-                print(f"  rendered docs/{name} ({len(page.encode())} bytes)")
+            pending.append((name, page, f"docs/{name} differs from what the {who} artefacts render"))
         for stale in sorted(DOCS.glob(f"{site.p.prefix}*.html")):
             if stale.name not in rs_pages:
                 if check:
@@ -631,13 +621,7 @@ def main(argv=None):
     sl_inputs = sl_site.load_inputs(str(REPO))
     sl_pages = sl_site.render_all(str(REPO), sl_inputs)
     for name, page in sl_pages.items():
-        dst = DOCS / name
-        if check:
-            if not dst.exists() or dst.read_text(encoding="utf-8") != page:
-                drift.append(f"docs/{name} differs from what the SDPC loop read renders")
-        else:
-            dst.write_text(page, encoding="utf-8")
-            print(f"  rendered docs/{name} ({len(page.encode())} bytes)")
+        pending.append((name, page, f"docs/{name} differs from what the SDPC loop read renders"))
     for stale in sorted(DOCS.glob(f"{sdpc_loop_page.PREFIX}*.html")):
         if stale.name not in sl_pages:
             if check:
@@ -653,13 +637,7 @@ def main(argv=None):
     to_inputs = tst_openers_page.load_inputs(str(REPO))
     to_pages = {**tst_openers_page.render_all(str(REPO), to_inputs), **tst_openers_tp_page.render_all(str(REPO))}
     for name, page in to_pages.items():
-        dst = DOCS / name
-        if check:
-            if not dst.exists() or dst.read_text(encoding="utf-8") != page:
-                drift.append(f"docs/{name} differs from what the TST opener artefact renders")
-        else:
-            dst.write_text(page, encoding="utf-8")
-            print(f"  rendered docs/{name} ({len(page.encode())} bytes)")
+        pending.append((name, page, f"docs/{name} differs from what the TST opener artefact renders"))
     for stale in sorted(DOCS.glob(f"{tst_openers_page.PREFIX}*.html")):
         if stale.name not in to_pages:
             if check:
@@ -681,13 +659,7 @@ def main(argv=None):
             if name.endswith("-replay.html") or not name.startswith(site.p.prefix):
                 print(f"FAIL {who} renders {name}, outside its prefix or in -replay.html", file=sys.stderr)
                 return 1
-            dst = DOCS / name
-            if check:
-                if not dst.exists() or dst.read_text(encoding="utf-8") != page:
-                    drift.append(f"docs/{name} differs from what the {who} artefacts render")
-            else:
-                dst.write_text(page, encoding="utf-8")
-                print(f"  rendered docs/{name} ({len(page.encode())} bytes)")
+            pending.append((name, page, f"docs/{name} differs from what the {who} artefacts render"))
         for stale in sorted(DOCS.glob(f"{site.p.prefix}*.html")):
             if stale.name not in ts_pages:
                 if check:
@@ -712,13 +684,7 @@ def main(argv=None):
             if name.endswith("-replay.html") or not name.startswith(mod.PREFIX):
                 print(f"FAIL the {who} page renders {name}, outside its prefix or in -replay.html", file=sys.stderr)
                 return 1
-            dst = DOCS / name
-            if check:
-                if not dst.exists() or dst.read_text(encoding="utf-8") != page:
-                    drift.append(f"docs/{name} differs from what the {who} artefacts render")
-            else:
-                dst.write_text(page, encoding="utf-8")
-                print(f"  rendered docs/{name} ({len(page.encode())} bytes)")
+            pending.append((name, page, f"docs/{name} differs from what the {who} artefacts render"))
         for stale in sorted(DOCS.glob(f"{mod.PREFIX}*.html")):
             if stale.name not in site_pages:
                 if check:
@@ -733,13 +699,7 @@ def main(argv=None):
     pm_arts = pc_miss_page.load_all(str(REPO))
     pm_pages = pc_miss_page.render_all(str(REPO), pm_arts)
     for name, page in pm_pages.items():
-        dst = DOCS / name
-        if check:
-            if not dst.exists() or dst.read_text(encoding="utf-8") != page:
-                drift.append(f"docs/{name} differs from what the pc-miss artefacts render")
-        else:
-            dst.write_text(page, encoding="utf-8")
-            print(f"  rendered docs/{name} ({len(page.encode())} bytes)")
+        pending.append((name, page, f"docs/{name} differs from what the pc-miss artefacts render"))
     for stale in sorted(DOCS.glob(f"{pc_miss_page.PREFIX}*.html")):
         if stale.name not in pm_pages:
             if check:
@@ -754,13 +714,7 @@ def main(argv=None):
     cm_arts = cspin_miss_page.load_all(str(REPO))
     cm_pages = cspin_miss_page.render_all(str(REPO), cm_arts)
     for name, page in cm_pages.items():
-        dst = DOCS / name
-        if check:
-            if not dst.exists() or dst.read_text(encoding="utf-8") != page:
-                drift.append(f"docs/{name} differs from what the cspin-miss artefacts render")
-        else:
-            dst.write_text(page, encoding="utf-8")
-            print(f"  rendered docs/{name} ({len(page.encode())} bytes)")
+        pending.append((name, page, f"docs/{name} differs from what the cspin-miss artefacts render"))
     for stale in sorted(DOCS.glob(f"{cspin_miss_page.PREFIX}*.html")):
         if stale.name not in cm_pages:
             if check:
@@ -775,13 +729,7 @@ def main(argv=None):
     pr_site = cutcopy_practice_page.PracticeSite()
     pr_pages = pr_site.render_all(str(REPO))
     for name, page in pr_pages.items():
-        dst = DOCS / name
-        if check:
-            if not dst.exists() or dst.read_text(encoding="utf-8") != page:
-                drift.append(f"docs/{name} differs from what the practice drills render")
-        else:
-            dst.write_text(page, encoding="utf-8")
-            print(f"  rendered docs/{name} ({len(page.encode())} bytes)")
+        pending.append((name, page, f"docs/{name} differs from what the practice drills render"))
     for stale in sorted(DOCS.glob(f"{cutcopy_practice_page.PREFIX}*.html")):
         if stale.name not in pr_pages:
             if check:
@@ -812,6 +760,33 @@ def main(argv=None):
         for p in problems:
             print(f"FAIL {p}", file=sys.stderr)
         return 1
+
+    tools = [("analyzer.html", "Replay 分析器")] + [
+        (name, title) for name, title, _ in CC_PAGES
+        if (REPO / "tools" / "cc-coach" / "pages" / name).exists()]
+    nav_prefixes = {p: "openers" for p in
+                    [s.p.prefix for s in INDEX_ROUTE_SITES] + [sdpc_loop_page.PREFIX, tst_openers_page.PREFIX]}
+    nav_prefixes.update({p: "midgame" for p in
+                         [s.p.prefix for s in TECHNIQUE_SITES] + [
+                             dpc_page.PREFIX, secondpc_page.PREFIX, forecast_page.PREFIX,
+                             pc_miss_page.PREFIX, cspin_miss_page.PREFIX, cutcopy_practice_page.PREFIX]})
+    ctx = site_nav.Context(
+        reports=[(c["href"], c["date"]) for c in sorted(cards, key=lambda c: c["date"], reverse=True)],
+        replays=[(r["href"], r["date"]) for r in sorted(replays, key=lambda r: r["date"])],
+        openers=[(c["href"], c["title"]) for c in openers],
+        techniques=[(c["href"], c["title"]) for c in techniques],
+        tools=tools, prefixes=nav_prefixes,
+        titles={name: site_nav.title_of(page) for name, page, _ in pending})
+    for name, page, msg in pending:
+        page = site_nav.apply(name, page, ctx)
+        dst = DOCS / name
+        if check:
+            if not dst.exists() or dst.read_bytes() != page.encode("utf-8"):
+                drift.append(msg)
+        else:
+            dst.write_bytes(page.encode("utf-8"))
+    if not check:
+        print(f"  wrote {len(pending)} pages with the shared site header")
 
     index = render_index(cards, totals, pooled_html, replays, openers, techniques)
     if check:

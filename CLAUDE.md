@@ -925,6 +925,14 @@ equivalent marker pair.
   `pipeline/section_anchors.py`**: each section's first `h2.section-title` links to its own `#<id>`
   (text outside any existing link is wrapped, so 最癲一局's replay link is kept), with the same
   refuse-a-text-change check. report.html is still untouched.
+- **Every page but the index carries one shared header (since 2026-12-02, yachi: 「同noen 合作改善成個page嘅
+  navigation flows」).** `pipeline/site_nav.py` adds `<header id="site-nav">`: a breadcrumb to the page's index
+  section, a 目錄 `<details>` menu (the index sections, plus a 本頁目錄 built at run time from the page's `h2`s),
+  上一個／下一個 and a `<select>` over its siblings (nights, replays, openers, techniques, tools), the family's
+  pages as pills, a report↔replay link, and a floating ↑ button; 「← 全部戰報」 links point at the index section.
+  `bin/build-docs` renders every page first and applies it last (the header needs the whole sibling lists), so
+  `--only` previews have no header. The index gets section ids and a sticky jump bar instead. A new page family
+  needs its prefix in build-docs' `nav_prefixes`, or its header has no section, siblings or family.
 - **The rendered site is driven in a phone-sized browser (since 2026-11-23, yachi's choice).**
   The `docs` job runs `tools/site-check/check.js _site` after the second render: every page at
   390 px must load with no uncaught error, console error, failed request or request to another host,
