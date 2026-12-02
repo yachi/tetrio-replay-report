@@ -933,6 +933,11 @@ equivalent marker pair.
   `bin/build-docs` renders every page first and applies it last (the header needs the whole sibling lists), so
   `--only` previews have no header. The index gets section ids and a sticky jump bar instead. A new page family
   needs its prefix in build-docs' `nav_prefixes`, or its header has no section, siblings or family.
+  Its script also draws a reading-progress bar, and at run time folds a long method note (past its first block and
+  any quarantine sentence) into a `<details class="sn-fold">` (opened for print); the page's static HTML, and so every
+  page audit, is unchanged. The old per-page top bars (`nav.scp-top`, `nav.rpg-top`) stay in the HTML for the audits
+  and are hidden by its CSS, since the header carries every link they did. Nights and replays are listed newest
+  first; the index shows six of each and folds the rest in `<details class='older'>`.
 - **The rendered site is driven in a phone-sized browser (since 2026-11-23, yachi's choice).**
   The `docs` job runs `tools/site-check/check.js _site` after the second render: every page at
   390 px must load with no uncaught error, console error, failed request or request to another host,
