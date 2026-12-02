@@ -874,6 +874,11 @@ jobs:
       - name: Check the section-anchor pass
         if: env.INPUTS_UNCHANGED != '1'
         run: python3 -m pipeline.section_anchors --selftest
+      # Every page but the index gets one shared header (pipeline/site_nav.py): breadcrumb, 目錄 menu,
+      # prev/next among its siblings, and 「← 全部戰報」 pointed at its own index section.
+      - name: Check the shared site header
+        if: env.INPUTS_UNCHANGED != '1'
+        run: python3 -m pipeline.site_nav --selftest
       # A session's video/video.json (pipeline/video_section.py) links every match and round to
       # the recording; --selftest plants overlapping rounds, a wrong recovered score and the rest.
       - name: Check the video section
