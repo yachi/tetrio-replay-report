@@ -9,7 +9,7 @@
  "overview_title": "C-Spin 中盤手法",
  "technique_name": "C-Spin",
  "desc": "harddrop 個 C-Spin 頁畫嘅局部形狀，同 corpus 每一下中盤 T-spin Triple 逐個對：模擬器推導，唔屬於信任鏈。",
- "lede": "C-Spin（TKI積み）係一個先打 TST、再打 TSD 嘅手法（harddrop：「a kind of Triple Double Attack」）：一粒 J 喺左邊做屋頂，蓋住一個企直嘅 TST 位。第一粒 T 企直入去打 TST，消走三行之後，TST 剩低兩格空位：T 條脊上面嗰格（W），同埋個尖嗰欄、脊腳下面嗰格（N）。第二粒 T 瞓低、尖向下，要蓋住 W 同 N 兩格打 TSD，咁先算一個 C-Spin。佢多數係開局定式，但呢版係中盤手法：淨係計開局以外砌出嚟嘅。呢版將 harddrop 嘅圖照抄，再同 corpus 每一下 TST 對：T 企直落去嗰陣，佢周圍嗰個窗口係咪原頁畫嘅樣，同埋之後嗰粒 T 有冇蓋住 W 同 N 打到 TSD。對到之後再睇個形係咪用完整嘅方塊砌出嚟、係咪喺開局以外，過得晒規則嗰幾下先列出。",
+ "lede": "C-Spin（TKI積み）係一個先打 TST、再打 TSD 嘅手法（harddrop：「a kind of Triple Double Attack」）：一粒 J 喺左邊做屋頂，蓋住一個企直嘅 TST 位。第一粒 T 企直入去打 TST，消走三行之後，TST 剩低兩格空位：T 條脊上面嗰格（W），同埋個尖嗰欄、脊腳下面嗰格（N）。第二粒 T 瞓低、尖向下，要蓋住 W 同 N 兩格打 TSD，咁先算一個 C-Spin。佢多數係開局定式，但呢版係中盤手法：淨係計開局以外砌出嚟嘅。呢版將 harddrop 嘅圖照抄，再同 corpus 每一下 TST 對：T 企直落去嗰陣，佢周圍嗰個窗口係咪原頁畫嘅樣，同埋之後嗰粒 T 有冇蓋住 W 同 N 打到 TSD。對到之後再睇個形係咪用完整嘅方塊砌出嚟、係咪喺開局以外，過得晒規則嗰幾下先列出。列出嘅係 TST 嗰一下；之後嗰粒 T 有冇真係蓋住 W 同 N 打到 TSD，每一下都另外寫明。",
  "page_sentences": {
   "source": "盤面圖逐格轉錄自 harddrop 嘅 C-Spin 頁（Hard Drop Tetris Wiki，用 MediaWiki 自己嘅版本號同 sha1 釘住咗讀嗰個版本），轉錄有自己嘅 gate 核對；引號入面嘅英文係原頁原文。shiwehi.com 冇 C-Spin 嘅頁，所以呢版嘅主要來源係 harddrop。",
   "midgame": "C-Spin 多數係開局定式，但呢版係中盤手法：盤面係對住 T 嘅局部窗口比，唔係成個盤面比，邊一粒都可以。開局（頭 22 粒以內）對到嘅，表入面照數喺「開局」嗰欄，但唔算砌出嚟嘅中盤 C-Spin，唔會列出。",
@@ -67,7 +67,7 @@
   "under": "同一個窗口，喺 {kind} 度",
   "ablation": {
    "no_must_empty": "拎走「要空嘅格要空」",
-   "no_roof": "拎走 T 上面嗰兩行（J 屋頂同 W 嗰行）",
+   "no_roof": "拎走 J 屋頂嗰幾格（要空嘅格照樣要空）",
    "t_overlap": "唔要求 T 係窗口嘅 T，淨係要同窗口重疊"
   },
   "baseline": "T 企直嘅 TST（唔睇窗口；呢行係基線）",
