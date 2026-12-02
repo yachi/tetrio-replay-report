@@ -193,7 +193,7 @@ window.addEventListener('scroll',ps,{passive:true});window.addEventListener('res
 document.addEventListener('toggle',ps,true);pf();
 var KEEP=/模擬器|未經證明|信任鏈|證明鏈|claim|✓|示範|唔係 corpus|唔計入/;
 [].forEach.call(document.querySelectorAll('.method-note'),function(m){
- if(location.hash&&m.querySelector(location.hash.replace(/[^#\\w-]/g,'')||'#x'))return;
+ var h=location.hash.slice(1),t=null;try{t=h&&document.getElementById(decodeURIComponent(h))}catch(e){}if(t&&m.contains(t))return;
  for(var k=0;k<m.childNodes.length;k++){var c=m.childNodes[k];if(c.nodeType===3&&c.textContent.trim())return;}
  var els=[].filter.call(m.children,function(c){return !/^(SCRIPT|STYLE)$/.test(c.tagName);});
  if(els.length!==m.children.length)return;
