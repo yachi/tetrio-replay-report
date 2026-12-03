@@ -37,6 +37,10 @@ details.inc{margin-top:10px}
 .kc-held{border-color:var(--accent);color:var(--fg)}
 .stats b{font-size:1.05rem}
 .pairl,.fboth{margin:.3em 0;padding:4px 8px;border-left:3px solid var(--accent);background:var(--panel)}
+.pairl .ph{font-size:.8rem;color:var(--muted)}
+.pairl [data-pair]{font-weight:600;font-size:1.02rem}
+.stats.sm b{font-size:.92rem}
+.stats .onel{color:var(--muted)}
 .pairl b,.fboth b{color:var(--fg)}
 .od{margin:.4em 0 .8em;padding:6px 10px;border:1px solid var(--line);border-radius:6px}.od h5{margin:0 0 .3em;font-size:.95em}.od p{margin:.2em 0}.od-l{margin:.2em 0;padding-left:1.2em}.od-k{font-weight:800}
 .od-how{margin-top:.3em}.od-how summary{cursor:pointer}
