@@ -4,8 +4,15 @@
 //!
 //! - The PC frame is 4 rows. Placements are the engine's movegen without 180 (`Gen::EngineNo180`),
 //!   which includes tucks and spins, so there is no soft-drop limit.
-//! - `regions_ok` prunes a board whose empty regions are not all multiples of 4 cells: the PC
-//!   solver's own rule. It is not strictly sound across line clears.
+//! - No region pruning: the PC solver's `regions_ok` rule (every empty region a multiple of 4
+//!   cells) is unsound across line clears, so G is built unpruned.
+//! - Sharded: `pc2bag shard <s> <n>` keeps level-1 node i of G only when i % n == s and prints one
+//!   line per completable opener (key, B1 bits, a sample order, its build). Every build order
+//!   starts at exactly one level-1 node, so B1 is the OR over shards. `pc2bag merge <files>`
+//!   unions the shards and writes the JSON.
+//! - A bag-1 game that held a piece and placed all seven (the held one when bag 2's first piece
+//!   arrives) ends with that bag-2 piece in hold, which reaches the same bag-2 sequences as an
+//!   empty hold; R1 files it under the empty-hold key too.
 //! - G: level k = boards after k distinct bag-1 pieces placed. An OPENER is a level-7 board (hold
 //!   empty, 3 more pieces needed) or a level-6 board with its missing kind K in hold (4 more).
 //! - B1(A): the 5040 bag-1 orders (o1) from which some hold policy places exactly A's pieces in
@@ -33,25 +40,6 @@ fn get(b: &Bits, i: usize) -> bool { b[i >> 6] >> (i & 63) & 1 != 0 }
 fn pop(b: &Bits) -> u64 { b.iter().map(|w| w.count_ones() as u64).sum() }
 fn or(a: &mut Bits, b: &Bits) { for i in 0..W { a[i] |= b[i]; } }
 
-fn regions_ok(rows: &[u16], h: i32) -> bool {
-    let n = (h * 10) as usize;
-    let mut empty = [0u8; 160];
-    for y in 0..h as usize { let m = rows.get(y).copied().unwrap_or(0); for x in 0..10 { empty[y * 10 + x] = if m >> x & 1 != 0 { 0 } else { 1 }; } }
-    let mut st = Vec::with_capacity(64);
-    for s in 0..n {
-        if empty[s] == 0 { continue; }
-        let mut cnt = 0; empty[s] = 0; st.push(s);
-        while let Some(c) = st.pop() {
-            cnt += 1; let (x, y) = (c % 10, c / 10);
-            if x > 0 && empty[c - 1] != 0 { empty[c - 1] = 0; st.push(c - 1); }
-            if x < 9 && empty[c + 1] != 0 { empty[c + 1] = 0; st.push(c + 1); }
-            if y > 0 && empty[c - 10] != 0 { empty[c - 10] = 0; st.push(c - 10); }
-            if (y as i32) < h - 1 && empty[c + 10] != 0 { empty[c + 10] = 0; st.push(c + 10); }
-        }
-        if cnt % 4 != 0 { return false; }
-    }
-    true
-}
 fn bkey(rows: &[u16], h: i32) -> u64 {
     let mut k = 0u64; for (i, &m) in rows.iter().enumerate() { k |= (m as u64) << (10 * i); }
     k | (h as u64) << 40
@@ -106,7 +94,6 @@ fn complete(rows: &[u16], h: i32, memo: &mut Memo) -> Rc<Vec<u16>> {
         let list = placements(GEN, rows, PIECES[c as usize], h);
         for cells in list.iter() {
             let nh = apply(rows, cells, h, &mut buf);
-            if nh != 0 && !regions_ok(&buf, nh) { continue; }
             let child = buf.clone();
             let sub = complete(&child, nh, memo);
             let base = (c as u16 + 1) * 8u16.pow((l - 1) as u32);
@@ -147,7 +134,6 @@ fn pc_steps(rows: &[u16], h: i32, g: &Grid, kinds: &[u8]) -> Option<Vec<(u8, [u8
     let mut buf = Vec::new();
     for cells in placements(GEN, rows, PIECES[c as usize], h).iter() {
         let nh = apply(rows, cells, h, &mut buf);
-        if nh != 0 && !regions_ok(&buf, nh) { continue; }
         let child = buf.clone();
         let ng = gapply(g, cells, h, PIECES[c as usize]);
         gcheck(&ng, &child);
@@ -159,21 +145,18 @@ fn pc_steps(rows: &[u16], h: i32, g: &Grid, kinds: &[u8]) -> Option<Vec<(u8, [u8
     None
 }
 
-struct Opener { level: usize, idx: u32, hold: u8, b1: Box<Bits>, c2: Box<Bits>, nb1: u64, nc2: u64, nperm: usize, sample: u32 }
-
-fn main() {
-    let t0 = std::time::Instant::now();
-    let ps = perms();
-    let log = |s: String| eprintln!("[{:7.1}s] {}", t0.elapsed().as_secs_f64(), s);
-
+fn tables(ps: &[[u8; 7]]) -> (HashMap<u32, Bits>, Vec<Bits>) {
     // R1: bag-1 placed order + final hold -> o1 set.
     let mut r1: HashMap<u32, Bits> = HashMap::new();
     let mut out = Vec::new();
     for (o, seq) in ps.iter().enumerate() {
         out.clear(); sim(seq, 0, NONE, 0, 0, None, &mut out);
-        for &(code, hold) in &out { set(r1.entry(code * 8 + tag(hold)).or_insert([0; W]), o); }
+        for &(code, hold) in &out {
+            set(r1.entry(code * 8 + tag(hold)).or_insert([0; W]), o);
+            // Held piece placed when bag 2 arrives: seven placed, an empty-hold equivalent.
+            if hold != NONE { set(r1.entry((code * 8 + hold as u32 + 1) * 8).or_insert([0; W]), o); }
+        }
     }
-    log(format!("R1 keys {}", r1.len()));
     // R2: start hold tag * 4096 + placed code -> o2 set.
     let mut r2: Vec<Bits> = vec![[0; W]; 8 * 4096];
     for t in 0..8u32 {
@@ -184,9 +167,30 @@ fn main() {
             for &(code, _) in &out { assert!(code < 4096); set(&mut r2[(t * 4096 + code) as usize], o); }
         }
     }
-    log("R2 done".into());
+    (r1, r2)
+}
 
-    // G.
+fn opener_hold(k: u64) -> u8 {
+    let mask = ((k >> 44) & 127) as u8;
+    if mask == 127 { NONE } else { (0..7u8).find(|c| mask >> c & 1 == 0).unwrap() }
+}
+/// Bag-2 orders that complete the opener, and the completing kind sequences.
+fn c2_of(k: u64, r2: &[Bits], memo: &mut Memo) -> (Bits, Rc<Vec<u16>>) {
+    let (rows, h, _) = decode(k);
+    let t = tag(opener_hold(k));
+    let seqs = complete(&rows, h, memo);
+    let mut b: Bits = [0; W];
+    for &s in seqs.iter() { or(&mut b, &r2[(t * 4096 + s as u32) as usize]); }
+    (b, seqs)
+}
+
+fn shard(s: usize, n: usize) {
+    let t0 = std::time::Instant::now();
+    let log = |m: String| eprintln!("[{:7.1}s] shard {}/{} {}", t0.elapsed().as_secs_f64(), s, n, m);
+    let ps = perms();
+    let (r1, r2) = tables(&ps);
+    log("tables done".into());
+
     let mut levels: Vec<Level> = vec![Level { keys: vec![key(&[], 4, 0)], parent: vec![(0, NONE, [0; 4])], children: vec![] }];
     let mut buf = Vec::new();
     for k in 0..7 {
@@ -200,7 +204,6 @@ fn main() {
                 if mask >> c & 1 != 0 { continue; }
                 for cells in placements(GEN, &rows, PIECES[c as usize], h).iter() {
                     let nh = apply(&rows, cells, h, &mut buf);
-                    if !regions_ok(&buf, nh) { continue; }
                     let nk = key(&buf, nh, mask | 1 << c);
                     let j = *map.entry(nk).or_insert_with(|| {
                         nl.keys.push(nk); nl.parent.push((i as u32, c, *cells)); (nl.keys.len() - 1) as u32
@@ -211,41 +214,46 @@ fn main() {
             ch.sort_unstable(); ch.dedup();
             ch_all.push(ch);
         }
+        if k == 0 {
+            // Keep this shard's level-1 nodes only.
+            let total = nl.keys.len();
+            let mut remap = vec![u32::MAX; total];
+            let mut kl = Level { keys: vec![], parent: vec![], children: vec![] };
+            for j in 0..total {
+                if j % n != s { continue; }
+                remap[j] = kl.keys.len() as u32; kl.keys.push(nl.keys[j]); kl.parent.push(nl.parent[j]);
+            }
+            for ch in ch_all.iter_mut() {
+                ch.retain(|&(_, j)| remap[j as usize] != u32::MAX);
+                for e in ch.iter_mut() { e.1 = remap[e.1 as usize]; }
+            }
+            log(format!("level 1 nodes {} of {}", kl.keys.len(), total));
+            nl = kl;
+        } else {
+            log(format!("level {} nodes {}", k + 1, nl.keys.len()));
+        }
         levels[k].children = ch_all;
-        log(format!("level {} nodes {}", k + 1, nl.keys.len()));
         levels.push(nl);
     }
     levels[7].children = vec![vec![]; levels[7].keys.len()];
 
-    // c2 for every opener.
     let mut memo: Memo = HashMap::new();
-    let mut c2s: [HashMap<u32, (Box<Bits>, Rc<Vec<u16>>)>; 8] = Default::default();
+    let mut good: [Vec<bool>; 8] = Default::default();
     for lv in [7usize, 6] {
-        for (i, &kk) in levels[lv].keys.iter().enumerate() {
-            let (rows, h, mask) = decode(kk);
-            let hold = if lv == 7 { NONE } else { (0..7u8).find(|c| mask >> c & 1 == 0).unwrap() };
-            let t = tag(hold);
-            let need = (10 * h - filled(&rows)) / 4;
-            assert_eq!(need, if lv == 7 { 3 } else { 4 });
-            let seqs = complete(&rows, h, &mut memo);
-            let mut b: Bits = [0; W];
-            for &s in seqs.iter() { or(&mut b, &r2[(t * 4096 + s as u32) as usize]); }
-            if pop(&b) > 0 { c2s[lv].insert(i as u32, (Box::new(b), seqs)); }
-        }
-        log(format!("level {} completable {} (memo {})", lv, c2s[lv].len(), memo.len()));
+        good[lv] = levels[lv].keys.iter().map(|&kk| {
+            if lv == 6 { let need = { let (r, h, _) = decode(kk); (10 * h - filled(&r)) / 4 }; assert_eq!(need, 4); }
+            pop(&c2_of(kk, &r2, &mut memo).0) > 0
+        }).collect();
+        log(format!("level {} completable {} (memo {})", lv, good[lv].iter().filter(|&&g| g).count(), memo.len()));
     }
-
-    // Useful nodes (ancestors of completable openers).
     let mut useful: Vec<Vec<bool>> = levels.iter().map(|l| vec![false; l.keys.len()]).collect();
     for k in (0..8).rev() {
         for i in 0..levels[k].keys.len() {
-            let mut u = (k == 7 || k == 6) && c2s[k].contains_key(&(i as u32));
+            let mut u = (k == 7 || k == 6) && good[k][i];
             if !u { u = levels[k].children[i].iter().any(|&(_, j)| useful[k + 1][j as usize]); }
             useful[k][i] = u;
         }
-        log(format!("level {} useful {}", k, useful[k].iter().filter(|&&u| u).count()));
     }
-    // Forward placed-kind orders.
     let mut pm: Vec<Vec<Vec<u32>>> = levels.iter().map(|l| vec![vec![]; l.keys.len()]).collect();
     pm[0][0] = vec![0];
     for k in 0..7 {
@@ -260,38 +268,85 @@ fn main() {
             if k == 6 { pm[k][i] = src; }
         }
         for v in pm[k + 1].iter_mut() { v.sort_unstable(); v.dedup(); }
-        log(format!("perms level {} done", k + 1));
     }
-
-    // Openers with B1.
-    let mut ops: Vec<Opener> = Vec::new();
+    let mut out = String::new();
+    let mut cnt = 0;
     for lv in [7usize, 6] {
-        let mut ids: Vec<&u32> = c2s[lv].keys().collect(); ids.sort();
-        for &i in ids {
-            let (rows, h, mask) = decode(levels[lv].keys[i as usize]);
-            let _ = (rows, h);
-            let hold = if lv == 7 { NONE } else { (0..7u8).find(|c| mask >> c & 1 == 0).unwrap() };
-            let t = tag(hold);
-            let mut b: Bits = [0; W];
-            let pl = &pm[lv][i as usize];
+        for i in 0..levels[lv].keys.len() {
+            if !good[lv][i] { continue; }
+            let kk = levels[lv].keys[i];
+            let t = tag(opener_hold(kk));
+            let pl = &pm[lv][i];
             assert!(!pl.is_empty());
+            let mut b: Bits = [0; W];
             for &p in pl { or(&mut b, r1.get(&(p * 8 + t)).expect("R1 key missing")); }
-            let c2 = c2s[lv][&i].0.clone();
-            let (nb1, nc2) = (pop(&b), pop(&c2));
-            ops.push(Opener { level: lv, idx: i, hold, b1: Box::new(b), c2, nb1, nc2, nperm: pl.len(), sample: pl[0] });
+            let mut chain = Vec::new();
+            let (mut l, mut j) = (lv, i as u32);
+            while l > 0 { let (p, c, cells) = levels[l].parent[j as usize]; chain.push((c, cells)); j = p; l -= 1; }
+            chain.reverse();
+            write!(out, "{:x} ", kk).unwrap();
+            for w in b.iter() { write!(out, "{:016x}", w).unwrap(); }
+            write!(out, " {} ", pl[0]).unwrap();
+            for (q, (c, cells)) in chain.iter().enumerate() {
+                if q > 0 { out.push('/'); }
+                write!(out, "{}:{},{},{},{}", c, cells[0], cells[1], cells[2], cells[3]).unwrap();
+            }
+            out.push('\n'); cnt += 1;
         }
     }
-    log(format!("openers {}", ops.len()));
+    print!("{}", out);
+    log(format!("openers {}", cnt));
+}
+
+struct Opener { key: u64, hold: u8, b1: Box<Bits>, c2: Box<Bits>, nb1: u64, nc2: u64, sample: u32, chain: Vec<(u8, [u8; 4])>, seqs: Rc<Vec<u16>> }
+
+fn merge(files: &[String]) {
+    let t0 = std::time::Instant::now();
+    let log = |m: String| eprintln!("[{:7.1}s] merge {}", t0.elapsed().as_secs_f64(), m);
+    let ps = perms();
+    let (_r1, r2) = tables(&ps);
+    let mut files = files.to_vec(); files.sort();
+    let mut by: HashMap<u64, (Bits, u32, Vec<(u8, [u8; 4])>)> = HashMap::new();
+    let mut lines = 0u64;
+    for f in &files {
+        let txt = std::fs::read_to_string(f).expect("read shard");
+        for line in txt.lines() {
+            let mut it = line.split(' ');
+            let kk = u64::from_str_radix(it.next().unwrap(), 16).unwrap();
+            let hx = it.next().unwrap(); assert_eq!(hx.len(), 16 * W);
+            let mut b: Bits = [0; W];
+            for w in 0..W { b[w] = u64::from_str_radix(&hx[16 * w..16 * w + 16], 16).unwrap(); }
+            let sample: u32 = it.next().unwrap().parse().unwrap();
+            let chain: Vec<(u8, [u8; 4])> = it.next().unwrap().split('/').map(|st| {
+                let (c, r) = st.split_once(':').unwrap();
+                let v: Vec<u8> = r.split(',').map(|x| x.parse().unwrap()).collect();
+                (c.parse().unwrap(), [v[0], v[1], v[2], v[3]])
+            }).collect();
+            lines += 1;
+            match by.get_mut(&kk) {
+                Some(e) => { or(&mut e.0, &b); e.1 = e.1.min(sample); }
+                None => { by.insert(kk, (b, sample, chain)); }
+            }
+        }
+    }
+    log(format!("shards {} lines {} openers {}", files.len(), lines, by.len()));
+    let mut keys: Vec<u64> = by.keys().copied().collect(); keys.sort();
+    let mut memo: Memo = HashMap::new();
+    let mut ops: Vec<Opener> = Vec::new();
+    for kk in keys {
+        let (b, sample, chain) = by.remove(&kk).unwrap();
+        let (c2, seqs) = c2_of(kk, &r2, &mut memo);
+        let (nb1, nc2) = (pop(&b), pop(&c2));
+        assert!(nb1 > 0 && nc2 > 0);
+        ops.push(Opener { key: kk, hold: opener_hold(kk), b1: Box::new(b), c2: Box::new(c2), nb1, nc2, sample, chain, seqs });
+    }
 
     // Mirrors.
     let okey = |rows: &[u16], h: i32, hold: u8| bkey(rows, h) | (tag(hold) as u64) << 44;
     let mut omap: HashMap<u64, usize> = HashMap::new();
-    for (n, o) in ops.iter().enumerate() {
-        let (rows, h, _) = decode(levels[o.level].keys[o.idx as usize]);
-        omap.insert(okey(&rows, h, o.hold), n);
-    }
+    for (n, o) in ops.iter().enumerate() { let (rows, h, _) = decode(o.key); omap.insert(okey(&rows, h, o.hold), n); }
     let mirror: Vec<Option<usize>> = ops.iter().map(|o| {
-        let (rows, h, _) = decode(levels[o.level].keys[o.idx as usize]);
+        let (rows, h, _) = decode(o.key);
         let mh = if o.hold == NONE { NONE } else { MIRK[o.hold as usize] };
         omap.get(&okey(&mirror_rows(&rows), h, mh)).copied()
     }).collect();
@@ -305,7 +360,6 @@ fn main() {
         s
     };
 
-    // Whole-population figures.
     let mut best = vec![0u64; NP];
     let mut uni: Vec<Bits> = vec![[0; W]; NP];
     for o in &ops {
@@ -316,30 +370,23 @@ fn main() {
     let o1_any = best.iter().filter(|&&b| b > 0).count();
     log(format!("best {} full {} o1_any {}", best_num, full_num, o1_any));
 
-    // Rankings.
     let mut order: Vec<usize> = (0..ops.len()).collect();
-    order.sort_by_key(|&n| (std::cmp::Reverse(ops[n].nb1 * ops[n].nc2), levels[ops[n].level].keys[ops[n].idx as usize], ops[n].level));
+    order.sort_by_key(|&n| (std::cmp::Reverse(ops[n].nb1 * ops[n].nc2), ops[n].key));
     let mut pairs: Vec<(u64, usize, Option<usize>)> = Vec::new();
     for n in 0..ops.len() {
         match mirror[n] { Some(m) if m < n => continue, m => pairs.push((pair_num(n, m), n, m)) }
     }
     pairs.sort_by_key(|&(p, n, _)| (std::cmp::Reverse(p), n));
 
-    // Colour + example PC for an opener.
     let describe = |n: usize| -> String {
         let o = &ops[n];
-        let mut chain = Vec::new();
-        let (mut lv, mut i) = (o.level, o.idx);
-        while lv > 0 { let (p, c, cells) = levels[lv].parent[i as usize]; chain.push((c, cells)); i = p; lv -= 1; }
-        chain.reverse();
         let mut g: Grid = vec![]; let (mut rows, mut h) = (Vec::<u16>::new(), 4);
         let mut b = Vec::new();
-        for (c, cells) in &chain { let nh = apply(&rows, cells, h, &mut b); g = gapply(&g, cells, h, PIECES[*c as usize]); rows = b.clone(); h = nh; gcheck(&g, &rows); }
-        let (r2rows, r2h, _) = decode(levels[o.level].keys[o.idx as usize]);
-        assert_eq!((r2rows.clone(), r2h), (rows.clone(), h));
-        let seqs = &c2s[o.level][&o.idx].1;
+        for (c, cells) in &o.chain { let nh = apply(&rows, cells, h, &mut b); g = gapply(&g, cells, h, PIECES[*c as usize]); rows = b.clone(); h = nh; gcheck(&g, &rows); }
+        let (kr, kh, _) = decode(o.key);
+        assert_eq!((kr, kh), (rows.clone(), h));
         let t = tag(o.hold);
-        let (bs, bc) = seqs.iter().map(|&s| (s, pop(&r2[(t * 4096 + s as u32) as usize]))).max_by_key(|&(s, c)| (c, std::cmp::Reverse(s))).unwrap();
+        let (bs, bc) = o.seqs.iter().map(|&s| (s, pop(&r2[(t * 4096 + s as u32) as usize]))).max_by_key(|&(s, c)| (c, std::cmp::Reverse(s))).unwrap();
         let kinds: Vec<u8> = letters(bs as u32).bytes().map(|ch| PIECES.iter().position(|&p| p == ch).unwrap() as u8).collect();
         let steps = pc_steps(&rows, h, &g, &kinds).expect("example PC not found");
         let mut st = String::new();
@@ -350,18 +397,16 @@ fn main() {
         let hold = if o.hold == NONE { "null".to_string() } else { format!("\"{}\"", PIECES[o.hold as usize] as char) };
         let m = mirror[n];
         let (mb1, mc2) = m.map_or((0, 0), |m| (ops[m].nb1, ops[m].nc2));
-        let sym = m == Some(n);
         let mut build = String::new();
-        for (k, (c, cells)) in chain.iter().enumerate() { if k > 0 { build.push(','); } write!(build, "{{\"piece\":\"{}\",\"cells\":{:?}}}", PIECES[*c as usize] as char, cells).unwrap(); }
-        format!("{{\"id\":{},\"grid\":{},\"rows\":{:?},\"h\":{},\"hold\":{},\"b1\":{},\"c2\":{},\"single_num\":{},\"mirror\":{},\"symmetric\":{},\"mirror_b1\":{},\"mirror_c2\":{},\"pair_num\":{},\"n_orders\":{},\"sample_order\":\"{}\",\"build\":[{}],\"pc_seq\":\"{}\",\"pc_seq_o2\":{},\"n_pc_seqs\":{},\"pc_steps\":[{}]}}",
-            n, gjson(&g), rows, h, hold, o.nb1, o.nc2, o.nb1 * o.nc2, m.map_or("null".into(), |m| m.to_string()), sym, mb1, mc2, pair_num(n, m),
-            o.nperm, letters(o.sample), build, letters(bs as u32), bc, seqs.len(), st)
+        for (k, (c, cells)) in o.chain.iter().enumerate() { if k > 0 { build.push(','); } write!(build, "{{\"piece\":\"{}\",\"cells\":{:?}}}", PIECES[*c as usize] as char, cells).unwrap(); }
+        format!("{{\"id\":{},\"grid\":{},\"rows\":{:?},\"h\":{},\"hold\":{},\"b1\":{},\"c2\":{},\"single_num\":{},\"mirror\":{},\"symmetric\":{},\"mirror_b1\":{},\"mirror_c2\":{},\"pair_num\":{},\"sample_order\":\"{}\",\"build\":[{}],\"pc_seq\":\"{}\",\"pc_seq_o2\":{},\"n_pc_seqs\":{},\"pc_steps\":[{}]}}",
+            n, gjson(&g), rows, h, hold, o.nb1, o.nc2, o.nb1 * o.nc2, m.map_or("null".into(), |m| m.to_string()), m == Some(n), mb1, mc2, pair_num(n, m),
+            letters(o.sample), build, letters(bs as u32), bc, o.seqs.len(), st)
     };
 
     let mut js = String::new();
-    let n7 = ops.iter().filter(|o| o.level == 7).count();
-    write!(js, "{{\"schema\":\"pc2bag/1\",\"constructed\":true,\"report_eligible\":false,\"gen\":\"engine_no180\",\"frame_rows\":4,\"den\":{},", NP * NP).unwrap();
-    write!(js, "\"levels\":{:?},", levels.iter().map(|l| l.keys.len()).collect::<Vec<_>>()).unwrap();
+    let n7 = ops.iter().filter(|o| o.hold == NONE).count();
+    write!(js, "{{\"schema\":\"pc2bag/1\",\"constructed\":true,\"report_eligible\":false,\"gen\":\"engine_no180\",\"frame_rows\":4,\"den\":{},\"shards\":{},", NP * NP, files.len()).unwrap();
     write!(js, "\"openers\":{{\"total\":{},\"hold_none\":{},\"hold_kind\":{}}},", ops.len(), n7, ops.len() - n7).unwrap();
     write!(js, "\"global_best_num\":{},\"full_knowledge_num\":{},\"o1_with_any\":{},", best_num, full_num, o1_any).unwrap();
     js.push_str("\"top_single\":[");
@@ -374,4 +419,13 @@ fn main() {
     js.push_str("]}");
     println!("{}", js);
     log("done".into());
+}
+
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    match a.get(1).map(|s| s.as_str()) {
+        Some("shard") => shard(a[2].parse().unwrap(), a[3].parse().unwrap()),
+        Some("merge") => merge(&a[2..]),
+        _ => { eprintln!("usage: pc2bag shard <s> <n> | pc2bag merge <files...>"); std::process::exit(2); }
+    }
 }

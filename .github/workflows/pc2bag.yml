@@ -3,8 +3,9 @@ name: pc2bag
 # A ONE-OFF exhaustive enumeration of bag-1 openers that leave a bag-2 Perfect Clear (yachi, 2026-12-03:
 # 「試下用CI窮舉1巡開局，令二巡可以PC」). pipeline/sim/pc2bag-rs builds every board six or seven bag-1 pieces can
 # leave inside a 4-row frame (hold allowed, no 180), keeps those the rest of the two bags can clear, and counts, for
-# every bag-1 dealt order and bag-2 dealt order, which openers build and then clear. Its output is ranked by the
-# single-board joint and by the mirror-pair joint, the TST-opener page's two figures.
+# every bag-1 dealt order and bag-2 dealt order, which openers build and then clear. G is sharded by its level-1
+# node (162 of them): 41 jobs run four shards each in parallel, and one job merges them into pc2bag.json, ranked by
+# the single-board joint and by the mirror-pair joint, the TST-opener page's two figures.
 #
 # NOT a gate: nothing on schedule runs it, and nothing reads its output until a person commits a reviewed page.
 
@@ -17,10 +18,18 @@ on:
 permissions:
   contents: read
 
+env:
+  SHARDS: 162
+
 jobs:
-  pc2bag:
+  pc2bag-shard:
     runs-on: ubuntu-24.04
     timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+              21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
@@ -28,10 +37,52 @@ jobs:
       - name: Build the enumerator
         run: cargo build --release --locked --manifest-path pipeline/sim/pc2bag-rs/Cargo.toml
 
-      - name: Enumerate
+      - name: Enumerate four shards
+        run: |
+          mkdir -p shard-out
+          pids=()
+          for q in 0 1 2 3; do
+            s=$(( ${{ matrix.job }} * 4 + q ))
+            [ "$s" -lt "$SHARDS" ] || continue
+            pipeline/sim/pc2bag-rs/target/release/pc2bag shard "$s" "$SHARDS" > "shard-out/s$s.txt" 2> "shard-out/s$s.log" &
+            pids+=($!)
+          done
+          rc=0
+          for p in "${pids[@]}"; do wait "$p" || rc=1; done
+          tail -n 3 shard-out/*.log
+          exit $rc
+
+      - name: Upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc2bag-shard-${{ matrix.job }}
+          path: shard-out
+          retention-days: 7
+
+  pc2bag:
+    needs: pc2bag-shard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Build the enumerator
+        run: cargo build --release --locked --manifest-path pipeline/sim/pc2bag-rs/Cargo.toml
+
+      - name: Download shards
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          pattern: pc2bag-shard-*
+          path: shards
+          merge-multiple: true
+
+      - name: Merge
         run: |
           mkdir -p pc2bag-out
-          pipeline/sim/pc2bag-rs/target/release/pc2bag > pc2bag-out/pc2bag.json 2> >(tee pc2bag-out/pc2bag.log >&2)
+          n=$(ls shards/s*.txt | wc -l); [ "$n" -eq "$SHARDS" ] || { echo "have $n of $SHARDS shards"; exit 1; }
+          cat shards/*.log > pc2bag-out/shards.log
+          pipeline/sim/pc2bag-rs/target/release/pc2bag merge shards/s*.txt > pc2bag-out/pc2bag.json 2> >(tee pc2bag-out/pc2bag.log >&2)
           ls -la pc2bag-out
 
       - name: Upload

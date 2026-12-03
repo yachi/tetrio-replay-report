@@ -544,7 +544,10 @@ PLAN = {
                        unless=("github-actions", "tst-atk lines, sharded; CI dispatch only")),
     "atk-merge": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
                        unless=("github-actions", "merges tst-atk's shards and writes the artefact; CI dispatch only")),
-    # pc2bag.yml: the one-off enumeration of bag-1 openers that leave a bag-2 Perfect Clear, one job, dispatch only.
+    # pc2bag.yml: the one-off enumeration of bag-1 openers that leave a bag-2 Perfect Clear, a shard matrix and a
+    # merge, dispatch only.
+    "pc2bag-shard": Entry(WEEKLY, matrix="job", never_skip="a one-off dispatch run, never on schedule",
+                          unless=("github-actions", "pc2bag shards; CI dispatch only")),
     "pc2bag": Entry(WEEKLY, never_skip="a one-off dispatch run, never on schedule",
                     unless=("github-actions", "a one-off enumeration; CI dispatch only")),
     # verify.yml's Pages deploy: every step is a `uses:`, so there is nothing here to run, and
