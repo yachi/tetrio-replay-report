@@ -2,8 +2,9 @@
 
 The sets artefact (analysis/tst-openers-tp-sets-no180.json, loaded by `tst_openers_tp_page.load_sets`) holds, per soft-drop
 budget and per k = 1..5, the exactly best set of k mirror-pair boards: under the TST -> TSD -> PC objective (`S`) and under
-the any-PC one (`Sref`). This page prints both ladders at budget 2 (bag-2 soft drops), each row's boards with a link to
-their card on docs/tst-openers.html, and Neon's prose around them (pipeline/tst_learn_prose.json `neon`, attributed).
+the any-PC one (`Sref`). This page prints both ladders at two soft-drop budgets, 2 (Neon's section) and 0 (no soft drop in
+bag 2), each row's boards drawn with a link to their card on docs/tst-openers.html when the ranking has one, and Neon's
+prose around the budget-2 ladders (pipeline/tst_learn_prose.json `neon`, attributed); the budget-0 prose is `sd0`.
 
 Constructed and quarantined like the ranking page: nobody played these boards. Every figure is computed here from the
 artefact and the audit recomputes each one from the `data-*` attributes of its row; the prose may carry no digit, no %
@@ -26,11 +27,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROSE_PATH = os.path.join(HERE, "tst_learn_prose.json")
 PAGE = "tst-openers-learn.html"
 TAG = "-no180"
-BUDGET = "2"
+BUDGETS = ("2", "0")
 KS = (1, 2, 3, 4, 5)
 OBJS = (("tsd", "S"), ("any", "Sref"))
 DEN3, DEN2 = T.BAG ** 3, T.BAG ** 2
 NEON_KEYS = ("intro", "tsd_intro", "any_intro", "not_nested", "sd_note", "neon_steps", "stop", "caveat")
+SD0_KEYS = ("intro", "tsd_intro", "any_intro")
 _esc = OP._esc
 
 
@@ -49,11 +51,11 @@ def load_inputs(repo=T.REPO):
     return art, cat, T.load_sets(repo, TAG)
 
 
-def ladder(L, key):
-    """[(k, member names, joint Fraction, built Fraction)] for k = 1..5 at BUDGET."""
+def ladder(L, key, bk):
+    """[(k, member names, joint Fraction, built Fraction)] for k = 1..5 at soft-drop budget `bk`."""
     out = []
     for k in KS:
-        m = T._members(L[key], BUDGET, k)
+        m = T._members(L[key], bk, k)
         out.append((k, [x["name"] for x in m["boards"]], Fraction(m["pc3"], DEN3), Fraction(m["built"], DEN2)))
     return out
 
@@ -67,7 +69,7 @@ def _thumb(b):
     return T.svg2(cells, H, 12)
 
 
-def _row(obj, k, names, j, bt, prev, X, links, P):
+def _row(bk, obj, k, names, j, bt, prev, X, links, P):
     cat, by, sfx, PR = X
     groups = []
     for rep, ms in T.sx_pairs(cat, by, names):
@@ -79,7 +81,7 @@ def _row(obj, k, names, j, bt, prev, X, links, P):
         groups.append(f'<div class="ln-b" data-bd="{" ".join(ms)}">{_thumb(by[n])}<div><b>{_esc(head)}</b> '
                       f'{T.sx_ids(ms)}<div class="sm">{lnk}</div></div></div>')
     gain = _esc(P["gain_first"]) if prev is None else "+" + OP.pct(j - prev)
-    return (f'<tr data-obj="{obj}" data-k="{k}" data-names="{" ".join(names)}" data-j="{OP.pct(j)}" data-b="{OP.pct(bt)}">'
+    return (f'<tr data-bk="{bk}" data-obj="{obj}" data-k="{k}" data-names="{" ".join(names)}" data-j="{OP.pct(j)}" data-b="{OP.pct(bt)}">'
             f'<td>{_esc(P["k"].format(k=k))}</td><td>{"".join(groups)}</td><td class="num">{OP.pct(j)}</td>'
             f'<td class="num">{gain}</td><td class="num">{OP.pct(bt)}</td></tr>')
 
@@ -107,7 +109,7 @@ CSS = """
 def render(art, cat, L, P=None, TP=None):
     P = P or load_prose()
     TP = TP or T.load_prose()
-    N = P["neon"]
+    N, Z = P["neon"], P["sd0"]
     by = {b["name"]: b for b in list(art["boards"]) + list(L["X"]["boards"])}
     X = (cat, by, art["mirror"]["suffix"], TP)
     links = _links(art, cat)
@@ -121,16 +123,24 @@ def render(art, cat, L, P=None, TP=None):
            f"<h1>{_esc(P['title'])}</h1>", f'<p class="quar">{P["quarantine"]}</p>',
            f'<p class="ln-by" id="by">{_esc(P["byline"])}</p>',
            f"<p>{_esc(N['intro'])}</p>", f'<p class="muted sm">{_esc(P["figs"])}</p>']
-    for obj, key in OBJS:
-        out += [f'<h2 id="{obj}">{_esc(P["h2_" + obj])}</h2>', f"<p>{_esc(N[obj + '_intro'])}</p>",
-                f'<table class="ln-t"><thead><tr>{head}</tr></thead><tbody>']
-        prev = None
-        for k, names, j, bt in ladder(L, key):
-            out.append(_row(obj, k, names, j, bt, prev, X, links, P))
-            prev = j
-        out.append("</tbody></table>")
+    out.append(f'<p class="sm">{P["jump"]}</p>')
+
+    def ladders(bk, intro, ids):
+        for (obj, key), aid in zip(OBJS, ids):
+            out.extend([f'<h2 id="{aid}">{_esc(P["h2_" + obj])}{_esc(P["sd_tag"][bk])}</h2>', f"<p>{_esc(intro[obj + '_intro'])}</p>",
+                        f'<table class="ln-t"><thead><tr>{head}</tr></thead><tbody>'])
+            prev = None
+            for k, names, j, bt in ladder(L, key, bk):
+                out.append(_row(bk, obj, k, names, j, bt, prev, X, links, P))
+                prev = j
+            out.append("</tbody></table>")
+
+    ladders("2", N, ("tsd", "any"))
     out += [f'<h2>{_esc(P["h2_not_nested"])}</h2>', f"<p>{_esc(N['not_nested'])}</p>",
             f'<h2>{_esc(P["h2_sd"])}</h2>', f"<p>{_esc(N['sd_note'])}</p>",
+            f'<h2 id="sd0">{_esc(P["h2_sd0"])}</h2>', f'<p class="ln-by">{_esc(P["sd0_by"])}</p>', f"<p>{_esc(Z['intro'])}</p>"]
+    ladders("0", Z, ("tsd-sd0", "any-sd0"))
+    out += [
             f'<h2>{_esc(P["h2_steps"])}</h2>', f'<p class="muted sm">{_esc(P["steps_note"])}</p>', '<ol class="ln-steps">']
     out += [f"<li>{_esc(s)}</li>" for s in N["neon_steps"]]
     out += ["</ol>", f'<h2>{_esc(P["h2_stop"])}</h2>', f"<p>{_esc(N['stop'])}</p>",
@@ -138,7 +148,7 @@ def render(art, cat, L, P=None, TP=None):
     return "\n".join(out) + "\n"
 
 
-ROW_RE = re.compile(r'<tr data-obj="(\w+)" data-k="(\d)" data-names="([^"]*)" data-j="([^"]*)" data-b="([^"]*)">(.*?)</tr>')
+ROW_RE = re.compile(r'<tr data-bk="(\w+)" data-obj="(\w+)" data-k="(\d)" data-names="([^"]*)" data-j="([^"]*)" data-b="([^"]*)">(.*?)</tr>')
 
 
 def audit(page, art, cat, L, P=None):
@@ -148,28 +158,32 @@ def audit(page, art, cat, L, P=None):
     bad = []
     rows = ROW_RE.findall(page)
     links = _links(art, cat)
-    for obj, key in OBJS:
-        got = [r for r in rows if r[0] == obj]
-        exp = ladder(L, key)
+    if len(rows) != len(BUDGETS) * len(OBJS) * len(KS):
+        bad.append(f"{len(rows)} rows, expected {len(BUDGETS) * len(OBJS) * len(KS)}")
+    for bk, (obj, key) in ((b, o) for b in BUDGETS for o in OBJS):
+        got = [r[1:] for r in rows if r[0] == bk and r[1] == obj]
+        exp = ladder(L, key, bk)
         if len(got) != len(exp):
-            bad.append(f"{obj}: {len(got)} rows, expected {len(exp)}")
+            bad.append(f"sd{bk} {obj}: {len(got)} rows, expected {len(exp)}")
             continue
         prev = None
         for (_o, k, names, j, b, body), (ek, en, ej, eb) in zip(got, exp):
             if (int(k), names.split(), j, b) != (ek, en, OP.pct(ej), OP.pct(eb)):
-                bad.append(f"{obj} k={k}: row says {names} {j} {b}, artefact {en} {OP.pct(ej)} {OP.pct(eb)}")
+                bad.append(f"sd{bk} {obj} k={k}: row says {names} {j} {b}, artefact {en} {OP.pct(ej)} {OP.pct(eb)}")
             cells = re.findall(r'<td class="num">([^<]*)</td>', body)
             want = [OP.pct(ej), P["gain_first"] if prev is None else "+" + OP.pct(ej - prev), OP.pct(eb)]
             if cells != want:
-                bad.append(f"{obj} k={k}: printed {cells}, expected {want}")
+                bad.append(f"sd{bk} {obj} k={k}: printed {cells}, expected {want}")
+            if body.count("<svg") != body.count('class="ln-b"') or 'class="ln-b"' not in body:
+                bad.append(f"sd{bk} {obj} k={k}: a board without its picture")
             for ms, card in re.findall(r'data-bd="([^"]*)".*?data-card="([^"]*)"', body):
                 tgt = next((links[x] for x in ms.split() if x in links), "")
                 if card != tgt:
-                    bad.append(f"{obj} k={k}: {ms} links card '{card}', ranking says '{tgt}'")
+                    bad.append(f"sd{bk} {obj} k={k}: {ms} links card '{card}', ranking says '{tgt}'")
             prev = ej
     if _esc(P["byline"]) not in page or "Neon" not in P["byline"]:
         bad.append("Neon attribution missing")
-    texts = [P["neon"][k] for k in NEON_KEYS]
+    texts = [P["neon"][k] for k in NEON_KEYS] + [P["sd0"][k] for k in SD0_KEYS]
     flat = [t for x in texts for t in (x if isinstance(x, list) else [x])]
     for t in flat:
         if _esc(t) not in page:
@@ -217,6 +231,8 @@ def selftest():
         "dropped row": page.replace(row, "", 1),
         "wrong card": page.replace(f'data-card="{card}"', 'data-card="t0"', 1),
         "no attribution": page.replace(_esc(P["byline"]), "", 1),
+        "budget swapped": page.replace('<tr data-bk="0"', '<tr data-bk="2"', 1),
+        "no picture": re.sub(r"<svg.*?</svg>", "", page, count=1, flags=re.S),
     }
     out = []
     for name, m in mutants.items():

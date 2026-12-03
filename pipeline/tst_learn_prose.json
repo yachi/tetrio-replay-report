@@ -1,6 +1,6 @@
 {
  "title": "TST 收尾：最值得學嘅次序",
- "desc": "喺冇 180 旋轉、接續嗰包最多兩次 soft drop 之下，學一至五套 TST 收尾形，每多一套 bag 3 全清率升幾多；文字由 Neon 寫。",
+ "desc": "學一至五套 TST 收尾形，每多一套 bag 3 全清率升幾多：分開接續嗰包最多兩次 soft drop 同完全冇 soft drop 兩個情況，冇 180 旋轉；有 soft drop 嗰節文字由 Neon 寫。",
  "back": "← 全部戰報",
  "quarantine": "呢版嘅數係<b>建構出嚟</b>嘅：冇人打過呢啲局，唔係戰報數據，唔入任何統計；每個數都由 <code>analysis/tst-openers-tp-sets-no180.json</code> 重新計過先印。",
  "byline": "表同數由程式由 artefact 計出嚟；段落文字由 Neon（Gemini 4 Neon，經 Antigravity CLI）寫，Claude 淨係改咗兩個錯字（「号」同「抵」），冇改內容。",
@@ -25,7 +25,7 @@
  "no_card": "排行冇卡（門檻以下）",
  "index_card": {
   "kicker": "定式路線 · 學習次序",
-  "blurb": "學一至五套 TST 收尾形，全清率點升；文字由 Neon 寫。"
+  "blurb": "學一至五套 TST 收尾形，全清率點升；有 soft drop（最多兩次）同冇 soft drop 各一套次序。"
  },
  "neon": {
   "intro": "呢版想答嘅問題好直接：學完 TST 開局之後，後續嘅收尾形應該點揀、點排學習次序先至最抵？下面嘅表列出喺唔同記憶配額之下，覆蓋率最高嘅左右手收尾形組合。讀表嗰陣要留意，每行都係重新獨立搵出嚟嘅最佳配搭，並唔係將前面揀咗嘅板原封不動咁繼續疊加。",
@@ -47,6 +47,24 @@
   "山岳積み2号",
   "Aitch Stacking 2",
   "E202",
-  "E211"
- ]
+  "E211",
+  "迷走砲",
+  "Aitch Stacking 14",
+  "Ascii Cannon 1",
+  "E222",
+  "E234",
+  "E393"
+ ],
+ "jump": "跳去：<a href=\"#tsd\">有 soft drop（最多兩次）</a> · <a href=\"#sd0\">冇 soft drop（淨係硬降）</a>",
+ "sd_tag": {
+  "2": "（soft drop 最多兩次）",
+  "0": "（冇 soft drop）"
+ },
+ "h2_sd0": "冇 soft drop 嘅學習次序",
+ "sd0_by": "呢節嘅表同上面一樣由程式由 artefact 計出嚟；說明文字由 Claude 寫，唔係 Neon。",
+ "sd0": {
+  "intro": "如果接續嗰包（第二包）完全唔用 soft drop，淨係硬降，砌得到嘅收尾形少咗好多，所以最值得學嘅名單同上面唔同。下面兩張表用同一個方法計：每行都係喺嗰個數量之下重新搵出嚟嘅最佳組合，唔係上一行加多一套。每套收尾形都畫咗出嚟；排行有卡嘅就連去張卡，冇卡嘅（喺排行門檻以下）都照樣有圖。",
+  "tsd_intro": "呢張表係 TST 接 TSD 再全清。冇 soft drop 嘅話，第一套由はちみつ砲換咗做迷走砲，跟住補 Aitch Stacking 2 同 Aitch Stacking 14；はちみつ砲要去到最後一級先返入名單。全清率同砌到嘅機會都明顯低過上面有 soft drop 嗰張表，即係 Neon 講 soft drop 比多背幾套更緊要嗰句。",
+  "any_intro": "呢張表係 TST 之後任何全清。單學一套嘅話最好係 Ascii Cannon 1；學兩套就換成窮舉搵出嚟嘅 E222 配ガムシロ積み，三套或以上就全部係窮舉收尾形，例如 E222、E234 同 E393。"
+ }
 }
