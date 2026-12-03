@@ -1,0 +1,42 @@
+name: pc2bag
+
+# A ONE-OFF exhaustive enumeration of bag-1 openers that leave a bag-2 Perfect Clear (yachi, 2026-12-03:
+# 「試下用CI窮舉1巡開局，令二巡可以PC」). pipeline/sim/pc2bag-rs builds every board six or seven bag-1 pieces can
+# leave inside a 4-row frame (hold allowed, no 180), keeps those the rest of the two bags can clear, and counts, for
+# every bag-1 dealt order and bag-2 dealt order, which openers build and then clear. Its output is ranked by the
+# single-board joint and by the mirror-pair joint, the TST-opener page's two figures.
+#
+# NOT a gate: nothing on schedule runs it, and nothing reads its output until a person commits a reviewed page.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-ea321x]
+    paths: [pipeline/sim/pc2bag-rs/**, .github/workflows/pc2bag.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  pc2bag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Build the enumerator
+        run: cargo build --release --locked --manifest-path pipeline/sim/pc2bag-rs/Cargo.toml
+
+      - name: Enumerate
+        run: |
+          mkdir -p pc2bag-out
+          pipeline/sim/pc2bag-rs/target/release/pc2bag > pc2bag-out/pc2bag.json 2> >(tee pc2bag-out/pc2bag.log >&2)
+          ls -la pc2bag-out
+
+      - name: Upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc2bag
+          path: pc2bag-out
+          retention-days: 30
