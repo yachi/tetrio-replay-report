@@ -88,7 +88,6 @@ _CARD = re.compile(r'<article class="card[^"]*" data-pos="[^"]*" data-card="([^"
 _TROW = re.compile(r'<tr data-p3="([^"]+)">(.*?)</tr>', re.S)
 _IROW = re.compile(r'<tr data-inc="([^"]+)">(.*?)</tr>', re.S)
 _MROW = re.compile(r'<tr data-mid="([^"]+)">(.*?)</tr>', re.S)
-_PJ = re.compile(r'<b class="num" data-fl="(\w+)" data-pj="1"[^>]*>(.*?)</b>', re.S)
 _G = re.compile(r'data-g="(\w+)">(.*?)</td>', re.S)
 _PR = re.compile(r'<b data-pr="(\w+)">(.*?)</b>', re.S)
 _MIR = re.compile(r'<div class="muted sm mir" data-same="([01])">(.*?)</div>', re.S)
@@ -1218,7 +1217,6 @@ def pcx3(rows, left, ex, C):
 
 def card(rkt, r, m, cat, art, PR, pcxd, famh="", pt=None, orders=None, vecs=None, at=None):
     C = PR["card"]
-    pjs = "".join(f'<b class="num" data-fl="{k}" data-pj="1"{"" if k == BK_SHOWN else " hidden"}>{pct(pair_joint(art, r, m, k))}</b>' for k in BK)
     ci = shown_class(r)
     si, left, p5 = r["classes"][ci]
     s = cat[r["shapes"][si]]
@@ -1259,12 +1257,13 @@ def card(rkt, r, m, cat, art, PR, pcxd, famh="", pt=None, orders=None, vecs=None
               f'<span class="atk">{_esc(A["row_sh"])} <b class="num" data-f="ash">{_esc(ak[1])}</b></span>'
               f'<span class="atk">{_esc(A["row_fail"])} <b class="num" data-f="afl">{_esc(ak[2])}</b> {_esc(A["unit"])}</span>'
               f'<span class="atk">{_esc(A["row_free"])} <b class="num" data-f="afr">{_esc(ak[3])}</b> {_esc(A["unit"])}</span>')
-    stats = (f'<span>{C["two"]} <b class="num" data-f="two">{fs[0]}</b></span>'
+    one = C["one_row_held"] if r["kind"] == "held" else C["one_row"].format(held=r["held"])
+    stats = (f'<span class="onel">{_esc(one)}</span>'
+             f'<span>{C["two"]} <b class="num" data-f="two">{fs[0]}</b></span>'
              f'<span>{C["pc3"]} <b class="num" data-f="pc3">{_esc(fs[1])}</b></span>'
              f'<span class="j">{C["joint"]} <b class="num" data-f="joint">{fs[2]}</b></span>'
              f'<span>{C["tsd"]} <b class="num" data-f="tsd">{_esc(ft[0])}</b></span>'
              f'<span class="j">{C["tsdj"]} <b class="num" data-f="tsdj">{ft[1]}</b></span>'
-             f'<span class="j">{C["pj"]} {pjs}</span>'
              f'<span>{C["ea"]} {eas} {C["ea_unit"]}</span>'
              f'{atkrow}'
              f'<span>{C["mem"]} <b data-mem="1">{_esc(mem)}</b></span>'
@@ -1277,8 +1276,8 @@ def card(rkt, r, m, cat, art, PR, pcxd, famh="", pt=None, orders=None, vecs=None
             f'<div class="small"><div class="lab">{_esc(b1t)}</div>{OP.svg(b1, max(4, max(y for x, y in b1) + 1), 9)}</div>'
             f'<div class="small"><div class="lab">{_esc(C["left_title"])}</div>{OP.svg(res, max(4, len(rows)), 9)}</div></div></div>\n'
             f'<div class="meta"><span class="kc kc-{r["kind"]}" data-kc="1">{_esc(C["kind_" + r["kind"]])}</span><div class="src">{shown}</div>\n'
-            f'<div class="stats">{stats}</div>\n'
-            f'<div class="sm pairl" data-pair="1">{fl_spans(C["pair_line"], pair_of(art, r["name"], m["name"]))}</div>\n'
+            f'<div class="pairl"><div class="ph">{_esc(C["both_row"])}</div><div data-pair="1">{fl_spans(C["pair_line"], pair_of(art, r["name"], m["name"]))}</div></div>\n'
+            f'<div class="stats sm">{stats}</div>\n'
             f'<div class="muted sm sdl">{_esc(C["sd_line"])} {sdl}</div>\n'
             f'<div class="muted sm cnt" data-cnt="1">{_esc(cnt)}</div>\n'
             f'<div class="muted sm">{_esc(line)}</div>\n{b1_line(r, C)}{b1r_line(r, m, vecs, C)}{mirror_line(r, m, C)}\n{famh}{pcx}'
@@ -2947,15 +2946,6 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
         if by[r["mirror"]] is not m:
             bad.append(f"card {name}: the mirror board is not the artefact's")
         # the two-hand joint in the card head: the artefact's policy over the board and its mirror, per budget
-        try:
-            wpj = {k: pct(Fraction(pair_of(art, r["name"], m["name"])["num"][k][1], N2 * BAG)) for k in BK}
-        except KeyError:
-            wpj = None
-        gpj = {k: v for k, v in _PJ.findall(body)}
-        if wpj is None or gpj != wpj:
-            bad.append(f"card {name}: the two-hand joint {gpj} is not the artefact's {wpj}")
-        if f'<span class="j">{PR["card"]["pj"]} ' not in body:
-            bad.append(f"card {name}: the two-hand joint label is missing")
         # the with-mirror pair line: the policy over the card's board and its mirror board
         pm = re.search(r'data-pair="1">(.*?)</div>', body, re.S)
         try:
@@ -3906,7 +3896,7 @@ def selftest(repo=REPO):
     expect("a family's picked-order count edited", sub(r'data-fl="' + BK_SHOWN + r'">(\d)', bump), True)
     expect("a family's line edited", sub(r'data-fline="1"><span data-fl="0" hidden>[^<]*?(\d)', bump), True)
     expect("a with-mirror pair line edited", sub(r'data-pair="1"><span data-fl="0" hidden>[^<]*?(\d)', bump), True)
-    expect("a with-mirror pair line deleted", re.sub(r'<div class="sm pairl" data-pair="1">.*?</div>', "", page, count=1, flags=re.S), True)
+    expect("a with-mirror pair line deleted", re.sub(r'<div data-pair="1">.*?</div>', "", page, count=1, flags=re.S), True)
     expect("a family's with-mirror line edited", sub(r'data-fboth="1"><span data-fl="0" hidden>[^<]*?(\d)', bump), True)
     w = _dc(art)
     w["families"]["pairs"][0]["num"]["inf"][1] += 10 ** 12
@@ -3982,7 +3972,6 @@ def selftest(repo=REPO):
            .replace('data-mid="X"', f'data-mid="{mrows[1][0]}"', 1), True)
     expect("a folded-table row missing", re.sub(r'<tr data-mid="[^"]+">.*?</tr>', "", page, count=1, flags=re.S), True)
     expect("a folded-table figure edited", re.sub(r'(<tr data-mid="[^"]+">.*?data-g="inf">)(\d)', lambda mm: mm.group(1) + bump(mm.group(2)), page, count=1, flags=re.S), True)
-    expect("a card's two-hand joint edited", sub(r'data-pj="1">(\d)', bump), True)
     isl = json.loads(m.group(1).replace("<\\/", "</"))
     m2 = OP._PCX.search(page)
     expect("a worked-PC section dropped", page.replace(m2.group(0), "", 1), True)
