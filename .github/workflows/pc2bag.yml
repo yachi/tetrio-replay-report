@@ -11,9 +11,6 @@ name: pc2bag
 
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-ea321x]
-    paths: [pipeline/sim/pc2bag-rs/**, .github/workflows/pc2bag.yml]
 
 permissions:
   contents: read
