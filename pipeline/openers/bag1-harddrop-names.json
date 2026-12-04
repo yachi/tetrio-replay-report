@@ -1,0 +1,110 @@
+{
+ "schema": "bag1-harddrop-names/1",
+ "why": "harddrop pages that draw a first bag the TST-openers page ranks but no other bag-1 source names. Found on 2026-12-03 by comparing every unnamed bag-1 board of analysis/tst-openers-tp-no180.json with every pfstart board and fumen of harddrop (urllib through api.php), as drawn and mirrored, then letter by letter; these six matched letter for letter. yachi chose to add all six (2026-12-04).",
+ "read": "the pfstart board at index pf_index (0-based) of the pinned revision, each pfrow cell blank/-/-- empty, else its letter upper-cased; blank top rows dropped. Nothing refetches these in CI: re-read the pinned revision by hand if a board here is questioned.",
+ "boards": [
+  {
+   "name": "Tandoori Chicken Stacking",
+   "page": "Tandoori Chicken Stacking",
+   "url": "https://harddrop.com/wiki/Tandoori_Chicken_Stacking",
+   "oldid": 41334,
+   "revision_sha1": "6f2b51c8e435881913dba028846a8cef5893f3df",
+   "snapshot_sha256": "2f0e3d0c87e92537a6de750bbd456134318cb7887829ee7dc7235ff1c3a4e6f9",
+   "snapshot_bytes": 21273,
+   "pf_index": 0,
+   "heading": "Overview",
+   "rows": [
+    "S.........",
+    "SS........",
+    "IS........",
+    "IL....T...",
+    "IL.ZZTT.OO",
+    "ILL.ZZT.OO"
+   ]
+  },
+  {
+   "name": "Donut Stacking",
+   "page": "Donut Stacking",
+   "url": "https://harddrop.com/wiki/Donut_Stacking",
+   "oldid": 40778,
+   "revision_sha1": "77920e9926603d1a3834e9608b33501efeacfcba",
+   "snapshot_sha256": "2e3ca405e01df667d82ae00a51b2f123009bdf31caa7d906fc10b3f598893040",
+   "snapshot_bytes": 19703,
+   "pf_index": 1,
+   "heading": "1st bag",
+   "rows": [
+    ".I.....ZZ.",
+    ".IT....JZZ",
+    ".ITTSS.JOO",
+    ".ITSS.JJOO"
+   ]
+  },
+  {
+   "name": "Bakery TD",
+   "page": "Bakery TD",
+   "url": "https://harddrop.com/wiki/Bakery_TD",
+   "oldid": 40782,
+   "revision_sha1": "4080b97b0dff2ba9301725105ce77bc863528e19",
+   "snapshot_sha256": "1522685fe447a1b596b5d29d678b388a7471751bd2a787c239748cb28e8c2214",
+   "snapshot_bytes": 18287,
+   "pf_index": 1,
+   "heading": "1st bag",
+   "rows": [
+    "...I......",
+    ".LLIT....J",
+    "OOLITTSS.J",
+    "OOLITSS.JJ"
+   ]
+  },
+  {
+   "name": "Hajin Stacking",
+   "page": "Hajin Stacking",
+   "url": "https://harddrop.com/wiki/Hajin_Stacking",
+   "oldid": 42325,
+   "revision_sha1": "0d17b400f5f3c9907dd2695897e211212fba71a0",
+   "snapshot_sha256": "b211fa1c7a728bc0c17bc2ae79a5bd6f28ad955c8dbc1d12ffcd08c439f6beca",
+   "snapshot_bytes": 18774,
+   "pf_index": 0,
+   "heading": null,
+   "rows": [
+    "OOS......T",
+    "OOSS....TT",
+    "LLLS...ZZT",
+    "LIIII...ZZ"
+   ]
+  },
+  {
+   "name": "Lime Stacking",
+   "page": "Lime Stacking",
+   "url": "https://harddrop.com/wiki/Lime_Stacking",
+   "oldid": 44774,
+   "revision_sha1": "065a9bee39edc4200906be3065fafbf896b2875f",
+   "snapshot_sha256": "224da8cfc03cc24cef746d14f8b2f34d3dd02fddd6e8e233eb66b6738d68d3f5",
+   "snapshot_bytes": 7019,
+   "pf_index": 0,
+   "heading": "First Bag",
+   "rows": [
+    "......SS..",
+    "L....SSJ..",
+    "L.ZZTTTJOO",
+    "LL.ZZTJJOO"
+   ]
+  },
+  {
+   "name": "C-Spin Perfect Clear",
+   "page": "C-Spin Perfect Clear",
+   "url": "https://harddrop.com/wiki/C-Spin_Perfect_Clear",
+   "oldid": 37541,
+   "revision_sha1": "02c39279825dd6b5076bf54d8425ab6452c8ad65",
+   "snapshot_sha256": "afc7916446cb2d8cd1ef8c5c1a087be20e8dedfa39b57f8278773288d8165a5c",
+   "snapshot_bytes": 27166,
+   "pf_index": 50,
+   "heading": "TZJ Core",
+   "rows": [
+    "L..T.ZOOS.",
+    "L.TTZZOOSS",
+    "LL.TZIIIIS"
+   ]
+  }
+ ]
+}
