@@ -10,9 +10,6 @@ name: cc-habits
 
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-rmk5qh]   # TEMPORARY, to run it once from the branch; removed before merge
-    paths: [.github/workflows/cc-habits.yml]
 
 permissions:
   contents: read
@@ -194,7 +191,7 @@ jobs:
           cd $GITHUB_WORKSPACE
           mkdir -p out
           python3 tools/cc-coach/clips/build-habits.py --clips $HW/scen/habit-clips.json --corpus $HW/corpus \
-            --out out/cc-habits.html || echo "::warning::build-habits failed (its prose still holds the 15-night figures)"
+            --out out/cc-habits.html
       - name: Collect
         run: |
           mkdir -p out/habits

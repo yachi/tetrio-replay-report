@@ -75,7 +75,7 @@ def pct_of_frac(v):        # P6 stores rates as fractions with 4 decimals; x100 
 # --- one spec per habit: which fields the card prints -------------------------------------------
 # Each returns rows [what, player, cc, n] (strings) and notes (templates with {S}/{s}/{poss}),
 # plus the strip value. {S}/{s} = You/you or pinglamb; {poss} = your / pinglamb's.
-# `here` names the scope of a note: 'this night' on a night's view, 'over all 15 nights' on the pooled one.
+# `here` names the scope of a note: 'this night' on a night's view, 'over all N nights' on the pooled one.
 HERE = 'this night'
 # A note starting with QUAL qualifies the habit itself (a control explains part of it), like a STRENGTH note does; the
 # header counts the cards carrying either on the view shown, so that count is read off the notes, never typed.
@@ -112,8 +112,8 @@ def spec_Y1(r):
             alt_row(cs),
             ['mean graded cost of those moves', num(cs['player_regret_mean']), cc_cost(cs), '']]
     pc = Y1_POOLED_CC
-    notes = [f"Over all 15 nights, on the positions where Cold Clear can be compared, it makes this shape at a similar rate "
-             f"({num(pc['cc_rate_per100'])} against {{poss}} {num(pc['player_rate_per100'])} per 100); what separates the two is the cost. "
+    notes = [f"Over all {len(NIGHTS)} nights, on the positions where Cold Clear can be compared, it makes this shape less often "
+             f"({num(pc['cc_rate_per100'])} against {{poss}} {num(pc['player_rate_per100'])} per 100), and the cost separates the two further. "
              + ("Per night that subsample is too small to compare rates, so read the cost line, not this night's two rates." if HERE == 'this night'
                 else "Read the cost line."),
              alt_note(cs),
@@ -129,9 +129,10 @@ def spec_P1(r):
             alt_row(cs),
             ['mean graded cost of those moves', num(cs['player_regret_mean']), cc_cost(cs), '']]
     v = r['player_rate_per100']
-    notes = [alt_note(cs), "For pinglamb every hole shape counts, not only one column off: in the re-checks' stricter measure (cost above "
+    notes = [alt_note(cs), "For pinglamb every hole shape counts, not only one column off: in the re-checks' stricter measure over the first 15 nights (cost above "
              "pinglamb's other moves that differ from Cold Clear's) the other hole moves cost about as much. In plain graded cost the "
-             "one-column-off ones average more (559.0 against 419.6 over all 15 nights), and both are costly. "
+             f"one-column-off ones average more ({num(P1_POOLED['misdrop_shaped']['regret_mean'])} against "
+             f"{num(P1_POOLED['not_misdrop_shaped']['regret_mean'])} over all {len(NIGHTS)} nights), and both are costly. "
              "The Cold Clear subsample is small per night; read the cost line, not a per-night gap.",
              f"All {num(r['occurrences'])} hole moves {HERE}: mean graded cost {num(r['regret_mean'])}, median {num(r['regret_median'])}."]
     return rows, notes, v
@@ -213,13 +214,13 @@ def spec_Y6(r):
     allsep = (f"{{s}} are above Cold Clear on only {nt['player_above_cc_nights']} of the {nt['nights_differing']} nights where the two rates differ")
     if HERE == 'this night' and pr > cr:   # this night does show yachi above Cold Clear: say so first, then the corpus verdict
         head = (f"This night {{s}} turned the T sideways in these slots more often than Cold Clear's pick did ({num(pr)}% against {num(cr)}%). "
-                f"Over the 15 nights the habit still does not separate from Cold Clear: {allsep}, and this is one of them. ")
+                f"Over all {len(NIGHTS)} nights the habit still does not separate from Cold Clear: {allsep}, and this is one of them. ")
     else:
         head = (f"Against Cold Clear this habit does not separate: {HERE} Cold Clear turned the T sideways in these slots {cmpw} {{s}} "
                 f"({num(cr)}% against {num(pr)}%), and {allsep}. ")
     notes = [head +
-             "What makes it a habit is the comparison with pinglamb, and how it happens: {poss} TSDs are exactly two same-direction rotates "
-             "98% of the time (3980 of 4060), while of the 190 sideways Ts over the 15 nights 184 had exactly three rotate presses "
+             "What makes it a habit is the comparison with pinglamb, and how it happens: in a re-check over the first 15 nights {poss} TSDs were "
+             "exactly two same-direction rotates 98% of the time (3980 of 4060), while of the 190 sideways Ts 184 had exactly three rotate presses "
              "(89 three clockwise, 70 three counter-clockwise, 25 CW CW CCW) and the rest 5, 7 or 9.",
              f"{num(r['player_tss_graded'])} TSS against {num(r['player_tsd_graded'])} TSD on the {num(r['graded'])} graded placements {HERE} "
              f"(counting the {num(r['eligible'] - r['graded'])} that could not be graded too: {num(r['player_tss'])} TSS, {num(r['player_tsd'])} TSD)."
@@ -316,121 +317,165 @@ SOURCE_EXTRA = {
     # scen/verify-tspins-TS2-misdrop.out, lines 2, 38 and 40
     'Y6': "[yachi] TSS 190 / 4250 in-slot T | yachi TSD n=4060: 2 same rot 3980 (98%) | "
           "yachi TSS rotation counts: {3: 184, 5: 3, 7: 2, 9: 1} | "
-          "[(('rotateCW', 'rotateCW', 'rotateCW'), 89), (('rotateCCW', 'rotateCCW', 'rotateCCW'), 70), (('rotateCW', 'rotateCW', 'rotateCCW'), 25)] | "
-          # FINDINGS.md yachi #6, the research summary's own comparison (quoted verbatim)
-          "Above cc's own sideways-in-slot rate (3.71%) in only 11/15.",
+          "[(('rotateCW', 'rotateCW', 'rotateCW'), 89), (('rotateCCW', 'rotateCCW', 'rotateCCW'), 70), (('rotateCW', 'rotateCW', 'rotateCCW'), 25)]",
+
     # scen/verify-quads-Q2-pinglamb-delayed-quad-misdrop.out, PART 3
     'P6': "I current       clean n=557 gap -0.065 [-0.106,-0.021]; sessions neg 10/13 p=9.2e-02",
 }
 READER = {
  'Y1': ["Every one of {poss} graded positions with the stack at 6 or more rows. A hole move leaves a new covered cell where Cold Clear's pick "
         "does not, and is one column or one rotation away from Cold Clear's choice (or the same shape one column over would have been clean). "
-        "Over the 15 nights {s} made 378 of them in 23 722 positions (1.593 per 100), at a mean graded cost of 744.8 (median 486); 166 cost 600 or more. "
-        "Per night the rate runs from 1.065 (07-22) to 2.273 (08-19) per 100.",
-        "Against Cold Clear: on the 1 961 positions where Cold Clear was also run a second time with a different random seed, {s} made 25 hole moves "
-        "(1.275 per 100) and Cold Clear's second run made 21 of the same shape against its first (1.071 per 100). On both sides this "
+        "Over all {=n_nights} nights {s} made {=occurrences} of them in {=eligible} positions ({=player_rate_per100} per 100), at a mean graded cost "
+        "of {=regret_mean} (median {=regret_median}); {=regret_ge600} cost 600 or more. Per night the rate runs from "
+        "{=night.player_rate_per100.min} ({=night.player_rate_per100.min_at}) to {=night.player_rate_per100.max} ({=night.player_rate_per100.max_at}) per 100.",
+        "Against Cold Clear: on the {=cc_same_positions.eligible} positions where Cold Clear was also run a second time with a different random seed, "
+        "{s} made {=cc_same_positions.player_count} hole moves ({=cc_same_positions.player_rate_per100} per 100) and Cold Clear's second run made "
+        "{=cc_same_positions.cc_count} of the same shape against its first ({=cc_same_positions.cc_rate_per100} per 100). On both sides this "
         "comparison counts only the one-column-shift and rotation shapes: the own-shape-one-column-over test is left out, so {poss} count "
-        "here is not the subsample's share of the hole moves above. Cold Clear's 21 is one noisy draw: a separate second search of the "
-        "same positions gives {=cc_same_positions.cc_alt_seed1.cc_count} ({=cc_same_positions.cc_alt_seed1.cc_rate_per100} per 100). So Cold Clear makes this shape "
-        "at a similar rate, and the difference is the cost: {poss} hole moves cost 635.4 on average there (median 461), while the 16 of Cold Clear's 21 that "
-        "can be valued average −43.5 (median −1.5), i.e. nothing. That subsample holds only 73–247 positions and 0–5 events a night, so read the "
+        "here is not the subsample's share of the hole moves above. Cold Clear's count is one noisy draw: a separate second search of the "
+        "same positions gives {=cc_same_positions.cc_alt_seed1.cc_count} ({=cc_same_positions.cc_alt_seed1.cc_rate_per100} per 100). Either way Cold Clear "
+        "makes this shape less often, and the cost separates the two further: {poss} hole moves cost {=cc_same_positions.player_regret_mean} on average "
+        "there (median {=cc_same_positions.player_regret_median}), while the {=cc_same_positions.cc_regret_n} of Cold Clear's that can be valued average "
+        "{=cc_same_positions.cc_regret_mean} (median {=cc_same_positions.cc_regret_median}), i.e. no cost. That subsample holds only "
+        "{=night.cc_same_positions.eligible.min}–{=night.cc_same_positions.eligible.max} positions and "
+        "{=night.cc_same_positions.player_count.min}–{=night.cc_same_positions.player_count.max} of {poss} events a night, so read the "
         "cost, not a per-night gap."],
- 'Y2': ["Every one of {poss} graded positions with the stack at 12–15 rows and 4–7 garbage rows: 2508 over the 15 nights. {S} clear 0.8166 lines "
-        "per move against Cold Clear's 1.0008 (−0.1842), and clear at all on 0.339 of moves against 0.401 (−0.062). The gap is negative on 14 nights "
-        "and positive on one (09-03, +0.011, n 91), and runs as wide as −0.3535 (07-24).",
-        "An occurrence is a position where Cold Clear's pick clears a line and {poss} move does not: 340 in all, from 11 (09-03) to 47 (10-03) a "
-        "night, at a mean graded cost of 306.0 (median 205.5). In the wider band of 10–15 rows with 1–7 garbage rows: 6220 positions, 0.688 "
-        "against 0.842 lines per move (−0.1545), 824 occurrences."],
- 'Y3': ["Every one of {poss} graded positions where the I is the current piece or in hold and a clean well is ready at least 4 rows deep: 2465 over "
-        "the 15 nights. {S} took the quad on 65.96% of them, Cold Clear on 79.27% (−13.31 pp). The gap is negative on all 15 nights: smallest on "
-        "08-14 (−6.98) and 09-03 (−9.35), largest on 09-10 (−24.78).",
-        "Of the 556 declines, 124 are misdrop-shaped (the I dropped one column beside the well, the right piece one column off, or a very fast "
-        "drop with many keys) and 432 deliberate. With the misdrop-shaped declines removed the gap is −8.71 pp (69.46% against 78.17%, n 2341)."],
- 'Y4': ["Every one of {poss} graded positions: 25348 over the 15 nights. A seal cuts empty cells off completely, so no tuck or spin can reach them. "
-        "The habit is a seal where Cold Clear's own pick at the same position (same queue, hold and garbage) seals nothing, the two moves differ, "
-        "and {poss} move is not one column or one rotation off Cold Clear's. That happened 297 times (1.172 per 100), at a mean graded cost of "
-        "438.1 (median 391); 96 cost 600 or more.",
-        "Counting every seal, Cold Clear seals more than {s} do: its pick seals at 4.052 per 100 (1027 positions) against {poss} moves at 2.884 per 100 "
-        "(731), or 1.976 per 100 (501) without the misdrop-shaped ones, and that is so on all 15 nights. So the habit is not sealing more often; "
-        "it is sealing where Cold Clear's pick sealed nothing, at a cost.",
-        "Against Cold Clear's own second run (a different random seed) on 2097 positions, by the same rule: {s} 23 (1.097 per 100, mean graded "
-        "cost 562.3); Cold Clear 18 (0.858 per 100, mean 209.7), or 15 (0.715 per 100, mean 138.3) with the full one-column-off filter applied "
-        "to its side too. That last count is one noisy draw: a separate second search of the same positions gives "
-        "{=cc_vs_cc_noise.cc_alt_seed1.cc_count} ({=cc_vs_cc_noise.cc_alt_seed1.cc_rate_per100} per 100) by the same full rule. "
-        "About as often either way; the difference is the cost."],
- 'Y5': ["Every one of {poss} graded positions where a garbage hole is open to the surface: 11386 over the 15 nights. Burying it means putting a "
-        "cell in that column above the hole so that the count of covered cells goes up. {S} bury it on 3.43% of them (390), Cold Clear on "
-        "1.94% (221): +1.48 pp. {S} are above Cold Clear on all 15 nights, from +0.43 (07-24) to +2.28 (09-11).",
-        "296 times {s} buried it where Cold Clear did not (108 misdrop-shaped, 188 deliberate), and 127 times it went the other way round. "
-        "Mean graded cost 502.4 (median 423); the deliberate ones alone 475.3 (median 405.5). With the misdrop-shaped moves removed from the "
-        "positions (9007): 2.92% against 1.93%, +0.99 pp, above on 14 nights and level on 07-24. At 12+ rows (5791 positions): 4.08% "
-        "against 2.45%, +1.62 pp."],
- 'Y6': ["Every T {s} put into a ready TSD slot, locked as a TSD or sideways as a TSS: 4250 over the 15 nights, of which 4229 could "
-        "be graded (Cold Clear treats the rest as lost). On the graded ones {s} locked the TSS on 4.47% and Cold Clear's pick at the same "
-        "position was the sideways TSS on 4.97%: −0.50 pp. {S} are above Cold Clear on only 4 of the 14 nights where the two differ "
-        "(sign test p = 0.18).",
-        "Where {s} played the TSS (189 graded), Cold Clear played the TSD 118 times (these are the occurrences), the TSS too 47 times, and "
-        "did not use the slot 24 times. Where {s} played the TSD (4040 graded), Cold Clear went sideways 163 times. So against Cold Clear "
-        "this does not separate. It is a habit next to pinglamb (0.24%, 11 of 4672, lower than {poss} rate on every night) and in how it "
-        "happens: {poss} TSDs are exactly two same-direction rotates 98% of the time (3980 of 4060), while of the 190 sideways Ts 184 had "
-        "exactly three rotate presses (89 three clockwise, 70 three counter-clockwise, 25 CW CW CCW) and the rest 5, 7 or 9. Graded cost is not "
-        "the measure here; the re-checks put the cost at about 2 attack lines per event.",
-        "The research summary says {s} are above Cold Clear on 11 of the 15 nights. That compares {poss} rate with a different Cold Clear "
-        "figure, its sideways rate over its own in-slot T placements (3.71%), not its pick on {poss} positions; this card uses the pick on "
-        "the same positions, where {s} are above on only 4 nights."],
+ 'Y2': ["Every one of {poss} graded positions with the stack at 12–15 rows and 4–7 garbage rows: {=n} over all {=n_nights} nights. {S} clear "
+        "{=player_lines_per_move} lines per move against Cold Clear's {=cc_lines_per_move} ({=+gap_lines_per_move}), and clear at all on "
+        "{=player_p_clear} of moves against {=cc_p_clear} ({=+gap_p_clear}). The gap is negative on {=extra.nights_gap_negative} nights and positive "
+        "on {=extra.nights_gap_positive}; per night it runs from {=+night.gap_lines_per_move.min} ({=night.gap_lines_per_move.min_at}) to "
+        "{=+night.gap_lines_per_move.max} ({=night.gap_lines_per_move.max_at}).",
+        "An occurrence is a position where Cold Clear's pick clears a line and {poss} move does not: {=occurrences} in all, from "
+        "{=night.occurrences.min} ({=night.occurrences.min_at}) to {=night.occurrences.max} ({=night.occurrences.max_at}) a night, at a mean graded "
+        "cost of {=regret_mean} (median {=regret_median}). In the wider band of 10–15 rows with 1–7 garbage rows: {=broad_10_15_g1_7.n} positions, "
+        "{=broad_10_15_g1_7.player_lines_per_move} against {=broad_10_15_g1_7.cc_lines_per_move} lines per move "
+        "({=+broad_10_15_g1_7.gap_lines_per_move}), {=broad_10_15_g1_7.occurrences} occurrences."],
+ 'Y3': ["Every one of {poss} graded positions where the I is the current piece or in hold and a clean well is ready at least 4 rows deep: "
+        "{=eligible} over all {=n_nights} nights. {S} took the quad on {=player_rate_pct}% of them, Cold Clear on {=cc_rate_pct}% ({=+gap_pp} pp). "
+        "By night the gap is negative on {=night.gap_pp.neg}, zero on {=night.gap_pp.zero} and positive on {=night.gap_pp.pos}; "
+        "the widest is {=night.gap_pp.min} ({=night.gap_pp.min_at}).",
+        "Of the {=occurrences} declines where Cold Clear took the quad, {=occurrences_misdrop_shaped} are misdrop-shaped (the I dropped one column "
+        "beside the well, the right piece one column off, or a very fast drop with many keys) and {=occurrences_deliberate} deliberate. With the "
+        "misdrop-shaped declines removed the gap is {=+excl_misdrops.gap_pp} pp ({=excl_misdrops.player_rate_pct}% against "
+        "{=excl_misdrops.cc_rate_pct}%, n {=excl_misdrops.eligible})."],
+ 'Y4': ["Every one of {poss} graded positions: {=eligible} over all {=n_nights} nights. A seal cuts empty cells off completely, so no tuck or "
+        "spin can reach them. The habit is a seal where Cold Clear's own pick at the same position (same queue, hold and garbage) seals nothing, "
+        "the two moves differ, and {poss} move is not one column or one rotation off Cold Clear's. That happened {=occurrences} times "
+        "({=occurrence_rate_per100} per 100), at a mean graded cost of {=regret_mean} (median {=regret_median}); {=regret_ge600} cost 600 or more.",
+        "Counting every seal, Cold Clear seals more than {s} do: its pick seals at {=cc_rate_per100} per 100 ({=cc_seal_count} positions) against "
+        "{poss} moves at {=player_any_seal_rate_per100} per 100 ({=player_seal_count_incl_misdrop_shaped}), or {=player_rate_per100} per 100 "
+        "({=player_seal_count}) without the misdrop-shaped ones, and its rate is the higher on {=cc_above_nights} of the {=n_nights} nights. "
+        "So the habit is not sealing more often; it is sealing where Cold Clear's pick sealed nothing, at a cost.",
+        "Against Cold Clear's own second run (a different random seed) on {=cc_vs_cc_noise.eligible} positions, by the same rule: {s} "
+        "{=cc_vs_cc_noise.player_count} ({=cc_vs_cc_noise.player_rate_per100} per 100, mean graded cost {=cc_vs_cc_noise.player_regret_mean}); "
+        "Cold Clear {=cc_vs_cc_noise.cc_count} ({=cc_vs_cc_noise.cc_rate_per100} per 100, mean {=cc_vs_cc_noise.cc_regret_mean}). That count is "
+        "one noisy draw: a separate second search of the same positions gives {=cc_vs_cc_noise.cc_alt_seed1.cc_count} "
+        "({=cc_vs_cc_noise.cc_alt_seed1.cc_rate_per100} per 100). On these positions {s} seal where Cold Clear's pick is clean more often than "
+        "either draw, and Cold Clear's look-alike seals cost nothing on average."],
+ 'Y5': ["Every one of {poss} graded positions where a garbage hole is open to the surface: {=eligible} over all {=n_nights} nights. Burying it "
+        "means putting a cell in that column above the hole so that the count of covered cells goes up. {S} bury it on {=player_rate_pct}% of "
+        "them ({=player_covers}), Cold Clear on {=cc_rate_pct}% ({=cc_covers}): {=+gap_pp} pp. {S} are above Cold Clear on {=night.gap_pp.pos} "
+        "of the {=n_nights} nights, from {=+night.gap_pp.min} ({=night.gap_pp.min_at}) to {=+night.gap_pp.max} ({=night.gap_pp.max_at}).",
+        "{=occurrences} times {s} buried it where Cold Clear did not ({=occurrences_misdrop_shaped} misdrop-shaped, {=occurrences_deliberate} "
+        "deliberate), and {=reverse_cc_covers_player_not} times it went the other way round. Mean graded cost {=regret_mean} (median "
+        "{=regret_median}); the deliberate ones alone {=regret_mean_deliberate} (median {=regret_median_deliberate}). With the misdrop-shaped "
+        "moves removed from the positions ({=excl_misdrop_rows.eligible}): {=excl_misdrop_rows.player_rate_pct}% against "
+        "{=excl_misdrop_rows.cc_rate_pct}%, {=+excl_misdrop_rows.gap_pp} pp, above on {=night.excl_misdrop_rows.gap_pp.pos} nights and level on "
+        "{=night.excl_misdrop_rows.gap_pp.zero}. At 12+ rows ({=hs2_12plus.eligible} positions): {=hs2_12plus.player_rate_pct}% against "
+        "{=hs2_12plus.cc_rate_pct}%, {=+hs2_12plus.gap_pp} pp."],
+ 'Y6': ["Every T {s} put into a ready TSD slot, locked as a TSD or sideways as a TSS: {=eligible} over all {=n_nights} nights, of which "
+        "{=graded} could be graded (Cold Clear treats the rest as lost). On the graded ones {s} locked the TSS on {=player_rate_graded_pct}% "
+        "and Cold Clear's pick at the same position was the sideways TSS on {=cc_rate_pct}%: {=+gap_pp} pp. {S} are above Cold Clear on only "
+        "{=extra.night_sign_test.player_above_cc_nights} of the {=extra.night_sign_test.nights_differing} nights where the two differ "
+        "(sign test p = {=y6_sign_p}).",
+        "Where {s} played the TSS ({=player_tss_graded} graded), Cold Clear played the TSD {=occurrences} times (these are the occurrences), the "
+        "TSS too {=player_tss_cc_also_tss} times, and did not use the slot {=player_tss_cc_no_slot} times. Where {s} played the TSD "
+        "({=player_tsd_graded} graded), Cold Clear went sideways {=reverse_player_tsd_cc_tss} times. So against Cold Clear this does not "
+        "separate. It is a habit next to pinglamb ({=pinglamb_rate_pct}%, {=pinglamb_tss} of {=pinglamb_eligible}, lower than {poss} rate on "
+        "{=pl_below_nights} of the {=n_nights} nights) and in how it happens: over the first 15 nights {poss} TSDs were exactly two "
+        "same-direction rotates 98% of the time (3980 of 4060), while of the 190 sideways Ts 184 had exactly three rotate presses (89 three "
+        "clockwise, 70 three counter-clockwise, 25 CW CW CCW) and the rest 5, 7 or 9. Graded cost is not the measure here; the re-checks put "
+        "the cost at about 2 attack lines per event."],
  'P1': ["Every graded position of pinglamb with the stack at 6 or more rows. A hole move leaves a new covered cell where Cold Clear's pick "
-        "does not, whatever its shape: 808 of them in 20 704 positions over the 15 nights (3.903 per 100), at a mean graded cost of 470.1 "
-        "(median 272.5); 243 cost 600 or more. 293 of the 808 are one column or one rotation off Cold Clear's choice (1.415 per 100, mean "
-        "559.0, median 362); the other 515 average 419.6 (median 240).",
-        "Against Cold Clear's own second run (a different random seed) on 1 708 positions: pinglamb 73 hole moves (4.274 per 100, mean graded "
-        "cost 706.6, median 470), Cold Clear 30 (1.756 per 100, mean 3.3, median 41.5): +2.518 per 100. That is 12 nights above, 2 level and "
-        "1 below, but each night has only 63–218 such positions and 0–12 events, so per-night gaps are very noisy. "
-        "Cold Clear's 30 is itself one noisy draw: a separate second search of the same positions gives "
+        "does not, whatever its shape: {=occurrences} of them in {=eligible} positions over all {=n_nights} nights ({=player_rate_per100} per 100), "
+        "at a mean graded cost of {=regret_mean} (median {=regret_median}); {=regret_ge600} cost 600 or more. {=misdrop_shaped.count} of the "
+        "{=occurrences} are one column or one rotation off Cold Clear's choice ({=misdrop_shaped.rate_per100} per 100, mean "
+        "{=misdrop_shaped.regret_mean}, median {=misdrop_shaped.regret_median}); the other {=not_misdrop_shaped.count} average "
+        "{=not_misdrop_shaped.regret_mean} (median {=not_misdrop_shaped.regret_median}).",
+        "Against Cold Clear's own second run (a different random seed) on {=cc_same_positions.eligible} positions: pinglamb "
+        "{=cc_same_positions.player_count} hole moves ({=cc_same_positions.player_rate_per100} per 100, mean graded cost "
+        "{=cc_same_positions.player_regret_mean}, median {=cc_same_positions.player_regret_median}), Cold Clear {=cc_same_positions.cc_count} "
+        "({=cc_same_positions.cc_rate_per100} per 100, mean {=cc_same_positions.cc_regret_mean}, median {=cc_same_positions.cc_regret_median}): "
+        "{=+cc_same_positions.gap_per100} per 100. By night that is {=night.cc_same_positions.gap_per100.pos} above, "
+        "{=night.cc_same_positions.gap_per100.zero} level and {=night.cc_same_positions.gap_per100.neg} below, but each night has only "
+        "{=night.cc_same_positions.eligible.min}–{=night.cc_same_positions.eligible.max} such positions and "
+        "{=night.cc_same_positions.player_count.min}–{=night.cc_same_positions.player_count.max} events, so per-night gaps are very noisy. "
+        "Cold Clear's count is itself one noisy draw: a separate second search of the same positions gives "
         "{=cc_same_positions.cc_alt_seed1.cc_count} ({=cc_same_positions.cc_alt_seed1.cc_rate_per100} per 100), "
         "which leaves a gap of {=+p1_alt_gap} per 100, so the size of the gap depends on which draw is read."],
- 'P2': ["Every graded position of pinglamb with garbage on the board: 21266 over the 15 nights. A seal cuts empty cells off completely, so "
-        "no tuck or spin can reach them. The habit is a seal where Cold Clear's own pick at the same position seals nothing, and the move is "
-        "not one column or one rotation off Cold Clear's (nor, when it adds covered cells, a shape that one column over would add none): 210 times (0.987 per 100), at a mean graded cost of 560.6 (median 351); 76 cost 600 "
-        "or more.",
-        "Counting every seal, Cold Clear seals more than pinglamb (3.898 per 100, 829 positions, against 2.285, 486), and that is so on all "
-        "15 nights. So the habit is not sealing more often; it is sealing where Cold Clear's pick sealed nothing.",
+ 'P2': ["Every graded position of pinglamb with garbage on the board: {=eligible} over all {=n_nights} nights. A seal cuts empty cells off "
+        "completely, so no tuck or spin can reach them. The habit is a seal where Cold Clear's own pick at the same position seals nothing, and "
+        "the move is not one column or one rotation off Cold Clear's (nor, when it adds covered cells, a shape that one column over would add "
+        "none): {=occurrences} times ({=player_rate_per100} per 100), at a mean graded cost of {=regret_mean} (median {=regret_median}); "
+        "{=regret_ge600} cost 600 or more.",
+        "Counting every seal, Cold Clear seals more than pinglamb ({=any_seal.cc_rate_per100} per 100, {=any_seal.cc_count} positions, against "
+        "{=any_seal.player_rate_per100}, {=any_seal.player_count}), and its rate is the higher on {=p2_cc_above} of the {=n_nights} nights. "
+        "So the habit is not sealing more often; it is sealing where Cold Clear's pick sealed nothing.",
         "Against Cold Clear's own second run on {=cc_same_positions.eligible} positions, by the same rule, applied to Cold Clear's pick "
         "exactly as to pinglamb's move (the one-column-over test only when the pick adds covered cells): pinglamb "
         "{=cc_same_positions.player_count} ({=cc_same_positions.player_rate_per100} per 100, mean graded cost "
         "{=cc_same_positions.player_regret_mean}, median {=cc_same_positions.player_regret_median}), Cold Clear "
         "{=cc_same_positions.cc_count} ({=cc_same_positions.cc_rate_per100} per 100, mean {=cc_same_positions.cc_regret_mean}, median "
-        "{=cc_same_positions.cc_regret_median}; 14 without the one-column-off filter): {=+cc_same_positions.gap_per100} per 100. "
+        "{=cc_same_positions.cc_regret_median}): {=+cc_same_positions.gap_per100} per 100. "
         "Cold Clear's count is one noisy draw: a separate second search of the same positions gives "
-        "{=cc_same_positions.cc_alt_seed1.cc_count} ({=cc_same_positions.cc_alt_seed1.cc_rate_per100} per 100). Per night that "
-        "subsample is small: 0–4 events for pinglamb and 0–2 for Cold Clear."],
- 'P3': ["Every graded position of pinglamb right after a line clear, with no B2B chain: 4803 over the 15 nights. pinglamb clears again on "
-        "41.70% of them, Cold Clear's pick on 32.92%: +8.79 pp (+6.47 pp without the misdrop-shaped moves, n 4684). With no clear just "
-        "before, the gap is +3.07 pp; the gap after a clear is +5.72 pp above that (a difference of two gaps, not a measured cause). Cold Clear's own second run, on 352 of these positions, "
-        "clears 32.67% against its first run's 32.39%: search noise of +0.3 pp.",
-        "The gap is positive on all 15 nights, from +5.86 pp (09-11) to +12.63 pp (08-25), and so is that difference, from +1.09 "
-        "(09-10) to +11.94 (08-14). An occurrence is pinglamb clearing where Cold Clear's pick clears nothing: 478 singles, 139 doubles, "
-        "30 triples and 36 quads, from 23 (07-24) to 110 (10-03) a night, at a mean graded cost of 308.2 (median 212); 131 cost 600 or more."],
+        "{=cc_same_positions.cc_alt_seed1.cc_count} ({=cc_same_positions.cc_alt_seed1.cc_rate_per100} per 100). So here the two seal about as "
+        "often; the difference is the cost. Per night that subsample is small: "
+        "{=night.cc_same_positions.player_count.min}–{=night.cc_same_positions.player_count.max} events for pinglamb and "
+        "{=night.cc_same_positions.cc_count.min}–{=night.cc_same_positions.cc_count.max} for Cold Clear."],
+ 'P3': ["Every graded position of pinglamb right after a line clear, with no B2B chain: {=eligible} over all {=n_nights} nights. pinglamb clears "
+        "again on {=player_clear_rate_pct}% of them, Cold Clear's pick on {=cc_clear_rate_pct}%: {=+gap_pp} pp ({=+excl_misdrop_shaped.gap_pp} pp "
+        "without the misdrop-shaped moves, n {=excl_misdrop_shaped.eligible}). With no clear just before, the gap is "
+        "{=+control_no_prior_clear.gap_pp} pp; the gap after a clear is {=+control_no_prior_clear.combo_specific_gap_pp} pp above that (a "
+        "difference of two gaps, not a measured cause). Cold Clear's own second run, on {=cc_seed1_same_positions.eligible} of these positions, "
+        "clears {=cc_seed1_same_positions.cc_seed1_clear_rate_pct}% against its first run's {=cc_seed1_same_positions.cc_seed0_clear_rate_pct}%: "
+        "search noise of {=+seed_noise} pp.",
+        "The gap is positive on {=night.gap_pp.pos} of the {=n_nights} nights, from {=+night.gap_pp.min} pp ({=night.gap_pp.min_at}) to "
+        "{=+night.gap_pp.max} pp ({=night.gap_pp.max_at}), and that difference on {=night.control_no_prior_clear.combo_specific_gap_pp.pos}, from "
+        "{=+night.control_no_prior_clear.combo_specific_gap_pp.min} ({=night.control_no_prior_clear.combo_specific_gap_pp.min_at}) to "
+        "{=+night.control_no_prior_clear.combo_specific_gap_pp.max} ({=night.control_no_prior_clear.combo_specific_gap_pp.max_at}). An occurrence "
+        "is pinglamb clearing where Cold Clear's pick clears nothing: {=occ_lines.1} singles, {=occ_lines.2} doubles, {=occ_lines.3} triples and "
+        "{=occ_lines.4} quads, from {=night.occurrences.min} ({=night.occurrences.min_at}) to {=night.occurrences.max} ({=night.occurrences.max_at}) "
+        "a night, at a mean graded cost of {=regret_mean} (median {=regret_median}); {=regret_ge600} cost 600 or more."],
  'P4': ["Graded positions of pinglamb where one half of the board is on average at least 2 rows taller than the other, the tallest column "
         "is 10–13 rows, at least 4 rows hold garbage, pinglamb and Cold Clear made the same hold choice, and neither move is a T-spin or a "
-        "quad: 1110 over the 15 nights. pinglamb places on the taller half 36.126% of the time, Cold Clear 28.829%: +7.297 pp; without "
-        "misdrop-shaped positions (927) +6.904 pp. 14 nights are above and 1 is level (08-09).",
-        "149 times pinglamb went tall where Cold Clear did not, and 68 times the other way round; each night has 5 to 23. Mean graded cost "
-        "+342.8 (median 219), 35 at 600 or more; 42 of the 149 are misdrop-shaped, and without them the mean is +362.4."],
- 'P5': ["Every graded position of pinglamb with the stack at 12–15 rows and 4–7 garbage rows, the core band both re-checks derived: 1953 "
-        "over the 15 nights. pinglamb clears 0.745 lines per move against Cold Clear's 0.855 (−0.110), and clears at all on 0.339 of moves "
-        "against 0.365 (−0.026). By night 12 gaps are negative, 1 positive (07-28, +0.036) and 2 zero (07-22, 09-10); the widest are 08-01 "
-        "(−0.272), 08-19 (−0.224) and 09-19 (−0.199).",
-        "Cold Clear's pick clears on 712 of these positions, and on 237 of them (33.3%) pinglamb stacked instead, at a mean graded cost of "
-        "361.2 (median 259); 36 of the 237 are misdrop-shaped. Leaving out every position where pinglamb's move is misdrop-shaped (not only "
-        "those 36), the gap is −0.127. In the wider band of 10–13 rows at any garbage level (none included), the band the re-checks recommend "
-        "for pinglamb, the gap is much smaller: −0.039 on 7406 positions, with 759 occurrences. The examples are taken where the two bands "
-        "meet, at 12–13 rows."],
+        "quad: {=eligible} over all {=n_nights} nights. pinglamb places on the taller half {=player_rate_pct}% of the time, Cold Clear "
+        "{=cc_rate_pct}%: {=+gap_pp} pp; without misdrop-shaped positions ({=excl_misdrop_shaped.eligible}) {=+excl_misdrop_shaped.gap_pp} pp. "
+        "By night {=night.gap_pp.pos} are above, {=night.gap_pp.zero} level and {=night.gap_pp.neg} below.",
+        "{=occurrences} times pinglamb went tall where Cold Clear did not, and {=reverse_cc_tall_player_not} times the other way round; each "
+        "night has {=night.occurrences.min} to {=night.occurrences.max}. Mean graded cost {=+regret_mean} (median {=regret_median}), "
+        "{=regret_ge600} at 600 or more; {=occurrences_misdrop_shaped} of the {=occurrences} are misdrop-shaped, and without them the mean is "
+        "{=+regret_not_misdrop_mean}."],
+ 'P5': ["Every graded position of pinglamb with the stack at 12–15 rows and 4–7 garbage rows, the core band both re-checks derived: {=n} "
+        "over all {=n_nights} nights. pinglamb clears {=player_lines_per_move} lines per move against Cold Clear's {=cc_lines_per_move} "
+        "({=+gap_lines_per_move}), and clears at all on {=player_p_clear} of moves against {=cc_p_clear} ({=+gap_p_clear}). By night "
+        "{=night.gap_lines_per_move.neg} gaps are negative, {=night.gap_lines_per_move.pos} positive and {=night.gap_lines_per_move.zero} zero; "
+        "the widest is {=night.gap_lines_per_move.min} ({=night.gap_lines_per_move.min_at}).",
+        "Cold Clear's pick clears on {=cc_clear_positions} of these positions, and on {=occurrences} of them ({=%stack_share_where_cc_clears}%) "
+        "pinglamb stacked instead, at a mean graded cost of {=regret_mean} (median {=regret_median}); {=occ_misdrop_shaped} of the "
+        "{=occurrences} are misdrop-shaped. Leaving out every position where pinglamb's move is misdrop-shaped (not only those), the gap is "
+        "{=+gap_excl_misdrop}. In the wider band of 10–13 rows at any garbage level (none included), the band the re-checks recommend "
+        "for pinglamb, the gap is much smaller: {=+band_10_13_any_garbage.gap_lines_per_move} on {=band_10_13_any_garbage.n} positions, with "
+        "{=band_10_13_any_garbage.occurrences} occurrences. The examples are taken where the two bands meet, at 12–13 rows."],
  'P6': ["Graded positions of pinglamb at 10+ rows where the I is the current piece or in hold and a clean well is ready at least 4 deep, "
-        "keeping only declines that were a hold decision: 1367 over the 15 nights. pinglamb quads on 76.66% of them (1048), Cold Clear on "
-        "83.61% (1143): −6.95 pp. 14 nights are below and 1 above (09-11, +3.0 pp). With the I as the current piece only (765 positions): "
-        "81.57% against 87.32%, −5.75 pp; by night 13 below, 1 level (09-03) and 1 above (09-11).",
-        "The habit itself is pinglamb pressing hold on a current I where Cold Clear quads: 108 times, from 2 to 22 (10-03) a night, at a "
-        "mean graded cost of 181.8 (median 55.5); 84.26% of them quad within pinglamb's next 3 pieces, and none is misdrop-shaped."],
+        "keeping only declines that were a hold decision: {=n} over all {=n_nights} nights. pinglamb quads on {=%player_quad_rate}% of them "
+        "({=player_quads}), Cold Clear on {=%cc_quad_rate}% ({=cc_quads}): {=+%gap} pp. By night {=night.gap.neg} are below and "
+        "{=night.gap.pos} above, from {=+%night.gap.min} pp ({=night.gap.min_at}) to {=+%night.gap.max} pp ({=night.gap.max_at}). With the I as "
+        "the current piece only ({=current_I_only.n} positions): {=%current_I_only.player_quad_rate}% against {=%current_I_only.cc_quad_rate}%, "
+        "{=+%current_I_only.gap} pp; by night {=night.current_I_only.gap.neg} below, {=night.current_I_only.gap.zero} level and "
+        "{=night.current_I_only.gap.pos} above.",
+        "The habit itself is pinglamb pressing hold on a current I where Cold Clear quads: {=occurrences} times, from {=night.occurrences.min} to "
+        "{=night.occurrences.max} ({=night.occurrences.max_at}) a night, at a mean graded cost of {=regret_mean} (median {=regret_median}); "
+        "{=%occ_quad_within3_share}% of them quad within pinglamb's next 3 pieces, and {=occ_misdrop_shaped} are misdrop-shaped."],
 }
 SHORT = {n[5:] for n in NIGHTS}
 _NUM = re.compile(r'\d+(?:\.\d+)?')
@@ -438,28 +483,55 @@ def _nums(t):
     t = re.sub(r'\b(?:20\d\d-)?(\d\d-\d\d)\b', lambda m: ' ' if m.group(1) in SHORT else m.group(0), t)   # night dates: checked separately
     t = re.sub(r'(?<=\d)[ \u2009\u202f\u00a0](?=\d{3}\b)', '', t.replace('−', '-'))
     return set(_NUM.findall(t))
-_PH = re.compile(r'\{=(\+?)([a-z0-9_.]+)\}')
-DERIVED = {}   # placeholders computed here from the pooled entry (a difference of two of its fields), keyed by name
+_PH = re.compile(r'\{=([+%]*)([A-Za-z0-9_.]+)\}')
+DERIVED = {}   # placeholders computed here from the detector's data (assert-checked), keyed by habit and name
+def _get(d, path):
+    for p in path: d = d[p]
+    return d
+def _night_vals(h, path):
+    """(night, value) of the rate at path, over the nights that have rates and carry it."""
+    vals = []
+    for d in NIGHTS:
+        r = (h['nights'].get(d) or {}).get('rates')
+        if not r: continue
+        try: x = _get(r, path)
+        except (KeyError, TypeError): continue
+        if x is not None: vals.append((d, x))
+    return vals
 def _resolve(h, t):
-    """{=a.b.c} is the pooled entry's field a.b.c printed as the data holds it; {=+...} signs it."""
+    """{=a.b} is the pooled entry's field a.b as the data holds it; {=+..} signs it, {=%..} prints a 0-1 share as %;
+    {=extra.a.b} reads the detector's extra block; {=night.a.b.<stat>} takes min/max/min_at/max_at/neg/zero/pos
+    of that rate over the nights; {=n_nights} is the night count. Nothing here is typed."""
     def one(m):
-        k = m.group(2)
-        if k in DERIVED.get(h['id'], {}):
-            v = DERIVED[h['id']][k]
-        else:
-            v = h['pooled']
-            for part in k.split('.'): v = v[part]
+        fl, k = m.group(1), m.group(2)
+        if k == 'n_nights': return str(len(NIGHTS))
+        if k in DERIVED.get(h['id'], {}): v = DERIVED[h['id']][k]
+        elif k.startswith('extra.'): v = _get(h.get('extra') or {}, k.split('.')[1:])
+        elif k.startswith('night.'):
+            parts = k.split('.')[1:]; path, stat = parts[:-1], parts[-1]
+            vals, gaps = _night_vals(h, path), 0
+            assert vals, (h['id'], k)
+            xs = [x for _, x in vals]
+            if stat in ('neg', 'zero', 'pos'):
+                # a count over nights must range over every night with rates, or neg+zero+pos would not add up
+                assert len(vals) == sum(1 for d in NIGHTS if (h['nights'].get(d) or {}).get('rates')), (h['id'], k, 'night missing the value')
+                return str(sum(1 for x in xs if (x < 0 if stat == 'neg' else x == 0 if stat == 'zero' else x > 0)))
+            if stat in ('min_at', 'max_at'):
+                tgt = min(xs) if stat == 'min_at' else max(xs)
+                return ', '.join(d[5:] for d, x in vals if x == tgt)
+            assert stat in ('min', 'max'), (h['id'], k)
+            v = min(xs) if stat == 'min' else max(xs)
+        else: v = _get(h['pooled'], k.split('.'))
         assert v is not None, (h['id'], k)
-        return sg(v) if m.group(1) else num(v)
+        if '%' in fl: v = pct_of_frac(v)
+        return sg(v) if '+' in fl else num(v)
     return _PH.sub(one, t)
 def reader_text(h):
     """The reader-facing measurement text, checked figure by figure against the detector's own text; {=...}
     placeholders are filled from the detector's pooled entry and so are not typed."""
     src = _nums(h['definition'] + ' ' + h['cc_comparison'] + ' ' + SOURCE_EXTRA.get(h['id'], ''))
     paras = [_PH.sub(' ', t) for t in READER[h['id']]]
-    for d in re.findall(r'\b\d\d-\d\d\b', ' '.join(paras)):
-        assert d in SHORT and d in h['cc_comparison'], (h['id'], 'date not a night in the detector text', d)
-    missing = sorted(_nums(' '.join(paras)) - src - {'15'}, key=float)   # 15 = the number of nights
+    missing = sorted(_nums(' '.join(paras)) - src, key=float)
     assert not missing, (h['id'], 'figures not in the detector output', missing)
     bad = re.findall(r"\b(cc|regret|skeptic|sub4000|seed-0|seed-1|nights\.json|\.py|\.out)\b", ' '.join(paras), re.I)
     assert not bad, (h['id'], 'internal wording', bad)
@@ -467,14 +539,14 @@ def reader_text(h):
 
 
 STRENGTH = {   # how firm each habit is, in the skeptics' words (FINDINGS.md); shown on every view of the card
-    'Y4': "Weaker than the hole and line-clear habits: it held on 12 of the 15 nights in the re-checks, "
+    'Y4': "Weaker than the hole and line-clear habits: in a re-check over the first 15 nights it held on 12 of them, "
           "and with every exclusion applied at once the interval on its extra cost touches zero.",
-    'Y5': "Fragile: at 12+ rows, with the 10 costliest rounds and every misdrop-shaped move removed, the gap is +0.5 pp with an interval of −0.1 to +1.3, i.e. it may be nothing.",
+    'Y5': "Fragile: in a re-check over the first 15 nights, at 12+ rows, with the 10 costliest rounds and every misdrop-shaped move removed, the gap is +0.5 pp with an interval of −0.1 to +1.3, i.e. it may be nothing.",
     'Y6': "Against Cold Clear this does not separate (see below); it is a habit only next to pinglamb's rate.",
-    'P5': "Weaker than yachi's: under the broadest misdrop exclusion it is below Cold Clear on 11 of 15 nights (sign test p = 0.12). "
-          "The band the re-checks recommend for pinglamb is 10–13 rows; there, at any garbage level (none included), the gap is much smaller: {P5_BROAD}. "
+    'P5': "Weaker than yachi's: in a re-check over the first 15 nights, under the broadest misdrop exclusion, it was below Cold Clear on 11 of them (sign test p = 0.12). "
+          "The band the re-checks recommend for pinglamb is 10–13 rows; there, at any garbage level (none included), the gap over all {N_NIGHTS} nights is much smaller: {P5_BROAD}. "
           "The examples are taken at 12–13 rows, where the two bands meet.",
-    'P6': "The weakest of pinglamb's habits. In one re-check, with the I as the current piece and fast or many-key moves "
+    'P6': "The weakest of pinglamb's habits. In one re-check over the first 15 nights, with the I as the current piece and fast or many-key moves "
           "dropped from both sides alike (557 positions), the gap was −0.065 as a share of positions (on a 0–1 scale; the table is in %) "
           "and negative on only 10 of the 13 nights where it was not zero (p = 0.09).",
 }
@@ -482,13 +554,46 @@ STRENGTH = {   # how firm each habit is, in the skeptics' words (FINDINGS.md); s
 DIRECTION = {'Y2': -1, 'P5': -1, 'Y3': -1, 'P6': -1, 'Y5': +1, 'P3': +1, 'P4': +1}
 
 Y1_POOLED_CC = next(h for h in HAB if h['id'] == 'Y1')['pooled']['cc_same_positions']
+assert Y1_POOLED_CC['cc_rate_per100'] < Y1_POOLED_CC['player_rate_per100'], 'Y1 note says Cold Clear makes the shape less often'
+assert Y1_POOLED_CC['cc_regret_mean'] <= 0 < Y1_POOLED_CC['player_regret_mean'], 'Y1 note says the cost separates them'
+assert Y1_POOLED_CC['cc_alt_seed1']['cc_rate_per100'] < Y1_POOLED_CC['player_rate_per100'], 'Y1 note: the second Cold Clear run is below too'
+def _signs(hid, path):
+    xs = [x for _, x in _night_vals(_H[hid], path)]
+    return sum(x < 0 for x in xs), sum(x == 0 for x in xs), sum(x > 0 for x in xs)
+P1_POOLED = next(h for h in HAB if h['id'] == 'P1')['pooled']
+assert P1_POOLED['misdrop_shaped']['regret_mean'] > P1_POOLED['not_misdrop_shaped']['regret_mean'], 'P1 note says one-column-off cost more'
 _p1 = next(h for h in HAB if h['id'] == 'P1')['pooled']['cc_same_positions']
 DERIVED['P1'] = {'p1_alt_gap': round(_p1['player_rate_per100'] - _p1['cc_alt_seed1']['cc_rate_per100'], 3)}   # both 3-dp rates: exact
+def _nights_where(hid, f):
+    """How many nights' rates satisfy f (nights with no rates are skipped)."""
+    h = next(x for x in HAB if x['id'] == hid)
+    return sum(1 for d in NIGHTS if ((h['nights'].get(d) or {}).get('rates')) and f(h['nights'][d]['rates']))
+_H = {h['id']: h for h in HAB}
+DERIVED['Y4'] = {'cc_above_nights': _nights_where('Y4', lambda r: r['cc_rate_per100'] > r['player_any_seal_rate_per100'])}
+_y4n = _H['Y4']['pooled']['cc_vs_cc_noise']
+assert _y4n['player_rate_per100'] > _y4n['cc_rate_per100'] and _y4n['player_rate_per100'] > _y4n['cc_alt_seed1']['cc_rate_per100'], 'Y4 text: yachi above both Cold Clear runs'
+assert _y4n['cc_regret_mean'] <= 0, 'Y4 text: Cold Clear picks cost nothing on average'
+DERIVED['Y6'] = {'pl_below_nights': _nights_where('Y6', lambda r: r['pinglamb_rate_pct'] < r['player_rate_graded_pct']),
+                 'y6_sign_p': round(_H['Y6']['extra']['night_sign_test']['sign_p'], 2)}
+# sign breakdowns the texts print only in part: the part left out must be empty
+assert _signs('Y5', ['excl_misdrop_rows', 'gap_pp'])[0] == 0, 'Y5 text names only above and level nights'
+assert _signs('P6', ['gap'])[1] == 0, 'P6 text names only below and above nights'
+_y2x = _H['Y2']['extra']
+assert _y2x['nights_gap_negative'] + _y2x['nights_gap_positive'] == len(_night_vals(_H['Y2'], ['gap_lines_per_move'])), 'Y2 text: no zero-gap night'
+for _hid, _path in (('Y3', ['gap_pp']), ('P5', ['gap_lines_per_move'])):   # "the widest is" the min
+    _xs = [x for _, x in _night_vals(_H[_hid], _path)]
+    assert abs(min(_xs)) >= abs(max(_xs)), (_hid, 'widest night is not the most negative')
+_p2c = _H['P2']['pooled']['cc_same_positions']
+assert abs(_p2c['player_rate_per100'] - _p2c['cc_rate_per100']) <= 2 * abs(_p2c['cc_alt_seed1']['cc_rate_per100'] - _p2c['cc_rate_per100']), \
+    'P2 text: "about as often" needs the gap no wider than twice Cold Clear\'s own run-to-run spread'
+DERIVED['P2'] = {'p2_cc_above': _nights_where('P2', lambda r: r['any_seal']['cc_rate_per100'] > r['any_seal']['player_rate_per100'])}
+_p3 = _H['P3']['pooled']['cc_seed1_same_positions']
+DERIVED['P3'] = {'seed_noise': round(_p3['cc_seed1_clear_rate_pct'] - _p3['cc_seed0_clear_rate_pct'], 3)}
 # Y6's all-nights figures are the detector's own pooled entry (session 'pooled'), not a sum made here.
 y6 = next(h for h in HAB if h['id'] == 'Y6')
 assert y6['pooled'] and y6['pooled']['session'] == 'pooled', 'Y6 pooled entry missing'
 Y6_SIGN = y6['extra']['night_sign_test']
-STRENGTH['P5'] = STRENGTH['P5'].replace('{P5_BROAD}', (lambda b: f"{num(b['gap_lines_per_move'])} lines per move (n {num(b['n'])})")(
+STRENGTH['P5'] = STRENGTH['P5'].replace('{N_NIGHTS}', str(len(NIGHTS))).replace('{P5_BROAD}', (lambda b: f"{num(b['gap_lines_per_move'])} lines per move (n {num(b['n'])})")(
     next(h for h in HAB if h['id'] == 'P5')['pooled']['band_10_13_any_garbage']))
 
 
@@ -504,8 +609,7 @@ def strip_value(hid, rows, v):
 
 def card(h, rates, pooled=False, n_ex=None):
     global HERE
-    HERE = 'over all 15 nights' if pooled else 'this night'
-    assert len(NIGHTS) == 15
+    HERE = f'over all {len(NIGHTS)} nights' if pooled else 'this night'
     rows, notes, v = SPEC[h['id']](rates)
     qual = any(t.startswith(QUAL) for t in notes)
     notes = [t[len(QUAL):] if t.startswith(QUAL) else t for t in notes]
