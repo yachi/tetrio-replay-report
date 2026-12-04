@@ -231,7 +231,7 @@
   "me_name": "yachi 畫嘅形",
   "b1_prefix": "【第一巡：{n}】",
   "b1_prefix_same": "【第一巡同形：{n}】",
-  "b1_prefix_none": "【第一巡：冇名開局】",
+  "b1_prefix_none": "第一巡：未收錄開局",
   "finish_prefix": "收尾同 {n}",
   "kind_all": "全部（{n}）",
   "kind_placed": "T 先擺（{n}）",

@@ -110,7 +110,7 @@ def render(art, cat, L, P=None, TP=None):
     P = P or load_prose()
     TP = TP or T.load_prose()
     N, Z = P["neon"], P["sd0"]
-    by = {b["name"]: b for b in list(art["boards"]) + list(L["X"]["boards"])}
+    by = T.all_boards(art)
     X = (cat, by, art["mirror"]["suffix"], TP)
     links = _links(art, cat)
     with open(OP.CSS_PATH, encoding="utf-8") as f:
@@ -156,7 +156,7 @@ def audit(page, art, cat, L, P=None):
     against consecutive rows; the attribution; the prose carries no figure and no simplified glyph."""
     P = P or load_prose()
     TP = T.load_prose()
-    by = {b["name"]: b for b in list(art["boards"]) + list(L["X"]["boards"])}
+    by = T.all_boards(art)
     bad = []
     rows = ROW_RE.findall(page)
     links = _links(art, cat)
@@ -237,8 +237,10 @@ def selftest():
         "no attribution": page.replace(_esc(P["byline"]), "", 1),
         "budget swapped": page.replace('<tr data-bk="0"', '<tr data-bk="2"', 1),
         "no picture": re.sub(r"<svg.*?</svg>", "", page, count=1, flags=re.S),
-        "no bag-1 name": re.sub(r'<div class="sm b1t" data-b1t="\w+">[^<]*</div>', "", page, count=1),
-        "wrong bag-1 name": re.sub(r'(<div class="sm b1t" data-b1t="\w+">)[^<]*(</div>)', r"\1【第一巡：山岳積み】\2", page, count=1),
+        "no bag-1 name": re.sub(r'<div class="[^"]*b1t" data-b1t="\w+">[^<]*</div>', "", page, count=1),
+        "wrong bag-1 name": re.sub(r'(<div class="[^"]*b1t" data-b1t="\w+">)[^<]*(</div>)', r"\1【第一巡：山岳積み】\2", page, count=1),
+        "nameless board given a name": re.sub(r'<div class="muted sm b1t" (data-b1t="\w+")>[^<]*</div>', r'<div class="sm b1t" \1>【第一巡：迷走砲】</div>', page, count=1),
+        "named board made nameless": re.sub(r'<div class="sm b1t" (data-b1t="\w+")>[^<]*</div>', r'<div class="muted sm b1t" \1>第一巡：未收錄開局</div>', page, count=1),
     }
     out = []
     for name, m in mutants.items():

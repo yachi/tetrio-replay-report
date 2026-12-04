@@ -1424,31 +1424,47 @@ def title_parts(cat, b, sfx):
 
 def b1_tag(b, PR):
     """The bag-1 tag every drawn board carries (yachi 2026-12-04: 「有1巡地方都show 返opening 名」): the openers whose bag 1
-    this board is, letter for letter, else the catalogue pages of the same shape, else that it has no named opener."""
-    ex, same = b.get("b1", ([], []))
+    this board is, letter for letter, else the catalogue pages of the same shape, else that no catalogued opener has it.
+    Reads the board's `b1` (set by `load_inputs` on every kept and extra board); a board without one is a build error."""
+    ex, same = b["b1"]
     if ex:
         return PR["b1_prefix"].format(n="、".join(ex))
     return PR["b1_prefix_same"].format(n="、".join(same)) if same else PR["b1_prefix_none"]
 
 
 def b1_tags(by, ms, PR):
-    """[(board, tag)] for a drawn pair: one entry when both hands carry the same tag, else one per hand."""
-    tags = [(x, b1_tag(by[x], PR)) for x in ms]
-    return tags[:1] if len({t for _x, t in tags}) == 1 else tags
+    """[(board, tag)] for a drawn pair: ONE entry, the first hand's. A board and its mirror always carry the same names (the
+    library holds every opener in both hands), which `b1_tags_bad` re-checks from the library rather than assuming."""
+    return [(ms[0], b1_tag(by[ms[0]], PR))]
 
 
 def b1_tags_html(by, ms, PR):
-    return "".join(f'<div class="sm b1t" data-b1t="{x}">{_esc(t)}</div>' for x, t in b1_tags(by, ms, PR))
+    out = []
+    for x, t in b1_tags(by, ms, PR):
+        cls = "muted sm b1t" if t == PR["b1_prefix_none"] else "sm b1t"
+        out.append(f'<div class="{cls}" data-b1t="{x}">{_esc(t)}</div>')
+    return "".join(out)
 
 
-_B1T = re.compile(r'<div class="sm b1t" data-b1t="(\w+)">([^<]*)</div>')
+_B1T = re.compile(r'<div class="((?:muted )?sm b1t)" data-b1t="(\w+)">([^<]*)</div>')
 
 
 def b1_tags_bad(fb, by, ms, PR):
-    """Empty when the drawn pair's bag-1 tags are the ones recomputed from the artefact's names."""
-    got = [(x, html.unescape(t)) for x, t in _B1T.findall(fb)]
-    want = b1_tags(by, ms, PR)
-    return [] if got == want else [f"bag-1 tags {got}, expected {want}"]
+    """Empty when the drawn pair's bag-1 tag is the one recomputed from the bag-1 library (not from the cached `b1`), both
+    hands of the pair recompute to the same names, and a nameless tag is muted and a named one is not."""
+    lib = bag1_library()
+    recs = [bag1_names(by[x], lib) for x in ms]
+    bad = []
+    if any(r != recs[0] for r in recs):
+        bad.append(f"the two hands {ms} carry different bag-1 names {recs}")
+    want = [(ms[0], b1_tag({"b1": recs[0]}, PR))]
+    got = [(x, html.unescape(t)) for _c, x, t in _B1T.findall(fb)]
+    if got != want:
+        bad.append(f"bag-1 tags {got}, expected {want}")
+    for c, _x, t in _B1T.findall(fb):
+        if (c == "muted sm b1t") != (html.unescape(t) == PR["b1_prefix_none"]):
+            bad.append(f"bag-1 tag {t} styled {c}")
+    return bad
 
 
 def board_title(cat, b, sfx, PR):
@@ -1984,6 +2000,7 @@ def sets_island(PR, L, T, picks, fixtures, X, R, by):
             lab.setdefault(v[1], sx_label(cat, by[v[1]], sfx, PR, by))
     return {"ord": P7, "fix": fixtures, "bk": BK, "shown": BK_SHOWN, "ks": list(SX_KS), "k0": SX_K0, "m": mem, "p": picks,
             "col": OP.COL, "lb": lab, "lk": lk,
+            "b1": {n: b1_tag(by[n], _PR) for n in names}, "b1n": _PR["b1_prefix_none"],
             "bd": {n: {"v": L["vecs"][n], "c": by[n]["pieces"]} for n in names},
             "f": {bk: {n: [[pct(Fraction(T[n][1][bk][1][s], BAG)), pct(Fraction(T[n][1][bk][0][s], BAG ** 2))]
                            if s <= _lim(bk) else None for s in range(INFEAS)]
@@ -2040,7 +2057,7 @@ def sets_block(art, cat, PR, L, R):
     three), the best three drawn with their share of the 5040 first-bag orders, the sentence where the best single board is
     not in the best pair, the fixed set, the shallow rule and the lookup. Returns (section html, island json text)."""
     S, SP, sfx = L["S"], PR["sets"], art["mirror"]["suffix"]
-    by = {b["name"]: b for b in list(art["boards"]) + list(L["X"]["boards"])}
+    by = all_boards(art)
     X = (cat, by, sfx, PR)
     T, picks, shares = sets_data(by, L)
     reps = {r["name"] for r, _ in R}
@@ -3395,8 +3412,8 @@ def _audit_sets(page, art, cat, PR, L):
     body = sec[0]
     if page.count('<div class="bar" data-bar="sd">') != 1 or page.find('<div class="bar" data-bar="sd">') > page.find('<section class="sx"'):
         bad.append("the soft-drop bar is not once, above the 學邊幾個 section")
-    by = {b["name"]: b for b in list(art["boards"]) + list(L["X"]["boards"])}
-    names_at = [b["name"] for b in list(art["boards"]) + list(L["X"]["boards"])]
+    by = all_boards(art)
+    names_at = [b["name"] for b in list(art["boards"]) + list(art["xboards"])]
     posn = {n: i for i, n in enumerate(names_at)}
     R = ranked(art, cat)
     reps = {r["name"] for r, _ in R}
@@ -3548,6 +3565,9 @@ def _audit_sets(page, art, cat, PR, L):
                 lb.setdefault(v[1], sx_label(cat, by[v[1]], sfx, PR, by))
         if isl["lb"] != lb:
             bad.append("the lookup's board names are not each board's opener-and-hand name")
+        lib = bag1_library()
+        if isl.get("b1") != {n: b1_tag({"b1": bag1_names(by[n], lib)}, PR) for n in allm} or isl.get("b1n") != PR["b1_prefix_none"]:
+            bad.append("the lookup's bag-1 opener tags are not the ones recomputed from the bag-1 library")
         T = set_tables(by, L, sx_names(S))
         for bk in BK:
             if set(isl["f"].get(bk, {})) != {n for w in mem[bk].values() for n in w}:
@@ -3936,8 +3956,13 @@ def selftest(repo=REPO):
     else:
         expect("a route name dropped from a card's title", _rd, True)
     expect("a bag-1 opener name dropped from a title", sub(r'<div class="src">(' + re.escape(PR["b1_prefix"]).replace(re.escape("{n}"), "[^】]+") + ')', lambda t: ""), True)
-    expect("a bag-1 tag dropped from a set's board", re.sub(r'<div class="sm b1t" data-b1t="\w+">[^<]*</div>', "", page, count=1), True)
-    expect("a set's board given another bag-1 tag", re.sub(r'(<div class="sm b1t" data-b1t="\w+">)[^<]*(</div>)', r"\1【第一巡：山岳積み】\2", page, count=1), True)
+    expect("a bag-1 tag dropped from a set's board", re.sub(r'<div class="[^"]*b1t" data-b1t="\w+">[^<]*</div>', "", page, count=1), True)
+    expect("a set's board given another bag-1 tag", re.sub(r'(<div class="[^"]*b1t" data-b1t="\w+">)[^<]*(</div>)', r"\1【第一巡：山岳積み】\2", page, count=1), True)
+    _none = re.escape(_esc(PR["b1_prefix_none"]))
+    expect("a nameless set board given a bag-1 name", re.sub(r'<div class="muted sm b1t" (data-b1t="\w+")>' + _none + '</div>', lambda m: f'<div class="sm b1t" {m[1]}>' + _esc(PR["b1_prefix"].format(n="迷走砲")) + '</div>', page, count=1), True)
+    expect("a named set board made nameless", re.sub(r'<div class="sm b1t" (data-b1t="\w+")>[^<]*</div>', lambda m: f'<div class="muted sm b1t" {m[1]}>' + _esc(PR["b1_prefix_none"]) + '</div>', page, count=1), True)
+    expect("a nameless bag-1 tag not muted", re.sub(r'<div class="muted sm b1t"', '<div class="sm b1t"', page, count=1), True)
+    expect("a lookup bag-1 tag edited", sub(r'"b1":\{"\w+":"([^"]+)"', lambda c: "第一巡：山岳積み"), True)
     expect("a bag-1 name line emptied", re.sub(r'data-b1="[^"]+"', 'data-b1=""', page, count=1), True)
     expect("a bag-1 name planted on an unnamed board", re.sub(r'data-b1="" data-b1s=""', 'data-b1="迷走砲" data-b1s=""', page, count=1), True)
     expect("a bag-1 hand-rule coverage edited", sub(r'data-b1r="\w+,\w?,\w?,(\d+),', lambda d: str(int(d) + 1)), True)
