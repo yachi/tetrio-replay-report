@@ -1223,6 +1223,22 @@ def class_line(cat, b, i):
     return ",".join(map(str, s["rows"])) + "|" + b["classes"][i][1]
 
 
+EDGE_COLS = (1, 8)
+EDGE_RULE = ("a board is left out of the learn-these-boards search when any of its live classes ends on a TST whose stem stands in "
+             "column 1 or 8 (0-based, the C-Spin hard against the wall)")
+
+
+def tst_stem(s):
+    """The column holding three of the stood T's four cells."""
+    xs = [x for x, _ in s["tst"]]
+    return max(set(xs), key=xs.count)
+
+
+def edge_cspin(cat, b):
+    """True when some live class of `b` ends on a TST against the wall (stem column in EDGE_COLS)."""
+    return any(tst_stem(cat[b["shapes"][b["classes"][i][0]]]) in EDGE_COLS for i in live(b))
+
+
 def pcx_lines(art=None, repo=REPO, tag=""):
     """The worked-PC line of every live class of every ranked card (the shown one first), unique, in card order
     (`emit-tst-pc-examples.py --tp` solves these)."""
@@ -1693,8 +1709,8 @@ def load_sets(repo=REPO, tag=""):
           "the x artefact is not tst-openers-tp-x/1 marked report_eligible: false / constructed: true")
     _need(S["md5"]["x"] == hashlib.md5(xraw).hexdigest(),
           "analysis/tst-openers-tp-sets.json was built from another tst-openers-tp-x.json: re-run emit-tst-openers-tp.py --sets")
-    _need(S["schema"] == "tst-openers-tp-sets/4" and S["report_eligible"] is False and S["constructed"] is True,
-          "the sets artefact is not tst-openers-tp-sets/4 marked report_eligible: false / constructed: true")
+    _need(S["schema"] == "tst-openers-tp-sets/5" and S["report_eligible"] is False and S["constructed"] is True,
+          "the sets artefact is not tst-openers-tp-sets/5 marked report_eligible: false / constructed: true")
     _need(S["md5"]["art"] == _canon_md5(A) and S["md5"]["b1"] == _canon_md5(B1),
           "analysis/tst-openers-tp-sets.json was built from another tst-openers-tp.json or -b1.json: re-run emit-tst-openers-tp.py --sets")
     _need(S["features"] == FEATURES7 and S["den"] == {"pc3": BAG ** 3, "built": BAG ** 2}, "the sets artefact's features or denominators moved")
@@ -1705,6 +1721,9 @@ def load_sets(repo=REPO, tag=""):
           "the sets artefact's board counts do not match the kept and x boards")
     _need(S["tsd"]["fixed"]["budget"] == "2" and set(S["tsd"]["budgets"]) == set(BK), "the tsd sets' fixed budget or budgets moved")
     art, cat = load_inputs(repo, tag)
+    ex = sorted(b["name"] for b in art["boards"] + art["xboards"] if edge_cspin(cat, b))
+    _need(S["exclude"] == {"rule": EDGE_RULE, "count": len(ex), "md5": hashlib.md5(json.dumps(ex, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()},
+          "the sets artefact left out another set of boards than the edge C-Spin rule gives: re-run emit-tst-openers-tp.py --sets")
     lines = TS["lines"]
     pt = {}
     for b in art["boards"] + art["xboards"]:
@@ -2094,7 +2113,7 @@ def sets_block(art, cat, PR, L, R):
     P = all_perms()
     fixtures = [[P[i], i] for i in FIX_IDX]
     fxn = [x["name"] for x in S["fixed"]["boards"]]
-    parts = [f'<section class="sx" id="sx"><h2>{_esc(SP["h2"])}</h2><p>{SP["intro"]}</p><p>{SP["figs"]}</p>',
+    parts = [f'<section class="sx" id="sx"><h2>{_esc(SP["h2"])}</h2><p>{SP["intro"]}</p><p>{SP["figs"]}</p><p>{SP["edge_note"]}</p>',
              f'<p class="muted sm">{SP["lower"].format(thr=thr_text(art))}</p><p class="muted sm">{SP["built_note"]}</p>',
              f'<p class="muted sm">{_esc(SP["sd_hint"])}</p>']
     for bk in BK:
@@ -3438,6 +3457,8 @@ def _audit_sets(page, art, cat, PR, L):
     if len(sec) != 1:
         return ["the 學邊幾個 section is not on the page exactly once"]
     body = sec[0]
+    if f'<p>{SP["edge_note"]}</p>' not in body:
+        bad.append("the 學邊幾個 section does not say the edge C-Spin boards are left out")
     if page.count('<div class="bar" data-bar="sd">') != 1 or page.find('<div class="bar" data-bar="sd">') > page.find('<section class="sx"'):
         bad.append("the soft-drop bar is not once, above the 學邊幾個 section")
     by = all_boards(art)
@@ -3467,6 +3488,8 @@ def _audit_sets(page, art, cat, PR, L):
         for k in (1, 2, 3, 4, 5):
             m = _members(S, bk, k)
             nm = [x["name"] for x in m["boards"]]
+            if any(edge_cspin(cat, by[n]) for n in nm):
+                bad.append(f"{bk}/{k}: the set holds a board with an edge C-Spin finish")
             if len(m["pairs"]) != k or sorted(i for q in m["pairs"] for i in q) != sorted(posn[n] for n in nm) or \
                     any(len(q) == 2 and by[names_at[q[0]]]["mirror"] != names_at[q[1]] for q in m["pairs"]):
                 bad.append(f"{bk}/{k}: the set is not {k} mirror pairs whose boards are the listed ones")

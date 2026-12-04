@@ -1663,7 +1663,7 @@ def atk_check_cmd(args):
           f"u_pc {sum(r['u_pc'] for r in lines.values())}, u_clean {sum(r['u_clean'] for r in lines.values())}")
 
 
-SETS_SCHEMA = "tst-openers-tp-sets/4"
+SETS_SCHEMA = "tst-openers-tp-sets/5"
 SETS_OUT = ROOT / "analysis" / f"tst-openers-tp-sets{TAG}.json"
 SETS_CRATE = "tst-sets-rs"
 KINDS = "IOTSZJL"
@@ -1679,14 +1679,26 @@ def sets_crate_md5():
     return h.hexdigest()
 
 
-def board_tables(art, b1, pt=None):
+def edge_excluded():
+    """(rule, sorted names) of the pooled boards the learn-these-boards search leaves out: any live class ends on a TST
+    against the wall (the page's own edge_cspin, so the page and the search agree on the set)."""
+    sys.path.insert(0, str(ROOT))
+    from pipeline import tst_openers_tp_page as P
+    art, cat = P.load_inputs(tag=TAG)
+    return P.EDGE_RULE, sorted(b["name"] for b in art["boards"] + art["xboards"] if P.edge_cspin(cat, b))
+
+
+def board_tables(art, b1, pt=None, exclude=()):
     """{name: {bk: (J[0..10], Bt[0..10])}} and {name: b1 vector (numpy uint8, INFEAS for '.')}. `pt` {name: per-class p vector}
-    swaps the objective (default: each class's p5)."""
+    swaps the objective (default: each class's p5); a board in `exclude` gets all-zero tables, so no order ever picks it."""
     vec = b1_vectors(b1)
     zero = {bk: ([0] * (INFEAS + 1), [0] * (INFEAS + 1)) for bk in BKEYS}
+    exclude = set(exclude)
     out = {}
     for b in art["boards"]:
-        if set(vec[b["name"]]) == {INFEAS}:      # no first-bag order builds it: nothing to solve, all zero
+        if b["name"] in exclude:
+            out[b["name"]] = zero
+        elif set(vec[b["name"]]) == {INFEAS}:      # no first-bag order builds it: nothing to solve, all zero
             assert all(c == 0 for bk in BKEYS for c in b["cum"][bk]), b["name"]
             out[b["name"]] = zero
         else:
@@ -1705,7 +1717,7 @@ def mates(bs):
 
 
 def sets_input_lines(art, b1, pt=None):
-    tabs, _ = board_tables(art, b1, pt)
+    tabs, _ = board_tables(art, b1, pt, edge_excluded()[1])
     mt = mates(art["boards"])
     assert all(mt[mt[i]] == i for i in range(len(mt))), "mirror is not an involution on the pool"
     raw = {n: zlib.decompress(base64.b64decode(z)).decode() for n, z in b1["vectors"].items()}
@@ -1766,7 +1778,9 @@ def sets_artefact(art, b1, raw, rawt):
         return budgets, {"budget": fx["budget"], "pairs": [pr[c] for c in fx["set"]], "boards": [brd(i) for i in fx["ub"]], "values": fx["values"]}
     budgets, fixed = blk(raw)
     tb, tf = blk(rawt)
+    rule, ex = edge_excluded()
     return {"schema": SETS_SCHEMA, **NO180_MARK, "report_eligible": False, "constructed": True, "complete": False,
+            "exclude": {"rule": rule, "count": len(ex), "md5": md5(canon(ex).encode())},
             "means": QUARANTINE + " Per soft-drop budget, the set of k mirror pairs (learning a shape includes its mirror; a pair is the board and its mirror, one board when they coincide or the mirror is in neither artefact) maximising the number of "
                      "(first-bag order, bag-2 deal, bag-3 deal) triples that build and get a bag-3 Perfect Clear when the best member "
                      "of the union is picked for each first-bag order; exact over the boards counted in the two artefacts (the kept boards and the x boards); a board in neither is uncounted.",
