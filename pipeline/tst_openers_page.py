@@ -571,6 +571,22 @@ def _cells(pieces):
     return out
 
 
+def b1_tag(e):
+    """The opener name tag on a card's fixed bag-1 board (yachi 2026-12-04: 「有1巡地方都show 返opening 名」), worded and looked
+    up by the T-placed page's own `b1_tag` / `bag1_names` (imported here, since that module imports this one): the bag 1 is the
+    six pieces with the T held, so it is compared with the library's held boards. None when the card draws no bag-1 board."""
+    from pipeline import tst_openers_tp_page as T
+    f = e["o"].get("fixed")
+    if e["fx"] is None or e["fx"]["cum"] == 0 or not f or not f.get("b1"):
+        return None
+    b = {"pieces": f["b1"], "kind": "placed" if any(k == "T" for k, _ in f["b1"]) else "held"}
+    b["b1"] = T.bag1_names(b, T.bag1_library())
+    return T.b1_tag(b, T.load_prose())
+
+
+_B1T = re.compile(r'<div class="lab b1t">([^<]*)</div>')
+
+
 def card(rk, e, PR, badge="", pcxd=None):
     C = PR["card"]
     s, fx = e["s"], e["fx"]
@@ -600,6 +616,7 @@ def card(rk, e, PR, badge="", pcxd=None):
         rate, pc3, pc4, joint = fixed_strings(fx)
         bc = _cells(e["o"]["fixed"]["b1"])
         b1 = (f'<div class="small"><div class="lab">{_esc(C["b1_title"])}</div>'
+              f'<div class="lab b1t">{_esc(b1_tag(e))}</div>'
               f'{svg(bc, max(4, max(y for x, y in bc) + 1), 9)}</div>')
         counts = C["counts"].format(cum=f'{fx["cum"]:,}', n2=f"{N2:,}", p3n=f'{fx["pc3n"]:,}', p3d=f'{fx["pc3d"]:,}')
         if fx["n4"]:
@@ -853,6 +870,10 @@ def audit(page, art, shp, PR, pcxd=None):
             bad.append(f"card {rk}: the see-both-bags figures are not the recomputed {eup}")
         if "未計" in exp and ("0%" in pr[1:3]):
             bad.append(f"card {rk}: a 0% PC where 未計 is required")
+        want_t = b1_tag(next(e for e in ents if e["s"]["id"] == int(sid)))
+        got_t = [html.unescape(t) for t in _B1T.findall(body)]
+        if got_t != ([want_t] if want_t else []):
+            bad.append(f"card {rk}: bag-1 name {got_t}, expected {want_t}")
         if ("≈" in exp[2]) != ("≈" in (pr[2] or "")):
             bad.append(f"card {rk}: the ≈ of a sampled figure is missing or spurious")
     if pcxd is not None:
@@ -951,6 +972,10 @@ def selftest(repo=REPO):
     expect("two 3巡 PC table rows swapped",
            page.replace(f'data-p3="{rows[0][0]}"', "data-p3=\"X\"", 1).replace(f'data-p3="{rows[1][0]}"', f'data-p3="{rows[0][0]}"', 1)
            .replace('data-p3="X"', f'data-p3="{rows[1][0]}"', 1), True)
+    m = _B1T.search(page)
+    _need(m, "selftest: no bag-1 name to plant at")
+    expect("a bag-1 name dropped", page[:m.start()] + page[m.end():], True)
+    expect("a bag-1 name changed", page[:m.start(1)] + m.group(1) + "X" + page[m.end(1):], True)
     expect("an external request planted", page.replace("<style>", '<link rel="stylesheet" href="https://x.example/a.css"><style>', 1), True)
     print(f"selftest: {killed} killed, {survived} survived")
     return 1 if survived else 0

@@ -75,6 +75,8 @@
       card.appendChild(head);
       card.appendChild(document.createTextNode(' '));
       card.appendChild(el('span', 'sx-id', n));
+      if (!(n in S.b1)) throw new Error('no bag-1 name for ' + n);
+      card.appendChild(el('div', (S.b1[n] === S.b1n ? 'muted ' : '') + 'sm b1t', S.b1[n]));
       if (i === pick) card.appendChild(pic(n));
       const f = cost === '.' ? null : S.f[bk][n][+cost];
       if (f) {

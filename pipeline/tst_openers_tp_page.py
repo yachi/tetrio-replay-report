@@ -256,6 +256,9 @@ def load_inputs(repo=REPO, tag=""):
         b["kind"] = "held" if b["held"] == "T" else "placed"
         b["b1"] = bag1_names(b, lib)
     art["xboards"] = x["boards"]
+    with open(os.path.join(repo, "analysis", f"tst-openers-tp-sets{tag}.json"), encoding="utf-8") as f:
+        sx = json.load(f)
+    art["learn"] = sorted(learn_names((sx, {"budgets": sx["tsd"]["budgets"], "fixed": sx["tsd"]["fixed"]})))
     return art, cat
 
 
@@ -1036,16 +1039,44 @@ def ranked_all(art, cat):
     return rows
 
 
+def learn_names(Ss):
+    """Every board name a learn-these-boards set lists: the exact and greedy ladders of 1-5 boards at every budget and the
+    fixed set, over each sets dict in `Ss` (each with `budgets` and `fixed`). A ranked pair holding one gets a card even at or
+    below CARD_MIN, so every board the sets and the learn page tell a player to learn has its build, rule and worked PCs
+    (yachi 2026-12-04, on boards drawn 「排行冇卡」 in the ladders: 「都冇卡，點學呢？」)."""
+    out = set()
+    for S in Ss:
+        for bk in BK:
+            for k in (1, 2, 3, 4, 5):
+                out.update(x["name"] for x in _members(S, bk, k)["boards"])
+        out.update(x["name"] for x in S["fixed"]["boards"])
+    return out
+
+
+def is_card(art, r, p):
+    """A ranked pair gets a card above CARD_MIN, or when a learn set lists either of its boards (`art["learn"]`)."""
+    ln = art.get("learn", ())
+    return pair_joint(art, r, p, BK_SET) > CARD_MIN or r["name"] in ln or p["name"] in ln
+
+
 @_idmemo
 def ranked(art, cat):
-    """The CARDS: the ranked pairs whose two-hand joint (unlimited soft drop) is above CARD_MIN, in `ranked_all`'s order."""
-    return [(r, p) for r, p in ranked_all(art, cat) if pair_joint(art, r, p, BK_SET) > CARD_MIN]
+    """The CARDS: the ranked pairs whose two-hand joint (unlimited soft drop) is above CARD_MIN, and the learn-set pairs
+    below it (`is_card`), in `ranked_all`'s order."""
+    return [(r, p) for r, p in ranked_all(art, cat) if is_card(art, r, p)]
 
 
 @_idmemo
 def mid(art, cat):
-    """The ranked pairs below the cards' line: above the threshold and at or below CARD_MIN. Listed in a folded table."""
-    return ranked_all(art, cat)[len(ranked(art, cat)):]
+    """The ranked pairs with no card: above the threshold, at or below CARD_MIN and in no learn set. Listed in a folded table."""
+    return [(r, p) for r, p in ranked_all(art, cat) if not is_card(art, r, p)]
+
+
+@_idmemo
+def card_ra(art, cat):
+    """Every ranked pair, the cards first (`ranked`, then `mid`): the order `rank_data` reads, whose ranks do not depend on
+    it and whose card orders are by position among the first len(ranked) entries."""
+    return ranked(art, cat) + mid(art, cat)
 
 
 @_idmemo
@@ -1137,7 +1168,7 @@ def px_entry(rows, left, ex):
 
 @_idmemo
 def build_data(art, cat, R, PR, builds, pcxd, orders, pt=None, spin=None, atk=None):
-    RD = rank_data(art, ranked_all(art, cat), len(R))
+    RD = rank_data(art, card_ra(art, cat), len(R))
     AR = {k: atk_rank(R, atk["rows"], k) for k in BK} if atk is not None else None
     cards, px = {}, {}
     for n, (r, _p) in enumerate(R):
@@ -1320,7 +1351,7 @@ def card(rkt, r, m, cat, art, PR, pcxd, famh="", pt=None, orders=None, vecs=None
 
 def b1_line(b, C):
     """The card's bag-1 sentence: the openers whose bag 1 this board is, else the catalogue pages of the same shape."""
-    ex, same = b.get("b1", ([], []))
+    ex, same = b["b1"]
     if ex:
         t = C["b1_exact"].format(n="、".join(ex))
         if same:
@@ -1413,9 +1444,54 @@ def title_parts(cat, b, sfx):
                     routes.append(k)
             elif n not in others:
                 others.append(n)
-    b1 = set(b.get("b1", ([], []))[0])
+    b1 = set(b["b1"][0])
     routes.sort(key=lambda k: (ROUTE[k] not in b1, -cnt[ROUTE_FAMILY.get(k, k)], list(ROUTE).index(k)))
     return [ROUTE[k] for k in routes], others, me
+
+
+def b1_tag(b, PR):
+    """The bag-1 tag every drawn board carries (yachi 2026-12-04: 「有1巡地方都show 返opening 名」): the openers whose bag 1
+    this board is, letter for letter, else the catalogue pages of the same shape, else that no catalogued opener has it.
+    Reads the board's `b1` (set by `load_inputs` on every kept and extra board); a board without one is a build error."""
+    ex, same = b["b1"]
+    if ex:
+        return PR["b1_prefix"].format(n="、".join(ex))
+    return PR["b1_prefix_same"].format(n="、".join(same)) if same else PR["b1_prefix_none"]
+
+
+def b1_tags(by, ms, PR):
+    """[(board, tag)] for a drawn pair: ONE entry, the first hand's. A board and its mirror always carry the same names (the
+    library holds every opener in both hands), which `b1_tags_bad` re-checks from the library rather than assuming."""
+    return [(ms[0], b1_tag(by[ms[0]], PR))]
+
+
+def b1_tags_html(by, ms, PR):
+    out = []
+    for x, t in b1_tags(by, ms, PR):
+        cls = "muted sm b1t" if t == PR["b1_prefix_none"] else "sm b1t"
+        out.append(f'<div class="{cls}" data-b1t="{x}">{_esc(t)}</div>')
+    return "".join(out)
+
+
+_B1T = re.compile(r'<div class="((?:muted )?sm b1t)" data-b1t="(\w+)">([^<]*)</div>')
+
+
+def b1_tags_bad(fb, by, ms, PR):
+    """Empty when the drawn pair's bag-1 tag is the one recomputed from the bag-1 library (not from the cached `b1`), both
+    hands of the pair recompute to the same names, and a nameless tag is muted and a named one is not."""
+    lib = bag1_library()
+    recs = [bag1_names(by[x], lib) for x in ms]
+    bad = []
+    if any(r != recs[0] for r in recs):
+        bad.append(f"the two hands {ms} carry different bag-1 names {recs}")
+    want = [(ms[0], b1_tag({"b1": recs[0]}, PR))]
+    got = [(x, html.unescape(t)) for _c, x, t in _B1T.findall(fb)]
+    if got != want:
+        bad.append(f"bag-1 tags {got}, expected {want}")
+    for c, _x, t in _B1T.findall(fb):
+        if (c == "muted sm b1t") != (html.unescape(t) == PR["b1_prefix_none"]):
+            bad.append(f"bag-1 tag {t} styled {c}")
+    return bad
 
 
 def board_title(cat, b, sfx, PR):
@@ -1426,7 +1502,7 @@ def board_title(cat, b, sfx, PR):
     more = PR["names_more"].format(c=len(names)) if len(names) > len(shown) else ""
     if me:
         shown = shown[:3] + [PR["me_name"]]
-    ex, same = b.get("b1", ([], []))
+    ex, same = b["b1"]
     pre = PR["b1_prefix"].format(n="、".join(ex)) if ex else (PR["b1_prefix_same"].format(n="、".join(same)) if same else "")
     body = ", ".join(shown) + more
     # The names are of the two-bag FINISH shapes the board's tilings match, never of its bag 1 (that is `pre`), so they say so:
@@ -1437,7 +1513,7 @@ def board_title(cat, b, sfx, PR):
 
 def top_table(art, cat, R, PR):
     T = PR["sd_table"]
-    RD = rank_data(art, ranked_all(art, cat), len(R))
+    RD = rank_data(art, card_ra(art, cat), len(R))
     rk = RD["both"][0]
     order = sorted(range(len(R)), key=lambda i: (-pair_joint(art, R[i][0], R[i][1], TABLE_BK), i))[:TABLE_SHOWN]
     head = "".join(f"<th>{_esc(h)}</th>" for h in T["cols"])
@@ -1456,7 +1532,7 @@ def top_table(art, cat, R, PR):
 def mid_table(art, cat, M, PR, base):
     """The folded table of the ranked pairs below the cards' line (`base` = how many cards precede them in `ranked_all`)."""
     T = PR["mid_table"]
-    rk = rank_data(art, ranked_all(art, cat), base)["both"][0]
+    rk = rank_data(art, card_ra(art, cat), base)["both"][0]
     head = "".join(f"<th>{_esc(h)}</th>" for h in T["cols"])
     body = []
     for j, (r, p) in enumerate(M):
@@ -1952,6 +2028,7 @@ def sets_island(PR, L, T, picks, fixtures, X, R, by):
             lab.setdefault(v[1], sx_label(cat, by[v[1]], sfx, PR, by))
     return {"ord": P7, "fix": fixtures, "bk": BK, "shown": BK_SHOWN, "ks": list(SX_KS), "k0": SX_K0, "m": mem, "p": picks,
             "col": OP.COL, "lb": lab, "lk": lk,
+            "b1": {n: b1_tag(by[n], _PR) for n in names}, "b1n": _PR["b1_prefix_none"],
             "bd": {n: {"v": L["vecs"][n], "c": by[n]["pieces"]} for n in names},
             "f": {bk: {n: [[pct(Fraction(T[n][1][bk][1][s], BAG)), pct(Fraction(T[n][1][bk][0][s], BAG ** 2))]
                            if s <= _lim(bk) else None for s in range(INFEAS)]
@@ -2008,7 +2085,7 @@ def sets_block(art, cat, PR, L, R):
     three), the best three drawn with their share of the 5040 first-bag orders, the sentence where the best single board is
     not in the best pair, the fixed set, the shallow rule and the lookup. Returns (section html, island json text)."""
     S, SP, sfx = L["S"], PR["sets"], art["mirror"]["suffix"]
-    by = {b["name"]: b for b in list(art["boards"]) + list(L["X"]["boards"])}
+    by = all_boards(art)
     X = (cat, by, sfx, PR)
     T, picks, shares = sets_data(by, L)
     reps = {r["name"] for r, _ in R}
@@ -2062,6 +2139,7 @@ def sets_block(art, cat, PR, L, R):
             hands = "".join(f'<div class="muted sm" data-hand="{x}">{_esc(SP["hand"].format(l=sx_label(cat, by[x], sfx, PR, by), n=shares[bk][mem.index(x)]))}</div>' for x in ms)
             figs_.append(f'<figure class="sx-m" data-bd="{n}" data-share="{sh}">{svg2(cells, H, 15)}<figcaption>'
                          f'<div class="sx-tt"><b>{_esc(head)}</b> {sx_ids(ms)}</div>'
+                         f'{b1_tags_html(by, ms, PR)}'
                          f'<div class="muted sm" data-np="{sx_pics(cat, b, sfx)}">{_esc(SP["n_pics"].format(c=sx_pics(cat, b, sfx)))}</div>'
                          f'<div class="sx-sh">{_esc(SP["share"].format(n=sh, p=pct(Fraction(sh, BAG))))}</div>{hands}'
                          f'<div class="sx-lnk">{lnk}</div></figcaption></figure>')
@@ -2112,7 +2190,7 @@ def render(art, cat, PR, pcxd, builds=None, L=None, orders=None, spin=None):
     R, U, M = ranked(art, cat), unranked(art, cat), mid(art, cat)
     fm = fmt_for(art, cat, R, U, M)
     fm["mirror_state"] = PR["mirror_assumed" if art["mirror"]["assumed"] else "mirror_counted"]
-    rk0 = rank_data(art, ranked_all(art, cat), len(R))["both"][0][BK_SHOWN]
+    rk0 = rank_data(art, card_ra(art, cat), len(R))["both"][0][BK_SHOWN]
     fam = families(art, cat)
     rkmap = {r["name"]: rk0[n] for n, (r, _) in enumerate(R)}
     cards = "\n".join(card(rk0[n], r, m, cat, art, PR, pcxd, fam_block(r, m, fam, rkmap, cat, art, PR), L["pt"][r["name"]], orders,
@@ -2849,7 +2927,8 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
     if used - set(CL_KEYS):
         bad.append(f"the script reads prose key(s) {sorted(used - set(CL_KEYS))} the island does not carry")
     R, U, M_ = ranked(art, cat), unranked(art, cat), mid(art, cat)
-    RA = ranked_all(art, cat)
+    RA = card_ra(art, cat)
+    RALL = ranked_all(art, cat)
     b1lib = bag1_library()
     th = threshold(art)
     by = mirror_index(art)
@@ -3059,11 +3138,27 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
     RAr = [r for r, _ in RA]
     if len(RA) != len(R) + len(M_) or [r["name"] for r in RAr] != [r["name"] for r, _ in R] + [r["name"] for r, _ in M_]:
         bad.append("the ranked pairs are not the cards followed by the folded table's pairs")
+    pos = {r["name"]: i for i, (r, _) in enumerate(RALL)}
+    if sorted(r["name"] for r in RAr) != sorted(pos) or any(
+            [pos[r["name"]] for r, _ in part] != sorted(pos[r["name"]] for r, _ in part) for part in (R, M_)):
+        bad.append("the cards or the folded table's pairs are not the ranked pairs in rank order")
     if any(pj_of(r, BK_SET) <= th for r in RAr) or any(pj_of(r, BK_SET) > th for r, _ in U):
         bad.append("a pair is on the wrong side of the threshold at the unlimited budget")
-    if any(pj_of(r, BK_SET) <= CARD_MIN for r, _ in R) or any(pj_of(r, BK_SET) > CARD_MIN for r, _ in M_):
+    # the learn names, recounted from the sets themselves: every member of every 學邊幾個 set and every ladder budget
+    ln = learn_names((L["S"], L["Sref"]))
+    if set(art.get("learn", ())) != ln:
+        bad.append("the artefact's learn names are not the sets' members")
+    def on_card(r, p):
+        return pj_of(r, BK_SET) > CARD_MIN or r["name"] in ln or p["name"] in ln
+    if any(not on_card(r, p) for r, p in R) or any(on_card(r, p) for r, p in M_):
         bad.append("a pair is on the wrong side of the card line")
-    if [pj_of(r, BK_SET) for r in RAr] != sorted((pj_of(r, BK_SET) for r in RAr), reverse=True):
+    # every learn board in a ranked pair is on a card; one in a pair at or under the threshold has no rank and
+    # no card, and the learn page draws it 「排行冇卡（門檻以下）」
+    in_rall = {b["name"] for r, p in RALL for b in (r, p)}
+    in_u = {b["name"] for r, p in U for b in (r, p)}
+    if not (ln & in_rall) <= {b["name"] for r, p in R for b in (r, p)} or not ln <= in_rall | in_u:
+        bad.append("a learn board in a ranked pair is on no card")
+    if [pj_of(r, BK_SET) for r, _ in RALL] != sorted((pj_of(r, BK_SET) for r, _ in RALL), reverse=True):
         bad.append("the ranked pairs are not in descending two-hand joint")
     for r in RAr:
         mm_ = by[r["mirror"]]
@@ -3345,8 +3440,8 @@ def _audit_sets(page, art, cat, PR, L):
     body = sec[0]
     if page.count('<div class="bar" data-bar="sd">') != 1 or page.find('<div class="bar" data-bar="sd">') > page.find('<section class="sx"'):
         bad.append("the soft-drop bar is not once, above the 學邊幾個 section")
-    by = {b["name"]: b for b in list(art["boards"]) + list(L["X"]["boards"])}
-    names_at = [b["name"] for b in list(art["boards"]) + list(L["X"]["boards"])]
+    by = all_boards(art)
+    names_at = [b["name"] for b in list(art["boards"]) + list(art["xboards"])]
     posn = {n: i for i, n in enumerate(names_at)}
     R = ranked(art, cat)
     reps = {r["name"] for r, _ in R}
@@ -3419,6 +3514,7 @@ def _audit_sets(page, art, cat, PR, L):
                     bad.append(f"{bk}: {n} does not name the hand {x} with its share")
             if f'<b>{html.escape(sx_set_names(cat, by, ms, sfx, PR)[0], quote=False)}</b> {sx_ids(ms)}' not in fb:
                 bad.append(f"{bk}: {n}'s heading is not its pair's name with the ids beside it")
+            bad.extend(f"{bk}: {n}: {e}" for e in b1_tags_bad(fb, by, ms, PR))
             if f'data-np="{sx_pics(cat, by[n], sfx)}"' not in fb:
                 bad.append(f"{bk}: {n}'s picture count is not the catalogue's")
             cells = len(re.findall(r"<rect", fb))
@@ -3497,6 +3593,9 @@ def _audit_sets(page, art, cat, PR, L):
                 lb.setdefault(v[1], sx_label(cat, by[v[1]], sfx, PR, by))
         if isl["lb"] != lb:
             bad.append("the lookup's board names are not each board's opener-and-hand name")
+        lib = bag1_library()
+        if isl.get("b1") != {n: b1_tag({"b1": bag1_names(by[n], lib)}, PR) for n in allm} or isl.get("b1n") != PR["b1_prefix_none"]:
+            bad.append("the lookup's bag-1 opener tags are not the ones recomputed from the bag-1 library")
         T = set_tables(by, L, sx_names(S))
         for bk in BK:
             if set(isl["f"].get(bk, {})) != {n for w in mem[bk].values() for n in w}:
@@ -3897,6 +3996,13 @@ def selftest(repo=REPO):
     else:
         expect("a route name dropped from a card's title", _rd, True)
     expect("a bag-1 opener name dropped from a title", sub(r'<div class="src">(' + re.escape(PR["b1_prefix"]).replace(re.escape("{n}"), "[^】]+") + ')', lambda t: ""), True)
+    expect("a bag-1 tag dropped from a set's board", re.sub(r'<div class="[^"]*b1t" data-b1t="\w+">[^<]*</div>', "", page, count=1), True)
+    expect("a set's board given another bag-1 tag", re.sub(r'(<div class="[^"]*b1t" data-b1t="\w+">)[^<]*(</div>)', r"\1【第一巡：山岳積み】\2", page, count=1), True)
+    _none = re.escape(_esc(PR["b1_prefix_none"]))
+    expect("a nameless set board given a bag-1 name", re.sub(r'<div class="muted sm b1t" (data-b1t="\w+")>' + _none + '</div>', lambda m: f'<div class="sm b1t" {m[1]}>' + _esc(PR["b1_prefix"].format(n="迷走砲")) + '</div>', page, count=1), True)
+    expect("a named set board made nameless", re.sub(r'<div class="sm b1t" (data-b1t="\w+")>[^<]*</div>', lambda m: f'<div class="muted sm b1t" {m[1]}>' + _esc(PR["b1_prefix_none"]) + '</div>', page, count=1), True)
+    expect("a nameless bag-1 tag not muted", re.sub(r'<div class="muted sm b1t"', '<div class="sm b1t"', page, count=1), True)
+    expect("a lookup bag-1 tag edited", sub(r'"b1":\{"\w+":"([^"]+)"', lambda c: "第一巡：山岳積み"), True)
     expect("a bag-1 name line emptied", re.sub(r'data-b1="[^"]+"', 'data-b1=""', page, count=1), True)
     expect("a bag-1 name planted on an unnamed board", re.sub(r'data-b1="" data-b1s=""', 'data-b1="迷走砲" data-b1s=""', page, count=1), True)
     expect("a bag-1 hand-rule coverage edited", sub(r'data-b1r="\w+,\w?,\w?,(\d+),', lambda d: str(int(d) + 1)), True)
