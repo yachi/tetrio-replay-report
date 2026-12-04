@@ -14,12 +14,40 @@ on:
 
 permissions:
   contents: read
+  actions: read   # the cmp step downloads the forward run's shards (run 47188543031)
 
 env:
   SHARDS: 162
 
 jobs:
+  # The backward search (yachi, 2026-12-04: 「倒轉嚟砌」): from the empty board, every 4-row board one, two and three
+  # pieces short of a Perfect Clear, with cleared rows re-inserted, h in the key and the same no-180 movegen. The
+  # shards look an opener up here instead of searching forward from it.
+  pc2bag-table:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Build the enumerator
+        run: cargo build --release --locked --manifest-path pipeline/sim/pc2bag-rs/Cargo.toml
+
+      - name: Build the completion table
+        run: |
+          mkdir -p table
+          pipeline/sim/pc2bag-rs/target/release/pc2bag cands table/table.bin
+          ls -la table
+
+      - name: Upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc2bag-table
+          path: table
+          retention-days: 7
+
   pc2bag-shard:
+    needs: pc2bag-table
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     strategy:
@@ -34,6 +62,12 @@ jobs:
       - name: Build the enumerator
         run: cargo build --release --locked --manifest-path pipeline/sim/pc2bag-rs/Cargo.toml
 
+      - name: Download the table
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          name: pc2bag-table
+          path: table
+
       - name: Enumerate four shards
         run: |
           mkdir -p shard-out
@@ -41,7 +75,7 @@ jobs:
           for q in 0 1 2 3; do
             s=$(( ${{ matrix.job }} * 4 + q ))
             [ "$s" -lt "$SHARDS" ] || continue
-            pipeline/sim/pc2bag-rs/target/release/pc2bag shard "$s" "$SHARDS" > "shard-out/s$s.txt" 2> "shard-out/s$s.log" &
+            pipeline/sim/pc2bag-rs/target/release/pc2bag shard "$s" "$SHARDS" table/table.bin > "shard-out/s$s.txt" 2> "shard-out/s$s.log" &
             pids+=($!)
           done
           rc=0
@@ -81,6 +115,23 @@ jobs:
           cat shards/*.log > pc2bag-out/shards.log
           pipeline/sim/pc2bag-rs/target/release/pc2bag merge shards/s*.txt > pc2bag-out/pc2bag.json 2> >(tee pc2bag-out/pc2bag.log >&2)
           ls -la pc2bag-out
+
+      - name: Download the forward run's shards
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          pattern: pc2bag-shard-*
+          path: old
+          merge-multiple: true
+          run-id: 47188543031
+          github-token: ${{ github.token }}
+
+      - name: Backward equals forward, shard by shard
+        run: |
+          n=$(ls old/s*.txt | wc -l); [ "$n" -eq "$SHARDS" ] || { echo "have $n of $SHARDS old shards"; exit 1; }
+          old=(); new=()
+          for s in $(seq 0 $(( SHARDS - 1 ))); do old+=("old/s$s.txt"); new+=("shards/s$s.txt"); done
+          pipeline/sim/pc2bag-rs/target/release/pc2bag cmp "${old[@]}" -- "${new[@]}" | tee pc2bag-out/cmp.txt
+          grep -qx IDENTICAL pc2bag-out/cmp.txt
 
       - name: Upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
