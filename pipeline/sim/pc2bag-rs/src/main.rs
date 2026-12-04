@@ -594,7 +594,9 @@ fn load(files: &[String]) -> HashMap<u64, (Bits, u32)> {
 /// Exact comparison of two shard sets: same opener keys, same B1 bits, same sample.
 fn cmp(args: &[String]) {
     let sep = args.iter().position(|a| a == "--").expect("cmp <old...> -- <new...>");
+    assert!(sep > 0 && sep + 1 < args.len(), "cmp needs files on both sides of --");
     let (a, b) = (load(&args[..sep]), load(&args[sep + 1..]));
+    assert!(!a.is_empty() && !b.is_empty(), "cmp: an empty side compares nothing");
     let mut bad = 0u64;
     let mut only_a: Vec<u64> = a.keys().filter(|k| !b.contains_key(k)).copied().collect();
     let mut only_b: Vec<u64> = b.keys().filter(|k| !a.contains_key(k)).copied().collect();

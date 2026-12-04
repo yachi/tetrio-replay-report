@@ -11,10 +11,15 @@ name: pc2bag
 
 on:
   workflow_dispatch:
+    inputs:
+      baseline_run_id:
+        description: "A run whose shards this run must equal (empty: no comparison). Artifacts expire after 7 days."
+        required: false
+        default: ""
 
 permissions:
   contents: read
-  actions: read   # the cmp step downloads the forward run's shards (run 47188543031)
+  actions: read   # the cmp step downloads a baseline run's shards (input baseline_run_id)
 
 env:
   SHARDS: 162
@@ -116,16 +121,25 @@ jobs:
           pipeline/sim/pc2bag-rs/target/release/pc2bag merge shards/s*.txt > pc2bag-out/pc2bag.json 2> >(tee pc2bag-out/pc2bag.log >&2)
           ls -la pc2bag-out
 
-      - name: Download the forward run's shards
+      - name: Upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc2bag
+          path: pc2bag-out
+          retention-days: 30
+
+      - name: Download the baseline run's shards
+        if: inputs.baseline_run_id != ''
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
           pattern: pc2bag-shard-*
           path: old
           merge-multiple: true
-          run-id: 47188543031
+          run-id: ${{ inputs.baseline_run_id }}
           github-token: ${{ github.token }}
 
-      - name: Backward equals forward, shard by shard
+      - name: This run equals the baseline, shard by shard
+        if: inputs.baseline_run_id != ''
         run: |
           n=$(ls old/s*.txt | wc -l); [ "$n" -eq "$SHARDS" ] || { echo "have $n of $SHARDS old shards"; exit 1; }
           old=(); new=()
@@ -133,9 +147,3 @@ jobs:
           pipeline/sim/pc2bag-rs/target/release/pc2bag cmp "${old[@]}" -- "${new[@]}" | tee pc2bag-out/cmp.txt
           grep -qx IDENTICAL pc2bag-out/cmp.txt
 
-      - name: Upload
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
-        with:
-          name: pc2bag
-          path: pc2bag-out
-          retention-days: 30

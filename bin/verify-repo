@@ -553,6 +553,8 @@ PLAN = {
     "pc2bag-shard": Entry(WEEKLY, matrix="job", never_skip="a one-off dispatch run, never on schedule",
                           unless=("github-actions", "pc2bag shards; CI dispatch only")),
     "pc2bag": Entry(WEEKLY, never_skip="a one-off dispatch run, never on schedule",
+                    skips={"This run equals the baseline, shard by shard":
+                           "needs a dispatch input naming a baseline run's artifacts"},
                     unless=("github-actions", "a one-off enumeration; CI dispatch only")),
     # verify.yml's Pages deploy: every step is a `uses:`, so there is nothing here to run, and
     # it runs only on a push to main in CI. Planned so its `needs:` list is checked (see
