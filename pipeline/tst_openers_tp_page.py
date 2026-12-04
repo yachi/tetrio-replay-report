@@ -3077,6 +3077,12 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
         return pj_of(r, BK_SET) > CARD_MIN or r["name"] in ln or p["name"] in ln
     if any(not on_card(r, p) for r, p in R) or any(on_card(r, p) for r, p in M_):
         bad.append("a pair is on the wrong side of the card line")
+    # every learn board in a ranked pair is on a card; one in a pair at or under the threshold has no rank and
+    # no card, and the learn page draws it 「排行冇卡（門檻以下）」
+    in_rall = {b["name"] for r, p in RALL for b in (r, p)}
+    in_u = {b["name"] for r, p in U for b in (r, p)}
+    if not (ln & in_rall) <= {b["name"] for r, p in R for b in (r, p)} or not ln <= in_rall | in_u:
+        bad.append("a learn board in a ranked pair is on no card")
     if [pj_of(r, BK_SET) for r, _ in RALL] != sorted((pj_of(r, BK_SET) for r, _ in RALL), reverse=True):
         bad.append("the ranked pairs are not in descending two-hand joint")
     for r in RAr:
