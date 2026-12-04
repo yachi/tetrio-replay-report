@@ -79,7 +79,7 @@ def _row(bk, obj, k, names, j, bt, prev, X, links, P):
         lnk = f'<a href="{T.OVERVIEW}#c{tgt}" data-card="{tgt}">{_esc(P["to_card"])}</a>' if tgt else \
             f'<span class="muted" data-card="">{_esc(P["no_card"])}</span>'
         groups.append(f'<div class="ln-b" data-bd="{" ".join(ms)}">{_thumb(by[n])}<div><b>{_esc(head)}</b> '
-                      f'{T.sx_ids(ms)}<div class="sm">{lnk}</div></div></div>')
+                      f'{T.sx_ids(ms)}{T.b1_tags_html(by, ms, PR)}<div class="sm">{lnk}</div></div></div>')
     gain = _esc(P["gain_first"]) if prev is None else "+" + OP.pct(j - prev)
     return (f'<tr data-bk="{bk}" data-obj="{obj}" data-k="{k}" data-names="{" ".join(names)}" data-j="{OP.pct(j)}" data-b="{OP.pct(bt)}">'
             f'<td>{_esc(P["k"].format(k=k))}</td><td>{"".join(groups)}</td><td class="num">{OP.pct(j)}</td>'
@@ -155,6 +155,8 @@ def audit(page, art, cat, L, P=None):
     """Every row's set, joint and built figure against the artefact; every card link against the ranking; the gain column
     against consecutive rows; the attribution; the prose carries no figure and no simplified glyph."""
     P = P or load_prose()
+    TP = T.load_prose()
+    by = {b["name"]: b for b in list(art["boards"]) + list(L["X"]["boards"])}
     bad = []
     rows = ROW_RE.findall(page)
     links = _links(art, cat)
@@ -176,6 +178,8 @@ def audit(page, art, cat, L, P=None):
                 bad.append(f"sd{bk} {obj} k={k}: printed {cells}, expected {want}")
             if body.count("<svg") != body.count('class="ln-b"') or 'class="ln-b"' not in body:
                 bad.append(f"sd{bk} {obj} k={k}: a board without its picture")
+            for ms, grp in re.findall(r'<div class="ln-b" data-bd="([^"]*)">(.*?data-card="[^"]*")', body):
+                bad.extend(f"sd{bk} {obj} k={k}: {ms}: {e}" for e in T.b1_tags_bad(grp, by, ms.split(), TP))
             for ms, card in re.findall(r'data-bd="([^"]*)".*?data-card="([^"]*)"', body):
                 tgt = next((links[x] for x in ms.split() if x in links), "")
                 if card != tgt:
@@ -233,6 +237,8 @@ def selftest():
         "no attribution": page.replace(_esc(P["byline"]), "", 1),
         "budget swapped": page.replace('<tr data-bk="0"', '<tr data-bk="2"', 1),
         "no picture": re.sub(r"<svg.*?</svg>", "", page, count=1, flags=re.S),
+        "no bag-1 name": re.sub(r'<div class="sm b1t" data-b1t="\w+">[^<]*</div>', "", page, count=1),
+        "wrong bag-1 name": re.sub(r'(<div class="sm b1t" data-b1t="\w+">)[^<]*(</div>)', r"\1【第一巡：山岳積み】\2", page, count=1),
     }
     out = []
     for name, m in mutants.items():

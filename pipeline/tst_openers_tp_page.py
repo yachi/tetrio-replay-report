@@ -1422,6 +1422,35 @@ def title_parts(cat, b, sfx):
     return [ROUTE[k] for k in routes], others, me
 
 
+def b1_tag(b, PR):
+    """The bag-1 tag every drawn board carries (yachi 2026-12-04: 「有1巡地方都show 返opening 名」): the openers whose bag 1
+    this board is, letter for letter, else the catalogue pages of the same shape, else that it has no named opener."""
+    ex, same = b.get("b1", ([], []))
+    if ex:
+        return PR["b1_prefix"].format(n="、".join(ex))
+    return PR["b1_prefix_same"].format(n="、".join(same)) if same else PR["b1_prefix_none"]
+
+
+def b1_tags(by, ms, PR):
+    """[(board, tag)] for a drawn pair: one entry when both hands carry the same tag, else one per hand."""
+    tags = [(x, b1_tag(by[x], PR)) for x in ms]
+    return tags[:1] if len({t for _x, t in tags}) == 1 else tags
+
+
+def b1_tags_html(by, ms, PR):
+    return "".join(f'<div class="sm b1t" data-b1t="{x}">{_esc(t)}</div>' for x, t in b1_tags(by, ms, PR))
+
+
+_B1T = re.compile(r'<div class="sm b1t" data-b1t="(\w+)">([^<]*)</div>')
+
+
+def b1_tags_bad(fb, by, ms, PR):
+    """Empty when the drawn pair's bag-1 tags are the ones recomputed from the artefact's names."""
+    got = [(x, html.unescape(t)) for x, t in _B1T.findall(fb)]
+    want = b1_tags(by, ms, PR)
+    return [] if got == want else [f"bag-1 tags {got}, expected {want}"]
+
+
 def board_title(cat, b, sfx, PR):
     """The card's title: named route openers first, then the other names (two at most), then `等 N 個圖`, then the hold."""
     rt, ot, me = title_parts(cat, b, sfx)
@@ -2065,6 +2094,7 @@ def sets_block(art, cat, PR, L, R):
             hands = "".join(f'<div class="muted sm" data-hand="{x}">{_esc(SP["hand"].format(l=sx_label(cat, by[x], sfx, PR, by), n=shares[bk][mem.index(x)]))}</div>' for x in ms)
             figs_.append(f'<figure class="sx-m" data-bd="{n}" data-share="{sh}">{svg2(cells, H, 15)}<figcaption>'
                          f'<div class="sx-tt"><b>{_esc(head)}</b> {sx_ids(ms)}</div>'
+                         f'{b1_tags_html(by, ms, PR)}'
                          f'<div class="muted sm" data-np="{sx_pics(cat, b, sfx)}">{_esc(SP["n_pics"].format(c=sx_pics(cat, b, sfx)))}</div>'
                          f'<div class="sx-sh">{_esc(SP["share"].format(n=sh, p=pct(Fraction(sh, BAG))))}</div>{hands}'
                          f'<div class="sx-lnk">{lnk}</div></figcaption></figure>')
@@ -3439,6 +3469,7 @@ def _audit_sets(page, art, cat, PR, L):
                     bad.append(f"{bk}: {n} does not name the hand {x} with its share")
             if f'<b>{html.escape(sx_set_names(cat, by, ms, sfx, PR)[0], quote=False)}</b> {sx_ids(ms)}' not in fb:
                 bad.append(f"{bk}: {n}'s heading is not its pair's name with the ids beside it")
+            bad.extend(f"{bk}: {n}: {e}" for e in b1_tags_bad(fb, by, ms, PR))
             if f'data-np="{sx_pics(cat, by[n], sfx)}"' not in fb:
                 bad.append(f"{bk}: {n}'s picture count is not the catalogue's")
             cells = len(re.findall(r"<rect", fb))
@@ -3905,6 +3936,8 @@ def selftest(repo=REPO):
     else:
         expect("a route name dropped from a card's title", _rd, True)
     expect("a bag-1 opener name dropped from a title", sub(r'<div class="src">(' + re.escape(PR["b1_prefix"]).replace(re.escape("{n}"), "[^】]+") + ')', lambda t: ""), True)
+    expect("a bag-1 tag dropped from a set's board", re.sub(r'<div class="sm b1t" data-b1t="\w+">[^<]*</div>', "", page, count=1), True)
+    expect("a set's board given another bag-1 tag", re.sub(r'(<div class="sm b1t" data-b1t="\w+">)[^<]*(</div>)', r"\1【第一巡：山岳積み】\2", page, count=1), True)
     expect("a bag-1 name line emptied", re.sub(r'data-b1="[^"]+"', 'data-b1=""', page, count=1), True)
     expect("a bag-1 name planted on an unnamed board", re.sub(r'data-b1="" data-b1s=""', 'data-b1="迷走砲" data-b1s=""', page, count=1), True)
     expect("a bag-1 hand-rule coverage edited", sub(r'data-b1r="\w+,\w?,\w?,(\d+),', lambda d: str(int(d) + 1)), True)
