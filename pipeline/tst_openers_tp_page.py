@@ -147,6 +147,33 @@ def piece_set(ps):
     return frozenset((k, tuple(sorted(cs))) for k, cs in ps)
 
 
+def _filememo(fn):
+    """Memoise a loader of (repo, tag) by the size and mtime of every file it can read (the analysis/tst-openers* artefacts
+    and the shapes transcription), so a build that renders several pages off one artefact parses its tens of megabytes of
+    JSON once. Callers share the returned objects, the convention `_idmemo` states: nothing edits a loaded artefact in place
+    (the selftest deep-copies before it corrupts), so a shared object is safe; an edited file changes the key and reloads."""
+    cache = {}
+
+    def sig(repo):
+        fs = sorted(glob.glob(os.path.join(repo, "analysis", "tst-openers*.json")))
+        fs.append(os.path.join(repo, "pipeline", "openers", "tst-openers-shapes.json"))
+        out = []
+        for f in fs:
+            st = os.stat(f)
+            out.append((f, st.st_size, st.st_mtime_ns))
+        return tuple(out)
+
+    def wrapped(repo=REPO, tag=""):
+        k = (os.path.abspath(repo), tag, sig(repo))
+        if k not in cache:
+            cache[k] = fn(repo, tag)
+        return cache[k]
+    wrapped.__wrapped__ = fn
+    wrapped.__doc__ = fn.__doc__
+    return wrapped
+
+
+@_filememo
 def load_inputs(repo=REPO, tag=""):
     """(artefact, catalogue): `catalogue[sid]` = dict(names, cells, tst, rows, til=[dict(pieces, left, B, p5, set)]) for the
     127 transcribed shapes and the mirror shapes the artefact lists (id 1000 + the original's), the mirror's tilings in the
@@ -1568,6 +1595,7 @@ def _canon_md5(x):
     return hashlib.md5(json.dumps(x, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
 
 
+@_filememo
 def load_sets(repo=REPO, tag=""):
     """The learn-these-boards artefact and the first-bag cost vectors (name -> 5040-char string, '.' = no build); refuses
     either when it was built from another artefact."""
@@ -3699,8 +3727,18 @@ def selftest(repo=REPO):
     gc.freeze()
     pool = _ForkPool()
     pending = []
+    # TST_SELFTEST_SHARD=i/n runs every n-th mutant from the i-th (CI splits the suite over a matrix); the parent's
+    # checks run on every shard, and a skipped mutant's copies are dropped unshared
+    shard_i, shard_n = (int(v) for v in os.environ.get("TST_SELFTEST_SHARD", "1/1").split("/"))
+    _need(1 <= shard_i <= shard_n, f"TST_SELFTEST_SHARD {shard_i}/{shard_n}")
+    seen = [0]
 
     def expect(label, mutated, want, a=None, c=None, bd=None, px=None, L=None, sp=None):
+        k = seen[0]
+        seen[0] += 1
+        if k % shard_n != shard_i - 1:
+            _COPIES.clear()
+            return
         args = (mutated, a or art, c or cat, PR, px or pcxd, bd or builds, L or Lsets) + ((None, sp) if sp else ())
         # the copies made since the last mutant are this mutant's; their unedited parts are shared with the clean
         # inputs before the worker forks. The parent drops them here: each is gigabytes, and the closure keeps what it needs
@@ -3719,6 +3757,8 @@ def selftest(repo=REPO):
     def report_expects():
         nonlocal killed, survived
         pool.drain()
+        if shard_n > 1:
+            print(f"  shard {shard_i}/{shard_n}: {len(pending)} of {seen[0]} mutants")
         for label, want, slot in pending:
             ok, data = slot[0]
             if not ok:

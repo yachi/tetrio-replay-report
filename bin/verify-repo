@@ -440,6 +440,7 @@ PLAN = {
     # closure) and the fixtures beside them; the page audits read the corpus artefacts.
     "docs-transcriptions": Entry(FAST, roots=("spec/fixtures/",)),
     "docs-pages": Entry(FAST, roots=CORPUS + DOCS + ("spec/",)),
+    "tst-tp-selftest": Entry(FAST, matrix="shard", roots=CORPUS + DOCS + ("spec/",)),
     "leave-one-out": Entry(FAST, roots=CORPUS + DOCS),
     "intense-round-corpus": Entry(FAST, roots=CORPUS + DOCS),
     # check_preregistrations walks the TS import closure of the simulator, vendor engine included
@@ -468,11 +469,11 @@ PLAN = {
     # and both hash the same closure.
     "typescript": Entry(DEFAULT, needs=["bun"], matrix="shard",
                         roots=CORPUS + ("spec/", "tools/", "nix/", ".github/workflows/", ".goal/",
-                                                         "LICENSES/")),
+                                                         "LICENSES/", "lean/", "pipeline/video_verify_fixtures/")),
     "manifest": Entry(DEFAULT, needs=["bun"], roots=CORPUS + ("tools/",)),
     # the emitters build their own crates, which no import closure reaches, so pipeline/sim/ is a root
-    "tst-openers": Entry(DEFAULT, roots=CORPUS + ("pipeline/sim/",)),
-    "tst-openers-sets": Entry(DEFAULT, roots=CORPUS + ("pipeline/sim/",)),
+    "tst-openers": Entry(DEFAULT, matrix="spin", roots=CORPUS + ("pipeline/sim/",)),
+    "tst-openers-sets": Entry(DEFAULT, matrix="leg", roots=CORPUS + ("pipeline/sim/",)),
     "spec": Entry(DEFAULT, needs=["dafny"], roots=("spec/",), skips={
         "Install Dafny ${{ env.DAFNY_VERSION }} (pinned by sha256)": _TOOLCHAIN_SKIP % "dafny",
         "Mutation-test the spec": "schedule/inputs.mutation only — --weekly runs it",
@@ -495,7 +496,8 @@ PLAN = {
     # it is built "the way the local Mac could not".
     "oracle-image": Entry(SLOW, needs=["nix", "bun"],
                           roots=CORPUS + ("tools/", "nix/", "flake.nix", "flake.lock", "lean/",
-                                           ".gitignore"), unless=(
+                                           ".gitignore", "spec/", ".github/workflows/", ".goal/", "LICENSES/",
+                                           "pipeline/video_verify_fixtures/"), unless=(
         "aarch64-linux", "needs an aarch64 Linux runner (ubuntu-24.04-arm) — the image is aarch64-linux "
                  "and nix has no builder for it here")),
     "coverage-round": Entry(WEEKLY, roots=CORPUS + DOCS),
