@@ -44,7 +44,7 @@ NOT, because each of these metrics has a way of looking like a finding when it i
                 their own rows and carry a warning that they are the same rounds twice.
   donation      control = where the well came from. Every donation in this corpus sits on a
                 GARBAGE-derived well, and the oracle board source keeps the engine's own seeded-RNG
-                hole columns, which disagree with the ige-recorded ones 97 of 103 times. So the
+                hole columns, which the replay does not record (see oracle-source.ts). So the
                 count says the board offered this SHAPE that often and never says which column any
                 one donation used. The metric also refuses the naive reading of the technique
                 ("the well was filled through the cleared rows"), which is forced by arithmetic —
@@ -776,10 +776,11 @@ def _donation_note(data):
     """THE control on the donation table: where the well came from, and what the board source
     cannot say about it.
 
-    Every figure is read out of THIS session's artifact. The one constant is the oracle's own
-    97-of-103 garbage-hole-column disagreement, which is a property of the board source (see
-    `oracle-source.ts`) and not of any session — a five-session total printed here would say the
-    same thing in five reports and be true of none of them.
+    Every figure is read out of THIS session's artifact. The one constant is a property of the
+    board source and not of any session: the garbage hole columns are the engine's seeded-RNG
+    ones, which the replay does not record (see `oracle-source.ts`). Until 2026-12-04 this
+    paragraph quoted a 97-of-103 disagreement with 「ige-recorded」 columns, which compared
+    against the sender's piece position, not a hole.
 
     Returns "" when the session donated nothing: a caveat about which column a donation used has
     nothing to bound when there are no donations, and `check_opener_section` asks for this
@@ -803,7 +804,7 @@ def _donation_note(data):
                 f"{sb} 次係自己砌返嚟嘅。")
     return (
         "<strong>呢個數要連「條井邊度嚟」一齊睇。</strong>" + prov
-        + "而個板嘅來源自己講明：<strong>垃圾窿嗰條欄，103 次入面有 97 次係擺錯位</strong>"
+        + "而<strong>垃圾窿嗰條欄係模擬器用遊戲自己嘅種子計返出嚟，replay 本身冇記低</strong>"
         "（見 <code>oracle-source.ts</code>）。"
         "所以呢個數講得出「有捐窿呢個形」，<strong>講唔出「捐嗰條井係邊條」</strong>。"
     )

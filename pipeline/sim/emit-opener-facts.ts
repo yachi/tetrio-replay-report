@@ -1469,7 +1469,7 @@ function donationMetric() {
          + 'counted here. That figure is THIS SESSION\'s and no other: the corpus band belongs to '
          + 'whatever can see every session, which this file cannot',
     caveat: 'the oracle board source keeps the engine\'s own seeded-RNG garbage hole columns, which '
-          + 'disagree with the ige-recorded ones 97 of 103 times (see oracle-source.ts). So the count '
+          + 'the replay does not record (see oracle-source.ts). So the count '
           + 'says the board offered this shape that often; it does not establish WHICH column any one '
           + 'donation used, and it may never be read as "this player donated into that well". How '
           + 'many of THIS session\'s wells were garbage-derived is the per-player split beside it '
@@ -1659,7 +1659,7 @@ function notEligibleBecause() {
   const gb = donationMetric().players.reduce((a, p) => a + p.garbage_derived_well, 0);
   why.push(`the donation metric is bounded by the oracle's GARBAGE HOLE COLUMNS: ${gb} of ${don} `
     + 'donations here sit on a garbage-derived well, and the oracle keeps the engine\'s own '
-    + 'seeded-RNG hole columns, which disagree with the ige-recorded ones 97 of 103 times '
+    + 'seeded-RNG hole columns, which the replay does not record '
     + '(oracle-source.ts) — so the shape is counted, but which column any one donation used is not '
     + 'established');
   return why;

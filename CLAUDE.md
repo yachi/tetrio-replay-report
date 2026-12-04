@@ -4012,9 +4012,9 @@ column was donated into. (This read 「which disagree with the ige-recorded ones
 2026-10-31: that compared the hole with an `interaction` event's `x`, which TETR.IO's client sets to
 the SENDER's falling-piece position, not a hole. The engine's columns are probably the game's: the
 client's garbage RNG is the engine's, and a wrong seed collapses admission. See `oracle-source.ts`'s
-note. The same 97-of-103 sentence still sits in `opener_section.py`, `check_opener_section.py`,
-`emit-opener-facts.ts` and the technique profiles' caveats, and in every artefact and page they
-render; correcting those re-emits all of them and is its own pass.) The check that finds this must
+note. The same 97-of-103 sentence sat in `opener_section.py`, `check_opener_section.py`,
+`emit-opener-facts.ts` and every `opener-facts.json` and report until 2026-12-04, when they were
+corrected; the re-emit changed only those strings.) The check that finds this must
 read the row's **filled** cells for the `-1` garbage sentinel: the well cell is empty by
 construction and carries `null`, so testing it directly is a guard nothing can fire — that exact
 bug reported every well as self-built for a whole round of measurement.
