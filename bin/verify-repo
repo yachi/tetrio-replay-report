@@ -411,7 +411,10 @@ class Entry:
 # job that could have been skipped; one that is too narrow lets a red job read green.
 CORPUS = ("sessions/", "analysis/")
 DOCS = ("README.md", "CLAUDE.md", "ROADMAP.md")
-SESSION = ("{session}", "sessions/*/report/facts.json", "analysis/", "spec/") + DOCS
+# The two per-session matrices read no prose document (checked 2026-12-04: no step they run
+# opens README.md, CLAUDE.md or ROADMAP.md; the daily --audit-inputs run is what would say
+# otherwise), so a docs-only edit no longer reruns their 59 jobs.
+SESSION = ("{session}", "sessions/*/report/facts.json", "analysis/", "spec/")
 
 PLAN = {
     # ---- the two per-session matrices.  Not repo-wide, so not in any default run.
