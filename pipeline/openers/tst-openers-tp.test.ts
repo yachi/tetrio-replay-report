@@ -745,7 +745,7 @@ function walkTree(nd: any, idx: number[], T: Tab, set: number[], mem: number[]) 
 const depthOf = (nd: any): number => ('m' in nd ? 0 : 1 + Math.max(depthOf(nd.y), depthOf(nd.n)));
 
 test('(j) pins: the sets crate, the artefact and the b1 vectors it was built from are current; flags', () => {
-  expect(SETS.schema).toBe('tst-openers-tp-sets/4');
+  expect(SETS.schema).toBe('tst-openers-tp-sets/5');
   expect(SETS.md5.tsd).toBe(md5(readFileSync(join(ROOT, 'analysis', 'tst-openers-tp-tsd.json'))));
   expect(SETS.constructed).toBe(true);
   expect(SETS.report_eligible).toBe(false);

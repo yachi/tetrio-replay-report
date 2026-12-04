@@ -184,7 +184,7 @@ fn c2_of(k: u64, r2: &[Bits], memo: &mut Memo) -> (Bits, Rc<Vec<u16>>) {
     (b, seqs)
 }
 
-fn shard(s: usize, n: usize) {
+fn shard(s: usize, n: usize, table: Option<&str>) {
     let t0 = std::time::Instant::now();
     let log = |m: String| eprintln!("[{:7.1}s] shard {}/{} {}", t0.elapsed().as_secs_f64(), s, n, m);
     let ps = perms();
@@ -238,13 +238,35 @@ fn shard(s: usize, n: usize) {
     levels[7].children = vec![vec![]; levels[7].keys.len()];
 
     let mut memo: Memo = HashMap::new();
+    let tab = table.map(load_table);
     let mut good: [Vec<bool>; 8] = Default::default();
+    let mut bcache: HashMap<u64, [u64; 7], pc_solver_rs::solver::FxBuild> = HashMap::default();
     for lv in [7usize, 6] {
         good[lv] = levels[lv].keys.iter().map(|&kk| {
             if lv == 6 { let need = { let (r, h, _) = decode(kk); (10 * h - filled(&r)) / 4 }; assert_eq!(need, 4); }
-            pop(&c2_of(kk, &r2, &mut memo).0) > 0
+            match &tab {
+                None => pop(&c2_of(kk, &r2, &mut memo).0) > 0,
+                Some(t) if lv == 7 => flags(t, kk & ((1 << 44) - 1)) >> 56 & 1 != 0,
+                Some(t) => {
+                    // The child flags depend on the board alone, not on which pieces made it,
+                    // so their union per placed piece is cached by board key.
+                    let (rows, h, _) = decode(kk);
+                    let th = tag(opener_hold(kk));
+                    let u = bcache.entry(bkey(&rows, h)).or_insert_with(|| {
+                        let mut u = [0u64; 7];
+                        for c in 0..7u8 {
+                            for cells in placements(GEN, &rows, PIECES[c as usize], h).iter() {
+                                let nh = apply(&rows, cells, h, &mut buf);
+                                u[c as usize] |= flags(t, bkey(&buf, nh));
+                            }
+                        }
+                        u
+                    });
+                    (0..7u32).any(|c| u[c as usize] >> (th * 7 + c) & 1 != 0)
+                }
+            }
         }).collect();
-        log(format!("level {} completable {} (memo {})", lv, good[lv].iter().filter(|&&g| g).count(), memo.len()));
+        log(format!("level {} completable {} (memo {}, boards {})", lv, good[lv].iter().filter(|&&g| g).count(), memo.len(), bcache.len()));
     }
     let mut useful: Vec<Vec<bool>> = levels.iter().map(|l| vec![false; l.keys.len()]).collect();
     for k in (0..8).rev() {
@@ -421,11 +443,186 @@ fn merge(files: &[String]) {
     log("done".into());
 }
 
+// ── Backward search ──
+// Same graph, walked from the far end: an edge child <- pred by kind c exists iff placing c on
+// pred (frame ph) gives child. A predecessor re-inserts the rows the placement cleared (full rows
+// at any positions P among ph = h + |P| rows, every P row holding a cell of the piece), removes
+// the piece's cells, and is then VERIFIED against the same no-180 movegen and `apply`, so every
+// recorded edge is a forward edge. h stays in every key.
+
+type Shapes = Vec<Vec<Vec<(u8, u8)>>>;
+fn shapes() -> Shapes {
+    (0..7u8).map(|c| {
+        let mut v: Vec<Vec<(u8, u8)>> = placements(GEN, &[], PIECES[c as usize], 4).iter().map(|cells| {
+            let xs: Vec<u8> = cells.iter().map(|&q| q % 10).collect();
+            let ys: Vec<u8> = cells.iter().map(|&q| q / 10).collect();
+            let (mx, my) = (*xs.iter().min().unwrap(), *ys.iter().min().unwrap());
+            let mut o: Vec<(u8, u8)> = cells.iter().map(|&q| (q % 10 - mx, q / 10 - my)).collect();
+            o.sort_unstable(); o
+        }).collect();
+        v.sort_unstable(); v.dedup(); v
+    }).collect()
+}
+
+/// Every pred board (rows, frame) and cells with apply(pred, cells, frame) == (rows, h).
+fn preds(rows: &[u16], h: i32, c: u8, sh: &Shapes) -> Vec<(Vec<u16>, i32, [u8; 4])> {
+    let mut out = Vec::new();
+    let mut buf = Vec::new();
+    for ph in h..=4 {
+        let j = (ph - h) as u32;
+        for pm in 0u32..(1 << ph) {
+            if pm.count_ones() != j { continue; }
+            let mut e: Vec<u16> = Vec::with_capacity(ph as usize);
+            let mut ci = 0usize;
+            for y in 0..ph { if pm >> y & 1 != 0 { e.push(1023); } else { e.push(rows.get(ci).copied().unwrap_or(0)); ci += 1; } }
+            for s in &sh[c as usize] {
+                let w = s.iter().map(|p| p.0).max().unwrap() + 1;
+                let hh = s.iter().map(|p| p.1).max().unwrap() + 1;
+                if hh as i32 > ph { continue; }
+                for oy in 0..=(ph as u8 - hh) {
+                    for ox in 0..=(10 - w) {
+                        if !s.iter().all(|&(dx, dy)| e[(oy + dy) as usize] >> (ox + dx) & 1 != 0) { continue; }
+                        if !(0..ph).all(|y| pm >> y & 1 == 0 || s.iter().any(|&(_, dy)| (oy + dy) as i32 == y)) { continue; }
+                        let mut pr = e.clone();
+                        let mut cells = [0u8; 4];
+                        for (q, &(dx, dy)) in s.iter().enumerate() { pr[(oy + dy) as usize] &= !(1 << (ox + dx)); cells[q] = (oy + dy) * 10 + ox + dx; }
+                        cells.sort_unstable();
+                        while pr.last() == Some(&0) { pr.pop(); }
+                        let ok = placements(GEN, &pr, PIECES[c as usize], ph).iter().any(|p| { let mut q = *p; q.sort_unstable(); q == cells });
+                        if !ok { continue; }
+                        let nh = apply(&pr, &cells, ph, &mut buf);
+                        assert!(nh == h && buf.as_slice() == rows, "pred does not apply back");
+                        out.push((pr, ph, cells));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// One backward step over every board of `prev` on all cores: each pred board gets the OR of
+/// `lift(c, seqs)` over its edges.
+fn back_step<S: Sync, N: Send + Copy>(prev: &[(u64, S)], sh: &Shapes, zero: N, lift: impl Fn(u8, &S) -> N + Sync, orf: impl Fn(&mut N, &N) + Sync) -> Vec<(u64, N)> {
+    let th = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let chunk = ((prev.len() + th - 1) / th).max(1);
+    let (lift, orf) = (&lift, &orf);
+    let maps: Vec<HashMap<u64, N>> = std::thread::scope(|sc| {
+        let hs: Vec<_> = prev.chunks(chunk).map(|part| sc.spawn(move || {
+            let mut m: HashMap<u64, N> = HashMap::new();
+            for (k, s) in part {
+                let (rows, h, _) = decode(*k);
+                for c in 0..7u8 {
+                    let v = lift(c, s);
+                    for (pr, ph, _) in preds(&rows, h, c, sh) { orf(m.entry(bkey(&pr, ph)).or_insert(zero), &v); }
+                }
+            }
+            m
+        })).collect();
+        hs.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+    let mut all: HashMap<u64, N> = HashMap::new();
+    for m in maps { for (k, v) in m { orf(all.entry(k).or_insert(zero), &v); } }
+    let mut out: Vec<(u64, N)> = all.into_iter().collect();
+    out.sort_unstable_by_key(|e| e.0);
+    out
+}
+
+/// The bag-2 end table, built backward from the empty board: every board with a 3-piece
+/// completion (key bkey) and flags. Bit 56: some completing sequence s has r2[s] (hold empty,
+/// 3 pieces) nonempty. Bit t*7+c (t = hold tag 1..7, c = kind): some completing sequence s3 has
+/// r2[t*4096 + (c+1)*512 + s3] nonempty, i.e. placing c onto a level-6 board whose child is this
+/// board starts a 4-piece completion some bag-2 order allows. Exact because
+/// complete(B) = U_c U_(placements of c) {(c+1)*512 + s3 : s3 in complete(child)}.
+fn cands(out: &str) {
+    let t0 = std::time::Instant::now();
+    let log = |m: String| eprintln!("[{:7.1}s] cands {}", t0.elapsed().as_secs_f64(), m);
+    let ps = perms();
+    let (_r1, r2) = tables(&ps);
+    let sh = shapes();
+    let s0: Vec<(u64, u8)> = vec![(bkey(&[], 0), 1)];
+    let s1 = back_step(&s0, &sh, 0u8, |c, s| s << (c + 1), |a, b| *a |= *b);
+    log(format!("depth 1 boards {}", s1.len()));
+    let s2 = back_step(&s1, &sh, 0u64, |c, s| (*s as u64) << (8 * (c as u32 + 1)), |a, b| *a |= *b);
+    log(format!("depth 2 boards {}", s2.len()));
+    let s3 = back_step(&s2, &sh, [0u64; 8], |c, s| { let mut v = [0u64; 8]; v[c as usize + 1] = *s; v }, |a, b| for i in 0..8 { a[i] |= b[i]; });
+    log(format!("depth 3 boards {}", s3.len()));
+    let mut masks = [[0u64; 8]; 57];
+    for s in 0..512usize { if pop(&r2[s]) > 0 { masks[56][s >> 6] |= 1 << (s & 63); } }
+    for t in 1..8usize { for c in 0..7usize { for s in 0..512usize {
+        if pop(&r2[t * 4096 + (c + 1) * 512 + s]) > 0 { masks[t * 7 + c][s >> 6] |= 1 << (s & 63); }
+    } } }
+    let mut bytes = Vec::with_capacity(s3.len() * 16);
+    let mut n = 0u64;
+    for (k, v) in &s3 {
+        let mut f = 0u64;
+        for (bit, m) in masks.iter().enumerate() { if (0..8).any(|i| v[i] & m[i] != 0) { f |= 1 << bit; } }
+        if f == 0 { continue; }
+        bytes.extend_from_slice(&k.to_le_bytes()); bytes.extend_from_slice(&f.to_le_bytes()); n += 1;
+    }
+    std::fs::write(out, &bytes).expect("write table");
+    log(format!("table entries {}", n));
+}
+
+type Table = HashMap<u64, u64, pc_solver_rs::solver::FxBuild>;
+fn load_table(path: &str) -> Table {
+    let b = std::fs::read(path).expect("read table");
+    assert_eq!(b.len() % 16, 0);
+    let t: Vec<(u64, u64)> = b.chunks(16).map(|c| (u64::from_le_bytes(c[..8].try_into().unwrap()), u64::from_le_bytes(c[8..].try_into().unwrap()))).collect();
+    assert!(t.windows(2).all(|w| w[0].0 < w[1].0), "table not sorted");
+    t.into_iter().collect()
+}
+fn flags(t: &Table, k: u64) -> u64 { t.get(&k).copied().unwrap_or(0) }
+
+/// Union shard lines by key (OR the bits, min the sample).
+fn load(files: &[String]) -> HashMap<u64, (Bits, u32)> {
+    let mut by: HashMap<u64, (Bits, u32)> = HashMap::new();
+    for f in files {
+        for line in std::fs::read_to_string(f).expect("read").lines() {
+            let mut it = line.split(' ');
+            let kk = u64::from_str_radix(it.next().unwrap(), 16).unwrap();
+            let hx = it.next().unwrap(); assert_eq!(hx.len(), 16 * W);
+            let mut b: Bits = [0; W];
+            for w in 0..W { b[w] = u64::from_str_radix(&hx[16 * w..16 * w + 16], 16).unwrap(); }
+            let sample: u32 = it.next().unwrap().parse().unwrap();
+            match by.get_mut(&kk) { Some(e) => { or(&mut e.0, &b); e.1 = e.1.min(sample); } None => { by.insert(kk, (b, sample)); } }
+        }
+    }
+    by
+}
+
+/// Exact comparison of two shard sets: same opener keys, same B1 bits, same sample.
+fn cmp(args: &[String]) {
+    let sep = args.iter().position(|a| a == "--").expect("cmp <old...> -- <new...>");
+    assert!(sep > 0 && sep + 1 < args.len(), "cmp needs files on both sides of --");
+    let (a, b) = (load(&args[..sep]), load(&args[sep + 1..]));
+    assert!(!a.is_empty() && !b.is_empty(), "cmp: an empty side compares nothing");
+    let mut bad = 0u64;
+    let mut only_a: Vec<u64> = a.keys().filter(|k| !b.contains_key(k)).copied().collect();
+    let mut only_b: Vec<u64> = b.keys().filter(|k| !a.contains_key(k)).copied().collect();
+    only_a.sort(); only_b.sort();
+    let (mut dbits, mut dsample, mut nb1) = (0u64, 0u64, 0u64);
+    for (k, (ba, sa)) in &a {
+        if let Some((bb, sb)) = b.get(k) {
+            nb1 += pop(ba);
+            if ba != bb { dbits += 1; if bad < 10 { eprintln!("bits differ {:x}: {} vs {}", k, pop(ba), pop(bb)); bad += 1; } }
+            if sa != sb { dsample += 1; if bad < 10 { eprintln!("sample differ {:x}: {} vs {}", k, sa, sb); bad += 1; } }
+        }
+    }
+    for k in only_a.iter().take(5) { eprintln!("only old {:x}", k); }
+    for k in only_b.iter().take(5) { eprintln!("only new {:x}", k); }
+    println!("old {} new {} only_old {} only_new {} bits_differ {} sample_differ {} sum_b1 {}", a.len(), b.len(), only_a.len(), only_b.len(), dbits, dsample, nb1);
+    if !only_a.is_empty() || !only_b.is_empty() || dbits > 0 || dsample > 0 { println!("MISMATCH"); std::process::exit(1); }
+    println!("IDENTICAL");
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     match a.get(1).map(|s| s.as_str()) {
-        Some("shard") => shard(a[2].parse().unwrap(), a[3].parse().unwrap()),
+        Some("shard") => shard(a[2].parse().unwrap(), a[3].parse().unwrap(), a.get(4).map(|s| s.as_str())),
+        Some("cands") => cands(&a[2]),
         Some("merge") => merge(&a[2..]),
-        _ => { eprintln!("usage: pc2bag shard <s> <n> | pc2bag merge <files...>"); std::process::exit(2); }
+        Some("cmp") => cmp(&a[2..]),
+        _ => { eprintln!("usage: pc2bag cands <table> | pc2bag shard <s> <n> [table] | pc2bag merge <files...> | pc2bag cmp <old...> -- <new...>"); std::process::exit(2); }
     }
 }
