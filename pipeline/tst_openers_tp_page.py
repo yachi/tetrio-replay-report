@@ -1324,7 +1324,7 @@ def card(rkt, r, m, cat, art, PR, pcxd, famh="", pt=None, orders=None, vecs=None
 
 def b1_line(b, C):
     """The card's bag-1 sentence: the openers whose bag 1 this board is, else the catalogue pages of the same shape."""
-    ex, same = b.get("b1", ([], []))
+    ex, same = b["b1"]
     if ex:
         t = C["b1_exact"].format(n="、".join(ex))
         if same:
@@ -1417,7 +1417,7 @@ def title_parts(cat, b, sfx):
                     routes.append(k)
             elif n not in others:
                 others.append(n)
-    b1 = set(b.get("b1", ([], []))[0])
+    b1 = set(b["b1"][0])
     routes.sort(key=lambda k: (ROUTE[k] not in b1, -cnt[ROUTE_FAMILY.get(k, k)], list(ROUTE).index(k)))
     return [ROUTE[k] for k in routes], others, me
 
@@ -1475,7 +1475,7 @@ def board_title(cat, b, sfx, PR):
     more = PR["names_more"].format(c=len(names)) if len(names) > len(shown) else ""
     if me:
         shown = shown[:3] + [PR["me_name"]]
-    ex, same = b.get("b1", ([], []))
+    ex, same = b["b1"]
     pre = PR["b1_prefix"].format(n="、".join(ex)) if ex else (PR["b1_prefix_same"].format(n="、".join(same)) if same else "")
     body = ", ".join(shown) + more
     # The names are of the two-bag FINISH shapes the board's tilings match, never of its bag 1 (that is `pre`), so they say so:
