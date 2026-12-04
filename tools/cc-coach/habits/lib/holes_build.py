@@ -138,7 +138,7 @@ def loadg(fn):
     for l in open(C + '/' + fn):
         g = json.loads(l); d[g['id']] = g
     return d
-S1, WK = loadg('grade-s1.jsonl'), loadg('grade-weak.jsonl')
+S1 = loadg('grade-s1.jsonl')
 rows = []
 for p in M:
     g = G.get(p['id'])
@@ -149,8 +149,6 @@ for p in M:
     extra = {}
     if p['id'] in S1 and 'pick' in S1[p['id']]:
         extra['s1'] = hole_delta(f, [tuple(c) for c in S1[p['id']]['pick']['cells']])
-    if p['id'] in WK and 'pick' in WK[p['id']]:
-        extra['wk'] = hole_delta(f, [tuple(c) for c in WK[p['id']]['pick']['cells']])
     topc = [hole_delta(f, [tuple(c) for c in t['cells']])[0] for t in g['top'][:5]]
     s1sh = S1[p['id']]['cc_shape'] if p['id'] in S1 and 'cc_shape' in S1[p['id']] else None
     holdp = p['hold'] or (p['next'][0] if p['next'] else None)

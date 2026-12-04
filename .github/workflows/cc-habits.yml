@@ -1,0 +1,207 @@
+name: cc-habits
+
+# A ONE-OFF rebuild of the Cold Clear habits page (tools/cc-coach/pages/cc-habits.html) over every night, at yachi's
+# request (2026-12-04, item 4 of the Neon list: 15 nights -> all of them). The pipeline is tools/cc-coach/README.md's
+# 「Habits page」 section, run in a $CC_WORK laid out as it describes: one job per night extracts the positions, samples
+# the mid-game rows (habits/lib/sample.py) and grades them with cc-coach (seed 0 on the mid sample; seed 1 on the sub
+# sample; seed 1 on the sub sample with the seed-0 pick as the played move); one job runs the detectors and the clip
+# selection; one job per rollout seed; one job builds the page. NOT a gate: nothing on push or schedule runs it, and the
+# page it writes is committed by hand after its figures are re-read.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-rmk5qh]   # TEMPORARY, to run it once from the branch; removed before merge
+    paths: [.github/workflows/cc-habits.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  BUN_VERSION: 1.4.2
+  HW: ${{ github.workspace }}/cc-work
+  GRADE: CC_NODES=20000 COACH_DUEL=20000
+
+jobs:
+  habits-prep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - name: Check the night list
+        run: |
+          set -euo pipefail
+          # habits-night's matrix is typed (bin/verify-repo reads a literal list); it must be every night on disk.
+          want=$(ls sessions | grep '^2026-' | tr '\n' ' ')
+          have=$(grep -oE '^        night: \[.*\]' .github/workflows/cc-habits.yml | tr -d '[],' | sed 's/^ *night: //')
+          [ "$want" = "$have " ] || { echo "matrix: $have"; echo "disk:   $want"; exit 1; }
+      - name: Build cc-coach
+        run: |
+          set -euo pipefail
+          b=$(bin/build-cc-coach | tail -1); mkdir -p ccbin; cp "$b" ccbin/cc-coach
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: hb-bin
+          path: ccbin/cc-coach
+          retention-days: 7
+
+  habits-night:
+    needs: habits-prep
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        night: [2026-07-22, 2026-07-24, 2026-07-28, 2026-08-01, 2026-08-09, 2026-08-14, 2026-08-19, 2026-08-25, 2026-09-03, 2026-09-10, 2026-09-11, 2026-09-17, 2026-09-18, 2026-09-19, 2026-10-03, 2026-10-09, 2026-10-12, 2026-10-20, 2026-10-22, 2026-10-29, 2026-11-01, 2026-11-05, 2026-11-17, 2026-11-19, 2026-11-23, 2026-11-24, 2026-11-25, 2026-11-26, 2026-11-27]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: oven-sh/setup-bun@735343b667d3e6f658f44d0eca948eb6282f2b76  # v2.0.2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - name: Fetch cc-coach
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+        run: pipeline/sim/gh-artifacts.sh "$RUN" 'hb-bin' ccbin && chmod +x ccbin/cc-coach
+      - name: Extract, sample and grade
+        env:
+          D: ${{ matrix.night }}
+        run: |
+          set -euo pipefail
+          o=$HW/n; mkdir -p $o
+          REPLAY_DIR=sessions/$D OUT=$o/$D.jsonl bun tools/cc-coach/extract-positions.ts
+          python3 tools/cc-coach/habits/lib/sample.py mid $o/$D.jsonl $o/mid-$D.jsonl $o/sub-$D.jsonl
+          env $GRADE COACH_SEED=0 ccbin/cc-coach < $o/mid-$D.jsonl > $o/grade-$D.jsonl
+          env $GRADE COACH_SEED=1 ccbin/cc-coach < $o/sub-$D.jsonl > $o/grade-s1-$D.jsonl
+          python3 tools/cc-coach/habits/lib/sample.py ccpick $o/sub-$D.jsonl $o/grade-$D.jsonl $o/ccpick-$D.jsonl
+          env $GRADE COACH_SEED=1 ccbin/cc-coach < $o/ccpick-$D.jsonl > $o/grade-s1-ccpick-$D.jsonl
+          wc -l $o/*
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: "hb-night-${{ matrix.night }}"
+          path: "${{ env.HW }}/n"
+          retention-days: 7
+
+  habits-detect:
+    needs: habits-night
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - name: Fetch cc-coach and the nights
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          pipeline/sim/gh-artifacts.sh "$RUN" 'hb-bin' ccbin && chmod +x ccbin/cc-coach
+          pipeline/sim/gh-artifacts.sh "$RUN" 'hb-night-*' nights
+      - name: Lay out the work directory
+        run: |
+          set -euo pipefail
+          C=$HW/corpus; mkdir -p $C $HW/scen/habits $HW/scen/hclips
+          cp -r nights/*/* $C/
+          ls $C | head
+          for k in mid grade grade-s1 grade-s1-ccpick; do : > $C/$k.jsonl; done; : > $C/sub4000.jsonl
+          for f in $(ls $C | grep -E '^2026-[0-9-]+\.jsonl$' | sort); do
+            d=${f%.jsonl}
+            cat $C/mid-$d.jsonl >> $C/mid.jsonl; cat $C/grade-$d.jsonl >> $C/grade.jsonl
+            cat $C/sub-$d.jsonl >> $C/sub4000.jsonl; cat $C/grade-s1-$d.jsonl >> $C/grade-s1.jsonl
+            cat $C/grade-s1-ccpick-$d.jsonl >> $C/grade-s1-ccpick.jsonl
+          done
+          wc -l $C/mid.jsonl $C/grade.jsonl $C/sub4000.jsonl $C/grade-s1.jsonl $C/grade-s1-ccpick.jsonl
+          cp tools/cc-coach/habits/lib/*.py $HW/scen/
+          cp tools/cc-coach/habits/detectors/*.py $HW/scen/habits/
+          cp tools/cc-coach/habits/clips/*.py $HW/scen/hclips/
+      - name: Detectors
+        run: |
+          set -euo pipefail
+          export CC_WORK=$HW
+          cd $HW/scen && python3 holes_build.py && python3 b2b_hold_load.py
+          cd $HW/scen/habits
+          python3 Y6_prep.py
+          env $GRADE COACH_SEED=0 $GITHUB_WORKSPACE/ccbin/cc-coach < Y6.extra-in.jsonl > Y6.extra-grade.jsonl
+          for h in Y1 Y2 Y3 Y4 Y5 Y6 P1 P2 P3 P4 P5 P6; do echo "== $h"; python3 $h.py; done
+          cd $HW/scen/hclips && python3 select.py && wc -l rollin.jsonl
+      - name: Pack
+        run: tar -C $HW -czf work.tgz corpus scen
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: hb-work
+          path: work.tgz
+          retention-days: 7
+
+  habits-roll:
+    needs: habits-detect
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [0, 1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: oven-sh/setup-bun@735343b667d3e6f658f44d0eca948eb6282f2b76  # v2.0.2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - name: Fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          pipeline/sim/gh-artifacts.sh "$RUN" 'hb-bin' ccbin && chmod +x ccbin/cc-coach
+          pipeline/sim/gh-artifacts.sh "$RUN" 'hb-work' hw
+          mkdir -p $HW && tar -C $HW -xzf $(find hw -name work.tgz)
+      - name: Roll out and rebuild frames
+        env:
+          S: ${{ matrix.seed }}
+        run: |
+          set -euo pipefail
+          D=$HW/scen/hclips
+          CC_NODES=40000 COACH_MODE=rollout COACH_SEED=$S ccbin/cc-coach < $D/rollin.jsonl > $D/roll-s$S.jsonl
+          CC_WORK=$HW HCD=$D bun tools/cc-coach/habits/clips/frames.ts $S
+          mkdir -p out && cp $D/roll-s$S.jsonl $D/frames-s$S.json $D/frames-check-s$S.json out/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: "hb-roll-${{ matrix.seed }}"
+          path: out
+          retention-days: 7
+
+  habits-page:
+    needs: habits-roll
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - name: Fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          pipeline/sim/gh-artifacts.sh "$RUN" 'hb-work' hw
+          pipeline/sim/gh-artifacts.sh "$RUN" 'hb-roll-*' hr
+          mkdir -p $HW && tar -C $HW -xzf $(find hw -name work.tgz)
+          find hr -type f -exec cp {} $HW/scen/hclips/ \;
+      - name: Finalize and build the page
+        run: |
+          set -euo pipefail
+          export CC_WORK=$HW
+          cd $HW/scen/hclips && python3 finalize.py
+          cd $GITHUB_WORKSPACE
+          mkdir -p out
+          python3 tools/cc-coach/clips/build-habits.py --clips $HW/scen/habit-clips.json --corpus $HW/corpus \
+            --out out/cc-habits.html || echo "::warning::build-habits failed (its prose still holds the 15-night figures)"
+      - name: Collect
+        run: |
+          mkdir -p out/habits
+          cp $HW/scen/habit-clips.json out/ || true
+          cp $HW/scen/habits/*.nights.json $HW/scen/hclips/select-log.json out/habits/ || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: hb-page
+          path: out
+          retention-days: 30

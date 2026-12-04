@@ -546,6 +546,19 @@ PLAN = {
                        unless=("github-actions", "tst-recount stage E, sharded; CI dispatch only")),
     "merge-E": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
                        unless=("github-actions", "packs tst-recount stage E's shards; CI dispatch only")),
+    # cc-habits.yml: the one-off rebuild of the Cold Clear habits page over every night (yachi 2026-12-04), a night
+    # matrix of cc-coach grades, the detectors, a rollout-seed matrix and the page, dispatch only. Hours of cc-coach
+    # search, so it has no local run worth making.
+    "habits-prep": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
+                         unless=("github-actions", "builds cc-coach for cc-habits; CI dispatch only")),
+    "habits-night": Entry(WEEKLY, matrix="night", never_skip="a one-off dispatch run, never on push or schedule",
+                          unless=("github-actions", "cc-habits per-night grading; CI dispatch only")),
+    "habits-detect": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
+                           unless=("github-actions", "cc-habits detectors and clip selection; CI dispatch only")),
+    "habits-roll": Entry(WEEKLY, matrix="seed", never_skip="a one-off dispatch run, never on push or schedule",
+                         unless=("github-actions", "cc-habits rollouts per seed; CI dispatch only")),
+    "habits-page": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
+                         unless=("github-actions", "builds the cc-habits page; CI dispatch only")),
     # tst-atk.yml: the one-off first-three-bag attack count of the TST ranking (tst-atk-rs), a shard matrix and a merge,
     # dispatch only. Like tst-recount it has no local run worth making.
     "atk-shard": Entry(WEEKLY, matrix="shard", never_skip="a one-off dispatch run, never on push or schedule",

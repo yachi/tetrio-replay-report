@@ -24,10 +24,9 @@ for m,g in zip(open(S+'/mid.jsonl'),open(S+'/grade.jsonl')):
         cur=m['current'],hold=m['hold'],nxt=m['next'],inc=m['incoming'],maxh=mh,grows=gr,piece=pl['piece'],held=held,
         cells=sorted((c[0],c[1]) for c in pl['cells']),lines=pl['lines'],spin=pl['spin'],pt=pl.get('pieceTime'),nk=len(pl.get('keys',[])),**s)
     rows.append(r)
-idx=[int(x) for x in open(S+'/sub4000.idx')]
 def load(fn): return [json.loads(l) for l in open(S+'/'+fn)]
 mid_ids=[json.loads(l)['id'] for l in open(S+'/mid.jsonl')]
-sub=dict(s1=load('grade-s1.jsonl'),weak=load('grade-weak.jsonl'),ccpick=load('grade-s1-ccpick.jsonl'))
+sub=dict(s1=load('grade-s1.jsonl'),ccpick=load('grade-s1-ccpick.jsonl'))
 out=dict(rows=rows, sub={k:[(x['id'],slim(x)) for x in v] for k,v in sub.items()})
 pickle.dump(out,open(CC_WORK + '/scen/b2b_hold.pkl','wb'))
 print(len(rows), {k:len(v) for k,v in sub.items()})
