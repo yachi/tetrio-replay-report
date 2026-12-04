@@ -1975,7 +1975,7 @@ def sets_check_obj(art, b1, raw, pt):
     import numpy as np
     bs = art["boards"]
     nb = len(bs)
-    tabs, vec = board_tables(art, b1, pt)
+    tabs, vec = board_tables(art, b1, pt, edge_excluded()[1])
     pr = sets_check_pairs(bs, raw)
     n = len(pr)
     pos = np.arange(n)
