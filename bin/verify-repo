@@ -419,8 +419,11 @@ SESSION = ("{session}", "sessions/*/report/facts.json", "analysis/", "spec/")
 PLAN = {
     # ---- the two per-session matrices.  Not repo-wide, so not in any default run.
     "verify": Entry(SESSIONS, matrix="artefact", needs=["dafny", "z3"],
-                    # bin/verify-session runs it by path from bash, which no import closure reads
-                    roots=SESSION + ("pipeline/check_lemma_vacuity.py",), skips={
+                    # bin/verify-session runs it by path from bash, which no import closure reads.
+                    # Every gate it runs reads its own artefact directory only (no other session's
+                    # facts, no analysis/ or spec/ file), so a new night or a corpus re-emit no
+                    # longer reruns the other artefacts' Dafny; --audit-inputs is what says otherwise.
+                    roots=("{session}", "pipeline/check_lemma_vacuity.py"), skips={
         "Install Dafny ${{ env.DAFNY_VERSION }} (pinned by sha256)": _TOOLCHAIN_SKIP % "dafny",
         "Install z3 ${{ env.Z3_VERSION }} (pinned by sha256)": _TOOLCHAIN_SKIP % "z3",
     }),
