@@ -229,6 +229,9 @@ def load_inputs(repo=REPO, tag=""):
         b["kind"] = "held" if b["held"] == "T" else "placed"
         b["b1"] = bag1_names(b, lib)
     art["xboards"] = x["boards"]
+    with open(os.path.join(repo, "analysis", f"tst-openers-tp-sets{tag}.json"), encoding="utf-8") as f:
+        sx = json.load(f)
+    art["learn"] = sorted(learn_names((sx, {"budgets": sx["tsd"]["budgets"], "fixed": sx["tsd"]["fixed"]})))
     return art, cat
 
 
@@ -1009,16 +1012,44 @@ def ranked_all(art, cat):
     return rows
 
 
+def learn_names(Ss):
+    """Every board name a learn-these-boards set lists: the exact and greedy ladders of 1-5 boards at every budget and the
+    fixed set, over each sets dict in `Ss` (each with `budgets` and `fixed`). A ranked pair holding one gets a card even at or
+    below CARD_MIN, so every board the sets and the learn page tell a player to learn has its build, rule and worked PCs
+    (yachi 2026-12-04, on boards drawn 「排行冇卡」 in the ladders: 「都冇卡，點學呢？」)."""
+    out = set()
+    for S in Ss:
+        for bk in BK:
+            for k in (1, 2, 3, 4, 5):
+                out.update(x["name"] for x in _members(S, bk, k)["boards"])
+        out.update(x["name"] for x in S["fixed"]["boards"])
+    return out
+
+
+def is_card(art, r, p):
+    """A ranked pair gets a card above CARD_MIN, or when a learn set lists either of its boards (`art["learn"]`)."""
+    ln = art.get("learn", ())
+    return pair_joint(art, r, p, BK_SET) > CARD_MIN or r["name"] in ln or p["name"] in ln
+
+
 @_idmemo
 def ranked(art, cat):
-    """The CARDS: the ranked pairs whose two-hand joint (unlimited soft drop) is above CARD_MIN, in `ranked_all`'s order."""
-    return [(r, p) for r, p in ranked_all(art, cat) if pair_joint(art, r, p, BK_SET) > CARD_MIN]
+    """The CARDS: the ranked pairs whose two-hand joint (unlimited soft drop) is above CARD_MIN, and the learn-set pairs
+    below it (`is_card`), in `ranked_all`'s order."""
+    return [(r, p) for r, p in ranked_all(art, cat) if is_card(art, r, p)]
 
 
 @_idmemo
 def mid(art, cat):
-    """The ranked pairs below the cards' line: above the threshold and at or below CARD_MIN. Listed in a folded table."""
-    return ranked_all(art, cat)[len(ranked(art, cat)):]
+    """The ranked pairs with no card: above the threshold, at or below CARD_MIN and in no learn set. Listed in a folded table."""
+    return [(r, p) for r, p in ranked_all(art, cat) if not is_card(art, r, p)]
+
+
+@_idmemo
+def card_ra(art, cat):
+    """Every ranked pair, the cards first (`ranked`, then `mid`): the order `rank_data` reads, whose ranks do not depend on
+    it and whose card orders are by position among the first len(ranked) entries."""
+    return ranked(art, cat) + mid(art, cat)
 
 
 @_idmemo
@@ -1110,7 +1141,7 @@ def px_entry(rows, left, ex):
 
 @_idmemo
 def build_data(art, cat, R, PR, builds, pcxd, orders, pt=None, spin=None, atk=None):
-    RD = rank_data(art, ranked_all(art, cat), len(R))
+    RD = rank_data(art, card_ra(art, cat), len(R))
     AR = {k: atk_rank(R, atk["rows"], k) for k in BK} if atk is not None else None
     cards, px = {}, {}
     for n, (r, _p) in enumerate(R):
@@ -1410,7 +1441,7 @@ def board_title(cat, b, sfx, PR):
 
 def top_table(art, cat, R, PR):
     T = PR["sd_table"]
-    RD = rank_data(art, ranked_all(art, cat), len(R))
+    RD = rank_data(art, card_ra(art, cat), len(R))
     rk = RD["both"][0]
     order = sorted(range(len(R)), key=lambda i: (-pair_joint(art, R[i][0], R[i][1], TABLE_BK), i))[:TABLE_SHOWN]
     head = "".join(f"<th>{_esc(h)}</th>" for h in T["cols"])
@@ -1429,7 +1460,7 @@ def top_table(art, cat, R, PR):
 def mid_table(art, cat, M, PR, base):
     """The folded table of the ranked pairs below the cards' line (`base` = how many cards precede them in `ranked_all`)."""
     T = PR["mid_table"]
-    rk = rank_data(art, ranked_all(art, cat), base)["both"][0]
+    rk = rank_data(art, card_ra(art, cat), base)["both"][0]
     head = "".join(f"<th>{_esc(h)}</th>" for h in T["cols"])
     body = []
     for j, (r, p) in enumerate(M):
@@ -2084,7 +2115,7 @@ def render(art, cat, PR, pcxd, builds=None, L=None, orders=None, spin=None):
     R, U, M = ranked(art, cat), unranked(art, cat), mid(art, cat)
     fm = fmt_for(art, cat, R, U, M)
     fm["mirror_state"] = PR["mirror_assumed" if art["mirror"]["assumed"] else "mirror_counted"]
-    rk0 = rank_data(art, ranked_all(art, cat), len(R))["both"][0][BK_SHOWN]
+    rk0 = rank_data(art, card_ra(art, cat), len(R))["both"][0][BK_SHOWN]
     fam = families(art, cat)
     rkmap = {r["name"]: rk0[n] for n, (r, _) in enumerate(R)}
     cards = "\n".join(card(rk0[n], r, m, cat, art, PR, pcxd, fam_block(r, m, fam, rkmap, cat, art, PR), L["pt"][r["name"]], orders,
@@ -2821,7 +2852,8 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
     if used - set(CL_KEYS):
         bad.append(f"the script reads prose key(s) {sorted(used - set(CL_KEYS))} the island does not carry")
     R, U, M_ = ranked(art, cat), unranked(art, cat), mid(art, cat)
-    RA = ranked_all(art, cat)
+    RA = card_ra(art, cat)
+    RALL = ranked_all(art, cat)
     b1lib = bag1_library()
     th = threshold(art)
     by = mirror_index(art)
@@ -3031,11 +3063,21 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
     RAr = [r for r, _ in RA]
     if len(RA) != len(R) + len(M_) or [r["name"] for r in RAr] != [r["name"] for r, _ in R] + [r["name"] for r, _ in M_]:
         bad.append("the ranked pairs are not the cards followed by the folded table's pairs")
+    pos = {r["name"]: i for i, (r, _) in enumerate(RALL)}
+    if sorted(r["name"] for r in RAr) != sorted(pos) or any(
+            [pos[r["name"]] for r, _ in part] != sorted(pos[r["name"]] for r, _ in part) for part in (R, M_)):
+        bad.append("the cards or the folded table's pairs are not the ranked pairs in rank order")
     if any(pj_of(r, BK_SET) <= th for r in RAr) or any(pj_of(r, BK_SET) > th for r, _ in U):
         bad.append("a pair is on the wrong side of the threshold at the unlimited budget")
-    if any(pj_of(r, BK_SET) <= CARD_MIN for r, _ in R) or any(pj_of(r, BK_SET) > CARD_MIN for r, _ in M_):
+    # the learn names, recounted from the sets themselves: every member of every 學邊幾個 set and every ladder budget
+    ln = learn_names((L["S"], L["Sref"]))
+    if set(art.get("learn", ())) != ln:
+        bad.append("the artefact's learn names are not the sets' members")
+    def on_card(r, p):
+        return pj_of(r, BK_SET) > CARD_MIN or r["name"] in ln or p["name"] in ln
+    if any(not on_card(r, p) for r, p in R) or any(on_card(r, p) for r, p in M_):
         bad.append("a pair is on the wrong side of the card line")
-    if [pj_of(r, BK_SET) for r in RAr] != sorted((pj_of(r, BK_SET) for r in RAr), reverse=True):
+    if [pj_of(r, BK_SET) for r, _ in RALL] != sorted((pj_of(r, BK_SET) for r, _ in RALL), reverse=True):
         bad.append("the ranked pairs are not in descending two-hand joint")
     for r in RAr:
         mm_ = by[r["mirror"]]
