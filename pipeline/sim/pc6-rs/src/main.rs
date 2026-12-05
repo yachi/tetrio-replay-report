@@ -309,7 +309,7 @@ fn main() {
             loop {
                 let i = next.fetch_add(1, Ordering::SeqCst);
                 if i >= lines.len() { break; }
-                let r = run(&lines[i], &pm, &mut rc);
+                let r = if std::env::var("EXAMPLE").is_ok() { example(&lines[i], &mut rc) } else { run(&lines[i], &pm, &mut rc) };
                 eprintln!("{}", &r[..r.len().min(0)]);
                 out.lock().unwrap()[i] = Some(r);
                 if rc.cache.len() > 200_000 { rc.cache.clear(); }
@@ -348,4 +348,151 @@ fn xcheck(rows: &[u16], hold: u8, f: u8, v: &[i8], n: usize) {
         if ok == mine { agree += 1 } else if mine { only6 += 1; eprintln!("only pc6: {} {:?}", String::from_utf8_lossy(&seq), match &r { Ok(pc_solver_rs::solver::Verdict::False) => "false", Ok(pc_solver_rs::solver::Verdict::Short) => "short", Ok(_) => "ok", Err(_) => "budget" }); } else { onlys += 1; eprintln!("only solver: {}", String::from_utf8_lossy(&seq)); }
     }
     eprintln!("xcheck f{}: agree {} only_pc6 {} only_solver {}", f, agree, only6, onlys);
+}
+
+// ───────── worked examples ─────────
+/// One move of a worked example: the dealt piece, what was done with it, the piece placed (if any) and its cells in the
+/// frame as it stood before the lock (cell = y*10+x over the rows still to clear), the lines it cleared, its spin and attack.
+#[derive(Clone, Debug)]
+struct Step { deal: u8, act: u8, kind: u8, cells: [u8; 4], lines: i32, spin: u8, atk: i32 }
+impl Ctx {
+    fn moves(&mut self, k: Key, c: u8) -> Vec<(Key, Step)> {
+        let (rows, h, hold, f, b2b, combo) = unkey(k);
+        let mut out = vec![];
+        let mut put = |ctx: &mut Ctx, p: u8, nhold: u8, act: u8, out: &mut Vec<(Key, Step)>| {
+            let pk = K[(p - 1) as usize];
+            let list = placements(ctx.gen, &rows, pk, h);
+            for cells in list.iter() {
+                let nh = apply(&rows, cells, h, &mut ctx.tmp);
+                let lines = h - nh;
+                let empty = ctx.tmp.is_empty();
+                if empty && nh > 0 { continue; }
+                if !empty && !walls_ok(&ctx.tmp, nh) { continue; }
+                let spin = if lines > 0 && pk == b'T' { ctx.sc.spin_of(&rows, cells) } else { 0 };
+                let (a, nb, nc) = lock_attack(b2b, combo, lines, spin, empty);
+                let ck = if empty { SUCC } else { key(&ctx.tmp, nh, nhold, 0, nb, nc) };
+                out.push((ck, Step { deal: K[(c - 1) as usize], act, kind: pk, cells: *cells, lines, spin, atk: a }));
+            }
+        };
+        put(self, c, hold, b'p', &mut out);
+        if f == 0 {
+            if hold == NONE { out.push((key(&rows, h, c, 1, b2b, combo), Step { deal: K[(c - 1) as usize], act: b'h', kind: 0, cells: [0; 4], lines: 0, spin: 0, atk: 0 })); }
+            else { put(self, hold, c, b's', &mut out); }
+        }
+        out
+    }
+}
+/// best attack of a 6-line PC for one fixed 9-piece deal, and the plan (moves in deal order) that reaches it.
+fn plan(ctx: &mut Ctx, start: Key, seq: &[u8]) -> Option<(i32, Vec<Step>)> {
+    fn best(ctx: &mut Ctx, m: &mut HashMap<(Key, usize), i32, FxBuild>, k: Key, d: usize, seq: &[u8]) -> i32 {
+        if k == SUCC { return 0; }
+        if d == seq.len() { return i32::MIN; }
+        if let Some(&v) = m.get(&(k, d)) { return v; }
+        let mut b = i32::MIN;
+        for (ck, s) in ctx.moves(k, seq[d]) {
+            let sub = best(ctx, m, ck, d + 1, seq);
+            if sub != i32::MIN && sub + s.atk > b { b = sub + s.atk; }
+        }
+        m.insert((k, d), b);
+        b
+    }
+    let mut m: HashMap<(Key, usize), i32, FxBuild> = HashMap::default();
+    let v = best(ctx, &mut m, start, 0, seq);
+    if v == i32::MIN { return None; }
+    let (mut k, mut d, mut left, mut steps) = (start, 0usize, v, vec![]);
+    while k != SUCC {
+        let mv = ctx.moves(k, seq[d]);
+        // first move in movegen order that keeps the best value: deterministic
+        let (ck, s) = mv.into_iter().find(|(ck, s)| { let sub = best(ctx, &mut m, *ck, d + 1, seq); sub != i32::MIN && sub + s.atk == left }).expect("plan step");
+        left -= s.atk; steps.push(s); k = ck; d += 1;
+    }
+    assert!(left == 0);
+    Some((v, steps))
+}
+/// decode suffix index i (suff order) into the 9 dealt kinds (1..=7)
+fn decode(mut i: usize) -> Vec<u8> {
+    let (mut used, mut b3, mut seq) = (0u8, 0u8, vec![]);
+    for d in 0..9 {
+        let blk = suff(d + 1);
+        let j = i / blk; i %= blk;
+        let free: Vec<u8> = (1..=7u8).filter(|c| if d < 7 { used >> (c - 1) & 1 == 0 } else { b3 >> (c - 1) & 1 == 0 }).collect();
+        let c = free[j];
+        if d < 7 { used |= 1 << (c - 1); } else { b3 |= 1 << (c - 1); }
+        seq.push(c);
+    }
+    seq
+}
+fn step_json(s: &Step) -> String {
+    let kind = if s.kind == 0 { String::from("null") } else { format!("\"{}\"", s.kind as char) };
+    format!("{{\"deal\":\"{}\",\"act\":\"{}\",\"kind\":{},\"cells\":{:?},\"lines\":{},\"spin\":{},\"atk\":{}}}",
+        s.deal as char, s.act as char, kind, if s.kind == 0 { vec![] } else { s.cells.to_vec() }, s.lines, s.spin, s.atk)
+}
+/// one placement order of bag 1 from empty: min total soft drops over the subset DAG, ties to the lower piece index.
+fn b1order(ps: &[(u8, [u16; 4])], rc: &mut Reach) -> Option<(u8, Vec<usize>)> {
+    let n = ps.len();
+    let e = edges(ps, rc);
+    let full = (1usize << n) - 1;
+    let mut best = vec![INF; 1 << n];
+    best[full] = 0;
+    for m in (0..full).rev() {
+        for i in 0..n { if let Some(c) = e[m][i] { let t = best[m | 1 << i]; if t != INF { let v = t + c; if v < best[m] { best[m] = v; } } } }
+    }
+    if best[0] == INF { return None; }
+    let (mut m, mut out) = (0usize, vec![]);
+    while m != full {
+        let i = (0..n).find(|&i| e[m][i].map_or(false, |c| best[m | 1 << i] != INF && best[m | 1 << i] + c == best[m])).unwrap();
+        out.push(i); m |= 1 << i;
+    }
+    Some((best[0], out))
+}
+/// EXAMPLE=1: worked examples for one board, found by probing fixed deals with plan() (no full solve).
+/// Line: `name#tiling|tiling...\tf0_mode\tf0_hi\tf1_mode` (-1 = no target). The first tiling with a bag-1 build (least soft
+/// drops) is drawn. For each target attack a, deals idx_k = k*131071 mod 211680 (k < PROBES, default 500) are planned; among
+/// the first 8 whose best PC attack is exactly a, the one with fewest hold/swap moves (then lowest k) is kept. A missed target
+/// is reported as missed, never filled in.
+fn example(l: &str, rc: &mut Reach) -> String {
+    let (name, rest) = l.split_once('#').expect("name#tilings");
+    let mut fields = rest.split('\t');
+    let tls: Vec<Vec<(u8, [u16; 4])>> = fields.next().unwrap().split('|').map(pieces).collect();
+    let tg: Vec<i32> = fields.map(|s| s.parse().unwrap()).collect();
+    assert!(tg.len() == 3, "three targets");
+    let mut chosen = None;
+    for ps in &tls { if let Some((sd, ord)) = b1order(ps, rc) { if chosen.as_ref().map_or(true, |c: &(u8, Vec<usize>, &Vec<(u8, [u16; 4])>)| sd < c.0) { chosen = Some((sd, ord, ps)); } } }
+    let Some((sd, ord, ps)) = chosen else { return format!("{{\"name\":{:?},\"unbuildable\":true}}", name); };
+    let mut rows = vec![0u16; 6];
+    for p in ps.iter() { for &c in &p.1 { rows[(c / 10) as usize] |= 1 << (c % 10); } }
+    while rows.last() == Some(&0) { rows.pop(); }
+    let hold = if ps.len() == 6 { (K.iter().position(|&k| !ps.iter().any(|p| p.0 == k)).unwrap() + 1) as u8 } else { NONE };
+    let mut ctx = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
+    let probes: usize = std::env::var("PROBES").ok().and_then(|s| s.parse().ok()).unwrap_or(500);
+    let targets = [("mode", 0u8, tg[0]), ("hi", 0, tg[1]), ("f1mode", 1, tg[2])];
+    let mut ex = vec![];
+    let mut cache: HashMap<(u8, usize), Option<(i32, Vec<Step>)>> = HashMap::new();
+    for (pick, f, a) in targets {
+        if a < 0 { continue; }
+        let start = key(&rows, 6, hold, f, -1, -1);
+        let mut best: Option<(usize, usize, usize, i32, Vec<Step>)> = None;
+        let mut hits = 0;
+        for k in 0..probes {
+            let idx = (k * 131071) % 211680;
+            let r = cache.entry((f, idx)).or_insert_with(|| plan(&mut ctx, start, &decode(idx))).clone();
+            let Some((atk, steps)) = r else { continue };
+            if atk != a { continue; }
+            let moves = steps.iter().filter(|s| s.act != b'p').count();
+            if best.as_ref().map_or(true, |b| moves < b.0) { best = Some((moves, k, idx, atk, steps)); }
+            hits += 1;
+            if hits >= 8 { break; }
+        }
+        match best {
+            None => ex.push(format!("{{\"pick\":\"{}\",\"f\":{},\"target\":{},\"missed\":true}}", pick, f, a)),
+            Some((_, k, idx, atk, steps)) => {
+                let s: String = decode(idx).iter().map(|&c| K[(c - 1) as usize] as char).collect();
+                ex.push(format!("{{\"pick\":\"{}\",\"f\":{},\"target\":{},\"probe\":{},\"idx\":{},\"seq\":\"{}\",\"atk\":{},\"steps\":[{}]}}", pick, f, a, k, idx, s, atk,
+                    steps.iter().map(step_json).collect::<Vec<_>>().join(",")));
+            }
+        }
+    }
+    let b1: Vec<String> = ord.iter().map(|&i| format!("{{\"kind\":\"{}\",\"cells\":{:?}}}", ps[i].0 as char, ps[i].1)).collect();
+    format!("{{\"name\":{:?},\"hold\":{},\"b1sd\":{},\"b1\":[{}],\"ex\":[{}]}}", name,
+        if hold == NONE { "null".to_string() } else { format!("\"{}\"", K[(hold - 1) as usize] as char) }, sd, b1.join(","), ex.join(","))
 }

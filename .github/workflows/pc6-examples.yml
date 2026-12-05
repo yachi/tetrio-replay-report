@@ -1,0 +1,81 @@
+name: pc6-examples
+
+# A ONE-OFF run of the worked bag-2 + Perfect Clear examples on docs/pc6-openers.html (yachi, 2026-12-05:
+# 「係咪應該show 哂每款 1,2 巡，PC機會率」). pipeline/sim/emit-pc6-examples.py lists one line per board with a PC in
+# analysis/pc6-openers.json; pipeline/sim/pc6-rs with EXAMPLE=1 probes fixed deals of each board for a plan of the
+# target attack; 12 jobs solve the lines, one job merges them into pc6-openers-examples.json.
+#
+# NOT a gate: nothing on schedule runs it. The committed artefact is checked by `emit-pc6-examples.py --check`.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-w8luyv]
+    paths: [.github/workflows/pc6-examples.yml]
+
+permissions:
+  contents: read
+
+env:
+  EX_JOBS_N: 12
+
+jobs:
+  pc6-ex-shard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Build the counter
+        run: cargo build --release --locked --manifest-path pipeline/sim/pc6-rs/Cargo.toml
+
+      - name: Solve this job's lines
+        run: |
+          mkdir -p out
+          python3 pipeline/sim/emit-pc6-examples.py input out/all.tsv
+          awk -v j=${{ matrix.job }} -v n="$EX_JOBS_N" '(NR-1) % n == j' out/all.tsv > out/lines.tsv
+          EXAMPLE=1 JOBS=4 pipeline/sim/pc6-rs/target/release/pc6 < out/lines.tsv > out/ex${{ matrix.job }}.jsonl
+          [ "$(wc -l < out/ex${{ matrix.job }}.jsonl)" -eq "$(wc -l < out/lines.tsv)" ]
+
+      - name: Upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc6-ex-${{ matrix.job }}
+          path: out/ex*.jsonl
+          retention-days: 7
+
+  pc6-ex-merge:
+    needs: pc6-ex-shard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Download shards
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          pattern: pc6-ex-*
+          path: shards
+          merge-multiple: true
+
+      - name: Merge and check
+        run: |
+          n=$(ls shards/ex*.jsonl | wc -l); [ "$n" -eq "$EX_JOBS_N" ] || { echo "have $n of $EX_JOBS_N shards"; exit 1; }
+          cat shards/ex*.jsonl > all.jsonl
+          mkdir -p pc6-ex
+          python3 pipeline/sim/emit-pc6-examples.py merge all.jsonl analysis/pc6-openers-examples.json
+          python3 pipeline/sim/emit-pc6-examples.py --check
+          cp analysis/pc6-openers-examples.json pc6-ex/
+
+      - name: Upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc6-examples
+          path: pc6-ex
+          retention-days: 30
