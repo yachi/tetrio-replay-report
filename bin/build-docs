@@ -55,7 +55,7 @@ def _root(session):
 
 sys.path.insert(0, str(REPO))
 from pipeline import docs_gate, forecast_pooled, replay_page, replay_section, route_page  # noqa: E402
-from pipeline import cspin_miss_page, cutcopy_practice_page, dpc_page, forecast_page, pc_miss_page, sdpc_loop_page, tst_openers_page, tst_openers_tp_page, tst_learn_page, tst_drill_page, replay_labels, replay_links, secondpc_page, section_anchors, site_nav, technique_page, video_links  # noqa: E402
+from pipeline import cspin_miss_page, cutcopy_practice_page, dpc_page, forecast_page, pc_miss_page, sdpc_loop_page, tst_openers_page, tst_openers_tp_page, tst_learn_page, tst_drill_page, pc6_page, replay_labels, replay_links, secondpc_page, section_anchors, site_nav, technique_page, video_links  # noqa: E402
 from pipeline.sites import INDEX_ROUTE_SITES, TECHNIQUE_SITES  # noqa: E402
 
 # (session dir, artefact subdir, output name, label, blurb)
@@ -613,7 +613,7 @@ def main(argv=None):
     # not produce is drift, exactly as for *-replay.html — none of these names ends in -replay.html,
     # and no opener's prefix is a prefix of another's, so one site's glob never sees another's pages.
     openers = []
-    prefixes = [site.p.prefix for site in INDEX_ROUTE_SITES + TECHNIQUE_SITES] + [dpc_page.PREFIX, secondpc_page.PREFIX, forecast_page.PREFIX, pc_miss_page.PREFIX, cspin_miss_page.PREFIX, sdpc_loop_page.PREFIX, tst_openers_page.PREFIX, cutcopy_practice_page.PREFIX]
+    prefixes = [site.p.prefix for site in INDEX_ROUTE_SITES + TECHNIQUE_SITES] + [dpc_page.PREFIX, secondpc_page.PREFIX, forecast_page.PREFIX, pc_miss_page.PREFIX, cspin_miss_page.PREFIX, sdpc_loop_page.PREFIX, tst_openers_page.PREFIX, pc6_page.PREFIX, cutcopy_practice_page.PREFIX]
     for a in prefixes:
         if any(b != a and b.startswith(a) for b in prefixes):
             print(f"FAIL route page prefix {a!r} is a prefix of another site's", file=sys.stderr)
@@ -673,6 +673,20 @@ def main(argv=None):
     openers.append(tst_openers_tp_page.site_card())
     openers.append(tst_learn_page.site_card())
     openers.append(tst_drill_page.site_card())
+
+    # The six-line PC opener ranking (constructed: every catalogue board of at most six rows, counted
+    # by pipeline/sim/pc6-rs on CI and committed as analysis/pc6-openers.json): render, audit, byte-compare.
+    p6_pages = pc6_page.render_all(str(REPO))
+    for name, page in p6_pages.items():
+        pending.append((name, page, f"docs/{name} differs from what the six-line PC artefact renders"))
+    for stale in sorted(DOCS.glob(f"{pc6_page.PREFIX}*.html")):
+        if stale.name not in p6_pages:
+            if check:
+                drift.append(f"docs/{stale.name} is published but the six-line PC renderer does not produce it")
+            else:
+                stale.unlink()
+                print(f"  removed docs/{stale.name} (the six-line PC renderer does not produce it)")
+    openers.append(pc6_page.site_card())
 
     # The mid-game technique pages, rendered and byte-compared exactly like the route pages above:
     # `render_all` audits both pages before returning them, and a docs/<prefix>*.html the renderer
@@ -792,7 +806,7 @@ def main(argv=None):
         (name, title) for name, title, _ in CC_PAGES
         if (REPO / "tools" / "cc-coach" / "pages" / name).exists()]
     nav_prefixes = {p: "openers" for p in
-                    [s.p.prefix for s in INDEX_ROUTE_SITES] + [sdpc_loop_page.PREFIX, tst_openers_page.PREFIX]}
+                    [s.p.prefix for s in INDEX_ROUTE_SITES] + [sdpc_loop_page.PREFIX, tst_openers_page.PREFIX, pc6_page.PREFIX]}
     nav_prefixes.update({p: "midgame" for p in
                          [s.p.prefix for s in TECHNIQUE_SITES] + [
                              dpc_page.PREFIX, secondpc_page.PREFIX, forecast_page.PREFIX,
