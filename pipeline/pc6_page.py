@@ -37,6 +37,8 @@ PROSE_PATH = os.path.join(HERE, "pc6_prose.json")
 ARTEFACT = os.path.join("analysis", "pc6-openers.json")
 EX_ARTEFACT = os.path.join("analysis", "pc6-openers-examples.json")
 EX_SCHEMA = "pc6-openers-examples/1"
+ST_ARTEFACT = os.path.join("analysis", "pc6-openers-setups.json")
+ST_SCHEMA = "pc6-openers-setups/1"
 JS_PATH = os.path.join(HERE, "pc6_page.js")
 PAGE = "pc6-openers.html"
 PREFIX = "pc6-openers"
@@ -77,6 +79,32 @@ def load_examples(art, repo=T.REPO):
     apath = os.environ.get("PC6_ARTEFACT") or os.path.join(repo, ARTEFACT)
     _need(doc["md5"]["pc6-openers.json"] == _md5(apath), "examples artefact is stale: pc6-openers.json moved")
     return doc
+
+
+def load_setups(art, repo=T.REPO):
+    """analysis/pc6-openers-setups.json: per board with a PC, the bag-2 end shapes covering most PC deals, built against
+    this pc6-openers.json."""
+    path = os.environ.get("PC6_SETUPS") or os.path.join(repo, ST_ARTEFACT)
+    with open(path, encoding="utf-8") as f:
+        doc = json.load(f)
+    _need(doc.get("schema") == ST_SCHEMA, f"{path}: schema {doc.get('schema')!r}, expected {ST_SCHEMA}")
+    _need(doc.get("constructed") is True and doc.get("report_eligible") is False, "setups artefact is not marked constructed")
+    _need(doc.get("den") == SUF_N, "setups artefact denominator is not 5040 x 42")
+    apath = os.environ.get("PC6_ARTEFACT") or os.path.join(repo, ARTEFACT)
+    _need(doc["md5"]["pc6-openers.json"] == _md5(apath), "setups artefact is stale: pc6-openers.json moved")
+    return doc
+
+
+_STM = None
+
+
+def _st_emitter():
+    global _STM
+    if _STM is None:
+        spec = importlib.util.spec_from_file_location("emit_pc6_setups", os.path.join(HERE, "sim", "emit-pc6-setups.py"))
+        _STM = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_STM)
+    return _STM
 
 
 def _md5(p):
@@ -282,7 +310,7 @@ def hist_svg(h, W=8, H=56, label=""):
     return "".join(r)
 
 
-def ex_block(b, bid, exb, P):
+def ex_block(b, bid, exb, P, stb=None):
     st, f = pc_state(b)
     if st is None:
         return ""
@@ -305,11 +333,61 @@ def ex_block(b, bid, exb, P):
             f'<div class="p6-exb"><div class="p6-hw"><div class="sm">{_esc(P["hist_" + st])} '
             f'<b data-rate="{rate}">{rate}</b></div>{rate1}<div class="sm muted">{_esc(P["hist_title"])}</div>'
             f'{hist_svg(f["hist"], label=P["hist_title"])}</div>'
-            f'<div class="p6-tabs">{"".join(tabs)}</div>{missed}<div class="p6-pl"></div>'
+            f'<div class="p6-tabs">{"".join(tabs)}</div>{missed}{st_block(stb, len(exb["ex"]), P) if stb else ""}'
+            f'<div class="p6-pl"></div>'
             f'<p class="sm muted">{_esc(P["ex_note"])}</p></div></details>')
 
 
-def island(art, exdoc):
+def shape_cells(exb, st):
+    """The board after bag 2, coloured: bag 1, then the worked deal's bag-2 placements (d < 7), full rows cleared as they
+    fill. Its occupancy must be the shape the artefact names."""
+    rows = [dict() for _ in range(6)]
+    for p in exb["b1"]:
+        for c in p["cells"]:
+            rows[c // 10][c % 10] = p["kind"]
+    for x in st["steps"][:7]:
+        if x["act"] == "h":
+            continue
+        for c in x["cells"]:
+            rows[c // 10][c % 10] = x["kind"]
+        if x["lines"]:
+            rows = [r for r in rows if len(r) < 10]
+            rows += [dict() for _ in range(6 - len(rows))]
+    rows = rows[:st["h"]]
+    occ = [sum(1 << x for x in r) for r in rows]
+    while occ and occ[-1] == 0:
+        occ.pop()
+    _need(occ == st["rows"], f"shape picture {occ} is not the artefact's shape {st['rows']}")
+    return {(x, y): k for y, r in enumerate(rows) for x, k in r.items()}, len(rows)
+
+
+def setup_figs(stb):
+    """Per shape: its own coverage, the cumulative coverage of the picks so far (both over the 5040 x 42 deals), and the
+    cumulative share of the board's PC deals."""
+    out, cum = [], 0
+    for s in stb["setups"]:
+        cum += s["gain"]
+        out.append((OP.pct(Fraction(s["cov"], SUF_N)), OP.pct(Fraction(cum, SUF_N)), OP.pct(Fraction(cum, stb["total"]))))
+    return out
+
+
+def st_block(stb, n0, P):
+    """The bag-2 end shapes: one picture and three figures each, and a button that plays its worked deal (island ex index
+    n0 + k)."""
+    items = []
+    for k, (s, (cov, cum, share)) in enumerate(zip(stb["setups"], setup_figs(stb))):
+        col, H = shape_cells(stb, s)
+        hold = P["hold_none"] if not s["hold"] else P["hold"].format(k=s["hold"])
+        items.append(f'<div class="p6-st1" data-st="{k}">{T.svg2(col, max(H, 1), 9)}<div class="sm">'
+                     f'{_esc(P["st_cov"])} <b data-cov="{cov}">{cov}</b> · {_esc(P["st_cum"])} <b data-cum="{cum}">{cum}</b> · '
+                     f'{_esc(P["st_share"])} <b data-share="{share}">{share}</b><div class="muted">{_esc(hold)}</div>'
+                     f'<div class="p6-tabs"><button type="button" aria-pressed="false" data-i="{n0 + k}">'
+                     f'{_esc(P["st_play"])} · {s["atk"]}</button></div></div></div>')
+    return (f'<div class="p6-sts" data-sts="{len(stb["setups"])}"><div class="sm"><b>{_esc(P["st_title"])}</b></div>'
+            f'<p class="sm muted">{_esc(P["st_note"])}</p><div class="p6-stl">{"".join(items)}</div></div>')
+
+
+def island(art, exdoc, stdoc=None):
     """The JSON island the stepper reads: per representative board with examples, its hold, bag-1 build and steps."""
     ids = board_ids(art)
     out = {}
@@ -325,6 +403,10 @@ def island(art, exdoc):
             else:
                 ex.append({"p": e["pick"], "f": e["f"], "t": e["target"], "s": e["seq"], "a": e["atk"],
                            "st": [[x["deal"], x["act"], x["kind"], x["cells"], x["lines"], x["spin"], x["atk"]] for x in e["steps"]]})
+        stb = (stdoc or {"boards": {}})["boards"].get(bid)
+        for s in (stb or {"setups": []})["setups"]:
+            ex.append({"p": "st", "f": 0, "t": s["atk"], "s": s["seq"], "a": s["atk"],
+                       "st": [[x["deal"], x["act"], x["kind"], x["cells"], x["lines"], x["spin"], x["atk"]] for x in s["steps"]]})
         out[bid] = {"h": exb["hold"], "b1": [[p["kind"], p["cells"]] for p in exb["b1"]], "ex": ex}
     return out
 
@@ -335,8 +417,8 @@ JS_KEYS = ("hud_hold", "hud_seq", "hud_atk", "step_b1", "step_hold", "step_swap"
            "bag2", "bag3", "nav_first_l", "nav_prev_l", "nav_next_l", "nav_last_l", "board_l")
 
 
-def _island_text(art, exdoc, P):
-    d = {"col": OP.COL, "t": {k: P[k] for k in JS_KEYS}, "b": island(art, exdoc)}
+def _island_text(art, exdoc, P, stdoc=None):
+    d = {"col": OP.COL, "t": {k: P[k] for k in JS_KEYS}, "b": island(art, exdoc, stdoc)}
     return json.dumps(d, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
 
 
@@ -360,7 +442,8 @@ CSS = """
 .p6-seq span{display:inline-block;width:1.1em;text-align:center;border-radius:3px;font-weight:600}.p6-seq span.cur{outline:2px solid currentColor}
 .p6-seq span.done{opacity:.55}.p6-seq span.un{opacity:.4;text-decoration:line-through}.p6-seq span.sep{width:.6em;opacity:.6}
 .p6-nav button{font:inherit;min-width:2.6em;min-height:2.4em;padding:.15em .55em;margin-right:.3em}
-.p6-cap{font-size:.9em;min-height:1.3em}.p6-h text{opacity:.7}
+.p6-cap{font-size:.9em;min-height:1.3em}
+.p6-sts{border-top:1px solid var(--grid,#ccc);padding-top:.4em}.p6-stl{display:flex;flex-wrap:wrap;gap:.8em}.p6-st1{display:flex;gap:.4em;align-items:flex-start;max-width:17em}.p6-st1 svg{flex:none}.p6-h text{opacity:.7}
 h1{overflow-wrap:anywhere}
 @media (max-width:620px){.p6-t td:nth-child(n+7),.p6-t th:nth-child(n+7),.p6-t td:nth-child(3),.p6-t th:nth-child(3){display:none}
 .p6-b{flex-direction:column}.p6-t{font-size:.9em}.p6-t th,.p6-t td{padding:.3em .25em}}
@@ -374,7 +457,7 @@ def row_id(b):
     return "b" + b["key"].split("|")[0].replace(",", "-") + "h" + b["key"].split("|")[1].replace(".", "n")
 
 
-def _row(rank, b, o, bk, art, P, pic, exdoc=None, ids=None):
+def _row(rank, b, o, bk, art, P, pic, exdoc=None, ids=None, stdoc=None):
     s = strings(figures(b, bk, art))
     nm = names(b, o)
     label = " / ".join(_esc(x) for x in nm) if nm else f'<span class="muted">{_esc(P["unnamed"])}</span>'
@@ -384,7 +467,8 @@ def _row(rank, b, o, bk, art, P, pic, exdoc=None, ids=None):
     if not pic:
         label = f'<a href="#{row_id(b)}">{label}</a>'
     exb = exdoc["boards"].get(ids[b["key"]]) if pic and exdoc else None
-    exh = ex_block(b, ids[b["key"]], exb, P) if exb else ""
+    stb = stdoc["boards"].get(ids[b["key"]]) if exb and stdoc else None
+    exh = ex_block(b, ids[b["key"]], exb, P, stb) if exb else ""
     board = (f'<div class="p6-b">{picture(b, exb=exb) if pic else ""}<div><b>{label}</b>'
              f'<div class="sm muted">{_esc(_hold(b, P))} · {_esc(mir)}</div>{exh}</div></div>')
     cells = "".join(f'<td class="num">{s[k]}</td>' for k in COLS)
@@ -402,9 +486,10 @@ def _short_row(rank, b, o, bk, art, P):
             f'<td>{label}<div class="sm muted">{_esc(_hold(b, P))}</div></td>{cells}</tr>')
 
 
-def render(art, P=None, exdoc=None):
+def render(art, P=None, exdoc=None, stdoc=None):
     P = P or load_prose()
     exdoc = exdoc if exdoc is not None else load_examples(art)
+    stdoc = stdoc if stdoc is not None else load_setups(art)
     ids = board_ids(art)
     with open(OP.CSS_PATH, encoding="utf-8") as f:
         css = f.read().strip("\n")
@@ -420,7 +505,7 @@ def render(art, P=None, exdoc=None):
         if note:
             out.append(f"<p>{_esc(P[note])}</p>")
         out.append(f'<div class="p6-w"><table class="p6-t"><thead><tr>{head}</tr></thead><tbody>')
-        out += [_row(r, b, o, bk, art, P, bk == "inf", exdoc, ids) for r, b, o in ranked(art, bk)]
+        out += [_row(r, b, o, bk, art, P, bk == "inf", exdoc, ids, stdoc) for r, b, o in ranked(art, bk)]
         out.append("</tbody></table></div>")
     short = "".join(f"<th>{_esc(P['cols_short'][i])}</th>" for i in range(len(P["cols_short"])))
     out += [f'<h2 id="atk">{_esc(P["h2_atk"])}</h2>', f"<p>{_esc(P['atk_note'])}</p>",
@@ -442,7 +527,7 @@ def render(art, P=None, exdoc=None):
     out += [f'<li><a href="{_esc(u)}">{_esc(t)}</a>：{_esc(d)}</li>' for t, u, d in P["sources"]]
     with open(JS_PATH, encoding="utf-8") as f:
         js = f.read()
-    out += ["</ul>", "</main>", f'<script type="application/json" id="p6-ex">{_island_text(art, exdoc, P)}</script>',
+    out += ["</ul>", "</main>", f'<script type="application/json" id="p6-ex">{_island_text(art, exdoc, P, stdoc)}</script>',
             f"<script>{js}</script>", "</body></html>"]
     return "\n".join(out) + "\n"
 
@@ -525,14 +610,51 @@ def _all_prose(P):
 DET_RE = re.compile(r'<details class="p6-ex" data-ex="([^"]+)">(.*?)</details>', re.S)
 
 
-def audit_examples(page, art, P, exdoc):
+ST_RE = re.compile(r'<div class="p6-st1" data-st="(\d+)">(.*?)</button></div></div></div>', re.S)
+
+
+def audit_setups(bid, body, b, exb, stb, P):
+    """One block's bag-2 end shapes: present for every board with a PC, figures recomputed here, every witness replays
+    to its shape, each button plays the right island entry."""
+    bad = []
+    if stb is None:
+        return [f"{bid}: a board with a PC has no setups entry"]
+    try:
+        _st_emitter().check_board(bid, stb, b)
+    except AssertionError as x:
+        bad.append(f"{bid}: setups do not check: {x}")
+    m = re.search(r'data-sts="(\d+)"', body)
+    if not m or int(m.group(1)) != len(stb["setups"]):
+        bad.append(f"{bid}: setups count differs from the artefact")
+    sts = ST_RE.findall(body)
+    if [int(k) for k, _ in sts] != list(range(len(stb["setups"]))):
+        bad.append(f"{bid}: setup items differ from the artefact")
+    cum = 0
+    n0 = len(exb["ex"])
+    for (k, item), s in zip(sts, stb["setups"]):
+        cum += s["gain"]
+        want = (_pct_ind(s["cov"], SUF_N), _pct_ind(cum, SUF_N), _pct_ind(cum, stb["total"]))
+        got = tuple(re.findall(rf'data-{a}="([^"]*)">\1<', item) for a in ("cov", "cum", "share"))
+        if got != tuple([w] for w in want):
+            bad.append(f"{bid} shape {k}: printed {got}, artefact {want}")
+        if "<svg" not in item:
+            bad.append(f"{bid} shape {k}: no picture")
+        if f'data-i="{n0 + int(k)}"' not in item:
+            bad.append(f"{bid} shape {k}: button plays the wrong example")
+    for t in ("st_title", "st_note"):
+        if _esc(P[t]) not in body:
+            bad.append(f"{bid}: prose {t} missing")
+    return bad
+
+
+def audit_examples(page, art, P, exdoc, stdoc):
     """The worked examples: the island is exactly the one built from the artefacts, every example replays from scratch,
     one block per island board in ranking order, and each block's histogram and rate are the artefact's."""
     bad = []
     m = ISLAND_RE.search(page)
-    if not m or m.group(1) != _island_text(art, exdoc, P):
+    if not m or m.group(1) != _island_text(art, exdoc, P, stdoc):
         bad.append("examples island differs from the artefacts")
-    isl = island(art, exdoc)
+    isl = island(art, exdoc, stdoc)
     dets = DET_RE.findall(page)
     if [d[0] for d in dets] != list(isl):
         bad.append("example blocks differ from the island's boards")
@@ -585,7 +707,9 @@ def audit_examples(page, art, P, exdoc):
                 bad.append(f"{bid}: {e['pick']} example attack {e['atk']} is not its target {e['target']}")
         if _esc(P["hist_" + st]) not in body:
             bad.append(f"{bid}: hand state not named")
-        tabs = re.findall(r'<button type="button"( disabled)?(?: aria-pressed="false")? data-i="(\d+)"', body)
+        bad += audit_setups(bid, body, b, exdoc["boards"][bid], stdoc["boards"].get(bid), P)
+        tabs = re.findall(r'<button type="button"( disabled)?(?: aria-pressed="false")? data-i="(\d+)"',
+                          re.search(r'<div class="p6-tabs">(.*?)</div>', body, re.S).group(1))
         if len(tabs) != len(exdoc["boards"][bid]["ex"]) or [bool(t[0]) for t in tabs] != [bool(e.get("missed")) for e in exdoc["boards"][bid]["ex"]]:
             bad.append(f"{bid}: example tabs differ from the artefact")
     for bid, body in dets:
@@ -597,12 +721,13 @@ def audit_examples(page, art, P, exdoc):
     return bad
 
 
-def audit(page, art, P=None, exdoc=None):
+def audit(page, art, P=None, exdoc=None, stdoc=None):
     """Every row's rank, order and figures against the artefact; the zero list; the prose on the page, with no figure
     and no simplified glyph; the attribution; the worked examples."""
     P = P or load_prose()
     exdoc = exdoc if exdoc is not None else load_examples(art)
-    bad = invariants(art) + audit_examples(page, art, P, exdoc)
+    stdoc = stdoc if stdoc is not None else load_setups(art)
+    bad = invariants(art) + audit_examples(page, art, P, exdoc, stdoc)
     rows = ROW_RE.findall(page)
     by = {b["key"]: b for b in art["boards"]}
     partner = {r["key"]: o for r, o in pairs(art)}
@@ -749,6 +874,16 @@ def selftest():
     for e in xb["ex"]:
         e["pick"] = {"mode": "hi", "hi": "mode"}.get(e["pick"], e["pick"])
     out.append(("tabs on the wrong target", bool(audit(render(art, P, ex4), art, P, ex4))))
+    st2 = json.loads(json.dumps(load_setups(art)))
+    st2["boards"].pop(next(iter(st2["boards"])))
+    out.append(("dropped setups board", bool(audit(render(art, P, None, st2), art, P, None, st2))))
+    st3 = json.loads(json.dumps(load_setups(art)))
+    s3 = next(iter(st3["boards"].values()))["setups"][-1]
+    s3["steps"][-1]["cells"] = [c + 1 for c in s3["steps"][-1]["cells"]]
+    out.append(("setup witness does not replay", bool(audit(page, art, P, None, st3))))
+    item = ST_RE.search(page).group(0)
+    out.append(("wrong setup coverage", bool(audit(page.replace(item, re.sub(r'data-cov="([^"]*)">[^<]*<', 'data-cov="99.9%">99.9%<', item, count=1), 1), art, P))))
+    out.append(("dropped setup item", bool(audit(page.replace(item, "", 1), art, P))))
     out.append(("rate out of summary", bool(audit(page.replace(det, re.sub(r'<summary>.*?</summary>', f'<summary>{_esc(P["ex_sum"])}</summary>', det, count=1, flags=re.S), 1), art, P))))
     global strings
     keep = strings
