@@ -411,13 +411,19 @@ class Entry:
 # job that could have been skipped; one that is too narrow lets a red job read green.
 CORPUS = ("sessions/", "analysis/")
 DOCS = ("README.md", "CLAUDE.md", "ROADMAP.md")
-SESSION = ("{session}", "sessions/*/report/facts.json", "analysis/", "spec/") + DOCS
+# The two per-session matrices read no prose document (checked 2026-12-04: no step they run
+# opens README.md, CLAUDE.md or ROADMAP.md; the daily --audit-inputs run is what would say
+# otherwise), so a docs-only edit no longer reruns their 59 jobs.
+SESSION = ("{session}", "sessions/*/report/facts.json", "analysis/", "spec/")
 
 PLAN = {
     # ---- the two per-session matrices.  Not repo-wide, so not in any default run.
     "verify": Entry(SESSIONS, matrix="artefact", needs=["dafny", "z3"],
-                    # bin/verify-session runs it by path from bash, which no import closure reads
-                    roots=SESSION + ("pipeline/check_lemma_vacuity.py",), skips={
+                    # bin/verify-session runs it by path from bash, which no import closure reads.
+                    # Every gate it runs reads its own artefact directory only (no other session's
+                    # facts, no analysis/ or spec/ file), so a new night or a corpus re-emit no
+                    # longer reruns the other artefacts' Dafny; --audit-inputs is what says otherwise.
+                    roots=("{session}", "pipeline/check_lemma_vacuity.py"), skips={
         "Install Dafny ${{ env.DAFNY_VERSION }} (pinned by sha256)": _TOOLCHAIN_SKIP % "dafny",
         "Install z3 ${{ env.Z3_VERSION }} (pinned by sha256)": _TOOLCHAIN_SKIP % "z3",
     }),
@@ -540,6 +546,19 @@ PLAN = {
                        unless=("github-actions", "tst-recount stage E, sharded; CI dispatch only")),
     "merge-E": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
                        unless=("github-actions", "packs tst-recount stage E's shards; CI dispatch only")),
+    # cc-habits.yml: the one-off rebuild of the Cold Clear habits page over every night (yachi 2026-12-04), a night
+    # matrix of cc-coach grades, the detectors, a rollout-seed matrix and the page, dispatch only. Hours of cc-coach
+    # search, so it has no local run worth making.
+    "habits-prep": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
+                         unless=("github-actions", "builds cc-coach for cc-habits; CI dispatch only")),
+    "habits-night": Entry(WEEKLY, matrix="night", never_skip="a one-off dispatch run, never on push or schedule",
+                          unless=("github-actions", "cc-habits per-night grading; CI dispatch only")),
+    "habits-detect": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
+                           unless=("github-actions", "cc-habits detectors and clip selection; CI dispatch only")),
+    "habits-roll": Entry(WEEKLY, matrix="seed", never_skip="a one-off dispatch run, never on push or schedule",
+                         unless=("github-actions", "cc-habits rollouts per seed; CI dispatch only")),
+    "habits-page": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
+                         unless=("github-actions", "builds the cc-habits page; CI dispatch only")),
     # tst-atk.yml: the one-off first-three-bag attack count of the TST ranking (tst-atk-rs), a shard matrix and a merge,
     # dispatch only. Like tst-recount it has no local run worth making.
     "atk-shard": Entry(WEEKLY, matrix="shard", never_skip="a one-off dispatch run, never on push or schedule",

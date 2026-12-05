@@ -5322,7 +5322,7 @@ table.rt-tbl tbody tr:last-child td { border-bottom: none; }
       </table>
     </div>
     <div class="method-note"><p><strong>個分母而家有第二個來源，分子冇。</strong>呢兩個表數嘅係「可核嗰段」入面嘅 T-spin 消行，而「全局」嗰欄係<em>replay 自己數</em>嘅——<code>tspindoubles</code> 同佢七個兄弟，<code>extract.py</code> 同 <code>extract2.ts</code> 兩個抽取器各自讀入 <code>facts.json</code>，所以嗰個數本身已經喺信任鏈入面。逐個玩家回合、逐種消行對過：<strong>48／48</strong> 個回合全中，全場 <strong>281</strong> 個對 <strong>281</strong> 個。即係話個分母唔再係模擬器自己講嘅數，可核嗰段覆蓋咗其中 <strong>81.1%</strong>。<strong>但係分子照舊隔離</strong>——邊一次算捐窿、邊一次算窿，依然淨係得呢一個模擬器講，所以呢一節仍然冇 claim id、冇 ✓ 章。</p></div>
-    <div class="method-note"><p><strong>呢個數要連「條井邊度嚟」一齊睇。</strong>呢場 2 次捐窿，條井<strong>全部都係垃圾行留低嘅窿</strong>，冇一次係自己砌返嚟嘅 Tetris 井。而個板嘅來源自己講明：<strong>垃圾窿嗰條欄，103 次入面有 97 次係擺錯位</strong>（見 <code>oracle-source.ts</code>）。所以呢個數講得出「有捐窿呢個形」，<strong>講唔出「捐嗰條井係邊條」</strong>。</p></div>
+    <div class="method-note"><p><strong>呢個數要連「條井邊度嚟」一齊睇。</strong>呢場 2 次捐窿，條井<strong>全部都係垃圾行留低嘅窿</strong>，冇一次係自己砌返嚟嘅 Tetris 井。而<strong>垃圾窿嗰條欄係模擬器用遊戲自己嘅種子計返出嚟，replay 本身冇記低</strong>（見 <code>oracle-source.ts</code>）。所以呢個數講得出「有捐窿呢個形」，<strong>講唔出「捐嗰條井係邊條」</strong>。</p></div>
     <div class="method-note"><p><strong>捐窿係開局招定係中盤招，呢度係度出嚟嘅，唔係抄返個分類。</strong>harddrop 自己將捐窿收喺 <code>Mid-game T-Spin setups</code> 入面，而呢場 2 次捐窿，落喺頭 21 手（開局窗）之內嘅有 <strong>0</strong> 次，之後嘅有 <strong>2</strong> 次。即係話呢場<strong>冇一次</strong>係開局打出嚟嘅，全部都係中盤先出現，同 harddrop 收佢入嗰個分類啱。（呢兩欄同上面次序表最後嗰幾欄用嘅係同一條界，所以兩個表講緊同一個「開局」。）</p></div>
 
     <h3>六 · STMB Cave（浮空 T-spin Double）</h3>

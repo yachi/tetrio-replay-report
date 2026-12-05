@@ -218,7 +218,7 @@ Four things this record used to blur, kept here so they are not blurred again:
 ## Habits page (`habits/`, published as `pages/cc-habits.html`)
 
 One page, both players, every night: for each recurring habit (six per player) the night's rate next
-to Cold Clear's rate on the same positions, a strip of that measure over all 15 nights, and example
+to Cold Clear's rate on the same positions, a strip of that measure over every night, and example
 plays where Cold Clear's line was clearly better, replayed side by side with Cold Clear from the identical position, queue, hold and
 received garbage. The habits are the ones that survived two skeptic re-derivations over the 15-night
 corpus (narrowed where a skeptic narrowed them); the page's header says what it shows and what Cold

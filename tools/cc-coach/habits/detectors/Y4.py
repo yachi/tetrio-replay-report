@@ -132,7 +132,7 @@ for d in per.values():
     for k in P: P[k] = P[k] + d[k]
 pooled = row('pooled', P)
 out = dict(habit='Y4', player=USER, title='Sealing a hole when a clean placement exists',
-    definition=('Eligible: every graded yachi position (mid.jsonl sample, cc grade with a duel; 25348 pooled). '
+    definition=('Eligible: every graded yachi position (mid.jsonl sample, cc grade with a duel). '
         '"Seal" = the move increases the number of SEALED cells: empty cells not 4-connected through empty cells to the top row, '
         'counted on the board after line clears, so no tuck or spin can reach them. Occurrence (stats skeptic SEALS, '
         'verify-holes-H-DECISION-stats.py, verbatim board code): the player seals, Cold Clear\'s seed-0 pick at the same position '

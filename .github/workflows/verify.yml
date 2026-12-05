@@ -1596,6 +1596,10 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: python3 -m pipeline.tst_learn_page --selftest
 
+      - name: Check the TST drill page audit catches its corruptions
+        if: env.INPUTS_UNCHANGED != '1'
+        run: python3 -m pipeline.tst_drill_page --selftest
+
       - name: Check the pc-miss page audit catches its corruptions
         if: env.INPUTS_UNCHANGED != '1'
         run: python3 -m pipeline.pc_miss_page --selftest

@@ -26,6 +26,7 @@ from pipeline.claims.build_claims import SIMPLIFIED
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROSE_PATH = os.path.join(HERE, "tst_learn_prose.json")
 PAGE = "tst-openers-learn.html"
+DRILL = "tst-openers-drill.html"  # tst_drill_page.PAGE; that module imports this one
 TAG = "-no180"
 BUDGETS = ("2", "0")
 KS = (1, 2, 3, 4, 5)
@@ -119,7 +120,7 @@ def render(art, cat, L, P=None, TP=None):
     out = ['<!doctype html><html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
            f"<title>{_esc(P['title'])}</title>", f'<meta name="description" content="{_esc(P["desc"])}">',
            "<style>", css, CSS.strip("\n"), "</style></head><body><main>",
-           f'<nav class="sm"><a href="index.html">{_esc(P["back"])}</a> · <a href="{T.OVERVIEW}">{_esc(TP["overview_title"])}</a></nav>',
+           f'<nav class="sm"><a href="index.html">{_esc(P["back"])}</a> · <a href="{T.OVERVIEW}">{_esc(TP["overview_title"])}</a> · <a href="{DRILL}">{_esc(P["to_drill"])}</a></nav>',
            f"<h1>{_esc(P['title'])}</h1>", f'<p class="quar">{P["quarantine"]}</p>',
            f'<p class="ln-by" id="by">{_esc(P["byline"])}</p>',
            f"<p>{_esc(N['intro'])}</p>", f'<p class="muted sm">{_esc(P["figs"])}</p>']

@@ -2,6 +2,7 @@
  "title": "TST 收尾：最值得學嘅次序",
  "desc": "學一至五套 TST 收尾形，每多一套 bag 3 全清率升幾多：分開接續嗰包最多兩次 soft drop 同完全冇 soft drop 兩個情況，冇 180 旋轉；有 soft drop 嗰節文字由 Neon 寫。",
  "back": "← 全部戰報",
+ "to_drill": "去練習場砌",
  "quarantine": "呢版嘅數係<b>建構出嚟</b>嘅：冇人打過呢啲局，唔係戰報數據，唔入任何統計；每個數都由 <code>analysis/tst-openers-tp-sets-no180.json</code> 重新計過先印。",
  "byline": "表同數由程式由 artefact 計出嚟；段落文字由 Neon（Gemini 4 Neon，經 Antigravity CLI）寫，Claude 淨係改咗兩個錯字（「号」同「抵」），冇改內容。",
  "figs": "「全清率」係三包都派完之後，bag 3 打完 TST（或 TST 接 TSD）再全清嘅機會；「砌到」係頭兩包砌到其中一個收尾形嘅機會。每行都容許左右手（鏡像）兩邊都算一套。",

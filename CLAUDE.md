@@ -4012,9 +4012,9 @@ column was donated into. (This read 「which disagree with the ige-recorded ones
 2026-10-31: that compared the hole with an `interaction` event's `x`, which TETR.IO's client sets to
 the SENDER's falling-piece position, not a hole. The engine's columns are probably the game's: the
 client's garbage RNG is the engine's, and a wrong seed collapses admission. See `oracle-source.ts`'s
-note. The same 97-of-103 sentence still sits in `opener_section.py`, `check_opener_section.py`,
-`emit-opener-facts.ts` and the technique profiles' caveats, and in every artefact and page they
-render; correcting those re-emits all of them and is its own pass.) The check that finds this must
+note. The same 97-of-103 sentence sat in `opener_section.py`, `check_opener_section.py`,
+`emit-opener-facts.ts` and every `opener-facts.json` and report until 2026-12-04, when they were
+corrected; the re-emit changed only those strings.) The check that finds this must
 read the row's **filled** cells for the `-1` garbage sentinel: the well cell is empty by
 construction and carries `null`, so testing it directly is a guard nothing can fire — that exact
 bug reported every well as self-built for a whole round of measurement.
@@ -6873,6 +6873,17 @@ each class against the shape's tilings, replays every worked PC from the card's 
 first page; `bin/emit-corpus` skips it. The detail rows' figures drawn on open have no dashed T marker (the row shape differs per class
 and the island row format is audited), so the T is read from the caption. The hand-typed OPEN opener labels on the cards are not
 re-checked by anything.
+
+**練習場 (`docs/tst-openers-drill.html`, since 2026-12-04, from Neon's list, yachi: 「3,4,5,6， 同neon一齊做」).**
+`pipeline/tst_drill_page.py` + `.js` + `tst_drill_prose.json`, rendered in the TST block of `bin/build-docs` and linked from
+`docs/tst-openers-learn.html`. One drill per representative card of the 學邊幾個 ladders: bag 1 stands placed as the card's build
+draws it, the piece it left out is in the hold, and the page deals a random bag-2 order that the no-180 orders artefact
+(`analysis/tst-openers-tp-orders-no180.json`, `no180`) says builds some ending; the player plays it on the cutcopy practice engine
+(`cutcopy_practice_engine.js`, inlined unchanged) with no 180 rotation, and a full T-spin Triple on a board equal to one of the card's
+live endings (bag 1 plus that class's build, `analysis/tst-openers-tp-builds-no180.json`) is a solve. Constructed practice, in no
+count, no claim id or ✓. The audit re-derives every ending, the held piece and the order permutation from the artefacts and refuses a
+180 asked of the engine by the page's own script (the engine's own placement search uses one, so its text is stripped first);
+`--selftest` plants nine corruptions. Solving every card's every ending by key presses is a manual Playwright run, not a gate.
 
 ## 影片實戰例子 — boards read off one match video, drawn beside the source drawings
 

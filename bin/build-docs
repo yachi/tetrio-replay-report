@@ -55,7 +55,7 @@ def _root(session):
 
 sys.path.insert(0, str(REPO))
 from pipeline import docs_gate, forecast_pooled, replay_page, replay_section, route_page  # noqa: E402
-from pipeline import cspin_miss_page, cutcopy_practice_page, dpc_page, forecast_page, pc_miss_page, sdpc_loop_page, tst_openers_page, tst_openers_tp_page, tst_learn_page, replay_labels, replay_links, secondpc_page, section_anchors, site_nav, technique_page, video_links  # noqa: E402
+from pipeline import cspin_miss_page, cutcopy_practice_page, dpc_page, forecast_page, pc_miss_page, sdpc_loop_page, tst_openers_page, tst_openers_tp_page, tst_learn_page, tst_drill_page, replay_labels, replay_links, secondpc_page, section_anchors, site_nav, technique_page, video_links  # noqa: E402
 from pipeline.sites import INDEX_ROUTE_SITES, TECHNIQUE_SITES  # noqa: E402
 
 # (session dir, artefact subdir, output name, label, blurb)
@@ -165,7 +165,7 @@ CC_PAGES = [
      "同一個盤面、同一串磚、同一啲垃圾行，pinglamb 嘅 14 粒同 Cold Clear 嘅 14 粒並排重播。"
      "由模擬器同 bot 行出嚟，唔喺證明鏈入面。"),
     ("cc-habits.html", "逐晚睇習慣：對住 Cold Clear",
-     "yachi 同 pinglamb 喺 15 晚入面反覆出現嘅習慣（較弱、範圍窄，或者可能同 Cold Clear 根本分唔開嘅，張卡會註明）：揀一晚，睇嗰晚嘅比率同 Cold Clear 嘅比較，"
+     "yachi 同 pinglamb 喺每一晚入面反覆出現嘅習慣（較弱、範圍窄，或者可能同 Cold Clear 根本分唔開嘅，張卡會註明）：揀一晚，睇嗰晚嘅比率同 Cold Clear 嘅比較，"
      "再睇幾手例子同 Cold Clear 並排重播；例子只揀接落嚟幾粒入面 Cold Clear 明顯打得好過嘅手（攻擊多好多或者窿少好多），等你有嘢跟住學，唔再限死喺代價排中間嗰啲；冇咁嘅手嗰晚，張卡會直講。由模擬器同 bot 行出嚟，唔喺證明鏈入面。"),
 ]
 
@@ -660,7 +660,7 @@ def main(argv=None):
     # right after the SDPC loop's in the 定式路線 group.
     to_inputs = tst_openers_page.load_inputs(str(REPO))
     to_pages = {**tst_openers_page.render_all(str(REPO), to_inputs), **tst_openers_tp_page.render_all(str(REPO)),
-                **tst_learn_page.render_all(str(REPO))}
+                **tst_learn_page.render_all(str(REPO)), **tst_drill_page.render_all(str(REPO))}
     for name, page in to_pages.items():
         pending.append((name, page, f"docs/{name} differs from what the TST opener artefact renders"))
     for stale in sorted(DOCS.glob(f"{tst_openers_page.PREFIX}*.html")):
@@ -672,6 +672,7 @@ def main(argv=None):
                 print(f"  removed docs/{stale.name} (the TST opener renderer does not produce it)")
     openers.append(tst_openers_tp_page.site_card())
     openers.append(tst_learn_page.site_card())
+    openers.append(tst_drill_page.site_card())
 
     # The mid-game technique pages, rendered and byte-compared exactly like the route pages above:
     # `render_all` audits both pages before returning them, and a docs/<prefix>*.html the renderer

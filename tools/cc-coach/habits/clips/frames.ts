@@ -18,7 +18,9 @@ const seed = process.argv[2];
 const IN = readFileSync(D + '/rollin.jsonl', 'utf8').trim().split('\n').map(l => JSON.parse(l));
 const CC = new Map(readFileSync(`${D}/roll-s${seed}.jsonl`, 'utf8').trim().split('\n').map(l => { const o = JSON.parse(l); return [o.id, o]; }));
 const P = new Map(readFileSync(D + '/windows.jsonl', 'utf8').trim().split('\n').map(l => { const o = JSON.parse(l); return [o.id, o]; }));
-const dirOf = (session: string) => session === '2026-10-03' ? `${S}/replays` : `/home/user/tetrio-replay-report/sessions/${session}`;
+// the repo's own sessions/ (this file is tools/cc-coach/habits/clips/frames.ts)
+const REPO = new URL('../../../../', import.meta.url).pathname;
+const dirOf = (session: string) => `${REPO}sessions/${session}`;
 const optCache = new Map<string, any>();
 const optsFor = (p: any) => {
   const k = p.session + '/' + p.file + '/' + p.round + '/' + p.user;

@@ -1,0 +1,60 @@
+{
+  "title": "TST 開局練習場（冇 180）",
+  "desc": "揀一張學邊幾個入面嘅卡，第一巡已經擺好，隨機派第二巡，自己砌到 TST 位再打 T-spin Triple。",
+  "back": "← 全部戰報",
+  "to_learn": "學邊幾個",
+  "to_ranking": "TST 開局排名",
+  "eyebrow": "練習場 · 自己整嘅練習盤，唔係實戰數據",
+  "pick": "揀卡",
+  "page_sentences": [
+    "呢度啲盤係自己整嘅練習盤：冇人打過，唔係 corpus 數據，唔入任何統計，冇 claim id，亦冇證明剔號。",
+    "第一巡已經擺好，佢冇用嗰粒喺 hold；只會派第二巡入面最少有一個收尾砌得到嘅次序。全程冇 180 轉。"
+  ],
+  "hold": "HOLD",
+  "next": "NEXT",
+  "deal": "派新一局",
+  "retry": "重嚟",
+  "undo": "上一步",
+  "hint": "提示",
+  "pad": [
+    ["left", "←", "左移"],
+    ["right", "→", "右移"],
+    ["soft", "↓", "軟降到底"],
+    ["hard", "⤓", "硬降"],
+    ["ccw", "↺", "逆時針轉"],
+    ["cw", "↻", "順時針轉"],
+    ["hold", "H", "Hold"],
+    ["undo", "⌫", "上一步"]
+  ],
+  "h_how": "點玩",
+  "how": "用第二巡啲粒砌好其中一個收尾，再用 T 打 T-spin Triple。T 落嘅時候，個盤要同卡上其中一個收尾逐格一樣，先算完成；冇規定軟降次數。",
+  "keys": [
+    "<kbd>←</kbd> <kbd>→</kbd> 左右移",
+    "<kbd>↓</kbd> 軟降到底，<kbd>空格</kbd> 硬降",
+    "<kbd>↑</kbd> 或 <kbd>X</kbd> 順時針，<kbd>Z</kbd> 逆時針（冇 180）",
+    "<kbd>C</kbd> 或 <kbd>Shift</kbd> hold，<kbd>Backspace</kbd> 上一步，<kbd>R</kbd> 重嚟，<kbd>N</kbd> 派新一局"
+  ],
+  "h_order": "今局派牌次序",
+  "order_note": "第二巡七粒嘅派牌次序。㩒提示會畫出卡嘅決策表揀嘅收尾（PC 率最高嗰條規則先）。",
+  "h_log": "紀錄",
+  "counts_note": "收尾同派牌次序嚟自 TST 開局排名嘅冇 180 版本（analysis/tst-openers-tp-builds-no180.json、tst-openers-tp-orders-no180.json）。",
+  "js": {
+    "dealt": "派咗：",
+    "planned": "提示嘅收尾：第 {n} 款",
+    "solved": "完成！T-spin Triple，用咗第 {n} 款收尾。",
+    "tst_other": "打到 T-spin Triple，但個盤唔係卡上任何一款收尾。",
+    "off": "呢粒擺咗喺所有收尾以外，㩒上一步再試。",
+    "cleared": "TST 之前清咗行，㩒上一步再試。",
+    "t_wrong": "T 落咗但唔係 T-spin Triple。",
+    "empty": "啲粒用晒都未打到 TST，㩒上一步或者重嚟。",
+    "topout": "出唔到粒。",
+    "lock": "擺咗 {p}",
+    "hold": "hold 咗 {p}",
+    "hold_used": "呢粒已經 hold 過",
+    "undone": "退返一步"
+  },
+  "index_card": {
+    "kicker": "練習場",
+    "blurb": "第一巡擺好，隨機派第二巡，自己砌 TST 收尾（冇 180）。"
+  }
+}

@@ -43,7 +43,7 @@ Ten things are checked:
      as a badge, and without the deadline "landed on piece 20" has nothing to be late for.
   8. the DONATION table keeps its well-provenance paragraph. Every donation in this corpus sits on
      a garbage-derived well, and the board source keeps the engine's seeded-RNG hole columns, which
-     disagree with the ige-recorded ones 97 of 103 times — so the count is a statement about a
+     the replay does not record — so the count is a statement about a
      SHAPE the board offered and never about which column a player donated into. Drop the paragraph
      and a shape count becomes "this player donated into that well" 21 times, which is the strongest
      claim in this section and the one the data supports least. It also keeps the paragraph behind
@@ -114,8 +114,9 @@ TIMING_MARKERS = ("個回合啱", "harddrop 畫 PCO 嘅死線")
 # source forces. Two sentences, each closing a different way of over-reading the count:
 #   - where the well came from — every donation here sits on a garbage-derived well, so the count
 #     is about a board the opponent built, not a Tetris well the player kept;
-#   - the oracle's 97-of-103 garbage-hole-column disagreement, which is what turns "donated into
-#     that column" into an unsupportable claim while leaving "this shape occurred" standing.
+#   - the garbage hole columns are the engine's seeded ones and the replay records none, which is
+#     what turns "donated into that column" into an unsupportable claim while leaving "this shape
+#     occurred" standing.
 DONATION_MARKERS = ("條井邊度嚟", "垃圾窿嗰條欄")
 
 # The STMB Cave table's two cross-tabs, kept as separate constants because they are demanded under
@@ -469,9 +470,9 @@ def problems(data, doc):
             if marker not in body:
                 bad.append(f"the donation well-provenance control is gone ({marker!r} missing) — "
                            "every donation here sits on a garbage-derived well and the board "
-                           "source's hole columns disagree with the ige-recorded ones 97 of 103 "
-                           "times, so the count may not be published as which well was donated "
-                           "into")
+                           "source's hole columns are the engine's seeded ones, which the replay "
+                           "does not record, so the count may not be published as which well was "
+                           "donated into")
         # and the split by the opener window, which is the measurement behind harddrop's own filing
         # of the technique. Demanded under the same condition the paragraph renders under: an
         # artifact predating the split, or a session that donated nothing, has no such sentence.
