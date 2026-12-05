@@ -1588,6 +1588,16 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: python3 -m pipeline.sdpc_loop_page --selftest
 
+      - name: Check the 6-line PC opener page audit catches its corruptions
+        if: env.INPUTS_UNCHANGED != '1'
+        run: python3 -m pipeline.pc6_page --selftest
+
+      # The worked bag-2 + PC examples on each card (analysis/pc6-openers-examples.json, constructed): their md5s,
+      # the boards they name, and an independent replay of every example (stdlib only, no crate run).
+      - name: Check the 6-line PC opener examples replay
+        if: env.INPUTS_UNCHANGED != '1'
+        run: python3 pipeline/sim/emit-pc6-examples.py --check
+
       - name: Check the TST opener page audit catches its corruptions
         if: env.INPUTS_UNCHANGED != '1'
         run: python3 -m pipeline.tst_openers_page --selftest

@@ -575,6 +575,19 @@ PLAN = {
                     skips={"This run equals the baseline, shard by shard":
                            "needs a dispatch input naming a baseline run's artifacts"},
                     unless=("github-actions", "a one-off enumeration; CI dispatch only")),
+    # pc6.yml: the one-off count of 6-line Perfect Clear openers and their expected attack, an input job, a shard
+    # matrix and a merge, dispatch only.
+    "pc6-input": Entry(WEEKLY, never_skip="a one-off dispatch run, never on schedule",
+                       unless=("github-actions", "pc6's candidate boards and bag-1 builds; CI dispatch only")),
+    "pc6-shard": Entry(WEEKLY, matrix="job", never_skip="a one-off dispatch run, never on schedule",
+                       unless=("github-actions", "pc6 shards; CI dispatch only")),
+    "pc6": Entry(WEEKLY, never_skip="a one-off dispatch run, never on schedule",
+                 unless=("github-actions", "a one-off count; CI dispatch only")),
+    # pc6-examples.yml: the one-off worked bag-2 + PC examples of that page, a shard matrix and a merge.
+    "pc6-ex-shard": Entry(WEEKLY, matrix="job", never_skip="a one-off dispatch run, never on schedule",
+                          unless=("github-actions", "pc6 example shards; CI dispatch only")),
+    "pc6-ex-merge": Entry(WEEKLY, never_skip="a one-off dispatch run, never on schedule",
+                          unless=("github-actions", "a one-off example run; CI dispatch only")),
     # verify.yml's Pages deploy: every step is a `uses:`, so there is nothing here to run, and
     # it runs only on a push to main in CI. Planned so its `needs:` list is checked (see
     # `deploy_problems`), excused so the summary says it did not run instead of printing ok.

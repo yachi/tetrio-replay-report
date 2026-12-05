@@ -1,0 +1,122 @@
+name: pc6
+
+# A ONE-OFF count of 6-line Perfect Clear openers (yachi, 2026-12-05: 「做埋6行PC opening? 計埋expected attack」).
+# pipeline/sim/emit-pc6.py takes every opener_db board (pipeline/openers/opener-fields.json) of at most 6 rows built
+# from six or seven distinct bag-1 pieces, and its mirror; pipeline/sim/pc6-rs counts, for each bag-1 dealt order,
+# whether bag 1 can build the board (no 180; soft-drop budgets any and 0), and for each (board, hold) the bag-2 x
+# bag-3 dealt orders whose 15 pieces clear the six rows, with TETR.IO's attack for each clear. 41 jobs solve the
+# (board, hold) lines four at a time; one job merges them into pc6-openers.json.
+#
+# NOT a gate: nothing on schedule runs it, and nothing reads its output until a person commits a reviewed page.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  JOBS_N: 41
+
+jobs:
+  pc6-input:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Build the counter
+        run: cargo build --release --locked --manifest-path pipeline/sim/pc6-rs/Cargo.toml
+
+      - name: Candidates, bag-1 builds and the (board, hold) lines
+        run: |
+          mkdir -p input
+          python3 pipeline/sim/emit-pc6.py cands pipeline/openers/opener-fields.json input/cands.tsv
+          B1ONLY=1 JOBS=4 pipeline/sim/pc6-rs/target/release/pc6 < input/cands.tsv > input/b1.jsonl
+          python3 pipeline/sim/emit-pc6.py boards input/cands.tsv input/b1.jsonl input/boards.tsv
+          wc -l input/*
+
+      - name: Upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc6-input
+          path: input
+          retention-days: 7
+
+  pc6-shard:
+    needs: pc6-input
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+              21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Build the counter
+        run: cargo build --release --locked --manifest-path pipeline/sim/pc6-rs/Cargo.toml
+
+      - name: Download the input
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          name: pc6-input
+          path: input
+
+      - name: Solve this job's lines
+        run: |
+          mkdir -p shard-out
+          awk -v j=${{ matrix.job }} -v n="$JOBS_N" '(NR-1) % n == j' input/boards.tsv > shard-out/lines.tsv
+          PCONLY=1 JOBS=4 MEMO_MB=2500 pipeline/sim/pc6-rs/target/release/pc6 < shard-out/lines.tsv \
+            > shard-out/pc${{ matrix.job }}.jsonl 2> shard-out/pc${{ matrix.job }}.log
+          rc=$?
+          tail -n 5 shard-out/pc${{ matrix.job }}.log
+          [ "$(wc -l < shard-out/pc${{ matrix.job }}.jsonl)" -eq "$(wc -l < shard-out/lines.tsv)" ] || rc=1
+          exit $rc
+
+      - name: Upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc6-shard-${{ matrix.job }}
+          path: shard-out/pc*.jsonl
+          retention-days: 7
+
+  pc6:
+    needs: pc6-shard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Download the input
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          name: pc6-input
+          path: input
+
+      - name: Download shards
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          pattern: pc6-shard-*
+          path: shards
+          merge-multiple: true
+
+      - name: Merge
+        run: |
+          mkdir -p pc6-out
+          n=$(ls shards/pc*.jsonl | wc -l); [ "$n" -eq "$JOBS_N" ] || { echo "have $n of $JOBS_N shards"; exit 1; }
+          cat shards/pc*.jsonl > pc6-out/pc.jsonl
+          cp input/* pc6-out/
+          python3 pipeline/sim/emit-pc6.py merge input/cands.tsv input/b1.jsonl input/boards.tsv pc6-out/pc.jsonl pc6-out/pc6-openers.json
+          ls -la pc6-out
+
+      - name: Upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc6
+          path: pc6-out
+          retention-days: 30
