@@ -4,9 +4,11 @@ name: pc6-setups
 # 「有冇可能每個opening 都show 幾款高機率二巡3巡」). pipeline/sim/emit-pc6-setups.py lists one line per board with a PC
 # in analysis/pc6-openers.json; pipeline/sim/pc6-rs with SETUPS=1 groups every bag-2 end state by shape, picks up to
 # five shapes greedily by (bag-2 order, bag-3 pair) deals covered, and plays one deal of each. The lines are split over
-# 20 jobs by cost (each board's pc.secs in pc6-openers.json; `input <out> j/n`), each job runs one process per board, four at
-# a time, heaviest first, and writes each board's record as soon as it is done, so a job that times out keeps every board it
-# finished; one job merges them into pc6-openers-setups.json.
+# 20 jobs by cost (each board's pc.secs in pc6-openers.json; `input <out> j/n`). A board heavier than one worker's even share
+# is split into seven parts by its first bag-2 piece (SETUPS_PART, exact: the parts cover disjoint orders), so every job
+# takes about the same time (yachi: 「最好就constant 時間per job」). Each job runs its tasks four at a time, heaviest first,
+# and writes each as soon as it is done; the merge job unions each split board's parts (SETUPS_MERGE), checks that no
+# task is missing, and merges everything into pc6-openers-setups.json.
 #
 # NOT a gate: nothing on schedule runs it. The committed artefact is checked by `emit-pc6-setups.py --check`.
 
@@ -42,16 +44,27 @@ jobs:
         run: |
           mkdir -p out/b
           python3 pipeline/sim/emit-pc6-setups.py input out/lines.tsv ${{ matrix.job }}/$ST_JOBS_N
-          cut -d'#' -f1 out/lines.tsv | xargs -P 4 -I{} sh -c \
-            'grep "^{}#" out/lines.tsv | SETUPS=1 NOATK=1 JOBS=1 pipeline/sim/pc6-rs/target/release/pc6 > out/b/{}.tmp && mv out/b/{}.tmp out/b/{}.jsonl && echo "{} done $(date -u +%T)"'
-          [ "$(ls out/b/*.jsonl 2>/dev/null | wc -l)" -eq "$(wc -l < out/lines.tsv)" ]
+          cat > out/task.sh <<'SH'
+          set -eu
+          n=$1; p=$2; bin=pipeline/sim/pc6-rs/target/release/pc6
+          if [ "$p" = - ]; then
+            grep "^$n#" out/lines.tsv | SETUPS=1 NOATK=1 JOBS=1 $bin > out/b/$n.tmp && mv out/b/$n.tmp out/b/$n.jsonl
+          else
+            grep "^$n#" out/lines.tsv | SETUPS=1 SETUPS_PART=$p NOATK=1 JOBS=1 $bin | gzip -1 > out/b/$n.$p.tmp && mv out/b/$n.$p.tmp out/b/$n.$p.part.gz
+          fi
+          echo "$n $p done $(date -u +%T)"
+          SH
+          xargs -P 4 -L 1 sh out/task.sh < out/lines.tsv.tasks
+          [ "$(ls out/b/*.jsonl out/b/*.part.gz 2>/dev/null | wc -l)" -eq "$(wc -l < out/lines.tsv.tasks)" ]
 
       - name: Upload
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: pc6-st-${{ matrix.job }}
-          path: out/b/*.jsonl
+          path: |
+            out/b/*.jsonl
+            out/b/*.part.gz
           if-no-files-found: warn
           retention-days: 7
 
@@ -74,11 +87,18 @@ jobs:
       - name: Merge and check
         run: |
           mkdir -p pc6-st
-          cat shards/b*.jsonl > pc6-st/all.jsonl
-          python3 pipeline/sim/emit-pc6-setups.py input all.tsv
-          cut -d'#' -f1 all.tsv | sort > want; ls shards | sed 's/\.jsonl$//' | sort > have
+          python3 pipeline/sim/emit-pc6-setups.py input all.tsv all/$ST_JOBS_N
+          awk '{print ($2 == "-") ? $1 ".jsonl" : $1 "." $2 ".part.gz"}' all.tsv.tasks | sort > want
+          ls shards | sort > have
           comm -23 want have > pc6-st/missing.txt
-          if [ -s pc6-st/missing.txt ]; then echo "missing $(wc -l < pc6-st/missing.txt) boards:"; cat pc6-st/missing.txt; exit 1; fi
+          if [ -s pc6-st/missing.txt ]; then echo "missing $(wc -l < pc6-st/missing.txt) tasks:"; cat pc6-st/missing.txt; exit 1; fi
+          cargo build --release --locked --manifest-path pipeline/sim/pc6-rs/Cargo.toml
+          for f in shards/*.part.gz; do gunzip "$f"; done
+          for n in $(awk '$2 != "-" {print $1}' all.tsv.tasks | sort -u); do
+            grep "^$n#" all.tsv | SETUPS=1 SETUPS_MERGE=shards NOATK=1 JOBS=1 pipeline/sim/pc6-rs/target/release/pc6 > shards/$n.jsonl
+            echo "$n merged"
+          done
+          cat shards/b*.jsonl > pc6-st/all.jsonl
           cp pc6-st/all.jsonl all.jsonl
           python3 pipeline/sim/emit-pc6-setups.py merge all.jsonl analysis/pc6-openers-setups.json
           python3 pipeline/sim/emit-pc6-setups.py --check

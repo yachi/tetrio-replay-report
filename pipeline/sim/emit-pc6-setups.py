@@ -4,9 +4,11 @@
 yachi, 2026-12-05: 「有冇可能每個opening 都show 幾款高機率二巡3巡」. CONSTRUCTED and quarantined like
 analysis/pc6-openers.json: nobody played these deals, report_eligible false, in no count.
 
-  input  <out.tsv> [j/n]       one line per board with a PC: name#tiling|tiling...; with j/n only job j's lines of n jobs,
-                               split by cost (the board's pc.secs in pc6-openers.json, heaviest first, each to the job whose
-                               4-worker makespan grows least), heaviest first within the job
+  input  <out.tsv> [j/n]       one line per board with a PC: name#tiling|tiling...; <out.tsv>.tasks has one task a line,
+                               "name -" (the whole board) or "name P" (only bag-2 orders starting with P, pc6-rs SETUPS_PART).
+                               With j/n only job j's tasks of n jobs (j = all: every job's), by cost (pc.secs in
+                               pc6-openers.json; a board over one worker's share is split into its 7 first-piece parts, then
+                               LPT, each task to the job whose 4-worker makespan grows least), heaviest first within the job
   merge  <pc6.jsonl> <out>     analysis/pc6-openers-setups.json from pc6-rs SETUPS=1 NOATK=1 output
   --check                      md5s, every board's total equals its f0 count in pc6-openers.json, the greedy gains are
                                consistent, and every worked deal replays (bag 2 ends on the shape, bag 3 clears all rows)
@@ -47,17 +49,41 @@ def lines(art, em):
     return out
 
 
-def shard(art, ls, j, n, workers=4):
+PART_FACTOR = 0.33   # one first-piece part of a board costs about this share of the whole board: pc6-rs SETUPS_PART=<piece>
+                     # loses the bag-3 memo shared across first pieces, so 7 parts sum to about 2.2x the unsplit run
+                     # (measured on b337, 2026-12-05: 10-13 s a part against 37 s whole)
+
+
+def tasks(art, ls, n, workers=4):
+    """Every job's tasks, (line, part) with part '' for the whole board or one first piece of bag 2.
+
+    yachi, 2026-12-05: 「最好就constant 時間per job」. A board costing more than one worker's even share is split into
+    its 7 first-piece parts (disjoint orders, unioned exactly by SETUPS_MERGE), repeated until no whole board exceeds the
+    share; then LPT: heaviest task first, to the job whose 4-worker makespan grows least."""
     import heapq
     cost = {l: art['boards'][int(l.split('#')[0][1:])]['pc'].get('secs', 0) for l in ls}
+    split = set()
+    while True:
+        tot = sum(cost[l] * (7 * PART_FACTOR if l in split else 1) for l in ls)
+        share = tot / (n * workers)
+        more = {l for l in ls if l not in split and cost[l] > share}
+        if not more:
+            break
+        split |= more
+    items = []
+    for l in ls:
+        if l in split:
+            items += [(cost[l] * PART_FACTOR, l, p) for p in 'IOTSZJL']
+        else:
+            items.append((cost[l], l, ''))
     jobs = [([0.0] * workers, []) for _ in range(n)]
 
     def after(h, c):
         h = sorted(h); h[0] += c; return h
-    for l in sorted(ls, key=lambda l: (-cost[l], l)):
-        k = min(range(n), key=lambda k: (max(after(jobs[k][0], cost[l])), k))
-        jobs[k] = (after(jobs[k][0], cost[l]), jobs[k][1] + [l])
-    return jobs[j][1]
+    for c, l, p in sorted(items, key=lambda t: (-t[0], t[1], t[2])):
+        k = min(range(n), key=lambda k: (max(after(jobs[k][0], c)), k))
+        jobs[k] = (after(jobs[k][0], c), jobs[k][1] + [(l, p)])
+    return [t for _, t in jobs]
 
 
 def check_board(name, r, b):
@@ -89,10 +115,16 @@ def main(a):
     art = json.load(open(ART))
     if a[0] == 'input':
         ls = lines(art, em)
+        ts = [(l, '') for l in ls]
         if len(a) > 2:
-            j, n = map(int, a[2].split('/'))
-            ls = shard(art, ls, j, n)
+            j, n = a[2].split('/')
+            jobs = tasks(art, ls, int(n))
+            ts = [t for job in jobs for t in job] if j == 'all' else jobs[int(j)]
+            ls = sorted({l for l, _ in ts}, key=ls.index)
         open(a[1], 'w').write('\n'.join(ls) + ('\n' if ls else ''))
+        with open(a[1] + '.tasks', 'w') as f:
+            for l, p in ts:
+                f.write(f"{l.split('#')[0]} {p or '-'}\n")
     elif a[0] == 'merge':
         recs = [json.loads(l) for l in open(a[1]) if l.strip()]
         names = [l.split('#')[0] for l in lines(art, em)]

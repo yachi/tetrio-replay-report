@@ -162,10 +162,14 @@ impl Ctx {
             let empty = self.tmp.is_empty();
             if empty && nh > 0 { continue; } // an earlier PC does not count
             if !empty && !walls_ok(&self.tmp, nh) { continue; }
-            let spin = if lines > 0 && pk == b'T' { self.sc.spin_of(rows, cells) } else { 0 };
-            let (a, nb, nc) = lock_attack(b2b, combo, lines, spin, empty);
-            let tot = atk + a;
-            let k = if empty { SUCC } else if noatk() { key(&self.tmp, nh, nhold, nf, -1, -1) } else { key(&self.tmp, nh, nhold, nf, nb, nc) };
+            // NOATK (SETUPS only): every figure is whether a PC exists, so the spin and attack are never computed.
+            let (tot, k) = if noatk() {
+                (atk, if empty { SUCC } else { key(&self.tmp, nh, nhold, nf, -1, -1) })
+            } else {
+                let spin = if lines > 0 && pk == b'T' { self.sc.spin_of(rows, cells) } else { 0 };
+                let (a, nb, nc) = lock_attack(b2b, combo, lines, spin, empty);
+                (atk + a, if empty { SUCC } else { key(&self.tmp, nh, nhold, nf, nb, nc) })
+            };
             let e = out.entry(k).or_insert(i32::MIN);
             if tot > *e { *e = tot; }
         }
@@ -250,8 +254,12 @@ fn walls_ok(rows: &[u16], h: i32) -> bool {
     }
     true
 }
-fn noatk() -> bool { std::env::var("NOATK").is_ok() }
-fn memo_cap() -> usize { std::env::var("MEMO_MB").ok().and_then(|s| s.parse().ok()).unwrap_or(3000usize) << 20 }
+// read once: these sit on the hottest paths (every placement, every memo insert)
+fn noatk() -> bool { static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("NOATK").is_ok()) }
+fn memo_cap() -> usize {
+    static V: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *V.get_or_init(|| std::env::var("MEMO_MB").ok().and_then(|s| s.parse().ok()).unwrap_or(3000usize) << 20)
+}
 
 fn pieces(s: &str) -> Vec<(u8, [u16; 4])> {
     s.split('/').filter(|x| !x.is_empty()).map(|p| {
@@ -504,16 +512,21 @@ fn example(l: &str, rc: &mut Reach) -> String {
 /// smaller key, up to TOP (default 5) shapes, stopping once a pick adds under 1% of the PC deals. Each pick carries its own
 /// coverage, its gain, and one worked deal (the lowest new deal of the order with the most new deals): bag 2 played to the
 /// shape, then the best-attack bag-3 PC. Line: `name#tiling|tiling...`.
-fn shape_of(k: Key) -> Key { let (rows, h, hold, _, _, _) = unkey(k); key(&rows, h, hold, 0, -1, -1) }
-struct Fwd { kc: HashMap<(Key, u8), Vec<Key>, FxBuild>, by: HashMap<Key, Vec<(u16, u64)>, FxBuild>, union: Vec<u64>, memo: Memo }
-fn fwd(ctx: &mut Ctx, fw: &mut Fwd, states: &[Key], depth: usize, used: u8, o: usize) {
+/// rows | h | hold, with f = 0 and no b2b/combo (the key layout above)
+fn shape_of(k: Key) -> Key { k & ((1u128 << 67) - 1) }
+struct Fwd { m7: HashMap<Key, u64, FxBuild>, kc: HashMap<(Key, u8), Vec<Key>, FxBuild>, by: HashMap<Key, Vec<(u16, u64)>, FxBuild>, union: Vec<u64>, memo: Memo }
+fn fwd(ctx: &mut Ctx, fw: &mut Fwd, states: &[Key], depth: usize, used: u8, o: usize, pre: &[u8]) {
     if depth == 7 {
         let mut seen: HashMap<Key, u64, FxBuild> = HashMap::default();
         for &s in states {
             assert!(s != SUCC, "a PC inside bag 2");
-            let v = solve(ctx, &mut fw.memo, s, 7, 0x7f, 0);
-            let mut m = 0u64;
-            for j in 0..42 { if v[j] >= 0 { m |= 1 << j; } }
+            // the bag-3 PC mask of a depth-7 state depends on the state alone; one state recurs across many orders
+            let m = match fw.m7.get(&s) { Some(&m) => m, None => {
+                let v = solve(ctx, &mut fw.memo, s, 7, 0x7f, 0);
+                let mut m = 0u64;
+                for j in 0..42 { if v[j] >= 0 { m |= 1 << j; } }
+                fw.m7.insert(s, m); m
+            } };
             if m == 0 { continue; }
             *seen.entry(shape_of(s)).or_insert(0) |= m;
         }
@@ -525,6 +538,7 @@ fn fwd(ctx: &mut Ctx, fw: &mut Fwd, states: &[Key], depth: usize, used: u8, o: u
     for c in 1..=7u8 {
         let bit = 1u8 << (c - 1);
         if used & bit != 0 { continue; }
+        if depth < pre.len() && pre[depth] != c { j += 1; continue; }
         let mut nx: Vec<Key> = Vec::new();
         let mut seen: std::collections::HashSet<Key, FxBuild> = Default::default();
         for &s in states {
@@ -535,7 +549,7 @@ fn fwd(ctx: &mut Ctx, fw: &mut Fwd, states: &[Key], depth: usize, used: u8, o: u
             }
             for &ck in &fw.kc[&(s, c)] { if seen.insert(ck) { nx.push(ck); } }
         }
-        if !nx.is_empty() { fwd(ctx, fw, &nx, depth + 1, used | bit, o + j * fact); }
+        if !nx.is_empty() { fwd(ctx, fw, &nx, depth + 1, used | bit, o + j * fact, pre); }
         j += 1;
     }
 }
@@ -566,8 +580,38 @@ fn setups(l: &str, rc: &mut Reach) -> String {
     let mut ctx = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
     let t0 = std::time::Instant::now();
     let start = key(&rows, 6, hold, 0, -1, -1);
-    let mut fw = Fwd { kc: HashMap::default(), by: HashMap::default(), union: vec![0; 5040], memo: Memo { m: HashMap::default(), bytes: 0, nodes: 0 } };
-    fwd(&mut ctx, &mut fw, &[start], 0, 0, 0);
+    let mut fw = Fwd { m7: HashMap::default(), kc: HashMap::default(), by: HashMap::default(), union: vec![0; 5040], memo: Memo { m: HashMap::default(), bytes: 0, nodes: 0 } };
+    // SETUPS_PART=<letters>: only the bag-2 orders starting with these pieces; dump the per-order shape masks for a
+    // later SETUPS_MERGE run, which unions the parts (they cover disjoint orders) and does the cover and witnesses.
+    let part: Option<Vec<u8>> = std::env::var("SETUPS_PART").ok().map(|p| p.bytes().map(|b| (K.iter().position(|&k| k == b).expect("piece letter") + 1) as u8).collect());
+    if let Ok(dir) = std::env::var("SETUPS_MERGE") {
+        let mut parts = 0;
+        for e in std::fs::read_dir(&dir).expect("SETUPS_MERGE dir") {
+            let path = e.unwrap().path();
+            let f = path.file_name().unwrap().to_string_lossy().to_string();
+            if !(f.starts_with(&format!("{}.", name)) && f.ends_with(".part")) { continue; }
+            parts += 1;
+            for line in std::fs::read_to_string(&path).unwrap().lines().skip(1) {
+                if line.is_empty() { continue; }
+                let mut it = line.split(' ');
+                let sh = Key::from_str_radix(it.next().unwrap(), 16).unwrap();
+                let o: u16 = it.next().unwrap().parse().unwrap();
+                let m = u64::from_str_radix(it.next().unwrap(), 16).unwrap();
+                fw.by.entry(sh).or_default().push((o, m)); fw.union[o as usize] |= m;
+            }
+        }
+        assert!(parts > 0, "no parts for {}", name);
+        // fwd pushes a shape's orders in increasing o, and the greedy's witness choice reads that order
+        for v in fw.by.values_mut() { v.sort(); for w in v.windows(2) { assert!(w[0].0 != w[1].0, "order twice"); } }
+    } else {
+        fwd(&mut ctx, &mut fw, &[start], 0, 0, 0, part.as_deref().unwrap_or(&[]));
+    }
+    if let Some(p) = &part {
+        let mut ks: Vec<&Key> = fw.by.keys().collect(); ks.sort();
+        let mut d = format!("{} {} {:.1}\n", name, p.iter().map(|&c| K[(c - 1) as usize] as char).collect::<String>(), t0.elapsed().as_secs_f64());
+        for k in ks { for &(o, m) in &fw.by[k] { d.push_str(&format!("{:x} {} {:x}\n", k, o, m)); } }
+        return d;
+    }
     let total: u64 = fw.union.iter().map(|m| m.count_ones() as u64).sum();
     let nshapes = fw.by.len();
     let top: usize = std::env::var("TOP").ok().and_then(|s| s.parse().ok()).unwrap_or(5);
