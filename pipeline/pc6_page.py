@@ -41,7 +41,7 @@ SCHEMA = "pc6-openers/1"
 BUDGETS = ("inf", "0")
 TOP_ATK = 10
 # Tokens in the prose that carry a digit and are no figure: a rotation's name, the game's, a file name.
-NAME_TOKENS = ("Gemini 4 Neon", "180", "TETR.IO", "pc6-openers.json", "cs/0210020")
+NAME_TOKENS = ("Gemini 4 Neon", "180", "TETR.IO", "pc6-openers.json", "cs/0210020", "eight04")
 _esc = OP._esc
 
 
@@ -151,7 +151,7 @@ def zero_pairs(art):
 
 # ------------------------------------------------------------------ names and pictures
 
-NAME_RE = re.compile(r"(.+?) \{JP: (.*?)\s*\}$")
+NAME_RE = re.compile(r"(.+?) \{(.*?)\}$")
 
 
 def names(b, o):
@@ -161,7 +161,13 @@ def names(b, o):
         for raw in x["names"]:
             for part in raw.rsplit("|", 1)[0].split(" / "):
                 m = NAME_RE.match(part.strip())
-                en, jp = (m.group(1), m.group(2)) if m else (part.strip(), "none")
+                en, jp = (part.strip(), "none")
+                if m:
+                    en = m.group(1)
+                    for kv in m.group(2).split(", "):
+                        k, _, v = kv.partition(":")
+                        if k.strip() == "JP":
+                            jp = v.strip()
                 s = en if jp.strip().lower() in ("", "none") else f"{en}（{jp}）"
                 if s not in out:
                     out.append(s)
@@ -210,11 +216,16 @@ CSS = """
 .p6-z{display:flex;flex-wrap:wrap;gap:.6em}
 .p6-w{overflow-x:auto;max-width:100%}
 h1{overflow-wrap:anywhere}
-@media (max-width:620px){.p6-t td:nth-child(n+7),.p6-t th:nth-child(n+7){display:none}
-.p6-b{flex-direction:column}.p6-t{font-size:.9em}}
+@media (max-width:620px){.p6-t td:nth-child(n+7),.p6-t th:nth-child(n+7),.p6-t td:nth-child(3),.p6-t th:nth-child(3){display:none}
+.p6-b{flex-direction:column}.p6-t{font-size:.9em}.p6-t th,.p6-t td{padding:.3em .25em}}
 """
 
 COLS = ("built", "joint", "pcb", "eatk", "apc", "single")
+
+
+def row_id(b):
+    """The inf table's row id for a board: its cells, so a link from the other tables lands on its picture."""
+    return "b" + b["key"].split("|")[0].replace(",", "-") + "h" + b["key"].split("|")[1].replace(".", "n")
 
 
 def _row(rank, b, o, bk, art, P, pic):
@@ -223,7 +234,9 @@ def _row(rank, b, o, bk, art, P, pic):
     label = " / ".join(_esc(x) for x in nm) if nm else f'<span class="muted">{_esc(P["unnamed"])}</span>'
     mir = P["mirror_self"] if o is None else P["mirror_pair"]
     attrs = " ".join(f'data-{k}="{s[k]}"' for k in COLS)
-    rid = f' id="p{rank}-{b["key"].split("|")[0].replace(",", "")[:24]}"' if pic else ""
+    rid = f' id="{row_id(b)}"' if pic else ""
+    if not pic:
+        label = f'<a href="#{row_id(b)}">{label}</a>'
     board = (f'<div class="p6-b">{picture(b) if pic else ""}<div><b>{label}</b>'
              f'<div class="sm muted">{_esc(_hold(b, P))} · {_esc(mir)}</div></div></div>')
     cells = "".join(f'<td class="num">{s[k]}</td>' for k in COLS)
@@ -234,6 +247,7 @@ def _short_row(rank, b, o, bk, art, P):
     s = strings(figures(b, bk, art))
     nm = names(b, o)
     label = " / ".join(_esc(x) for x in nm) if nm else _esc(P["unnamed"])
+    label = f'<a href="#{row_id(b)}">{label}</a>'
     attrs = " ".join(f'data-{k}="{s[k]}"' for k in COLS)
     cells = "".join(f'<td class="num">{s[k]}</td>' for k in ("joint", "eatk", "apc"))
     return (f'<tr data-bk="atk" data-key="{b["key"]}" data-rank="{rank}" {attrs}><td>{rank}</td>'
@@ -280,6 +294,56 @@ def render(art, P=None):
     return "\n".join(out) + "\n"
 
 
+def _pct_ind(n, d):
+    """The audit's own floored percentage (written apart from OP.pct): one decimal from 0.1%, two below, `<0.01%`."""
+    if n == 0:
+        return "0%"
+    t = n * 1000 // d
+    if t >= 1:
+        return f"{t // 10}.{t % 10}%"
+    h = n * 10000 // d
+    return f"0.0{h}%" if h else "<0.01%"
+
+
+def _num_ind(n, d):
+    h = n * 100 // d
+    return f"{h // 100}.{h % 100:02d}"
+
+
+def independent(b, bk, art):
+    """The row's printed strings, recomputed from the raw integers without `figures`/`strings`."""
+    B1, SUF = art["denominator"]["bag1_orders"], art["denominator"]["suffixes"]
+    D = B1 * SUF
+    n, s = b[f"pair_{bk}"]
+    built = b[f"pair_built_{bk}"]
+    return {"built": _pct_ind(built, B1), "joint": _pct_ind(n, D),
+            "pcb": _pct_ind(n, built * SUF) if built else "–", "eatk": _num_ind(s, D),
+            "apc": _num_ind(s, n) if n else "–", "single": _pct_ind(b[f"single_{bk}"][0], D)}
+
+
+def invariants(art):
+    """Facts the counter must satisfy whatever the formulas: counts inside their denominators, the pair at least the
+    single hand, budget 0 at most budget inf, and attack only where a Perfect Clear is counted."""
+    bad = []
+    B1, SUF = art["denominator"]["bag1_orders"], art["denominator"]["suffixes"]
+    _need((B1, SUF) == (5040, 5040 * 42), f"denominator {B1} x {SUF}, expected 5040 x 211680")
+    for b in art["boards"]:
+        for bk in BUDGETS:
+            n, s = b[f"pair_{bk}"]
+            sn, ss = b[f"single_{bk}"]
+            built = b[f"pair_built_{bk}"]
+            if not (0 <= sn <= n <= built * SUF and built <= B1):
+                bad.append(f"{b['key']} {bk}: counts out of order")
+            if (n == 0) != (s == 0) or (sn == 0) != (ss == 0):
+                bad.append(f"{b['key']} {bk}: attack without a Perfect Clear, or none with one")
+        if b["pair_0"][0] > b["pair_inf"][0] or b["pair_built_0"] > b["pair_built_inf"]:
+            bad.append(f"{b['key']}: budget 0 above budget inf")
+    return bad
+
+
+UPPER = "上限"
+
+
 ROW_RE = re.compile(r'<tr data-bk="(\w+)" data-key="([^"]*)" data-rank="(\d+)" ' +
                     " ".join(f'data-{k}="([^"]*)"' for k in COLS) + r'[^>]*>(.*?)</tr>', re.S)
 
@@ -289,11 +353,27 @@ def _prose_texts(P):
     return out + list(P["method"]) + list(P["neon"])
 
 
+def _all_prose(P):
+    """Every string leaf of the prose, for the digit and glyph scans (placeholders like {n} removed)."""
+    out = []
+    def walk(x):
+        if isinstance(x, str) and not x.startswith("https://"):
+            out.append(re.sub(r"\{\w+\}", "", x))
+        elif isinstance(x, list):
+            for y in x:
+                walk(y)
+        elif isinstance(x, dict):
+            for y in x.values():
+                walk(y)
+    walk(P)
+    return out
+
+
 def audit(page, art, P=None):
     """Every row's rank, order and figures against the artefact; the zero list; the prose on the page, with no figure
     and no simplified glyph; the attribution."""
     P = P or load_prose()
-    bad = []
+    bad = invariants(art)
     rows = ROW_RE.findall(page)
     by = {b["key"]: b for b in art["boards"]}
     partner = {r["key"]: o for r, o in pairs(art)}
@@ -310,10 +390,16 @@ def audit(page, art, P=None):
                 bad.append(f"{bk}: unknown board {g[1]}")
                 continue
             s = strings(figures(b, "inf" if bk == "atk" else bk, art))
+            if s != independent(b, "inf" if bk == "atk" else bk, art):
+                bad.append(f"{bk} {g[1]}: renderer's figures differ from the independent recompute")
             attrs = dict(zip(COLS, g[3:9]))
             if attrs != s:
                 bad.append(f"{bk} {g[1]}: data says {attrs}, artefact {s}")
             body = g[9]
+            if not re.match(rf"<td>{int(g[2])}</td>", body):
+                bad.append(f"{bk} {g[1]}: printed rank differs from data-rank {g[2]}")
+            if bk != "inf" and f'href="#{row_id(b)}"' not in body:
+                bad.append(f"{bk} {g[1]}: no link to its picture")
             shown = re.findall(r'<td class="num">([^<]*)</td>', body)
             want = [s[k] for k in (("joint", "eatk", "apc") if bk == "atk" else COLS)]
             if shown != want:
@@ -328,11 +414,19 @@ def audit(page, art, P=None):
                 bad.append(f"{bk} {g[1]}: nameless board not marked")
     Z = zero_pairs(art)
     m = re.search(r'data-zero="(\d+)"', page)
-    if not m or int(m.group(1)) != len(Z) or page.count("data-zkey=") != len(Z):
+    if not m or int(m.group(1)) != len(Z) or re.findall(r'data-zkey="([^"]*)"', page) != [b["key"] for b, _o in Z]:
         bad.append("zero list differs from the artefact")
+    if page.count('<div class="p6-b" data-zkey=') != len(Z) or len(re.findall(r'data-zkey="[^"]*"><svg', page)) != len(Z):
+        bad.append("zero list pictures missing")
     for t in _prose_texts(P):
         if _esc(t) not in page:
             bad.append(f"prose missing from page: {t[:20]}")
+    for k in ("figs", "desc"):
+        if UPPER not in P[k]:
+            bad.append(f"upper-bound caveat missing from {k}")
+    if UPPER not in P["quarantine"] or UPPER not in P["index_card"]["blurb"] or not any(UPPER in c for c in P["cols"]):
+        bad.append("upper-bound caveat missing from the quarantine, the index card or the column heads")
+    for t in _all_prose(P):
         bare = t
         for tok in NAME_TOKENS:
             bare = bare.replace(tok, "")
@@ -389,7 +483,28 @@ def selftest():
         "no attribution": page.replace(_esc(P["neon_by"]), "", 1),
         "no quarantine": page.replace(P["quarantine"], "", 1),
     }
+    zk = re.search(r'data-zkey="([^"]*)"', page).group(1)
+    srow = re.search(r'<tr data-bk="0".*?</tr>', page, re.S).group(0)
+    mutants.update({
+        "printed rank": page.replace(row, re.sub(r"<td>\d+</td>", "<td>999</td>", row, count=1), 1),
+        "zero key": page.replace(f'data-zkey="{zk}"', 'data-zkey="0,1,2,3|."', 1),
+        "no link to picture": page.replace(srow, re.sub(r'<a href="#[^"]*">', "<a>", srow, count=1), 1),
+    })
     out = [(n, bool(audit(m, art, P))) for n, m in mutants.items()]
+    P4 = json.loads(json.dumps(P))
+    P4["figs"] = P4["figs"].replace(UPPER, "")
+    out.append(("no upper-bound caveat", bool(audit(render(art, P4), art, P4))))
+    art2 = json.loads(json.dumps(art))
+    b0 = next(x for x in art2["boards"] if x["pair_inf"][0] > 0)
+    b0["single_inf"] = [b0["pair_inf"][0] + 1, b0["pair_inf"][1]]
+    out.append(("single above pair", bool(audit(page, art2, P))))
+    global strings
+    keep = strings
+    strings = lambda f: {**keep(f), "eatk": num2(f["eatk"] * 2)}
+    try:
+        out.append(("formula bug", bool(audit(render(art, P), art, P))))
+    finally:
+        strings = keep
     for n, pp in (("digit in prose", P2), ("simplified glyph", P3)):
         out.append((n, bool(audit(render(art, pp), art, pp))))
     for n, k in out:

@@ -1588,6 +1588,10 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: python3 -m pipeline.sdpc_loop_page --selftest
 
+      - name: Check the 6-line PC opener page audit catches its corruptions
+        if: env.INPUTS_UNCHANGED != '1'
+        run: python3 -m pipeline.pc6_page --selftest
+
       - name: Check the TST opener page audit catches its corruptions
         if: env.INPUTS_UNCHANGED != '1'
         run: python3 -m pipeline.tst_openers_page --selftest

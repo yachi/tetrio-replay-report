@@ -1,15 +1,15 @@
 {
  "title": "六行全清開局：全清率同期望攻擊",
- "desc": "opener 資料庫入面每個最多六行高嘅第一包開局形，第二、三包派完之後六行全清嘅機會同 TETR.IO 規則下嘅期望攻擊；冇 180 旋轉，左右手鏡像一齊計。",
+ "desc": "opener 資料庫入面每個最多六行高嘅第一包開局形，第二、三包派完之後六行全清嘅機會同 TETR.IO 規則下嘅攻擊；全部係預知次序嘅上限，冇 180 旋轉，左右手鏡像一齊計。",
  "back": "← 全部戰報",
- "quarantine": "呢版嘅數係<b>建構出嚟</b>嘅：冇人打過呢啲局，唔係戰報數據，唔入任何統計；每個數都由 <code>analysis/pc6-openers.json</code> 重新計過先印。",
+ "quarantine": "呢版嘅數係<b>建構出嚟</b>嘅：冇人打過呢啲局，唔係戰報數據，唔入任何統計；每個數都由 <code>analysis/pc6-openers.json</code> 重新計過先印。全清搜尋假設睇得到之後所有派牌，所以每個數都係<b>上限</b>，真人打唔會咁高。",
  "intro": "第一包砌好一個開局形之後，第二包同第三包頭兩粒照派牌次序嚟，問兩樣嘢：有幾大機會用到所有剩低嘅方塊將成個六行清晒；清到嘅話，跟 TETR.IO 嘅攻擊計法（back-to-back、combo、T-spin、全清加十行）可以打出幾多行垃圾。",
- "figs": "「砌到」係第一包七粒派牌次序入面有幾多個砌得到呢個形（左右手任揀）；「全清率」係三包都計埋，最尾六行全清嘅機會；「砌到後全清」係砌到之後再全清嘅機會；「期望攻擊」係每局平均打出幾多行（冇全清當零）；「全清時攻擊」係全清嗰啲局平均打出幾多行；「單手」係唔用鏡像淨係用呢一手嘅全清率。",
+ "figs": "「砌到」係第一包七粒派牌次序入面有幾多個砌得到呢個形（左右手任揀）；「全清率」係三包都計埋，最尾六行全清嘅機會；「砌到後全清」係砌到之後再全清嘅機會；「期望攻擊（上限）」係每局平均打出幾多行，揀嘅係全清機會最大嗰手、全清路線入面攻擊最多嗰條，冇全清嘅局當零；「全清時攻擊」係全清嗰啲局平均打出幾多行；「單手」係唔用鏡像淨係用呢一手嘅全清率。以上全部係上限。",
  "h2_inf": "排名：第一包 soft drop 冇限",
  "h2_sd0": "排名：第一包唔用 soft drop",
  "sd0_note": "同上面一樣，不過第一包每粒都要直接硬降到位，唔准 soft drop 塞入去。第二、三包照舊冇限。",
  "h2_atk": "期望攻擊最高嘅開局",
- "atk_note": "按期望攻擊排，同全清率排名差唔多，因為全清時攻擊喺唔同開局之間差距細。",
+ "atk_note": "按期望攻擊上限排頭十個；每個開局全清時打出嘅攻擊唔同，所以呢個次序同上面全清率嘅排名唔一樣。名可以按落去睇上面嗰行嘅圖。",
  "h2_zero": "冇得全清嘅形",
  "zero": "以下呢啲第一包形喺資料庫入面有，但係無論點派牌都冇一個次序可以六行全清（或者第一包根本砌唔到），所以冇排名：{n} 個形。",
  "h2_method": "點樣計",
@@ -25,7 +25,7 @@
  "neon_by": "以下係 Claude 整理 Neon（Gemini 4 Neon，經 Antigravity CLI，用 Google 嘅 Elephant-Goldfish 方法做審閱）嘅意見，唔係程式計出嚟嘅結論。",
  "neon": [
   "Neon 建議分階段：先用開局資料庫嘅形計出準確數字做基準，再窮舉所有六行內嘅第一包形去搵資料庫冇收錄嘅更好開局。呢版做咗第一階段；窮舉所有形未做，所以排名只係資料庫入面嘅形。",
-  "Neon 提醒唔好用「空格數係四嘅倍數」嚟剪枝，因為清行之後兩邊嘅空位會連埋，呢個規則會錯殺；呢版嘅搜尋冇用佢。Neon 喺 repo 入面其他兩個全清求解器都搵到呢個問題，Claude 獨立核對過，同意。",
+  "Neon 提醒唔好用「每個連住嘅空位都要係四格嘅倍數」嚟剪枝，因為清行之後上下嘅空位會連埋，呢個規則會錯殺。呢版嘅搜尋冇用嗰個版本，用嘅係一個穩陣嘅版本：只係計由地板到頂、成條直行冇方塊嘅位，揀嗰啲作分界。Neon 話 repo 入面其他兩個全清求解器用咗會錯殺嘅版本，Claude 獨立核對過，同意；嗰兩個要另外處理。",
   "Neon 建議報鏡像合計、砌到後全清、全清時攻擊，同埋要學幾多個形先夠，呢版報咗頭三樣。",
   "Neon 建議用 solution-finder 對數；呢個 sandbox 唔准跑下載返嚟嘅程式，所以冇做。要留意 solution-finder 用標準 SRS，TETR.IO 嘅 I 粒 kick 唔同，兩邊數字未必一樣。",
   "Neon 指出攻擊喺冇全清時點計會影響期望值；呢度所有第一包形都冇清行，冇全清嘅局攻擊係零，所以呢個問題唔影響呢版。"
@@ -33,14 +33,49 @@
  "h2_src": "參考",
  "src_note": "以下係計法嘅參考，冇從佢哋度抄任何數字或者圖；harddrop 上面嗰啲全清率包括咗第一包嘅 T-spin，同呢度問嘅唔係同一樣嘢，所以冇拎嚟比較。",
  "sources": [
-  ["knewjade/solution-finder", "https://github.com/knewjade/solution-finder", "全清搜尋嘅標準工具；percent 指令計嘅就係「預知次序」嘅全清率。"],
-  ["eight04/sfinder-strict-minimal", "https://github.com/eight04/sfinder-strict-minimal", "由 solution-finder 結果揀出最少要記幾多個全清形。"],
-  ["TemariVirus/Perfect-Tetris", "https://github.com/TemariVirus/Perfect-Tetris", "用搜尋加神經網絡嘅全清求解器。"],
-  ["wirelyre/tetra-tools", "https://github.com/wirelyre/tetra-tools", "瀏覽器入面行嘅全清求解同分析工具。"],
-  ["Demaine, Hohenberger, Liben-Nowell: Tetris is Hard, Even to Approximate", "https://arxiv.org/abs/cs/0210020", "學術上證明預知次序嘅俄羅斯方塊（包括清晒成個畫面）係 NP 完全，所以要靠窮舉細範圍。"]
+  [
+   "knewjade/solution-finder",
+   "https://github.com/knewjade/solution-finder",
+   "全清搜尋嘅標準工具；percent 指令計嘅就係「預知次序」嘅全清率。"
+  ],
+  [
+   "eight04/sfinder-strict-minimal",
+   "https://github.com/eight04/sfinder-strict-minimal",
+   "由 solution-finder 結果揀出最少要記幾多個全清形。"
+  ],
+  [
+   "TemariVirus/Perfect-Tetris",
+   "https://github.com/TemariVirus/Perfect-Tetris",
+   "用搜尋加神經網絡嘅全清求解器。"
+  ],
+  [
+   "wirelyre/tetra-tools",
+   "https://github.com/wirelyre/tetra-tools",
+   "瀏覽器入面行嘅全清求解同分析工具。"
+  ],
+  [
+   "Demaine, Hohenberger, Liben-Nowell: Tetris is Hard, Even to Approximate",
+   "https://arxiv.org/abs/cs/0210020",
+   "學術上證明預知次序嘅俄羅斯方塊（包括清晒成個畫面）係 NP 完全，所以要靠窮舉細範圍。"
+  ]
  ],
- "cols": ["排名", "開局形", "砌到", "全清率", "砌到後全清", "期望攻擊", "全清時攻擊", "單手"],
- "cols_short": ["排名", "開局", "全清率", "期望攻擊", "全清時攻擊"],
+ "cols": [
+  "排名",
+  "開局形",
+  "砌到",
+  "全清率",
+  "砌到後全清",
+  "期望攻擊（上限）",
+  "全清時攻擊",
+  "單手"
+ ],
+ "cols_short": [
+  "排名",
+  "開局",
+  "全清率",
+  "期望攻擊（上限）",
+  "全清時攻擊"
+ ],
  "hold": "hold：{k}",
  "hold_none": "七粒全擺",
  "mirror_self": "左右對稱",
@@ -49,6 +84,6 @@
  "lines": "行",
  "index_card": {
   "kicker": "定式路線 · 全清開局",
-  "blurb": "資料庫入面每個六行高嘅開局形，第二、三包派完全清嘅機會同期望攻擊，連左右鏡像計，冇 180 旋轉。"
+  "blurb": "資料庫入面每個六行高嘅開局形，第二、三包派完全清嘅機會同攻擊上限，連左右鏡像計，冇 180 旋轉。"
  }
 }
