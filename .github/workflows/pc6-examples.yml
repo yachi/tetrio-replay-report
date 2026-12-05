@@ -9,9 +9,6 @@ name: pc6-examples
 
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-w8luyv]
-    paths: [.github/workflows/pc6-examples.yml]
 
 permissions:
   contents: read

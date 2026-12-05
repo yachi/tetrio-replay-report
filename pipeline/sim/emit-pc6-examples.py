@@ -89,8 +89,10 @@ def main(a):
         open(a[1], 'w').write('\n'.join(lines(art, em)) + '\n')
     elif a[0] == 'merge':
         recs = [json.loads(l) for l in open(a[1]) if l.strip()]
-        want = lines(art, em)
-        assert [r['name'] for r in recs] == [l.split('#')[0] for l in want], 'one record per input line, in order'
+        names = [l.split('#')[0] for l in lines(art, em)]
+        by = {r['name']: r for r in recs}
+        assert len(by) == len(recs) and sorted(by) == sorted(names), 'one record per input line'
+        recs = [by[n] for n in names]  # shards are round-robin, so restore the input order
         for r in recs:
             for e in r.get('ex', []):
                 if not e.get('missed'):
