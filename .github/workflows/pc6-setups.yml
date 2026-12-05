@@ -72,7 +72,7 @@ jobs:
     needs: pc6-st-shard
     if: always()
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
@@ -91,13 +91,25 @@ jobs:
           awk '{print ($2 == "-") ? $1 ".jsonl" : $1 "." $2 ".part.gz"}' all.tsv.tasks | sort > want
           ls shards | sort > have
           comm -23 want have > pc6-st/missing.txt
-          if [ -s pc6-st/missing.txt ]; then echo "missing $(wc -l < pc6-st/missing.txt) tasks:"; cat pc6-st/missing.txt; exit 1; fi
           cargo build --release --locked --manifest-path pipeline/sim/pc6-rs/Cargo.toml
           for f in shards/*.part.gz; do gunzip "$f"; done
-          for n in $(awk '$2 != "-" {print $1}' all.tsv.tasks | sort -u); do
-            grep "^$n#" all.tsv | SETUPS=1 SETUPS_MERGE=shards NOATK=1 JOBS=1 pipeline/sim/pc6-rs/target/release/pc6 > shards/$n.jsonl
-            echo "$n merged"
-          done
+          # merge every split board whose 7 parts all arrived, 4 at a time; a missing task is reported, not fatal yet
+          awk '$2 != "-" {print $1}' all.tsv.tasks | sort -u > split.txt
+          sed -n 's/^\(b[0-9]*\)\..*/\1/p' pc6-st/missing.txt | sort -u > split-missing.txt
+          comm -23 split.txt split-missing.txt > split-ok.txt
+          cat > merge.sh <<'SH'
+          set -eu
+          n=$1
+          grep "^$n#" all.tsv | SETUPS=1 SETUPS_MERGE=shards NOATK=1 JOBS=1 pipeline/sim/pc6-rs/target/release/pc6 > shards/$n.tmp
+          mv shards/$n.tmp shards/$n.jsonl
+          echo "$n merged $(date -u +%T)"
+          SH
+          xargs -P 4 -L 1 sh merge.sh < split-ok.txt
+          if [ -s pc6-st/missing.txt ]; then
+            echo "missing $(wc -l < pc6-st/missing.txt) tasks:"; cat pc6-st/missing.txt
+            cat shards/b*.jsonl > pc6-st/partial.jsonl
+            exit 1
+          fi
           cat shards/b*.jsonl > pc6-st/all.jsonl
           cp pc6-st/all.jsonl all.jsonl
           python3 pipeline/sim/emit-pc6-setups.py merge all.jsonl analysis/pc6-openers-setups.json

@@ -59,7 +59,9 @@ def tasks(art, ls, n, workers=4):
 
     yachi, 2026-12-05: 「最好就constant 時間per job」. A board costing more than one worker's even share is split into
     its 7 first-piece parts (disjoint orders, unioned exactly by SETUPS_MERGE), repeated until no whole board exceeds the
-    share; then LPT: heaviest task first, to the job whose 4-worker makespan grows least."""
+    share; then LPT: heaviest task first, to the least-loaded worker over all n * workers slots (ties: the job with the
+    smaller total, then k). Keying on a job's makespan instead (Neon, 2026-12-05) charges a task the job's existing max
+    even when one of its workers is idle, so it packed the low-k jobs with zero slack."""
     import heapq
     cost = {l: art['boards'][int(l.split('#')[0][1:])]['pc'].get('secs', 0) for l in ls}
     split = set()
@@ -81,7 +83,7 @@ def tasks(art, ls, n, workers=4):
     def after(h, c):
         h = sorted(h); h[0] += c; return h
     for c, l, p in sorted(items, key=lambda t: (-t[0], t[1], t[2])):
-        k = min(range(n), key=lambda k: (max(after(jobs[k][0], c)), k))
+        k = min(range(n), key=lambda k: (min(jobs[k][0]), sum(jobs[k][0]), k))
         jobs[k] = (after(jobs[k][0], c), jobs[k][1] + [(l, p)])
     return [t for _, t in jobs]
 
