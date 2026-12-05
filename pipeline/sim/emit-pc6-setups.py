@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""The most-covering bag-2 end shapes per opener on the six-line PC page (docs/pc6-openers.html).
+
+yachi, 2026-12-05: 「有冇可能每個opening 都show 幾款高機率二巡3巡」. CONSTRUCTED and quarantined like
+analysis/pc6-openers.json: nobody played these deals, report_eligible false, in no count.
+
+  input  <out.tsv>             one line per board with a PC: name#tiling|tiling...
+  merge  <pc6.jsonl> <out>     analysis/pc6-openers-setups.json from pc6-rs SETUPS=1 NOATK=1 output
+  --check                      md5s, every board's total equals its f0 count in pc6-openers.json, the greedy gains are
+                               consistent, and every worked deal replays (bag 2 ends on the shape, bag 3 clears all rows)
+
+A shape is the board after bag 2 (rows still to clear and the hold). It covers a (bag-2 order, bag-3 pair) deal when some play
+reaches it on that deal and a 6-line PC follows; the f = 0 count of pc6-openers.json is the union over shapes. The crate picks
+shapes greedily by new deals covered (ties to the smaller key), up to 5, stopping once a pick adds under 1% of the PC deals.
+Like every figure on the page it is clairvoyant: the player is assumed to know the whole deal when choosing the shape.
+"""
+import importlib.util, json, os, sys
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ART = os.path.join(REPO, 'analysis', 'pc6-openers.json')
+OUT = os.path.join(REPO, 'analysis', 'pc6-openers-setups.json')
+SCHEMA = 'pc6-openers-setups/1'
+DEN = 5040 * 42
+
+
+def _mod(name, rel):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(REPO, rel))
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
+
+
+EX = _mod('emit_pc6_examples', 'pipeline/sim/emit-pc6-examples.py')
+
+
+def lines(art, em):
+    out = []
+    for i, b in enumerate(art['boards']):
+        if not (b['pc'].get('f0') or {}).get('n'):
+            continue
+        cs, hold = b['key'].split('|')
+        cells = [(int(c) % 10, int(c) // 10) for c in cs.split(',')]
+        want = set('IJLOSZT') - ({hold} if hold != '.' else set())
+        tl = sorted(t2 for t2 in em.tilings(cells) if {k for k, _ in t2} == want)
+        assert tl, b['key']
+        out.append(f"b{i}#{'|'.join(em.fmt(x) for x in tl)}")
+    return out
+
+
+def check_board(name, r, b):
+    assert r['total'] == b['pc']['f0']['n'], f'{name}: total {r["total"]} != f0 {b["pc"]["f0"]["n"]}'
+    gains = [s['gain'] for s in r['setups']]
+    assert gains == sorted(gains, reverse=True) and all(g > 0 for g in gains), f'{name}: gains'
+    assert sum(gains) <= r['total'] and all(s['cov'] >= s['gain'] for s in r['setups'])
+    assert r['setups'] and r['setups'][0]['cov'] == r['setups'][0]['gain']
+    for k, s in enumerate(r['setups']):
+        assert 0 <= s['order'] < 5040 and 0 <= s['j'] < 42
+        e = dict(s, f=0, target=s['atk'])
+        got = {}
+
+        def mid(d, rows, hold, got=got):
+            if d == 6:
+                got['rows'] = [sum(1 << x for x in rw) for rw in rows]
+                got['hold'] = hold
+        EX.replay(dict(r, name=name), e, mid)
+        rows = got['rows']
+        h = len(rows)
+        while rows and rows[-1] == 0:
+            rows = rows[:-1]
+        assert (rows, h, got['hold']) == (s['rows'], s['h'], s['hold']), f'{name}: setup {k} does not end on its shape'
+        assert len({json.dumps([x['rows'], x['h'], x['hold']]) for x in r['setups']}) == len(r['setups'])
+
+
+def main(a):
+    em = EX._em()
+    art = json.load(open(ART))
+    if a[0] == 'input':
+        open(a[1], 'w').write('\n'.join(lines(art, em)) + '\n')
+    elif a[0] == 'merge':
+        recs = [json.loads(l) for l in open(a[1]) if l.strip()]
+        names = [l.split('#')[0] for l in lines(art, em)]
+        by = {r['name']: r for r in recs}
+        assert len(by) == len(recs) and sorted(by) == sorted(names), 'one record per input line'
+        recs = [by[n] for n in names]
+        for r in recs:
+            r.pop('secs', None)
+            check_board(r['name'], r, art['boards'][int(r['name'][1:])])
+        doc = {'schema': SCHEMA, 'constructed': True, 'report_eligible': False,
+               'md5': {'pc6-openers.json': EX.md5(ART), 'pc6-rs': EX.crate_md5()},
+               'den': DEN,
+               'rule': 'f = 0; a shape is the board after bag 2 (rows still to clear, hold); greedy by new (bag-2 order, '
+                       'bag-3 pair) deals covered, ties to the smaller key, up to 5, stop when a pick adds under 1% of '
+                       'the PC deals; worked deal = lowest new deal of the order with most new deals',
+               'boards': {r['name']: {k: v for k, v in r.items() if k != 'name'} for r in recs}}
+        with open(a[2], 'w') as f:
+            json.dump(doc, f, ensure_ascii=False, separators=(',', ':')); f.write('\n')
+    elif a[0] == '--check':
+        doc = json.load(open(OUT))
+        assert doc['schema'] == SCHEMA and doc['report_eligible'] is False and doc['den'] == DEN
+        assert doc['md5']['pc6-openers.json'] == EX.md5(ART), 'stale: pc6-openers.json moved'
+        assert doc['md5']['pc6-rs'] == EX.crate_md5(), 'stale: pc6-rs moved'
+        want = [l.split('#')[0] for l in lines(art, em)]
+        assert sorted(doc['boards']) == sorted(want)
+        n = 0
+        for name in want:
+            check_board(name, doc['boards'][name], art['boards'][int(name[1:])]); n += len(doc['boards'][name]['setups'])
+        print(f'pc6 setups: {len(want)} boards, {n} shapes replayed')
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

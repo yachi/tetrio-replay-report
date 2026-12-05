@@ -588,6 +588,11 @@ PLAN = {
                           unless=("github-actions", "pc6 example shards; CI dispatch only")),
     "pc6-ex-merge": Entry(WEEKLY, never_skip="a one-off dispatch run, never on schedule",
                           unless=("github-actions", "a one-off example run; CI dispatch only")),
+    # pc6-setups.yml: the one-off most-covering bag-2 end shapes of that page, a shard matrix and a merge.
+    "pc6-st-shard": Entry(WEEKLY, matrix="job", never_skip="a one-off dispatch run, never on schedule",
+                          unless=("github-actions", "pc6 setup shards; CI dispatch only")),
+    "pc6-st-merge": Entry(WEEKLY, never_skip="a one-off dispatch run, never on schedule",
+                          unless=("github-actions", "a one-off setup run; CI dispatch only")),
     # verify.yml's Pages deploy: every step is a `uses:`, so there is nothing here to run, and
     # it runs only on a push to main in CI. Planned so its `needs:` list is checked (see
     # `deploy_problems`), excused so the summary says it did not run instead of printing ok.

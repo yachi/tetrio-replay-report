@@ -309,7 +309,7 @@ fn main() {
             loop {
                 let i = next.fetch_add(1, Ordering::SeqCst);
                 if i >= lines.len() { break; }
-                let r = if std::env::var("EXAMPLE").is_ok() { example(&lines[i], &mut rc) } else { run(&lines[i], &pm, &mut rc) };
+                let r = if std::env::var("SETUPS").is_ok() { setups(&lines[i], &mut rc) } else if std::env::var("EXAMPLE").is_ok() { example(&lines[i], &mut rc) } else { run(&lines[i], &pm, &mut rc) };
                 eprintln!("{}", &r[..r.len().min(0)]);
                 out.lock().unwrap()[i] = Some(r);
                 if rc.cache.len() > 200_000 { rc.cache.clear(); }
@@ -495,4 +495,112 @@ fn example(l: &str, rc: &mut Reach) -> String {
     let b1: Vec<String> = ord.iter().map(|&i| format!("{{\"kind\":\"{}\",\"cells\":{:?}}}", ps[i].0 as char, ps[i].1)).collect();
     format!("{{\"name\":{:?},\"hold\":{},\"b1sd\":{},\"b1\":[{}],\"ex\":[{}]}}", name,
         if hold == NONE { "null".to_string() } else { format!("\"{}\"", K[(hold - 1) as usize] as char) }, sd, b1.join(","), ex.join(","))
+}
+
+// ───────── bag-2 end shapes ─────────
+/// SETUPS=1 (with NOATK=1): for one board (f = 0), every board reachable after bag 2 is a SHAPE (rows still to clear, h,
+/// hold). A shape covers the (bag-2 order, bag-3 pair) deals on which some play reaches that shape and then a 6-line PC. The
+/// union over shapes is exactly the board's f0 count. Greedy cover: the shape adding the most uncovered deals, ties to the
+/// smaller key, up to TOP (default 5) shapes, stopping once a pick adds under 1% of the PC deals. Each pick carries its own
+/// coverage, its gain, and one worked deal (the lowest new deal of the order with the most new deals): bag 2 played to the
+/// shape, then the best-attack bag-3 PC. Line: `name#tiling|tiling...`.
+fn shape_of(k: Key) -> Key { let (rows, h, hold, _, _, _) = unkey(k); key(&rows, h, hold, 0, -1, -1) }
+struct Fwd { kc: HashMap<(Key, u8), Vec<Key>, FxBuild>, by: HashMap<Key, Vec<(u16, u64)>, FxBuild>, union: Vec<u64>, memo: Memo }
+fn fwd(ctx: &mut Ctx, fw: &mut Fwd, states: &[Key], depth: usize, used: u8, o: usize) {
+    if depth == 7 {
+        let mut seen: HashMap<Key, u64, FxBuild> = HashMap::default();
+        for &s in states {
+            assert!(s != SUCC, "a PC inside bag 2");
+            let v = solve(ctx, &mut fw.memo, s, 7, 0x7f, 0);
+            let mut m = 0u64;
+            for j in 0..42 { if v[j] >= 0 { m |= 1 << j; } }
+            if m == 0 { continue; }
+            *seen.entry(shape_of(s)).or_insert(0) |= m;
+        }
+        for (sh, m) in seen { fw.by.entry(sh).or_default().push((o as u16, m)); fw.union[o] |= m; }
+        return;
+    }
+    let fact: usize = (1..=(6 - depth)).product();
+    let mut j = 0usize;
+    for c in 1..=7u8 {
+        let bit = 1u8 << (c - 1);
+        if used & bit != 0 { continue; }
+        let mut nx: Vec<Key> = Vec::new();
+        let mut seen: std::collections::HashSet<Key, FxBuild> = Default::default();
+        for &s in states {
+            if !fw.kc.contains_key(&(s, c)) {
+                if fw.kc.len() > 2_000_000 { fw.kc.clear(); }
+                let v: Vec<Key> = ctx.kids(s, c).into_iter().map(|x| x.0).collect();
+                fw.kc.insert((s, c), v);
+            }
+            for &ck in &fw.kc[&(s, c)] { if seen.insert(ck) { nx.push(ck); } }
+        }
+        if !nx.is_empty() { fwd(ctx, fw, &nx, depth + 1, used | bit, o + j * fact); }
+        j += 1;
+    }
+}
+/// bag 2 played from `k` along seq[d..7] to a state of shape `target` from which seq[7..9] reaches a PC; steps in order.
+fn reach_shape(ctx: &mut Ctx, fail: &mut std::collections::HashSet<(Key, usize), FxBuild>, k: Key, d: usize, seq: &[u8], target: Key) -> Option<Vec<Step>> {
+    if d == 7 {
+        if shape_of(k) != target { return None; }
+        return plan(ctx, k, &seq[7..9]).map(|(_, st)| st);
+    }
+    if fail.contains(&(k, d)) { return None; }
+    for (ck, s) in ctx.moves(k, seq[d]) {
+        if ck == SUCC { continue; }
+        if let Some(mut rest) = reach_shape(ctx, fail, ck, d + 1, seq, target) { rest.insert(0, s); return Some(rest); }
+    }
+    fail.insert((k, d));
+    None
+}
+fn setups(l: &str, rc: &mut Reach) -> String {
+    let (name, rest) = l.split_once('#').expect("name#tilings");
+    let tls: Vec<Vec<(u8, [u16; 4])>> = rest.split('\t').next().unwrap().split('|').map(pieces).collect();
+    let mut chosen = None;
+    for ps in &tls { if let Some((sd, ord)) = b1order(ps, rc) { if chosen.as_ref().map_or(true, |c: &(u8, Vec<usize>, &Vec<(u8, [u16; 4])>)| sd < c.0) { chosen = Some((sd, ord, ps)); } } }
+    let Some((sd, ord, ps)) = chosen else { return format!("{{\"name\":{:?},\"unbuildable\":true}}", name); };
+    let mut rows = vec![0u16; 6];
+    for p in ps.iter() { for &c in &p.1 { rows[(c / 10) as usize] |= 1 << (c % 10); } }
+    while rows.last() == Some(&0) { rows.pop(); }
+    let hold = if ps.len() == 6 { (K.iter().position(|&k| !ps.iter().any(|p| p.0 == k)).unwrap() + 1) as u8 } else { NONE };
+    let mut ctx = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
+    let t0 = std::time::Instant::now();
+    let start = key(&rows, 6, hold, 0, -1, -1);
+    let mut fw = Fwd { kc: HashMap::default(), by: HashMap::default(), union: vec![0; 5040], memo: Memo { m: HashMap::default(), bytes: 0, nodes: 0 } };
+    fwd(&mut ctx, &mut fw, &[start], 0, 0, 0);
+    let total: u64 = fw.union.iter().map(|m| m.count_ones() as u64).sum();
+    let nshapes = fw.by.len();
+    let top: usize = std::env::var("TOP").ok().and_then(|s| s.parse().ok()).unwrap_or(5);
+    let mut covered = vec![0u64; 5040];
+    let mut keys: Vec<Key> = fw.by.keys().copied().collect();
+    keys.sort();
+    let mut out = vec![];
+    let start_atk = key(&rows, 6, hold, 0, -1, -1);
+    while out.len() < top {
+        let mut best: Option<(u64, Key)> = None;
+        for &sh in &keys {
+            let g: u64 = fw.by[&sh].iter().map(|&(o, m)| (m & !covered[o as usize]).count_ones() as u64).sum();
+            if g > 0 && best.map_or(true, |b| g > b.0) { best = Some((g, sh)); }
+        }
+        let Some((gain, sh)) = best else { break };
+        if !out.is_empty() && gain * 100 < total { break; }
+        let ent = &fw.by[&sh];
+        let cov: u64 = ent.iter().map(|&(_, m)| m.count_ones() as u64).sum();
+        let &(wo, wm) = ent.iter().max_by_key(|&&(o, m)| ((m & !covered[o as usize]).count_ones(), std::cmp::Reverse(o))).unwrap();
+        let newb = wm & !covered[wo as usize];
+        let j = newb.trailing_zeros() as usize;
+        for &(o, m) in ent { covered[o as usize] |= m; }
+        let seq = decode(wo as usize * 42 + j);
+        let mut fail: std::collections::HashSet<(Key, usize), FxBuild> = Default::default();
+        let steps = reach_shape(&mut ctx, &mut fail, start_atk, 0, &seq, sh).expect("witness");
+        let atk: i32 = steps.iter().map(|s| s.atk).sum();
+        let (srows, sh_h, shold, _, _, _) = unkey(sh);
+        let s: String = seq.iter().map(|&c| K[(c - 1) as usize] as char).collect();
+        out.push(format!("{{\"rows\":{:?},\"h\":{},\"hold\":{},\"cov\":{},\"gain\":{},\"order\":{},\"j\":{},\"seq\":\"{}\",\"atk\":{},\"steps\":[{}]}}",
+            srows, sh_h, if shold == NONE { "null".to_string() } else { format!("\"{}\"", K[(shold - 1) as usize] as char) }, cov, gain, wo, j, s, atk,
+            steps.iter().map(step_json).collect::<Vec<_>>().join(",")));
+    }
+    let b1: Vec<String> = ord.iter().map(|&i| format!("{{\"kind\":\"{}\",\"cells\":{:?}}}", ps[i].0 as char, ps[i].1)).collect();
+    format!("{{\"name\":{:?},\"hold\":{},\"b1sd\":{},\"b1\":[{}],\"total\":{},\"shapes\":{},\"setups\":[{}],\"secs\":{:.1}}}", name,
+        if hold == NONE { "null".to_string() } else { format!("\"{}\"", K[(hold - 1) as usize] as char) }, sd, b1.join(","), total, nshapes, out.join(","), t0.elapsed().as_secs_f64())
 }
