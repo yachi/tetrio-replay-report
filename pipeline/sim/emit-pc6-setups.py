@@ -4,7 +4,9 @@
 yachi, 2026-12-05: 「有冇可能每個opening 都show 幾款高機率二巡3巡」. CONSTRUCTED and quarantined like
 analysis/pc6-openers.json: nobody played these deals, report_eligible false, in no count.
 
-  input  <out.tsv>             one line per board with a PC: name#tiling|tiling...
+  input  <out.tsv> [j/n]       one line per board with a PC: name#tiling|tiling...; with j/n only job j's lines of n jobs,
+                               split by cost (the board's pc.secs in pc6-openers.json, heaviest first, each to the job whose
+                               4-worker makespan grows least), heaviest first within the job
   merge  <pc6.jsonl> <out>     analysis/pc6-openers-setups.json from pc6-rs SETUPS=1 NOATK=1 output
   --check                      md5s, every board's total equals its f0 count in pc6-openers.json, the greedy gains are
                                consistent, and every worked deal replays (bag 2 ends on the shape, bag 3 clears all rows)
@@ -45,6 +47,19 @@ def lines(art, em):
     return out
 
 
+def shard(art, ls, j, n, workers=4):
+    import heapq
+    cost = {l: art['boards'][int(l.split('#')[0][1:])]['pc'].get('secs', 0) for l in ls}
+    jobs = [([0.0] * workers, []) for _ in range(n)]
+
+    def after(h, c):
+        h = sorted(h); h[0] += c; return h
+    for l in sorted(ls, key=lambda l: (-cost[l], l)):
+        k = min(range(n), key=lambda k: (max(after(jobs[k][0], cost[l])), k))
+        jobs[k] = (after(jobs[k][0], cost[l]), jobs[k][1] + [l])
+    return jobs[j][1]
+
+
 def check_board(name, r, b):
     assert r['total'] == b['pc']['f0']['n'], f'{name}: total {r["total"]} != f0 {b["pc"]["f0"]["n"]}'
     gains = [s['gain'] for s in r['setups']]
@@ -73,7 +88,11 @@ def main(a):
     em = EX._em()
     art = json.load(open(ART))
     if a[0] == 'input':
-        open(a[1], 'w').write('\n'.join(lines(art, em)) + '\n')
+        ls = lines(art, em)
+        if len(a) > 2:
+            j, n = map(int, a[2].split('/'))
+            ls = shard(art, ls, j, n)
+        open(a[1], 'w').write('\n'.join(ls) + ('\n' if ls else ''))
     elif a[0] == 'merge':
         recs = [json.loads(l) for l in open(a[1]) if l.strip()]
         names = [l.split('#')[0] for l in lines(art, em)]

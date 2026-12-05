@@ -3,8 +3,10 @@ name: pc6-setups
 # A ONE-OFF run of the most-covering bag-2 end shapes per opener on docs/pc6-openers.html (yachi, 2026-12-05:
 # 「有冇可能每個opening 都show 幾款高機率二巡3巡」). pipeline/sim/emit-pc6-setups.py lists one line per board with a PC
 # in analysis/pc6-openers.json; pipeline/sim/pc6-rs with SETUPS=1 groups every bag-2 end state by shape, picks up to
-# five shapes greedily by (bag-2 order, bag-3 pair) deals covered, and plays one deal of each; 12 jobs solve the lines,
-# one job merges them into pc6-openers-setups.json.
+# five shapes greedily by (bag-2 order, bag-3 pair) deals covered, and plays one deal of each. The lines are split over
+# 20 jobs by cost (each board's pc.secs in pc6-openers.json; `input <out> j/n`), each job runs one process per board, four at
+# a time, heaviest first, and writes each board's record as soon as it is done, so a job that times out keeps every board it
+# finished; one job merges them into pc6-openers-setups.json.
 #
 # NOT a gate: nothing on schedule runs it. The committed artefact is checked by `emit-pc6-setups.py --check`.
 
@@ -18,16 +20,16 @@ permissions:
   contents: read
 
 env:
-  ST_JOBS_N: 12
+  ST_JOBS_N: 20
 
 jobs:
   pc6-st-shard:
     runs-on: ubuntu-24.04
-    timeout-minutes: 300
+    timeout-minutes: 358
     strategy:
       fail-fast: false
       matrix:
-        job: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        job: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
@@ -36,22 +38,26 @@ jobs:
         run: cargo build --release --locked --manifest-path pipeline/sim/pc6-rs/Cargo.toml
 
       - name: Solve this job's lines
+        timeout-minutes: 345
         run: |
-          mkdir -p out
-          python3 pipeline/sim/emit-pc6-setups.py input out/all.tsv
-          awk -v j=${{ matrix.job }} -v n="$ST_JOBS_N" '(NR-1) % n == j' out/all.tsv > out/lines.tsv
-          SETUPS=1 NOATK=1 JOBS=4 pipeline/sim/pc6-rs/target/release/pc6 < out/lines.tsv > out/ex${{ matrix.job }}.jsonl
-          [ "$(wc -l < out/ex${{ matrix.job }}.jsonl)" -eq "$(wc -l < out/lines.tsv)" ]
+          mkdir -p out/b
+          python3 pipeline/sim/emit-pc6-setups.py input out/lines.tsv ${{ matrix.job }}/$ST_JOBS_N
+          cut -d'#' -f1 out/lines.tsv | xargs -P 4 -I{} sh -c \
+            'grep "^{}#" out/lines.tsv | SETUPS=1 NOATK=1 JOBS=1 pipeline/sim/pc6-rs/target/release/pc6 > out/b/{}.tmp && mv out/b/{}.tmp out/b/{}.jsonl && echo "{} done $(date -u +%T)"'
+          [ "$(ls out/b/*.jsonl 2>/dev/null | wc -l)" -eq "$(wc -l < out/lines.tsv)" ]
 
       - name: Upload
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: pc6-st-${{ matrix.job }}
-          path: out/ex*.jsonl
+          path: out/b/*.jsonl
+          if-no-files-found: warn
           retention-days: 7
 
   pc6-st-merge:
     needs: pc6-st-shard
+    if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -67,14 +73,19 @@ jobs:
 
       - name: Merge and check
         run: |
-          n=$(ls shards/ex*.jsonl | wc -l); [ "$n" -eq "$ST_JOBS_N" ] || { echo "have $n of $ST_JOBS_N shards"; exit 1; }
-          cat shards/ex*.jsonl > all.jsonl
           mkdir -p pc6-st
+          cat shards/b*.jsonl > pc6-st/all.jsonl
+          python3 pipeline/sim/emit-pc6-setups.py input all.tsv
+          cut -d'#' -f1 all.tsv | sort > want; ls shards | sed 's/\.jsonl$//' | sort > have
+          comm -23 want have > pc6-st/missing.txt
+          if [ -s pc6-st/missing.txt ]; then echo "missing $(wc -l < pc6-st/missing.txt) boards:"; cat pc6-st/missing.txt; exit 1; fi
+          cp pc6-st/all.jsonl all.jsonl
           python3 pipeline/sim/emit-pc6-setups.py merge all.jsonl analysis/pc6-openers-setups.json
           python3 pipeline/sim/emit-pc6-setups.py --check
           cp analysis/pc6-openers-setups.json pc6-st/
 
       - name: Upload
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: pc6-setups
