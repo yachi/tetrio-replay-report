@@ -59,7 +59,10 @@ const MUTANTS = [
 ];
 
 for (const [, , plant] of MUTANTS) plant();
-const r = spawnSync(process.execPath, [path.join(__dirname, 'check.js'), dir], { encoding: 'utf8', maxBuffer: 1 << 28 });
+// Open only the planted pages and the pages their links need (the route's cases, the replay's
+// rounds, index.html's ids); the full-site run in CI is the control for the rest.
+const only = ['index.html', latest, replay, route, 'tst-openers.html'].join(',');
+const r = spawnSync(process.execPath, [path.join(__dirname, 'check.js'), dir, '--only', only], { encoding: 'utf8', maxBuffer: 1 << 28 });
 fs.rmSync(dir, { recursive: true, force: true });
 const out = r.stdout + r.stderr;
 let survived = 0;

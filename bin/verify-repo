@@ -1323,10 +1323,9 @@ def _corrupt(kind, texts):
                             DOCS_STEP + "        if: env.INPUTS_UNCHANGED != '1' && "
                             "(github.event_name == 'schedule')\n")
     elif kind == "step reads an unsupplied runner variable":
-        t[v] = t[v].replace(DOCS_STEP + GATE_LINE +
-                            "        run: python3 bin/build-docs --check --out _site\n",
-                            DOCS_STEP + GATE_LINE +
-                            "        run: python3 bin/build-docs --check --out _site \"$RUNNER_ARCH\"\n")
+        t[v] = t[v].replace(DOCS_STEP + GATE_LINE + "        run: |\n",
+                            DOCS_STEP + GATE_LINE + "        run: |\n"
+                            "          echo \"$RUNNER_ARCH\"\n")
     # ---- the input gate (yachi's decision of 2026-11-17)
     elif kind == "a gated step loses the gate's if":
         t[v] = t[v].replace(DOCS_STEP + GATE_LINE, DOCS_STEP)
