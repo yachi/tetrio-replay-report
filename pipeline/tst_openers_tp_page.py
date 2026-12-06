@@ -36,6 +36,7 @@ import base64
 import copy
 import hashlib
 import itertools
+import time
 from decimal import Decimal
 import html
 import itertools
@@ -3816,7 +3817,12 @@ class _ForkPool:
 
 
 def selftest(repo=REPO):
+    _t0 = time.monotonic()
+
+    def phase(name):  # wall seconds since the selftest started, so a shard's serial part can be told from its pool
+        print(f"  phase {name}: {time.monotonic() - _t0:.1f} s wall", flush=True)
     art, cat = load_inputs(repo)
+    phase("inputs loaded")
     # the indexed bag-1 lookup must answer exactly what the reference scan answers, on every kept board and a stride of the rest
     lib = bag1_library(repo)
     for b in art["boards"] + art["xboards"][::7]:
@@ -3825,6 +3831,7 @@ def selftest(repo=REPO):
     pcxd = load_pcx(repo)
     Lsets = load_sets(repo)
     page = render(art, cat, PR, pcxd, L=Lsets)
+    phase("clean page rendered")
     killed = survived = 0
 
     def rnd(a):
@@ -3835,12 +3842,14 @@ def selftest(repo=REPO):
             return page
 
     builds = load_builds(repo)
+    phase("builds loaded")
 
     # each audit runs in a forked worker (copy-on-write, nothing pickled); the verdicts are read back and
     # reported in submission order at the end, so the counts and the printed lines are the serial run's
     for x in (art, cat, pcxd, builds, Lsets):
         _composite(x)
     audit(page, art, cat, PR, pcxd, builds, Lsets)  # warm the identity memos in the parent: the forked workers inherit them
+    phase("clean audit (memo warm)")
     # the loaded inputs and memos are gigabytes of plain objects: move them out of the collector's reach, so neither the
     # workers' collections (which would traverse, and dirty, the inherited pages) nor the parent's walk them again
     for x in (art, cat, pcxd, builds, Lsets):
@@ -3854,13 +3863,22 @@ def selftest(repo=REPO):
     shard_i, shard_n = (int(v) for v in os.environ.get("TST_SELFTEST_SHARD", "1/1").split("/"))
     _need(1 <= shard_i <= shard_n, f"TST_SELFTEST_SHARD {shard_i}/{shard_n}")
     seen = [0]
+    # parent wall seconds spent building each mutant (the code between two expect calls), split by whether this shard ran it
+    last = [time.monotonic()]
+    built = {"ran": 0.0, "skipped": 0.0}
 
     def expect(label, mutated, want, a=None, c=None, bd=None, px=None, L=None, sp=None):
         k = seen[0]
         seen[0] += 1
+        now = time.monotonic()
+        dt, last[0] = now - last[0], now
         if k % shard_n != shard_i - 1:
+            built["skipped"] += dt
+            print(f"  parent {dt:.2f} s: {label} (other shard)")
             _COPIES.clear()
             return
+        built["ran"] += dt
+        print(f"  parent {dt:.2f} s: {label}")
         args = (mutated, a or art, c or cat, PR, px or pcxd, bd or builds, L or Lsets) + ((None, sp) if sp else ())
         # the copies made since the last mutant are this mutant's; their unedited parts are shared with the clean
         # inputs before the worker forks. The parent drops them here: each is gigabytes, and the closure keeps what it needs
@@ -3872,26 +3890,56 @@ def selftest(repo=REPO):
         def run(args=args):
             if callable(args[0]):  # a mutant page built in the worker, not in the serial parent
                 args = (args[0](),) + args[1:]
+            t0 = time.process_time()
             bad = audit(*args)
-            return json.dumps([bool(bad), str(bad[:2])[:2000]])
+            return json.dumps([bool(bad), str(bad[:2])[:2000], round(time.process_time() - t0, 2)])
         pending.append((label, want, pool.submit(run)))
+
+    def pooled(label, fn):
+        """A mutant that is not a page: fn runs in a forked worker and returns the audit's findings (a list), or None when
+        the edit had nothing to plant. It takes a shard slot like expect, so the orders mutants split over the matrix
+        instead of running serially in every shard's parent."""
+        k = seen[0]
+        seen[0] += 1
+        now = time.monotonic()
+        dt, last[0] = now - last[0], now
+        if k % shard_n != shard_i - 1:
+            built["skipped"] += dt
+            print(f"  parent {dt:.2f} s: {label} (other shard)")
+            return
+        built["ran"] += dt
+        print(f"  parent {dt:.2f} s: {label}")
+
+        def run():
+            t0 = time.process_time()
+            bad = fn()
+            if bad is None:
+                return json.dumps([None, "NOT PLANTED", 0.0])
+            return json.dumps([bool(bad), str(bad[:2])[:2000], round(time.process_time() - t0, 2)])
+        pending.append((label, True, pool.submit(run)))
 
     def report_expects():
         nonlocal killed, survived
+        phase("every mutant submitted")
         pool.drain()
+        phase("pool drained")
         if shard_n > 1:
             print(f"  shard {shard_i}/{shard_n}: {len(pending)} of {seen[0]} mutants")
+        cpu = [0.0]
         for label, want, slot in pending:
             ok, data = slot[0]
             if not ok:
                 raise RuntimeError(f"selftest worker failed on {label!r}:\n{data}")
-            bad, shown = json.loads(data)
+            bad, shown, secs = json.loads(data)
+            cpu[0] += secs
             if bad == want:
                 killed += want
-                print(f'  {"killed" if want else "passed"}: {label}')
+                print(f'  {"killed" if want else "passed"}: {label} [{secs} s cpu]')
             else:
                 survived += 1
                 print(f'  {"SURVIVED" if want else "FAILED control"}: {label} {shown}', file=sys.stderr)
+        print(f"  mutant audits: {cpu[0]:.1f} s cpu over {len(pending)}")
+        print(f"  parent mutant building: {built['ran']:.1f} s wall for this shard's, {built['skipped']:.1f} s for other shards'")
 
     def sub(pattern, fn, flags=0, text=None):
         text = page if text is None else text
@@ -4300,18 +4348,12 @@ def selftest(repo=REPO):
         print("  SURVIVED (control fails): the order lines as built", file=sys.stderr)
 
     def island_mut(label, edit):
-        nonlocal killed, survived
-        isl = copy.deepcopy(good)
-        if edit(isl) is False:
-            print(f"  NOT PLANTED: {label}", file=sys.stderr)
-            survived += 1
-            return
-        if audit_orders(isl, R, orders):
-            killed += 1
-            print(f"  killed: {label}")
-        else:
-            survived += 1
-            print(f"  SURVIVED: {label}", file=sys.stderr)
+        def fn():
+            isl = copy.deepcopy(good)
+            if edit(isl) is False:
+                return None
+            return audit_orders(isl, R, orders)
+        pooled(label, fn)
 
     def first(pred):
         for nm, c in isl_iter(good):
@@ -4338,23 +4380,16 @@ def selftest(repo=REPO):
                                                          for _n, c in isl_iter(isl) if c["pl"]["e"]), False))
 
     def art_mut(label, edit, sec=False, key="plans"):
-        nonlocal killed, survived
-        od = copy.deepcopy(orders)
-        S = od["no180"] if sec else od
-        label = label + (" (no 180)" if sec else "")
-        for card, pl in S[key].items():
-            if edit(pl, S, card) is not False:
-                break
-        else:
-            print(f"  NOT PLANTED: {label}", file=sys.stderr)
-            survived += 1
-            return
-        if audit_orders(build_data(art, cat, R, PR, builds, pcxd, od), R, od):
-            killed += 1
-            print(f"  killed: {label}")
-        else:
-            survived += 1
-            print(f"  SURVIVED: {label}", file=sys.stderr)
+        def fn():
+            od = copy.deepcopy(orders)
+            S = od["no180"] if sec else od
+            for card, pl in S[key].items():
+                if edit(pl, S, card) is not False:
+                    break
+            else:
+                return None
+            return audit_orders(build_data(art, cat, R, PR, builds, pcxd, od), R, od)
+        pooled(label + (" (no 180)" if sec else ""), fn)
     ranked_names = {r["name"] for r, _ in R}
 
     def easy_is_best(pl, S, card):
@@ -4519,7 +4554,7 @@ def selftest(repo=REPO):
     island_mut("a no-180 n_inf edited", lambda isl: next((c["d1"][0].__setitem__(1, c["d1"][0][1] + 1)
                                                          for _n, c in isl_iter(isl) if c["d1"] and c["d1"][0]), False))
     expect("an order line edited in the orders artefact",
-           render(art, cat, PR, pcxd, None, L=Lsets, orders={**orders, "orders": {**orders["orders"], next(iter(orders["orders"])):
+           lambda: render(art, cat, PR, pcxd, None, L=Lsets, orders={**orders, "orders": {**orders["orders"], next(iter(orders["orders"])):
                                                                   {**next(iter(orders["orders"].values())), "n": [0, 0, 0, 1]}}}),
            True)
     report_expects()
