@@ -264,6 +264,158 @@ fn seq_solve(ctx: &mut Ctx, memo: &mut HashMap<(Key, u8), i8, FxBuild>, k: Key, 
     if best != -2 { memo.insert((k, depth as u8), best); }
     best
 }
+
+// ───────── sound attack upper bound (Neon round 3) ─────────
+/// Geometry-free relaxation: from `r` lines left, `l` locks left (exact: empties/4), at most `t` T-spins and `q` quads
+/// available (T / I among hold + pieces still to come), B2B `b` and combo `c` as lock_attack keeps them, the best
+/// attack any sequence of abstract locks earns, the PC's +10 included. Every real play is one such sequence (minis are
+/// actions too), so this bounds the real future attack from above. i16::MIN = no sequence clears exactly r in l.
+struct Ub { m: HashMap<u32, i16, FxBuild>, q: HashMap<u64, i16, FxBuild>, qs: [u8; 14] }
+impl Ub {
+    fn get(&mut self, r: i32, l: i32, t: i32, q: i32, b: i32, c: i32) -> i16 {
+        if r == 0 { return if l == 0 { 0 } else { i16::MIN }; }
+        if l <= 0 { return i16::MIN; }
+        let (b, c) = (b.min(14), c.min(14));
+        let k = (r as u32) | (l as u32) << 4 | (t as u32) << 9 | (q as u32) << 11 | ((b + 1) as u32) << 13 | ((c + 1) as u32) << 17;
+        if let Some(&v) = self.m.get(&k) { return v; }
+        let mut best = i16::MIN;
+        // a lock that clears nothing (b2b kept, combo broken)
+        if l > 1 { let s = self.get(r, l - 1, t, q, b, -1); if s > best { best = s; } }
+        // clears: (lines, spin, uses T, uses I)
+        for &(n, sp, ut, ui) in &[(1,0,0,0),(2,0,0,0),(3,0,0,0),(4,0,0,1),(1,1,1,0),(2,1,1,0),(1,2,1,0),(2,2,1,0),(3,2,1,0)] {
+            if n > r || ut > t || ui > q { continue; }
+            let last = n == r;
+            if last != (l == 1) { continue; }
+            let (a, nb, nc) = lock_attack(b, c, n, sp as u8, last);
+            let s = if last { 0 } else { self.get(r - n, l - 1, t - ut, q - ui, nb, nc) };
+            if s == i16::MIN { continue; }
+            let v = s + a as i16;
+            if v > best { best = v; }
+        }
+        self.m.insert(k, best);
+        best
+    }
+    /// queue-aware bound for fixed deal `qs`: d pieces consumed, hold piece, f = just held, r rows, l locks left.
+    /// Same action set as `get`, but each lock's piece is the current or the held one (I: up to 4 lines, O: up to 2,
+    /// others up to 3; only T spins), so the T's and I's must arrive in the deal's order through one hold slot.
+    fn qget(&mut self, d: i32, hold: u8, f: u8, r: i32, l: i32, b: i32, c: i32) -> i16 {
+        if r == 0 { return if l == 0 { 0 } else { i16::MIN }; }
+        if l <= 0 || d >= 14 { return i16::MIN; }
+        let (b, c) = (b.min(14), c.min(14));
+        let k = (d as u64) | (hold as u64) << 4 | (f as u64) << 8 | (r as u64) << 9 | (l as u64) << 13 | ((b + 1) as u64) << 18 | ((c + 1) as u64) << 22;
+        if let Some(&v) = self.q.get(&k) { return v; }
+        let cur = self.qs[d as usize];
+        let mut best = i16::MIN;
+        // (piece placed, next hold)
+        let mut opts: [(u8, u8); 2] = [(cur, hold), (0, 0)]; let mut no = 1;
+        if f == 0 {
+            if hold == NONE { let s = self.qget(d + 1, cur, 1, r, l, b, c); if s > best { best = s; } }
+            else if hold != cur { opts[1] = (hold, cur); no = 2; }
+        }
+        for &(pc, nh) in &opts[..no] {
+            if l > 1 { let s = self.qget(d + 1, nh, 0, r, l - 1, b, -1); if s > best { best = s; } }
+            let maxn = match pc { 1 => 4, 2 => 2, _ => 3 };
+            for &(n, sp) in &[(1, 0u8), (2, 0), (3, 0), (4, 0), (1, 1), (2, 1), (1, 2), (2, 2), (3, 2)] {
+                if n > r || n > maxn || (sp > 0 && pc != 3) { continue; }
+                let last = n == r;
+                if last != (l == 1) { continue; }
+                let (a, nb, nc) = lock_attack(b, c, n, sp, last);
+                let s = if last { 0 } else { self.qget(d + 1, nh, 0, r - n, l - 1, nb, nc) };
+                if s == i16::MIN { continue; }
+                let v = s + a as i16;
+                if v > best { best = v; }
+            }
+        }
+        self.q.insert(k, best);
+        best
+    }
+    fn deal(&mut self, seq: &[u8; 14]) { if self.qs != *seq { self.qs = *seq; self.q.clear(); } }
+    /// bound for a live state at `depth` of fixed deal `seq`.
+    fn of(&mut self, k: Key, seq: &[u8; 14], depth: usize) -> i16 {
+        if std::env::var("QUB").is_ok() {
+            self.deal(seq);
+            let (rows, h, hold, f, b2b, combo) = unkey(k);
+            let filled: u32 = (0..h as usize).map(|y| rows.get(y).copied().unwrap_or(0).count_ones()).sum();
+            let l = (10 * h - filled as i32) / 4;
+            return self.qget(depth as i32, hold, f, h, l, b2b, combo);
+        }
+        let (rows, h, hold, _f, b2b, combo) = unkey(k);
+        let filled: u32 = (0..h as usize).map(|y| rows.get(y).copied().unwrap_or(0).count_ones()).sum();
+        let l = (10 * h - filled as i32) / 4;
+        let left = &seq[depth..];
+        let t = (left.iter().filter(|&&p| p == 3).count() + (hold == 3) as usize).min(3) as i32;
+        let q = (left.iter().filter(|&&p| p == 1).count() + (hold == 1) as usize).min(3) as i32;
+        self.get(h, l, t, q, b2b, combo)
+    }
+}
+/// decision query: is there an 8-line PC from `k` earning at least `need` more attack? Returns the witness's future
+/// attack. memo holds a proven upper bound on the future attack of (state, depth); it stays valid across queries.
+fn dfs_need(ctx: &mut Ctx, ub: &mut Ub, memo: &mut HashMap<(Key, u8), i16, FxBuild>, k: Key, seq: &[u8; 14], depth: usize, need: i32, nodes: &mut u64) -> Option<i32> {
+    if k == SUCC { return if need <= 0 { Some(0) } else { None }; }
+    if depth == 14 { return None; }
+    let mut cap = ub.of(k, seq, depth) as i32;
+    if let Some(&m) = memo.get(&(k, depth as u8)) { cap = cap.min(m as i32); }
+    if cap < need { return None; }
+    if memo.len() >= budget() || *nodes >= LIM.with(|c| c.get()) { return Some(-1000); }
+    *nodes += 1;
+    let mut ks = ctx.kids(k, seq[depth]);
+    if order_on() {
+        if need <= 10 { ks.sort_by_key(|&(ck, _)| low_score(ck)); }
+        else { let mut v: Vec<(i32, Key, i32)> = ks.into_iter().map(|(ck, a)| (-(a + if ck == SUCC { 0 } else { ub.of(ck, seq, depth + 1) as i32 }), ck, a)).collect(); v.sort(); ks = v.into_iter().map(|(_, ck, a)| (ck, a)).collect(); }
+    }
+    let mut best = -1i32;
+    for (ck, a) in ks {
+        if let Some(w) = dfs_need(ctx, ub, memo, ck, seq, depth + 1, need - a, nodes) {
+            if w == -1000 { return Some(-1000); }
+            return Some(w + a);
+        }
+        // the child's proven bound on its future attack (-1 = no PC)
+        let cb = if ck == SUCC { 0 } else {
+            let mut v = ub.of(ck, seq, depth + 1) as i32;
+            if let Some(&m) = memo.get(&(ck, depth as u8 + 1)) { v = v.min(m as i32); }
+            v
+        };
+        if cb >= 0 { best = best.max(cb + a); }
+    }
+    // every child failed: future attack < need; any PC earns >= 10, so a bound under 10 means no PC
+    let mut v = best.min(need - 1);
+    if v < 10 { v = -1; }
+    let e = memo.entry((k, depth as u8)).or_insert(i16::MAX);
+    *e = (*e).min(v as i16);
+    None
+}
+/// exact best attack of a fixed deal by rising thresholds: -1 = no PC, -2 = budget hit (then lo = proven lower bound).
+fn exact_max(ctx: &mut Ctx, ub: &mut Ub, start: Key, seq: &[u8; 14], nodes: &mut u64) -> (i32, i32) {
+    let mut memo: HashMap<(Key, u8), i16, FxBuild> = HashMap::default();
+    let mut need = 0; let mut lo = -1;
+    loop {
+        match dfs_need(ctx, ub, &mut memo, start, seq, 0, need, nodes) {
+            None => return (lo, lo),
+            Some(-1000) => return (-2, lo),
+            Some(w) => { if std::env::var("PER").is_ok() { eprintln!("  hit {} nodes {} memo {} t {:.1}", w, nodes, memo.len(), now()); } lo = w; need = w + 1; }
+        }
+    }
+}
+
+thread_local! { static LIM: std::cell::Cell<u64> = std::cell::Cell::new(u64::MAX); }
+/// tiered queries on one deal: per tau, 1 = proven attack >= tau, 0 = proven < tau, 2 = undecided (node budget).
+fn tiers(ctx: &mut Ctx, ub: &mut Ub, start: Key, seq: &[u8; 14], taus: &[i32], per: u64, nodes: &mut u64) -> (Vec<u8>, i32) {
+    let mut memo: HashMap<(Key, u8), i16, FxBuild> = HashMap::default();
+    let mut out = vec![]; let mut lo = -1; let mut dead = false;
+    for &t in taus {
+        if dead { out.push(0); continue; }
+        if lo >= t { out.push(1); continue; }
+        LIM.with(|c| c.set(*nodes + per));
+        match dfs_need(ctx, ub, &mut memo, start, seq, 0, t, nodes) {
+            None => { out.push(0); dead = true; }
+            Some(-1000) => out.push(2),
+            Some(w) => { lo = lo.max(w); out.push(1); }
+        }
+    }
+    LIM.with(|c| c.set(u64::MAX));
+    (out, lo)
+}
+
 fn order_on() -> bool { static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("NOORDER").is_err()) }
 /// move ordering only (never a prune): prefer children whose low rows are fuller.
 fn low_score(k: Key) -> u64 {
@@ -278,20 +430,43 @@ fn mc(ctx: &mut Ctx, start: Key, n: usize, pm: &[Vec<u8>]) -> String {
     let mut x: u64 = std::env::var("MC_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(12345);
     let mut rnd = || { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x };
     let first = noatk();
-    let (mut hit, mut atk, mut nodes, mut unk) = (0u64, 0u64, 0u64, 0u64);
+    let (mut hit, mut atk, mut nodes, mut unk, mut p_yes) = (0u64, 0u64, 0u64, 0u64, 0u64);
     let t0 = now(); let mut tmax = 0f64;
+    let mut ub = Ub { m: HashMap::default(), q: HashMap::default(), qs: [0; 14] };
     for _ in 0..n {
         let (a, b) = ((rnd() % 5040) as usize, (rnd() % 5040) as usize);
         let mut seq = [0u8; 14];
         for i in 0..7 { seq[i] = K.iter().position(|&k| k == pm[a][i]).unwrap() as u8 + 1; seq[7 + i] = K.iter().position(|&k| k == pm[b][i]).unwrap() as u8 + 1; }
         let mut memo: HashMap<(Key, u8), i8, FxBuild> = HashMap::default();
         let t = now();
-        let r = seq_solve(ctx, &mut memo, start, &seq, 0, first);
+        if let Ok(tau) = std::env::var("PC_TAU") {
+            // stage 1: exact PC existence (first hit), then a node-budgeted query "attack >= tau" on PC deals
+            let tau: i32 = tau.parse().unwrap();
+            let per: u64 = std::env::var("TIER_NODES").ok().and_then(|s| s.parse().ok()).unwrap_or(200_000);
+            let r = seq_solve(ctx, &mut memo, start, &seq, 0, true) as i32;
+            nodes += memo.len() as u64;
+            if r >= 0 {
+                hit += 1;
+                if r >= tau { p_yes += 1; }
+                else { match tiers(ctx, &mut ub, start, &seq, &[tau], per, &mut nodes).0[0] { 1 => p_yes += 1, 2 => unk += 1, _ => {} } }
+            }
+            tmax = tmax.max(now() - t);
+            continue;
+        }
+        if let Ok(ts) = std::env::var("TIERS") {
+            let taus: Vec<i32> = ts.split(',').map(|x| x.parse().unwrap()).collect();
+            let per: u64 = std::env::var("TIER_NODES").ok().and_then(|s| s.parse().ok()).unwrap_or(2_000_000);
+            let (o, lo) = tiers(ctx, &mut ub, start, &seq, &taus, per, &mut nodes);
+            eprint!("{}:{} ", o.iter().map(|x| x.to_string()).collect::<String>(), lo);
+            tmax = tmax.max(now() - t);
+            continue;
+        }
+        let r = if std::env::var("EXACT").is_ok() { let (r, lo) = exact_max(ctx, &mut ub, start, &seq, &mut nodes); if std::env::var("PER").is_ok() { eprint!("{}:{} ", r, lo); } r as i8 } else { seq_solve(ctx, &mut memo, start, &seq, 0, first) };
         tmax = tmax.max(now() - t);
         nodes += memo.len() as u64;
         if r >= 0 { hit += 1; atk += r as u64; } else if r == -2 { unk += 1; }
     }
-    format!("\"mc\":{},\"unk\":{},\"hit\":{},\"atk\":{},\"nodes\":{},\"t\":{:.2},\"tmax\":{:.3},", n, unk, hit, atk, nodes, now() - t0, tmax)
+    format!("\"mc\":{},\"unk\":{},\"hit\":{},\"atk\":{},\"yes\":{},\"nodes\":{},\"t\":{:.2},\"tmax\":{:.3},", n, unk, hit, atk, p_yes, nodes, now() - t0, tmax)
 }
 /// sound prune: a column filled in every row still to clear is a wall no piece can cross (clears keep it full), so the
 /// empty cells between two walls must be a whole number of pieces.
