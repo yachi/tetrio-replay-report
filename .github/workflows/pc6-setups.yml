@@ -16,9 +16,6 @@ name: pc6-setups
 
 on:
   workflow_dispatch:
-  push:   # TEMPORARY: the first run, from this branch (dispatch needs the file on main); removed before merge
-    branches: [claude/pc6-setups-179649495321705]
-    paths: [.github/workflows/pc6-setups.yml]
 
 permissions:
   contents: read
