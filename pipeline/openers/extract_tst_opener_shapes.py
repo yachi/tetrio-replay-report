@@ -46,7 +46,7 @@ HERE = Path(__file__).resolve().parent
 SHAPES = HERE / 'tst-openers-shapes.json'
 ENUM = HERE / 'tst-openers-shapes-enum.json'
 ENUM_SHA256 = 'a6144ac745823b87391a25d689fb556ba7b61860f27fecc2565574258f58ad6f'
-ENUM_MIN_PC3 = 5040 * 85 // 100  # enum_pc3 must EXCEED this (yachi 2026-11-29: over 85%)
+ENUM_MIN_PC3 = 5040 * 92 // 100  # pc3 must EXCEED this (yachi 2026-12-06: over 92%; 85% until then)
 SCHEMA = 'tst-opener-shapes/1'
 
 FULL_CELLS = 52
@@ -407,11 +407,12 @@ def verify_enum(enum, data):
     """Problems of the enumerated-finish file against the hand catalogue. Tags: enum-schema, enum-survey,
     enum-clear3, enum-clash, enum-dup, enum-pc3. Each shape is re-checked from its own cells: the
     survey rule, a stood T slot clearing exactly three rows that tsts() also finds, no catalogue shape
-    in either hand, no other enum shape in either hand, and enum_pc3 over 85% of 5040."""
+    in either hand, no other enum shape in either hand, pc3 (the sound solver's count) over 92% of 5040, and enum_pc3 (the
+    enumerator's lower bound) no larger than pc3."""
     probs = []
     bad = lambda t, m: probs.append((t, m))
     src = enum.get('source', {})
-    if enum.get('schema') != 'tst-openers-shapes-enum/1' or src.get('artifact_sha256') != ENUM_SHA256:
+    if enum.get('schema') != 'tst-openers-shapes-enum/2' or src.get('artifact_sha256') != ENUM_SHA256:
         bad('enum-schema', 'schema or the enumeration artifact sha256 is not the recorded one')
     cat = set()
     for s in data['shapes']:
@@ -439,8 +440,10 @@ def verify_enum(enum, data):
             if kk in seen:
                 bad('enum-dup', f'E{i}: the same finish as E{seen[kk]} (either hand)')
         seen.setdefault(k, i)
-        if not isinstance(s.get('enum_pc3'), int) or not ENUM_MIN_PC3 < s['enum_pc3'] <= 5040:
-            bad('enum-pc3', f'E{i}: enum_pc3 is not over 85% of 5040')
+        if not isinstance(s.get('pc3'), int) or not ENUM_MIN_PC3 < s['pc3'] <= 5040:
+            bad('enum-pc3', f'E{i}: pc3 is not over 92% of 5040')
+        elif not isinstance(s.get('enum_pc3'), int) or not 0 <= s['enum_pc3'] <= s['pc3']:
+            bad('enum-pc3', f'E{i}: enum_pc3 is not a lower bound of pc3')
         if s.get('names') != [f'窮舉收尾形 E{i}']:
             bad('enum-schema', f'E{i}: name is not the generated one')
     return probs
@@ -570,13 +573,14 @@ def selftest():
         e['shapes'][3].update(cells=[[9 - x, y] for x, y in a['cells']], tst=[[9 - x, y] for x, y in a['tst']])
 
     def e_pc3(e):
-        e['shapes'][4]['enum_pc3'] = ENUM_MIN_PC3
+        e['shapes'][4]['pc3'] = ENUM_MIN_PC3
 
     emutant('e: an enum cell moved', e_move, 'enum-survey')
     emutant('e: an enum slot moved up', e_slot, 'enum-clear3')
     emutant('e: an enum shape is a catalogue shape mirrored', e_clash, 'enum-clash')
     emutant('e: two enum shapes are mirrors', e_dup, 'enum-dup')
-    emutant('e: enum_pc3 at exactly 85%', e_pc3, 'enum-pc3')
+    emutant('e: pc3 at exactly 92%', e_pc3, 'enum-pc3')
+    emutant('e: enum_pc3 above pc3', lambda e: e['shapes'][5].update(enum_pc3=e['shapes'][5]['pc3'] + 1), 'enum-pc3')
     emutant('e: the artifact sha256 changed', lambda e: e['source'].update(artifact_sha256='0' * 64), 'enum-schema')
 
     # control: the synthetic wikitext of the unmutated file must verify, or the wikitext mutants mean nothing
@@ -604,7 +608,7 @@ def main(argv=None):
     enum = json.loads(ENUM.read_text())
     probs += verify_enum(enum, data)
     print(f'enumerated finishes: {len(enum["shapes"])}, each 52 cells, a stood T clearing three rows, '
-          f'in no catalogue hand and no other enum hand, enum_pc3 over 85%')
+          f'in no catalogue hand and no other enum hand, pc3 over 92%')
     for tag, msg in probs:
         print(f'FAIL [{tag}] {msg}')
     print(f'shapes: {len(data["shapes"])}, ids unique, every slot a stood T clearing three rows; '
