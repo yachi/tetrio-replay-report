@@ -66,19 +66,39 @@ fn solve(b1: &[(u8, [u16; 4])], b2: &[(u8, [u16; 4])], tst: &[u16; 4], rc: &mut 
     let fo = occ(full);
     let tst_ok = rc.get(fo, sym_of(b'T')).iter().any(|f| f.0 == *tst && f.1 == 2);
     best[full as usize] = 0;
+    // legal moves out of every mask reachable from 0, in piece order: (i, cost). Masks no play reaches never
+    // touch best[0] or the walk below, so the reach search is asked only about the boards a play can stand on.
+    let mut legal: Vec<Vec<(usize, u32)>> = vec![vec![]; 1 << n];
+    let mut seen = vec![false; 1 << n];
+    seen[0] = true;
+    // every edge raises popcount, so visiting masks by popcount visits each one after all its predecessors
+    let mut by_pop: Vec<Vec<u32>> = vec![vec![]; n + 1];
+    by_pop[0].push(0);
+    for k in 0..n {
+        let layer = std::mem::take(&mut by_pop[k]);
+        for &m in &layer {
+            let o = occ(m);
+            for i in 0..n {
+                if m >> i & 1 == 1 { continue; }
+                if ps[i].2 == 1 && m & b1m != b1m { continue; }
+                if !rc.get(o, sym_of(ps[i].0)).iter().any(|f| f.0 == ps[i].1) { continue; }
+                let m2 = m | 1 << i;
+                legal[m as usize].push((i, sd_cost(o, &ps[i].1)));
+                if !seen[m2 as usize] { seen[m2 as usize] = true; by_pop[k + 1].push(m2); }
+            }
+        }
+        by_pop[k] = layer;
+    }
     // moves out of m, in piece order: (i, cost)
     let mut mv: Vec<Vec<(usize, u32)>> = vec![vec![]; 1 << n];
-    for m in (0..full).rev() {
-        let o = occ(m);
-        for i in 0..n {
-            if m >> i & 1 == 1 { continue; }
-            if ps[i].2 == 1 && m & b1m != b1m { continue; }
-            let m2 = m | 1 << i;
-            if best[m2 as usize] == INF { continue; }
-            if !rc.get(o, sym_of(ps[i].0)).iter().any(|f| f.0 == ps[i].1) { continue; }
-            let c = sd_cost(o, &ps[i].1);
-            mv[m as usize].push((i, c));
-            best[m as usize] = best[m as usize].min(c + best[m2 as usize]);
+    for k in (0..n).rev() {
+        for &m in &by_pop[k] {
+            for &(i, c) in &legal[m as usize] {
+                let m2 = m | 1 << i;
+                if best[m2 as usize] == INF { continue; }
+                mv[m as usize].push((i, c));
+                best[m as usize] = best[m as usize].min(c + best[m2 as usize]);
+            }
         }
     }
     if best[0] == INF { return (None, 0, tst_ok); }
@@ -112,12 +132,19 @@ fn orders(b1: &[(u8, [u16; 4])], b2: &[(u8, [u16; 4])], tst: &[u16; 4], pm: &[Ve
     assert!(left.len() == 1, "bag 1 leaves exactly one kind out");
     let h0 = left.pop().unwrap();
     // edge[m][i]: the soft-drop cost of placing b2[i] on bag 1 plus the pieces in m
+    // only masks reachable from 0 by edges: the play below starts at 0 and moves along edges only
     let mut edge: Vec<Vec<Option<u8>>> = vec![vec![None; n]; 1 << n];
+    let mut seen = vec![false; 1 << n];
+    seen[0] = true;
     for m in 0..=full {
+        if !seen[m as usize] { continue; }
         let o = occ(m);
         for i in 0..n {
             if m >> i & 1 == 1 { continue; }
-            if rc.get(o, sym_of(b2[i].0)).iter().any(|f| f.0 == b2[i].1) { edge[m as usize][i] = Some(sd_cost(o, &b2[i].1) as u8); }
+            if rc.get(o, sym_of(b2[i].0)).iter().any(|f| f.0 == b2[i].1) {
+                edge[m as usize][i] = Some(sd_cost(o, &b2[i].1) as u8);
+                seen[(m | 1 << i) as usize] = true;
+            }
         }
     }
     let mut out = String::with_capacity(pm.len());

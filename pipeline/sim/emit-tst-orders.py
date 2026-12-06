@@ -192,7 +192,7 @@ def terms_of(pre):
 
 
 def pc(x):
-    return bin(x).count("1")
+    return x.bit_count()
 
 
 def cover(pre, terms, R, ok, tgt):
@@ -202,10 +202,11 @@ def cover(pre, terms, R, ok, tgt):
     rs = []
     while tgt:
         best, bn = None, 0
+        bad = R & ~ok
         for c, m in terms:
-            if m & R & ~ok:
+            if m & bad:
                 continue
-            g = pc(m & tgt)
+            g = (m & tgt).bit_count()
             if g > bn or (g == bn and g and len(c) < len(best[0])):
                 best, bn = (c, m), g
         if not best:
