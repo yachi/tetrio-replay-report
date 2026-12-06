@@ -36,6 +36,7 @@ import base64
 import copy
 import hashlib
 import itertools
+import time
 from decimal import Decimal
 import html
 import itertools
@@ -3872,8 +3873,9 @@ def selftest(repo=REPO):
         def run(args=args):
             if callable(args[0]):  # a mutant page built in the worker, not in the serial parent
                 args = (args[0](),) + args[1:]
+            t0 = time.process_time()
             bad = audit(*args)
-            return json.dumps([bool(bad), str(bad[:2])[:2000]])
+            return json.dumps([bool(bad), str(bad[:2])[:2000], round(time.process_time() - t0, 2)])
         pending.append((label, want, pool.submit(run)))
 
     def report_expects():
@@ -3881,17 +3883,20 @@ def selftest(repo=REPO):
         pool.drain()
         if shard_n > 1:
             print(f"  shard {shard_i}/{shard_n}: {len(pending)} of {seen[0]} mutants")
+        cpu = [0.0]
         for label, want, slot in pending:
             ok, data = slot[0]
             if not ok:
                 raise RuntimeError(f"selftest worker failed on {label!r}:\n{data}")
-            bad, shown = json.loads(data)
+            bad, shown, secs = json.loads(data)
+            cpu[0] += secs
             if bad == want:
                 killed += want
-                print(f'  {"killed" if want else "passed"}: {label}')
+                print(f'  {"killed" if want else "passed"}: {label} [{secs} s cpu]')
             else:
                 survived += 1
                 print(f'  {"SURVIVED" if want else "FAILED control"}: {label} {shown}', file=sys.stderr)
+        print(f"  mutant audits: {cpu[0]:.1f} s cpu over {len(pending)}")
 
     def sub(pattern, fn, flags=0, text=None):
         text = page if text is None else text
