@@ -10,6 +10,11 @@ name: pc6-setups
 # and writes each as soon as it is done; the merge job unions each split board's parts (SETUPS_MERGE), checks that no
 # task is missing, and merges everything into pc6-openers-setups.json.
 #
+# A rerun leaves out what an earlier run finished: pipeline/sim/pc6-setups-done.txt lists its tasks ("board part"), and the
+# merge job downloads that run's artifacts (PREV_RUN) beside this one's. Run 47570640653 hit the 345-minute limit with 137 of
+# 432 tasks done (SETUPS took about 25 s of CI wall per pc.secs, not the 3.4 s assumed), so the rest goes over 40 jobs of
+# about three hours, two waves under the ~20 concurrent runner cap (yachi chose this, 2026-12-06).
+#
 # NOT a gate: nothing on schedule runs it. The committed artefact is checked by `emit-pc6-setups.py --check`.
 
 on:
@@ -20,9 +25,12 @@ on:
 
 permissions:
   contents: read
+  actions: read   # the merge job downloads PREV_RUN's artifacts
 
 env:
-  ST_JOBS_N: 20
+  ST_JOBS_N: 40
+  DONE: pipeline/sim/pc6-setups-done.txt
+  PREV_RUN: 47570640653
 
 jobs:
   pc6-st-shard:
@@ -31,7 +39,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+        job: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+              20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
@@ -43,7 +52,7 @@ jobs:
         timeout-minutes: 345
         run: |
           mkdir -p out/b
-          python3 pipeline/sim/emit-pc6-setups.py input out/lines.tsv ${{ matrix.job }}/$ST_JOBS_N
+          python3 pipeline/sim/emit-pc6-setups.py input out/lines.tsv ${{ matrix.job }}/$ST_JOBS_N $DONE
           cat > out/task.sh <<'SH'
           set -eu
           n=$1; p=$2; bin=pipeline/sim/pc6-rs/target/release/pc6
@@ -84,10 +93,21 @@ jobs:
           path: shards
           merge-multiple: true
 
+      - name: Download the earlier run's shards
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          pattern: pc6-st-*
+          path: shards
+          merge-multiple: true
+          run-id: ${{ env.PREV_RUN }}
+          github-token: ${{ github.token }}
+
       - name: Merge and check
         run: |
           mkdir -p pc6-st
-          python3 pipeline/sim/emit-pc6-setups.py input all.tsv all/$ST_JOBS_N
+          python3 pipeline/sim/emit-pc6-setups.py input all.tsv   # every board's line; the task list is kept below
+          python3 pipeline/sim/emit-pc6-setups.py input new.tsv all/$ST_JOBS_N $DONE
+          cat new.tsv.tasks $DONE > all.tsv.tasks
           awk '{print ($2 == "-") ? $1 ".jsonl" : $1 "." $2 ".part.gz"}' all.tsv.tasks | sort > want
           ls shards | sort > have
           comm -23 want have > pc6-st/missing.txt
