@@ -19,32 +19,6 @@ type Best = Option<((u32, u32), Vec<Step>)>;
 
 pub struct Over;
 
-fn regions_ok(rows: &[u16], h: i32) -> bool {
-    let n = (h * W) as usize;
-    let mut empty = [0u8; 160];
-    for y in 0..h as usize {
-        let m = rows.get(y).copied().unwrap_or(0);
-        for x in 0..W as usize { empty[y * 10 + x] = if m >> x & 1 != 0 { 0 } else { 1 }; }
-    }
-    let mut st: Vec<usize> = Vec::with_capacity(64);
-    for s in 0..n {
-        if empty[s] == 0 { continue; }
-        let mut cnt = 0;
-        empty[s] = 0;
-        st.push(s);
-        while let Some(c) = st.pop() {
-            cnt += 1;
-            let (x, y) = (c % 10, c / 10);
-            if x > 0 && empty[c - 1] != 0 { empty[c - 1] = 0; st.push(c - 1); }
-            if x < 9 && empty[c + 1] != 0 { empty[c + 1] = 0; st.push(c + 1); }
-            if y > 0 && empty[c - 10] != 0 { empty[c - 10] = 0; st.push(c - 10); }
-            if (y as i32) < h - 1 && empty[c + 10] != 0 { empty[c + 10] = 0; st.push(c + 10); }
-        }
-        if cnt % 4 != 0 { return false; }
-    }
-    true
-}
-
 pub struct Search<'a> {
     seq: &'a [u8],
     memo: HashMap<(Vec<u16>, i32, u8, u8, i64), Best>,
@@ -71,7 +45,7 @@ impl<'a> Search<'a> {
 
     pub fn rec(&mut self, rows: &[u16], h: i32, cur: u8, hold: u8, ptr: i64) -> Result<Best, Over> {
         if h == 0 && rows.is_empty() { return Ok(Some(((0, 0), vec![]))); }
-        if !regions_ok(rows, h) { return Ok(None); }
+        if !pc_solver_rs::solver::cols_ok(rows, h) { return Ok(None); }
         let need4 = (h * W - filled(rows)) as i64;
         let avail = self.seq.len() as i64 - ptr + 1 + if hold != NONE { 1 } else { 0 };
         if avail * 4 < need4 { return Ok(None); }

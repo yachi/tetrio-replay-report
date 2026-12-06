@@ -11,7 +11,7 @@
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
 
-use crate::srs::{piece_index, srs_placements, PIECES};
+use crate::srs::{piece_index, piece_shape_masks, shape_mask, srs_placements_bits, PIECES};
 
 pub const W: i32 = 10;
 const FULL: u16 = (1 << W) - 1;
@@ -30,7 +30,14 @@ impl Hasher for Fx {
     #[inline]
     fn write_u128(&mut self, i: u128) { self.write_u64(i as u64); self.write_u64((i >> 64) as u64); }
     #[inline]
-    fn finish(&self) -> u64 { self.0 }
+    fn finish(&self) -> u64 {
+        // A murmur3 fmix64 finaliser: Fx alone leaves u128 keys' high bits poorly mixed into the
+        // low bits hashbrown indexes by, which perf measured as the memo's insert cost.
+        let mut z = self.0;
+        z ^= z >> 33; z = z.wrapping_mul(0xff51_afd7_ed55_8ccd);
+        z ^= z >> 33; z = z.wrapping_mul(0xc4ce_b9fe_1a85_ec53);
+        z ^ (z >> 33)
+    }
 }
 pub type FxBuild = BuildHasherDefault<Fx>;
 
@@ -53,7 +60,6 @@ pub struct Budget;
 // ── movegen caches (a cache never changes an answer) ──
 type GenCache = HashMap<(u128, u8, i32), std::rc::Rc<[[u8; 4]]>, FxBuild>;
 thread_local! {
-    static SRS_CACHE: std::cell::RefCell<GenCache> = Default::default();
     static ENG_CACHE: std::cell::RefCell<GenCache> = Default::default();
     static ENG180_CACHE: std::cell::RefCell<GenCache> = Default::default();
 }
@@ -73,11 +79,14 @@ fn engine_gen(rows: &[u16], piece: u8, h: i32, no180: bool) -> Vec<[u8; 4]> {
 }
 
 pub fn placements(gen: Gen, rows: &[u16], piece: u8, h: i32) -> std::rc::Rc<[[u8; 4]]> {
+    // The bit-parallel SRS movegen costs less than a cache lookup (the cache missed 98% of the
+    // time), so it is not cached.
+    if gen == Gen::Srs { return srs_placements_bits(rows, piece_index(piece).expect("bad piece"), h).into(); }
     let key = (rows_key(rows), piece, h);
-    let cache = match gen { Gen::Srs => &SRS_CACHE, Gen::Engine => &ENG_CACHE, Gen::EngineNo180 => &ENG180_CACHE };
+    let cache = match gen { Gen::Srs => unreachable!(), Gen::Engine => &ENG_CACHE, Gen::EngineNo180 => &ENG180_CACHE };
     if let Some(v) = cache.with(|c| c.borrow().get(&key).cloned()) { return v; }
     let v: std::rc::Rc<[[u8; 4]]> = match gen {
-        Gen::Srs => srs_placements(rows, piece_index(piece).expect("bad piece"), h).into(),
+        Gen::Srs => unreachable!(),
         Gen::Engine => engine_gen(rows, piece, h, false).into(),
         Gen::EngineNo180 => engine_gen(rows, piece, h, true).into(),
     };
@@ -102,7 +111,25 @@ pub fn apply(rows: &[u16], cells: &[u8; 4], h: i32, out: &mut Vec<u16>) -> i32 {
     h - cleared
 }
 
-fn regions_ok(rows: &[u16], h: i32) -> bool {
+/// Sound: components of empties linked horizontally within a row and vertically within a column
+/// (any distance) are contiguous column intervals; each must hold a multiple of 4 empties.
+pub fn cols_ok(rows: &[u16], h: i32) -> bool {
+    let mut link: u16 = 0;
+    let mut cnt = [0i32; 10];
+    for y in 0..h as usize {
+        let e = !rows.get(y).copied().unwrap_or(0) & FULL;
+        link |= e & (e >> 1);
+        let mut m = e; while m != 0 { cnt[m.trailing_zeros() as usize] += 1; m &= m - 1; }
+    }
+    let mut s = 0;
+    for c in 0..10 { s += cnt[c]; if c == 9 || link >> c & 1 == 0 { if s % 4 != 0 { return false; } s = 0; } }
+    true
+}
+
+#[cfg(test)]
+/// The old prune: every 4-connected empty region a multiple of 4. UNSOUND (a line clear joins
+/// regions), kept only so the soundness test can count what it wrongly rejected.
+fn regions_ok_old(rows: &[u16], h: i32) -> bool {
     let n = (h * W) as usize;
     let mut empty = [0u8; 160];
     for y in 0..h as usize {
@@ -150,15 +177,28 @@ impl Ctx<'_> {
     /// the caller reverses), Err on budget.
     fn rec(&mut self, rows: &[u16], h: i32, cur: u8, hold: u8, ptr: i64, depth: usize) -> Result<Option<Vec<Pl>>, Budget> {
         if h == 0 && rows.is_empty() { return Ok(Some(Vec::new())); }
-        if !regions_ok(rows, h) { return Ok(None); }
-        let need4 = (h * W - filled(rows)) as i64; // need = need4 / 4
-        let avail = self.seq.len() as i64 - ptr + 1 + if hold != NONE { 1 } else { 0 };
-        if avail * 4 < need4 { self.short = true; return Ok(None); }
         assert!(rows.len() <= MAX_ROWS && h <= 15);
+        // A sound prune, checked before the memo: an unsolvable state needs no entry.
+        if !cols_ok(rows, h) { return Ok(None); }
         let key = rows_key(rows) | (h as u128) << 84 | pcode(cur) << 88 | pcode(hold) << 91 | ((ptr as u64 as u128) & 0xFFFF_FFFF) << 94;
         if let Some(m) = self.memo.m.get(&key) {
             return Ok(m.as_ref().map(|p| p.to_vec()));
         }
+        let need4 = (h * W - filled(rows)) as i64; // need = need4 / 4
+        // Exactly four empty cells: a placement must fill all of them, so a piece whose shape is
+        // not theirs has no placement and its movegen is skipped (exact, not a prune).
+        let last = if need4 == 4 {
+            let mut cs = [(0i32, 0i32); 4];
+            let mut n = 0;
+            for y in 0..h {
+                let mut e = !rows.get(y as usize).copied().unwrap_or(0) & FULL;
+                while e != 0 { let x = e.trailing_zeros() as i32; e &= e - 1; if n < 4 { cs[n] = (x, y); } n += 1; }
+            }
+            debug_assert_eq!(n, 4);
+            Some(shape_mask(&cs))
+        } else { None };
+        let avail = self.seq.len() as i64 - ptr + 1 + if hold != NONE { 1 } else { 0 };
+        if avail * 4 < need4 { self.short = true; return Ok(None); }
         self.nodes -= 1;
         if self.nodes < 0 { return Err(Budget); }
         // [placed, newHold, nextCur, nextPtr, held]
@@ -173,6 +213,9 @@ impl Ctx<'_> {
         if self.buf.len() <= depth { self.buf.push(Vec::with_capacity(16)); }
         for &(pc, nh, nc, np, held) in &opts[..no] {
             if pc == NONE { self.short = true; continue; }
+            if let Some(m) = last {
+                if !piece_index(pc).map_or(false, |i| piece_shape_masks(i).contains(&m)) { continue; }
+            }
             let list = placements(self.gen, rows, pc, h);
             for cells in list.iter() {
                 let mut a = std::mem::take(&mut self.buf[depth]);
@@ -224,4 +267,77 @@ pub fn check(rows: &[u16], cur: u8, hold: u8, seq: &[u8], ptr: i64, memo: &mut M
         }
     }
     if unknown { Verdict::Short } else { Verdict::False }
+}
+
+#[cfg(test)]
+mod prune_soundness {
+    //! Soundness of `cols_ok` against an abstract solver: any tetromino on empty cells inside the
+    //! frame (no gravity, no reachability, unlimited pieces), full rows clear. A board this abstract
+    //! solver can perfect-clear is a superset of what the real one can, so `cols_ok` must pass it.
+    use super::*;
+    use std::collections::HashMap;
+    const SHAPES: [[(i32, i32); 4]; 19] = [
+        [(0,0),(1,0),(2,0),(3,0)], [(0,0),(0,1),(0,2),(0,3)], [(0,0),(1,0),(0,1),(1,1)],
+        [(0,0),(1,0),(2,0),(1,1)], [(1,0),(0,1),(1,1),(2,1)], [(0,0),(0,1),(0,2),(1,1)], [(1,0),(1,1),(1,2),(0,1)],
+        [(0,0),(1,0),(1,1),(2,1)], [(1,0),(2,0),(0,1),(1,1)], [(1,0),(0,1),(1,1),(0,2)], [(0,0),(0,1),(1,1),(1,2)],
+        [(0,0),(1,0),(2,0),(0,1)], [(0,0),(1,0),(2,0),(2,1)], [(0,1),(1,1),(2,1),(0,0)], [(0,1),(1,1),(2,1),(2,0)],
+        [(0,0),(0,1),(0,2),(1,0)], [(0,0),(0,1),(0,2),(1,2)], [(1,0),(1,1),(1,2),(0,0)], [(1,0),(1,1),(1,2),(0,2)],
+    ];
+    fn pc_able(rows: &[u16], h: i32, memo: &mut HashMap<u64, bool>) -> bool {
+        if h == 0 { return true; }
+        let mut r = [0u16; 4];
+        for (i, &m) in rows.iter().enumerate().take(h as usize) { r[i] = m; }
+        let key = r.iter().take(h as usize).enumerate().fold(h as u64, |k, (i, &m)| k | (m as u64) << (4 + 10 * i));
+        if let Some(&v) = memo.get(&key) { return v; }
+        // a piece fills 4 empty cells and a clear removes none, so the empty count must be a multiple of 4
+        if r.iter().take(h as usize).map(|&m| 10 - m.count_ones()).sum::<u32>() % 4 != 0 { return false; }
+        // every placement (no ordering trick: clears move rows), full rows clear
+        let mut ok = false;
+        'o: for s in SHAPES.iter() {
+            for oy in 0..h { for ox in 0..10 {
+                let mut t = r; let mut good = true;
+                for &(dx, dy) in s.iter() {
+                    let (x, y) = (ox + dx, oy + dy);
+                    if x >= 10 || y >= h || t[y as usize] >> x & 1 != 0 { good = false; break; }
+                    t[y as usize] |= 1 << x;
+                }
+                if !good { continue; }
+                let mut out = [0u16; 4]; let mut n = 0;
+                for y in 0..h as usize { if t[y] != FULL { out[n] = t[y]; n += 1; } }
+                if pc_able(&out[..n], n as i32, memo) { ok = true; break 'o; }
+            }}
+        }
+        memo.insert(key, ok);
+        ok
+    }
+    #[test]
+    fn cols_ok_never_rejects_an_abstractly_solvable_board() {
+        let mut seed: u64 = 0x9e3779b97f4a7c15;
+        let mut rnd = |n: u64| { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; seed % n };
+        let mut memo = HashMap::new();
+        let (mut solvable, mut old_wrong, mut col_rej) = (0, 0, 0);
+        for _ in 0..1200 {
+            let h = 2 + rnd(3) as i32; // 2..4
+            let mut rows = vec![0u16; h as usize];
+            // drop k random tetrominoes into the frame, no clears: a board of whole pieces
+            let k = 1 + rnd((h as u64 * 10 / 4) - 1);
+            for _ in 0..k * 6 {
+                let s = SHAPES[rnd(19) as usize];
+                let (ox, oy) = (rnd(10) as i32, rnd(h as u64) as i32);
+                if s.iter().all(|&(dx, dy)| ox + dx < 10 && oy + dy < h && rows[(oy + dy) as usize] >> (ox + dx) & 1 == 0) {
+                    let full_after = |rows: &Vec<u16>| rows.iter().any(|&m| m == FULL);
+                    let mut t = rows.clone();
+                    for &(dx, dy) in s.iter() { t[(oy + dy) as usize] |= 1 << (ox + dx); }
+                    if !full_after(&t) { rows = t; }
+                }
+            }
+            if !pc_able(&rows, h, &mut memo) { continue; }
+            solvable += 1;
+            if !regions_ok_old(&rows, h) { old_wrong += 1; }
+            if !cols_ok(&rows, h) { col_rej += 1; eprintln!("cols_ok rejects a solvable board h={h} {:?}", rows); }
+        }
+        eprintln!("solvable {solvable}, old prune rejects {old_wrong} of them, cols_ok rejects {col_rej}");
+        assert!(solvable > 150);
+        assert_eq!(col_rej, 0);
+    }
 }
