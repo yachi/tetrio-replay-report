@@ -8,12 +8,17 @@ analysis/pc6-openers.json: nobody played these deals, report_eligible false, in 
                                (j = all: every job's), LPT on the measured seconds in pipeline/sim/pc6-setups-cost.tsv
   run    <tsv> <dir> <pc6>     run those lines with pc6-rs SETUPS, four at a time under RSS_CAP_MB, one <dir>/<name>.jsonl each
   merge  <pc6.jsonl> <out>     analysis/pc6-openers-setups.json from pc6-rs SETUPS=1 NOATK=1 output
+  sample <pc6> <board>...      re-run those boards through the built crate with FASTGEN_CHECK, GEN2_CHECK and KIDS_CHECK
+                               (the bit-parallel movegen against pc-solver-rs's and its own cell-by-cell copy, NOATK
+                               children against the attack-keeping ones), then with SETUPS_REF (the plain recursive walk),
+                               and require both records to equal the committed artefact's; light boards only, for CI
   --check                      md5s, every board's total equals its f0 count in pc6-openers.json, the greedy gains are
                                consistent, and every worked deal replays (bag 2 ends on the shape, bag 3 clears all rows)
 
 A shape is the board after bag 2 (rows still to clear and the hold). It covers a (bag-2 order, bag-3 pair) deal when some play
 reaches it on that deal and a 6-line PC follows; the f = 0 count of pc6-openers.json is the union over shapes. The crate picks
-shapes greedily by new deals covered (ties to the smaller key), up to 5, stopping once a pick adds under 1% of the PC deals.
+shapes greedily by new deals covered (ties to the smaller key), up to 5; it would also stop once a pick adds under 1% of the PC
+deals, but on the committed boards that never fires (every board has five), so the page says only 「最多五個」.
 Like every figure on the page it is clairvoyant: the player is assumed to know the whole deal when choosing the shape.
 """
 import importlib.util, json, os, sys
@@ -115,6 +120,7 @@ def run(tsv, outdir, binp, workers=4):
 
 def check_board(name, r, b):
     assert r['total'] == b['pc']['f0']['n'], f'{name}: total {r["total"]} != f0 {b["pc"]["f0"]["n"]}'
+    assert 1 <= len(r['setups']) <= 5, f'{name}: {len(r["setups"])} shapes, the cap is 5'
     gains = [s['gain'] for s in r['setups']]
     assert gains == sorted(gains, reverse=True) and all(g > 0 for g in gains), f'{name}: gains'
     assert sum(gains) <= r['total'] and all(s['cov'] >= s['gain'] for s in r['setups'])
@@ -167,6 +173,21 @@ def main(a):
                'boards': {r['name']: {k: v for k, v in r.items() if k != 'name'} for r in recs}}
         with open(a[2], 'w') as f:
             json.dump(doc, f, ensure_ascii=False, separators=(',', ':')); f.write('\n')
+    elif a[0] == 'sample':
+        import subprocess
+        doc = json.load(open(OUT))
+        assert doc['md5']['pc6-rs'] == EX.crate_md5(), 'stale: pc6-rs moved'
+        by = {l.split('#')[0]: l for l in lines(art, em)}
+        for name in a[2:]:
+            for extra in ({'FASTGEN_CHECK': '1', 'GEN2_CHECK': '1', 'KIDS_CHECK': '1'},
+                          {'SETUPS_REF': '1', 'FASTGEN_CHECK': '1'}):
+                env = dict(os.environ, SETUPS='1', NOATK='1', JOBS='1', **extra)
+                out = subprocess.run([a[1]], input=by[name] + '\n', capture_output=True, text=True, env=env, check=True).stdout
+                r = json.loads(out)
+                r.pop('secs', None)
+                assert r.pop('name') == name
+                assert r == doc['boards'][name], f'{name} under {sorted(extra)}: differs from the committed artefact'
+            print(f'pc6 setups sample: {name} equal under the movegen checks and SETUPS_REF')
     elif a[0] == '--check':
         doc = json.load(open(OUT))
         assert doc['schema'] == SCHEMA and doc['report_eligible'] is False and doc['den'] == DEN

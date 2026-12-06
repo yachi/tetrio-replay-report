@@ -559,7 +559,8 @@ fn children(rows: &[u16], pc: u8, h: i32) -> std::rc::Rc<[u64]> {
     let key = (rk, pc, h);
     if let Some(v) = CC.with(|c| c.borrow().get(&key).cloned()) { return v; }
     let pk = K[(pc - 1) as usize];
-    let list = fastgen::gen2(rows, pk, h);
+    // through `placements`, so FASTGEN_CHECK and GEN2_CHECK cover this path too (same list, one more cache lookup on a miss)
+    let list = placements(Gen::EngineNo180, rows, pk, h);
     let mut out: Vec<u64> = Vec::with_capacity(list.len());
     let mut base = [0u16; 6]; base[..rows.len()].copy_from_slice(rows);
     for cells in list.iter() {

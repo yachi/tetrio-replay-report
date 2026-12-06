@@ -94,8 +94,6 @@ fn piece(p: u8) -> &'static Piece {
 fn legal(b: &[u16; 48], ro: &Rot, x: i32, fy: i32) -> bool {
     if x + ro.minbx < 0 || x + ro.maxbx >= W { return false; }
     if fy - ro.maxby < 0 || fy >= ROWS { return false; }
-    let sh = x as u32; // x >= -minbx >= 0 here? minbx may be > 0, x may be negative
-    let _ = sh;
     for by in 0..ro.ndy {
         let m = ro.rm[by];
         let mm = if x >= 0 { (m as u32) << x } else { (m as u32) >> (-x) };
@@ -129,7 +127,6 @@ pub fn gen(rows: &[u16], p: u8, h: i32) -> Vec<[u8; 4]> {
             }
         }
     }
-    let _ = pc.sx;
     // rest[shape][ay]: bit ax (only ay < 16 kept; frames are short)
     let mut rest = [[0u16; 48]; 4];
     while qh < qt {
