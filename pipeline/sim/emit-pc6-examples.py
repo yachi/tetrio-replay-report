@@ -32,7 +32,9 @@ def md5(p):
 
 def crate_md5():
     h = hashlib.md5()
-    for rel in ('Cargo.toml', 'Cargo.lock', 'src/main.rs'):
+    # every source file of the crate (src/fastgen.rs since 2026-12-06), so an edit to any of them stales the artefacts
+    rels = ['Cargo.toml', 'Cargo.lock'] + sorted('src/' + f for f in os.listdir(os.path.join(CRATE, 'src')) if f.endswith('.rs'))
+    for rel in rels:
         p = os.path.join(CRATE, rel)
         if os.path.exists(p):
             h.update(rel.encode()); h.update(open(p, 'rb').read())

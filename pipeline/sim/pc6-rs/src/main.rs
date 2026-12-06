@@ -18,7 +18,41 @@ use std::sync::{atomic::{AtomicUsize, Ordering}, Arc, Mutex};
 
 use oracle_rs::engine::{garbage_calc, Spin};
 use oracle_rs::reach;
-use pc_solver_rs::solver::{apply, placements, FxBuild, Gen};
+use pc_solver_rs::solver::{apply, Gen};
+/// FxHash with a mixing finish. pc-solver-rs's Fx returns the raw product, whose low bits (the table index) see only
+/// the low bits of the last word written; for a Key that word is hold/flags, so nearly every Key collided.
+#[derive(Default, Clone, Copy)]
+struct Mx(u64);
+impl std::hash::Hasher for Mx {
+    #[inline] fn write(&mut self, bytes: &[u8]) { for &b in bytes { self.write_u64(b as u64); } }
+    #[inline] fn write_u8(&mut self, i: u8) { self.write_u64(i as u64); }
+    #[inline] fn write_u64(&mut self, i: u64) { self.0 = (self.0.rotate_left(5) ^ i).wrapping_mul(0x51_7c_c1_b7_27_22_0a_95); }
+    #[inline] fn write_u128(&mut self, i: u128) { self.write_u64(i as u64); self.write_u64((i >> 64) as u64); }
+    #[inline] fn finish(&self) -> u64 { let mut x = self.0; x ^= x >> 33; x = x.wrapping_mul(0xff51afd7ed558ccd); x ^= x >> 33; x }
+}
+type FxBuild = std::hash::BuildHasherDefault<Mx>;
+mod fastgen;
+
+fn env_flag(v: &'static std::sync::OnceLock<bool>, name: &str) -> bool { *v.get_or_init(|| std::env::var(name).is_ok()) }
+/// engine movegen without 180 (the only one this crate uses): fastgen's bit-parallel copy (gen2) behind a per-thread
+/// cache. FASTGEN_CHECK compares every list with pc-solver-rs's movegen, GEN2_CHECK with fastgen's cell-by-cell gen.
+fn placements(gen: Gen, rows: &[u16], pk: u8, h: i32) -> std::rc::Rc<[[u8; 4]]> {
+    assert!(gen == Gen::EngineNo180);
+    type C = HashMap<(u64, u8, i32), std::rc::Rc<[[u8; 4]]>, FxBuild>;
+    thread_local! { static CACHE: std::cell::RefCell<C> = Default::default(); }
+    static CHECK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    static CHECK2: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    assert!(rows.len() <= 6);
+    let mut rk: u64 = rows.len() as u64;
+    for (i, &m) in rows.iter().enumerate() { rk |= (m as u64 & 0x3ff) << (4 + 10 * i); }
+    let key = (rk, pk, h);
+    if let Some(v) = CACHE.with(|c| c.borrow().get(&key).cloned()) { return v; }
+    let v: std::rc::Rc<[[u8; 4]]> = fastgen::gen2(rows, pk, h).into();
+    if env_flag(&CHECK2, "GEN2_CHECK") { assert!(&*fastgen::gen(rows, pk, h) == &*v, "gen2 differs rows={:?} p={} h={}", rows, pk, h); }
+    if env_flag(&CHECK, "FASTGEN_CHECK") { assert!(&*pc_solver_rs::solver::placements(gen, rows, pk, h) == &*v, "fastgen differs"); }
+    CACHE.with(|c| { let mut c = c.borrow_mut(); if c.len() > 2_000_000 { c.clear(); } c.insert(key, v.clone()); });
+    v
+}
 
 const K: &[u8] = b"IOTSZJL";
 const REACH: &[u8] = b"ijlostz";
@@ -514,8 +548,161 @@ fn example(l: &str, rc: &mut Reach) -> String {
 /// shape, then the best-attack bag-3 PC. Line: `name#tiling|tiling...`.
 /// rows | h | hold, with f = 0 and no b2b/combo (the key layout above)
 fn shape_of(k: Key) -> Key { k & ((1u128 << 67) - 1) }
-struct Fwd { m7: HashMap<Key, u64, FxBuild>, kc: HashMap<(Key, u8), Vec<Key>, FxBuild>, by: HashMap<Key, Vec<(u16, u64)>, FxBuild>, union: Vec<u64>, memo: Memo }
-fn fwd(ctx: &mut Ctx, fw: &mut Fwd, states: &[Key], depth: usize, used: u8, o: usize, pre: &[u8]) {
+/// NOATK children of one state: the same set as `kids` (keys only), on packed rows. KIDS_CHECK compares them.
+fn kids_check() -> bool { static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); env_flag(&V, "KIDS_CHECK") }
+/// the children of one board for one piece, line clears and wall check applied: packed rows | nh << 60, or u64::MAX for a PC. Cached per thread.
+fn children(rows: &[u16], pc: u8, h: i32) -> std::rc::Rc<[u64]> {
+    type C = HashMap<(u64, u8, i32), std::rc::Rc<[u64]>, FxBuild>;
+    thread_local! { static CC: std::cell::RefCell<C> = Default::default(); }
+    let mut rk: u64 = rows.len() as u64;
+    for (i, &m) in rows.iter().enumerate() { rk |= (m as u64 & 0x3ff) << (4 + 10 * i); }
+    let key = (rk, pc, h);
+    if let Some(v) = CC.with(|c| c.borrow().get(&key).cloned()) { return v; }
+    let pk = K[(pc - 1) as usize];
+    let list = fastgen::gen2(rows, pk, h);
+    let mut out: Vec<u64> = Vec::with_capacity(list.len());
+    let mut base = [0u16; 6]; base[..rows.len()].copy_from_slice(rows);
+    for cells in list.iter() {
+        let mut r = base;
+        for &cc in cells { r[(cc / 10) as usize] |= 1 << (cc % 10); }
+        let mut q = [0u16; 6]; let mut m = 0usize;
+        for y in 0..h as usize { if r[y] != 0x3ff { q[m] = r[y]; m += 1; } }
+        let nh = m as i32;
+        let mut packed = 0u64;
+        for y in 0..m { packed |= (q[y] as u64) << (10 * y); }
+        if packed == 0 { if nh > 0 { continue; } out.push(u64::MAX); continue; }
+        let mut full = 0x3ffu16;
+        for y in 0..m { full &= q[y]; }
+        if full != 0 {
+            let mut cnt = 0u32; let mut ok = true;
+            for x in 0..=10 {
+                if x == 10 || full >> x & 1 == 1 { if cnt % 4 != 0 { ok = false; break; } cnt = 0; }
+                else { for y in 0..m { if q[y] >> x & 1 == 0 { cnt += 1; } } }
+            }
+            if !ok { continue; }
+        }
+        out.push(packed | (nh as u64) << 60);
+    }
+    out.sort_unstable(); out.dedup();
+    let v: std::rc::Rc<[u64]> = out.into();
+    CC.with(|c| { let mut c = c.borrow_mut(); if c.len() > 2_000_000 { c.clear(); } c.insert(key, v.clone()); });
+    v
+}
+fn kids_fast(k: Key, c: u8, out: &mut Vec<Key>) {
+    out.clear();
+    let p = k as u64 & ((1u64 << 60) - 1);
+    let h = (k >> 60 & 7) as i32;
+    let hold = (k >> 64 & 7) as u8;
+    let f = (k >> 67 & 1) as u8;
+    let hi = k >> 68 << 68; // b2b/combo bits, carried as key() would
+    let mut rows = [0u16; 6];
+    let mut n = 0usize;
+    for y in 0..6 { rows[y] = (p >> (10 * y) & 0x3ff) as u16; if rows[y] != 0 { n = y + 1; } }
+    let lo = |rows: &[u16; 6], n: usize, h: i32, pc: u8, nhold: u8, nf: u8, out: &mut Vec<Key>| {
+        let ch = children(&rows[..n], pc, h);
+        for &c in ch.iter() {
+            if c == u64::MAX { out.push(SUCC); } else { out.push(c as u128 | (nhold as u128) << 64 | (nf as u128) << 67); }
+        }
+    };
+    let _ = hi;
+    lo(&rows, n, h, c, hold, 0, out);
+    if f == 0 {
+        if hold == NONE { out.push(p as u128 | (h as u128) << 60 | (c as u128) << 64 | 1u128 << 67 | hi); }
+        else { lo(&rows, n, h, hold, c, 0, out); }
+    }
+    out.sort_unstable(); out.dedup();
+}
+struct Fwd { by: HashMap<Key, Vec<(u16, u64)>, FxBuild>, union: Vec<u64>, memo: Memo }
+const OW: usize = 79;
+
+/// The bag-2 walk, layer by layer: depth d holds each distinct state once, with a bitset of the order prefixes (length d,
+/// lex order, index tables `child`) that reach it, so a state shared by many prefixes is expanded once per piece. The
+/// depth-6 -> 7 edges go straight into (shape, bag-3 PC mask) groups, each with the set of full orders; `by` and `union`
+/// come out exactly as the recursive walk (SETUPS_REF) builds them, orders in increasing lex index.
+fn fwd_bits2(ctx: &mut Ctx, fw: &mut Fwd, start: Key, pre: &[u8]) {
+    // prefix tables: prefixes of length d in lex order; child[d][p*8+c] = index of p+c at length d+1
+    let mut prefs: Vec<Vec<[u8; 7]>> = vec![vec![[0u8; 7]]];
+    let mut child: Vec<Vec<u16>> = Vec::new();
+    for d in 0..7 {
+        let mut nx: Vec<[u8; 7]> = Vec::new();
+        let mut ch = vec![u16::MAX; prefs[d].len() * 8];
+        for (pi, p) in prefs[d].iter().enumerate() {
+            for c in 1..=7u8 {
+                if p[..d].contains(&c) { continue; }
+                let mut q = *p; q[d] = c; ch[pi * 8 + c as usize] = nx.len() as u16; nx.push(q);
+            }
+        }
+        prefs.push(nx); child.push(ch);
+    }
+    let wd = |d: usize| (prefs[d].len() + 63) / 64;
+    let mut cur_keys: Vec<Key> = vec![start];
+    let mut cur_bits: Vec<u64> = vec![1u64];
+    let mut v: Vec<Key> = Vec::new();
+    let mut m7s: HashMap<Key, u64, FxBuild> = HashMap::default();
+    let mut groups: HashMap<(Key, u64), usize, FxBuild> = HashMap::default();
+    let mut gbits: Vec<[u64; OW]> = Vec::new(); let mut gkey: Vec<(Key, u64)> = Vec::new();
+    let mut m = vec![0u64; OW];
+    for d in 0..7 {
+        let (w0, w1) = (wd(d), wd(d + 1));
+        let chd = &child[d];
+        let mut ids: HashMap<Key, u32, FxBuild> = HashMap::default();
+        let mut nkeys: Vec<Key> = Vec::new();
+        let mut nbits: Vec<u64> = Vec::new();
+        for i in 0..cur_keys.len() {
+            let k = cur_keys[i];
+            let b = &cur_bits[i * w0..(i + 1) * w0];
+            for c in 1..=7u8 {
+                if d < pre.len() && pre[d] != c { continue; }
+                for w in 0..w1 { m[w] = 0; }
+                let mut any = 0u64;
+                for w in 0..w0 { let mut x = b[w]; while x != 0 { let t = x.trailing_zeros() as usize; x &= x - 1;
+                    let q = chd[(w * 64 + t) * 8 + c as usize]; if q != u16::MAX { m[q as usize >> 6] |= 1 << (q & 63); any = 1; } } }
+                if any == 0 { continue; }
+                if noatk() && k >> 68 == 0 { kids_fast(k, c, &mut v);
+                    if kids_check() { let mut o: Vec<Key> = ctx.kids(k, c).into_iter().map(|x| x.0).collect(); o.sort_unstable(); assert!(o == v, "kids_fast differs"); }
+                } else { v = ctx.kids(k, c).into_iter().map(|x| x.0).collect(); v.sort_unstable(); v.dedup(); }
+                if d < 6 {
+                    for &ck in v.iter() {
+                        let q = *ids.entry(ck).or_insert_with(|| { nkeys.push(ck); nbits.resize(nbits.len() + w1, 0); nkeys.len() as u32 - 1 });
+                        let nb = &mut nbits[q as usize * w1..(q as usize + 1) * w1];
+                        for w in 0..w1 { nb[w] |= m[w]; }
+                    }
+                } else {
+                    for &ck in v.iter() {
+                        let mm = match m7s.get(&ck) { Some(&x) => x, None => {
+                            assert!(ck != SUCC, "a PC inside bag 2");
+                            let r = solve(ctx, &mut fw.memo, ck, 7, 0x7f, 0);
+                            let mut x = 0u64;
+                            for j in 0..42 { if r[j] >= 0 { x |= 1 << j; } }
+                            m7s.insert(ck, x); x } };
+                        if mm == 0 { continue; }
+                        let gk = (shape_of(ck), mm);
+                        let g = *groups.entry(gk).or_insert_with(|| { gbits.push([0u64; OW]); gkey.push(gk); gbits.len() - 1 });
+                        let gb = &mut gbits[g];
+                        for w in 0..OW { gb[w] |= m[w]; }
+                    }
+                }
+            }
+        }
+        cur_keys = nkeys; cur_bits = nbits;
+    }
+    let mut trip: Vec<(Key, u16, u64)> = Vec::new();
+    for g in 0..gbits.len() {
+        let (sh, m) = gkey[g];
+        for w in 0..OW { let mut x = gbits[g][w]; while x != 0 { let t = x.trailing_zeros() as usize; x &= x - 1; trip.push((sh, (w * 64 + t) as u16, m)); } }
+    }
+    trip.sort_unstable_by_key(|t| (t.0, t.1));
+    let mut i = 0;
+    while i < trip.len() {
+        let (sh, o, mut m) = trip[i]; i += 1;
+        while i < trip.len() && trip[i].0 == sh && trip[i].1 == o { m |= trip[i].2; i += 1; }
+        fw.by.entry(sh).or_default().push((o, m)); fw.union[o as usize] |= m;
+    }
+}
+/// SETUPS_REF: the plain recursive walk the fast path replaced (one HashSet of states per order prefix). Slow; kept to
+/// cross-check fwd_bits2, whose `by` and `union` it must reproduce exactly.
+struct FwdRef { m7: HashMap<Key, u64, FxBuild>, kc: HashMap<(Key, u8), Vec<Key>, FxBuild>, by: HashMap<Key, Vec<(u16, u64)>, FxBuild>, union: Vec<u64>, memo: Memo }
+fn fwd(ctx: &mut Ctx, fw: &mut FwdRef, states: &[Key], depth: usize, used: u8, o: usize, pre: &[u8]) {
     if depth == 7 {
         let mut seen: HashMap<Key, u64, FxBuild> = HashMap::default();
         for &s in states {
@@ -580,7 +767,7 @@ fn setups(l: &str, rc: &mut Reach) -> String {
     let mut ctx = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
     let t0 = std::time::Instant::now();
     let start = key(&rows, 6, hold, 0, -1, -1);
-    let mut fw = Fwd { m7: HashMap::default(), kc: HashMap::default(), by: HashMap::default(), union: vec![0; 5040], memo: Memo { m: HashMap::default(), bytes: 0, nodes: 0 } };
+    let mut fw = Fwd { by: HashMap::default(), union: vec![0; 5040], memo: Memo { m: HashMap::default(), bytes: 0, nodes: 0 } };
     // SETUPS_PART=<letters>: only the bag-2 orders starting with these pieces; dump the per-order shape masks for a
     // later SETUPS_MERGE run, which unions the parts (they cover disjoint orders) and does the cover and witnesses.
     let part: Option<Vec<u8>> = std::env::var("SETUPS_PART").ok().map(|p| p.bytes().map(|b| (K.iter().position(|&k| k == b).expect("piece letter") + 1) as u8).collect());
@@ -604,7 +791,12 @@ fn setups(l: &str, rc: &mut Reach) -> String {
         // fwd pushes a shape's orders in increasing o, and the greedy's witness choice reads that order
         for v in fw.by.values_mut() { v.sort(); for w in v.windows(2) { assert!(w[0].0 != w[1].0, "order twice"); } }
     } else {
-        fwd(&mut ctx, &mut fw, &[start], 0, 0, 0, part.as_deref().unwrap_or(&[]));
+        let pre = part.as_deref().unwrap_or(&[]);
+        if std::env::var("SETUPS_REF").is_ok() {
+            let mut fr = FwdRef { m7: HashMap::default(), kc: HashMap::default(), by: HashMap::default(), union: vec![0; 5040], memo: Memo { m: HashMap::default(), bytes: 0, nodes: 0 } };
+            fwd(&mut ctx, &mut fr, &[start], 0, 0, 0, pre);
+            fw.by = fr.by; fw.union = fr.union;
+        } else { fwd_bits2(&mut ctx, &mut fw, start, pre); }
     }
     if let Some(p) = &part {
         let mut ks: Vec<&Key> = fw.by.keys().collect(); ks.sort();
