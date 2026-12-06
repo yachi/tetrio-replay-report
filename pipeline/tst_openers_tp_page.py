@@ -3652,14 +3652,22 @@ def render_all(repo=REPO, inputs=None, prose=None):
     (the board and class indices differ between the two counts), each linking to the other."""
     PR = prose or load_prose()
     out = {}
-    for spin, (name, tag) in SPIN_PAGES.items():
-        art, cat = (inputs if inputs and not tag else None) or load_inputs(repo, tag)
-        pcxd, L, builds, orders = load_pcx(repo, tag), load_sets(repo, tag), load_builds(repo, tag), load_orders(repo, tag)
-        page = render(art, cat, PR, pcxd, builds, L, orders, spin=spin)
-        bad = audit(page, art, cat, PR, pcxd, builds, L, orders, spin=spin)
-        _need(not bad, f"{name}: " + "; ".join(bad[:5]))
-        out[name] = page
+    for spin in SPIN_PAGES:
+        out.update(render_spin(spin, repo, inputs, PR))
     return out
+
+
+def render_spin(spin, repo=REPO, inputs=None, prose=None):
+    """One spin page of `render_all`, rendered and audited: {name: page}. `bin/build-docs` runs the two spins in
+    separate forked workers, so the two halves of `render_all` overlap; the output is the same bytes."""
+    PR = prose or load_prose()
+    name, tag = SPIN_PAGES[spin]
+    art, cat = (inputs if inputs and not tag else None) or load_inputs(repo, tag)
+    pcxd, L, builds, orders = load_pcx(repo, tag), load_sets(repo, tag), load_builds(repo, tag), load_orders(repo, tag)
+    page = render(art, cat, PR, pcxd, builds, L, orders, spin=spin)
+    bad = audit(page, art, cat, PR, pcxd, builds, L, orders, spin=spin)
+    _need(not bad, f"{name}: " + "; ".join(bad[:5]))
+    return {name: page}
 
 
 def site_card(inputs=None, prose=None):
