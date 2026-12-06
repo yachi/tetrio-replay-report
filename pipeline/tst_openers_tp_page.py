@@ -3901,6 +3901,14 @@ def selftest(repo=REPO):
     last = [time.monotonic()]
     built = {"ran": 0.0, "skipped": 0.0}
 
+    def other(label):
+        """True (and the mutant's shard slot taken) when the next mutant is another shard's: the caller then skips building
+        it, which for an artefact copy is seconds of the serial parent. Never changes which mutant takes which slot."""
+        if seen[0] % shard_n == shard_i - 1:
+            return False
+        expect(label, None, True)
+        return True
+
     def expect(label, mutated, want, a=None, c=None, bd=None, px=None, L=None, sp=None):
         k = seen[0]
         seen[0] += 1
@@ -4032,9 +4040,10 @@ def selftest(repo=REPO):
         except ValueError:
             killed += 1
             print("  killed: the loader refuses the no-180 attack artefact against the 180 inputs")
-    n0 = ranked(art, cat)[0][0]["name"]  # a card's board: the audit reads pt3 for the cards
-    ptb = {**Lsets["pt"], n0: [q + 10 ** 6 for q in Lsets["pt"][n0]]}
-    expect("a pt3 above p5 in the tsd lines", page, True, L={**Lsets, "pt": ptb})
+    n0 = R[0][0]["name"]  # a card's board: the audit reads pt3 for the cards
+    if not other("a pt3 above p5 in the tsd lines"):
+        ptb = {**Lsets["pt"], n0: [q + 10 ** 6 for q in Lsets["pt"][n0]]}
+        expect("a pt3 above p5 in the tsd lines", page, True, L={**Lsets, "pt": ptb})
     expect("the objectives swapped (any-PC sets as the main ones)", page, True, L={**Lsets, "S": Lsets["Sref"]})
     expect("the folded reference block dropped", re.sub(r'<details class="sx-ref".*?</details>', "", page, count=1, flags=re.S), True)
     for sp in SPIN_PAGES:  # the switch: each page's own line passes, a deleted or swapped one is refused
@@ -4117,12 +4126,13 @@ def selftest(repo=REPO):
     expect("a bag-1 hand-rule line dropped", re.sub(r'<div class="sm b1r">.*?</div>\n', "", page, count=1, flags=re.S), True)
     expect("a hidden bag-1 hand-rule budget shown", re.sub(r'(data-b1r="[^"]*") hidden>', r'\1>', page, count=1), True)
     expect("a bag-1 hand-rule sentence edited", page.replace(PR["card"]["b1r_lead"], PR["card"]["b1r_lead"] + "x", 1), True)
-    worse = _dc(art)
-    for b in worse["boards"]:
-        if b["b1"][0] and b["name"] == ranked(art, cat)[0][0]["name"]:
-            b["b1"] = (["山岳積み"], [])
-            break
-    expect("a wrong bag-1 name in the artefact", lambda: rnd(worse), True)
+    if not other("a wrong bag-1 name in the artefact"):
+        worse = _dc(art)
+        for b in worse["boards"]:
+            if b["b1"][0] and b["name"] == R[0][0]["name"]:
+                b["b1"] = (["山岳積み"], [])
+                break
+        expect("a wrong bag-1 name in the artefact", lambda worse=worse: rnd(worse), True)
     expect("a hold tag dropped from a title", sub(r'<div class="src">(.*?)</div>', lambda s: re.sub("（hold .）", "", s)), True)
     flip = lambda k: "held" if k == "placed" else "placed"
     expect("a card's data-kind flipped", sub(r'data-kind="(\w+)"', flip), True)
@@ -4132,18 +4142,21 @@ def selftest(repo=REPO):
     expect("a held pruning number edited", sub(r'data-pr="kept_held">(\d)', bump), True)
     expect("a held boards total edited", sub(r'data-pr="boards_held">(\d)', bump), True)
     expect("a placed pruning number edited", sub(r'data-pr="kept_placed">(\d)', bump), True)
-    worse = _dc(art)
-    hb = next(b for b in worse["boards"] if b["kind"] == "held")
-    hb["held"] = "S"
-    expect("a held board given held S", page, True, a=worse)
-    worse = _dc(art)
-    pb = next(b for b in worse["boards"] if b["kind"] == "placed")
-    pb["held"] = "T"
-    expect("a placed board given held T", page, True, a=worse)
-    worse = _dc(art)
-    worse["prune"]["kinds"]["held"][1] += 1
-    worse["prune"]["kept"] += 1
-    expect("the held pruning count edited in the artefact", page, True, a=worse)
+    if not other("a held board given held S"):
+        worse = _dc(art)
+        hb = next(b for b in worse["boards"] if b["kind"] == "held")
+        hb["held"] = "S"
+        expect("a held board given held S", page, True, a=worse)
+    if not other("a placed board given held T"):
+        worse = _dc(art)
+        pb = next(b for b in worse["boards"] if b["kind"] == "placed")
+        pb["held"] = "T"
+        expect("a placed board given held T", page, True, a=worse)
+    if not other("the held pruning count edited in the artefact"):
+        worse = _dc(art)
+        worse["prune"]["kinds"]["held"][1] += 1
+        worse["prune"]["kept"] += 1
+        expect("the held pruning count edited in the artefact", page, True, a=worse)
     expect("an island card's kind flipped", sub(r'"kind":"(\w+)"', flip), True)
     expect("the kind bar deleted", re.sub(r'<div class="bar" data-bar="kind">.*?</div>', "", page, count=1, flags=re.S), True)
     expect("an island counts line edited", sub(r'"cnt":\{"0":"[^"]*?(\d)', bump), True)
@@ -4157,32 +4170,39 @@ def selftest(repo=REPO):
     expect("a with-mirror pair line edited", sub(r'data-pair="1"><span data-fl="0" hidden>[^<]*?(\d)', bump), True)
     expect("a with-mirror pair line deleted", re.sub(r'<div data-pair="1">.*?</div>', "", page, count=1, flags=re.S), True)
     expect("a family's with-mirror line edited", sub(r'data-fboth="1"><span data-fl="0" hidden>[^<]*?(\d)', bump), True)
-    w = _dc(art)
-    w["families"]["pairs"][0]["num"]["inf"][1] += 10 ** 12
-    expect("an edited pair joint in the artefact", page, True, a=w)
+    if not other("an edited pair joint in the artefact"):
+        w = _dc(art)
+        w["families"]["pairs"][0]["num"]["inf"][1] += 10 ** 12
+        expect("an edited pair joint in the artefact", page, True, a=w)
     expect("a family table deleted", re.sub(r'<details class="fam".*?</details>', "", page, count=1, flags=re.S), True)
     expect("a family pointed at another layout", sub(r'data-fam="(\d+)"', lambda h: "999"), True)
     shown = int(re.search(r'data-fam="(\d+)"', page).group(1))
-    w = _dc(art)
-    w["families"]["list"][0]["num"]["inf"][1] += 10 ** 12
-    expect("an edited family joint in the artefact", page, True, a=w)
-    w = _dc(art)
-    w["families"]["list"][shown]["num"]["inf"][0] += N2 // 100
-    expect("an edited family built count in the artefact", page, True, a=w)
-    w = _dc(art)
-    w["families"]["list"][shown]["pick"]["inf"][0] += 1
-    expect("an edited family pick count in the artefact", page, True, a=w)
-    w = _dc(art)
-    w["families"]["list"][0]["variants"].pop()
-    w["families"]["list"][0]["pick"]["inf"].pop()
-    expect("a family variant dropped from the artefact", page, True, a=w)
-    w = _dc(art)
-    L0 = w["families"]["list"][0]
-    L0["variants"][0] = next(b["name"] for b in art["boards"] if b["name"] not in L0["variants"])
-    expect("a family variant that is not a hold swap of the layout", page, True, a=w)
-    w = _dc(art)
-    w["families"]["complete"] = False
-    expect("families.complete flipped", page, True, a=w)
+    if not other("an edited family joint in the artefact"):
+        w = _dc(art)
+        w["families"]["list"][0]["num"]["inf"][1] += 10 ** 12
+        expect("an edited family joint in the artefact", page, True, a=w)
+    if not other("an edited family built count in the artefact"):
+        w = _dc(art)
+        w["families"]["list"][shown]["num"]["inf"][0] += N2 // 100
+        expect("an edited family built count in the artefact", page, True, a=w)
+    if not other("an edited family pick count in the artefact"):
+        w = _dc(art)
+        w["families"]["list"][shown]["pick"]["inf"][0] += 1
+        expect("an edited family pick count in the artefact", page, True, a=w)
+    if not other("a family variant dropped from the artefact"):
+        w = _dc(art)
+        w["families"]["list"][0]["variants"].pop()
+        w["families"]["list"][0]["pick"]["inf"].pop()
+        expect("a family variant dropped from the artefact", page, True, a=w)
+    if not other("a family variant that is not a hold swap of the layout"):
+        w = _dc(art)
+        L0 = w["families"]["list"][0]
+        L0["variants"][0] = next(b["name"] for b in art["boards"] if b["name"] not in L0["variants"])
+        expect("a family variant that is not a hold swap of the layout", page, True, a=w)
+    if not other("families.complete flipped"):
+        w = _dc(art)
+        w["families"]["complete"] = False
+        expect("families.complete flipped", page, True, a=w)
     expect("a 4th-bag word on the page", page.replace("</body>", "<p>4 巡</p></body>", 1), True)
     m = _CARD.search(page)
     expect("a card dropped", page.replace(m.group(0), "", 1), True)
@@ -4201,28 +4221,32 @@ def selftest(repo=REPO):
     expect("an island figure edited", sub(r'"f":\{"0":\["(\d)', bump), True)
     expect("an island detail row share edited", sub(r'"t":\[\["[A-Za-z.]+","[^"]*","[^"]*","[^"]*","(\d)', bump), True)
     m = OP._ISLAND.search(page)
-    isl = json.loads(m.group(1).replace("<\\/", "</"))
-    k0 = next(k for k, v in isl["cards"].items() if v["o"]["both"]["1"] != v["o"]["both"]["0"])
-    isl["cards"][k0]["o"]["both"]["1"], isl["cards"][k0]["o"]["both"]["0"] = isl["cards"][k0]["o"]["both"]["0"], isl["cards"][k0]["o"]["both"]["1"]
-    expect("two budget orders swapped", page[:m.start(1)] + json.dumps(isl, separators=(",", ":"), ensure_ascii=False)
-           .replace("</", "<\\/") + page[m.end(1):], True)
-    isl = json.loads(m.group(1).replace("<\\/", "</"))
-    kr = next(k for k, v in isl["cards"].items() if v["rk"]["one"]["0"] == "–")
-    isl["cards"][kr]["rk"]["one"]["0"] = "#1"
-    expect("a rank printed below the threshold", page[:m.start(1)] + json.dumps(isl, separators=(",", ":"), ensure_ascii=False)
-           .replace("</", "<\\/") + page[m.end(1):], True)
+    if not other("two budget orders swapped"):
+        isl = json.loads(m.group(1).replace("<\\/", "</"))
+        k0 = next(k for k, v in isl["cards"].items() if v["o"]["both"]["1"] != v["o"]["both"]["0"])
+        isl["cards"][k0]["o"]["both"]["1"], isl["cards"][k0]["o"]["both"]["0"] = isl["cards"][k0]["o"]["both"]["0"], isl["cards"][k0]["o"]["both"]["1"]
+        expect("two budget orders swapped", page[:m.start(1)] + json.dumps(isl, separators=(",", ":"), ensure_ascii=False)
+               .replace("</", "<\\/") + page[m.end(1):], True)
+    if not other("a rank printed below the threshold"):
+        isl = json.loads(m.group(1).replace("<\\/", "</"))
+        kr = next(k for k, v in isl["cards"].items() if v["rk"]["one"]["0"] == "–")
+        isl["cards"][kr]["rk"]["one"]["0"] = "#1"
+        expect("a rank printed below the threshold", page[:m.start(1)] + json.dumps(isl, separators=(",", ":"), ensure_ascii=False)
+               .replace("</", "<\\/") + page[m.end(1):], True)
     # the two-hand ranking: a both-mode order that is the single hand's, a both rank below the floor, the folded table
-    isl = json.loads(m.group(1).replace("<\\/", "</"))
-    kb = next(k for k, v in isl["cards"].items() if any(v["o"]["both"][b] != v["o"]["one"][b] for b in BK))
-    bb = next(b for b in BK if isl["cards"][kb]["o"]["both"][b] != isl["cards"][kb]["o"]["one"][b])
-    isl["cards"][kb]["o"]["both"][bb] = isl["cards"][kb]["o"]["one"][bb]
-    expect("a card's two-hand order taken from the single hand's joint", page[:m.start(1)] + json.dumps(isl, separators=(",", ":"), ensure_ascii=False)
-           .replace("</", "<\\/") + page[m.end(1):], True)
-    isl = json.loads(m.group(1).replace("<\\/", "</"))
-    kf = next(k for k, v in isl["cards"].items() if v["rk"]["both"]["0"] == "–")
-    isl["cards"][kf]["rk"]["both"]["0"] = "#1"
-    expect("a two-hand rank printed below the rank floor", page[:m.start(1)] + json.dumps(isl, separators=(",", ":"), ensure_ascii=False)
-           .replace("</", "<\\/") + page[m.end(1):], True)
+    if not other("a card's two-hand order taken from the single hand's joint"):
+        isl = json.loads(m.group(1).replace("<\\/", "</"))
+        kb = next(k for k, v in isl["cards"].items() if any(v["o"]["both"][b] != v["o"]["one"][b] for b in BK))
+        bb = next(b for b in BK if isl["cards"][kb]["o"]["both"][b] != isl["cards"][kb]["o"]["one"][b])
+        isl["cards"][kb]["o"]["both"][bb] = isl["cards"][kb]["o"]["one"][bb]
+        expect("a card's two-hand order taken from the single hand's joint", page[:m.start(1)] + json.dumps(isl, separators=(",", ":"), ensure_ascii=False)
+               .replace("</", "<\\/") + page[m.end(1):], True)
+    if not other("a two-hand rank printed below the rank floor"):
+        isl = json.loads(m.group(1).replace("<\\/", "</"))
+        kf = next(k for k, v in isl["cards"].items() if v["rk"]["both"]["0"] == "–")
+        isl["cards"][kf]["rk"]["both"]["0"] = "#1"
+        expect("a two-hand rank printed below the rank floor", page[:m.start(1)] + json.dumps(isl, separators=(",", ":"), ensure_ascii=False)
+               .replace("</", "<\\/") + page[m.end(1):], True)
     mrows = _MROW.findall(page)
     expect("a two-hand rank printed below the floor in the folded table",
            re.sub(r'(<tr data-mid="[^"]+">.*?data-g="main">)–', r'\g<1>#1', page, count=1, flags=re.S), True)
@@ -4231,19 +4255,20 @@ def selftest(repo=REPO):
            .replace('data-mid="X"', f'data-mid="{mrows[1][0]}"', 1), True)
     expect("a folded-table row missing", re.sub(r'<tr data-mid="[^"]+">.*?</tr>', "", page, count=1, flags=re.S), True)
     expect("a folded-table figure edited", re.sub(r'(<tr data-mid="[^"]+">.*?data-g="inf">)(\d)', lambda mm: mm.group(1) + bump(mm.group(2)), page, count=1, flags=re.S), True)
-    isl = json.loads(m.group(1).replace("<\\/", "</"))
     m2 = OP._PCX.search(page)
     expect("a worked-PC section dropped", page.replace(m2.group(0), "", 1), True)
     expect("a worked-PC deal letter swapped", sub(r'<figure data-deal="([A-Z]{2})', lambda d: d[::-1] if d[0] != d[1] else "IO"), True)
     expect("a worked-PC cell moved", sub(r'<li data-p="[A-Z]" data-c="(\d+)', lambda c: str((int(c) + 1) % 60)), True)
     expect("a worked-PC hold flag flipped", sub(r'<li data-p="[A-Z]" data-c="[\d,]+" data-h="([01])"', lambda h: "1" if h == "0" else "0"), True)
 
+    r0 = R[0][0]["name"]
+    k0 = f'{r0}#{live(R[0][0])[0]}'
+    n1 = len(R[0][0]["pieces"])
     worse = _dc(art)
-    b = next(b for b in worse["boards"] if len(b["classes"]) > 1 and b["name"] == ranked(art, cat)[0][0]["name"])
+    b = next(b for b in worse["boards"] if len(b["classes"]) > 1 and b["name"] == r0)
     b["classes"][0][2] -= 1
     expect("a class's p5 edited in the artefact", lambda: render(art, cat, PR, pcxd), True, a=worse)
     worse = _dc(art)
-    r0 = ranked(art, cat)[0][0]["name"]
     b = next(b for b in worse["boards"] if b["name"] == r0)
     b["cum"]["inf"][-1] += 7
     expect("a cumulative count edited after rendering", page, True, a=worse)
@@ -4259,14 +4284,12 @@ def selftest(repo=REPO):
     worse["prune"]["kept"] += 1
     expect("the pruning count edited in the artefact", page, True, a=worse)
     # the builds and worked PCs: rendered from corrupted inputs, so only audit_builds can see it
-    k0 = f'{ranked(art, cat)[0][0]["name"]}#{live(ranked(art, cat)[0][0])[0]}'
     bd = _dc(builds)
     o = bd[k0]["order"]
     o[-1][1] = [q + 1 for q in o[-1][1]]
     expect("a build piece moved", lambda: render(art, cat, PR, pcxd, bd), True, bd=bd)
     bd = _dc(builds)
     o = bd[k0]["order"]
-    n1 = len(ranked(art, cat)[0][0]["pieces"])
     o[0], o[n1] = o[n1], o[0]
     expect("bag 1 not placed first", lambda: render(art, cat, PR, pcxd, bd), True, bd=bd)
     bd = _dc(builds)
@@ -4295,7 +4318,7 @@ def selftest(repo=REPO):
         bd = _dc(builds)
         del bd[k180]["tst180"]
         expect("a no-180 miss with its 180 result dropped", page, True, bd=bd)
-    hk = next((r for r, _ in ranked(art, cat) if r["kind"] == "held"), None)
+    hk = next((r for r, _ in R if r["kind"] == "held"), None)
     if hk is None:
         print("  skipped: a held build with a T in its first six steps (no ranked held card)")
     else:
@@ -4307,7 +4330,7 @@ def selftest(repo=REPO):
     del bd[k0]
     expect("a build missing", lambda: render(art, cat, PR, pcxd, bd), True, bd=bd)
     px = _dc(pcxd)
-    shown = {shown_line(cat, r) for r, _ in ranked(art, cat)}
+    shown = {shown_line(cat, r) for r, _ in R}
     ln = next(k for k, v in px.items() if v["b3"] and k not in shown)
     pl = px[ln]["b3"]["plan"]
     pl[0][1] = [q + 1 for q in pl[0][1]]
