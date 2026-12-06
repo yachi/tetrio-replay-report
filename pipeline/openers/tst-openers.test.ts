@@ -30,6 +30,7 @@ const md5 = (b: string | Buffer) => createHash('md5').update(b).digest('hex');
 const PINNED_SHAPES = ['s99', 's98', 's81', 's46', 's47', 's119'];
 /** bag-4 lines re-run through `pc4`: one that finds nothing at all, one that finds it every time. */
 const PINNED_PC4 = ['1019,977,1011,224|', '1015,899,961,897,896|'];
+const PC4_PREFIX = 3;
 
 // ---- (a) hashes -----------------------------------------------------------------------------
 function canon(x: any): string {
@@ -204,10 +205,19 @@ test('(b) pinned cheap shapes and bag-4 lines re-run through the crate equal the
     const til = g.til.map((t: any) => { const { id, ...rest } = t; for (const k of Object.keys(dropped)) { expect(rest[k]).toEqual(dropped[k]); delete rest[k]; } expect(id).toBe(g.til.indexOf(t)); return rest; });
     expect(til).toEqual(rec.til);
   }
+  // A line whose bag-3 orders all clear samples nothing, so it re-runs whole. A line that samples bag 4 is re-run with
+  // K = PC4_PREFIX: the sampler draws its (bag-3, bag-4) pairs from one seeded sequence in order, so K samples are the
+  // first K of the artefact's, and a line the artefact found every time (ok == n) must find all K. fail3 does not
+  // depend on K. (A whole re-run of such a line takes minutes since the sound cols_ok prune, 2026-12-06.)
   for (const l of PINNED_PC4) {
-    const p = Bun.spawnSync([pc4], { stdin: Buffer.from(l + '\n'), stderr: 'pipe' });
+    const want = ART.pc4.find((x: any) => x.line === l);
+    const prefix = want.n > 0;
+    const p = Bun.spawnSync([pc4], { stdin: Buffer.from(l + '\n'), stderr: 'pipe', env: prefix ? { ...process.env, K: String(PC4_PREFIX) } : process.env });
     expect(p.exitCode).toBe(0);
-    expect(JSON.parse(p.stdout.toString().trim())).toEqual(ART.pc4.find((x: any) => x.line === l));
+    const got = JSON.parse(p.stdout.toString().trim());
+    if (!prefix) { expect(got).toEqual(want); continue; }
+    expect(want.ok).toBe(want.n);
+    expect(got).toEqual({ ...want, n: PC4_PREFIX, ok: PC4_PREFIX, unk: 0 });
   }
 }, 120_000);
 
