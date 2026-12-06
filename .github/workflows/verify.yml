@@ -1209,6 +1209,7 @@ jobs:
             NODE_PATH="$RUNNER_TEMP/pw/node_modules" "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
             echo $? > "$RUNNER_TEMP/pw.status.tmp" && mv "$RUNNER_TEMP/pw.status.tmp" "$RUNNER_TEMP/pw.status"
           ' > "$RUNNER_TEMP/pw.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/pw.pid"
 
       - name: Render the Pages site
         if: env.INPUTS_UNCHANGED != '1' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
@@ -1224,6 +1225,7 @@ jobs:
             python3 bin/build-docs --check --out _site
             echo $? > "$RUNNER_TEMP/rerender.status.tmp" && mv "$RUNNER_TEMP/rerender.status.tmp" "$RUNNER_TEMP/rerender.status"
           ' > "$RUNNER_TEMP/rerender.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/rerender.pid"
 
       # Drive the rendered site in a phone-sized browser (tools/site-check): every page at 390 px
       # with no uncaught error, console error, failed or off-site request and no sideways scroll;
@@ -1236,8 +1238,10 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           # started in the background before the two renders; this waits for it and fails with its log
-          while [ ! -e "$RUNNER_TEMP/pw.status" ]; do sleep 2; done
+          pid=$(cat "$RUNNER_TEMP/pw.pid" 2>/dev/null || true)
+          while [ ! -e "$RUNNER_TEMP/pw.status" ]; do kill -0 "$pid" 2>/dev/null || break; sleep 2; done
           cat "$RUNNER_TEMP/pw.log"
+          [ -e "$RUNNER_TEMP/pw.status" ] || exit 1
           exit "$(cat "$RUNNER_TEMP/pw.status")"
 
       - name: Check the site in a phone-sized browser
@@ -1252,8 +1256,10 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           # started in the background after the first render; this waits for it and prints its log
-          while [ ! -e "$RUNNER_TEMP/rerender.status" ]; do sleep 2; done
+          pid=$(cat "$RUNNER_TEMP/rerender.pid" 2>/dev/null || true)
+          while [ ! -e "$RUNNER_TEMP/rerender.status" ]; do kill -0 "$pid" 2>/dev/null || break; sleep 2; done
           cat "$RUNNER_TEMP/rerender.log"
+          [ -e "$RUNNER_TEMP/rerender.status" ] || exit 1
           exit "$(cat "$RUNNER_TEMP/rerender.status")"
 
       - name: Upload the site for the deploy job
@@ -1451,6 +1457,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 bin/input-hash gate docs-pages
 
+      # The five slowest checks below (the 6-line PC setups re-run with its cargo build, the TST drill,
+      # learn-order and opener page selftests, the 6-line PC page selftest) start here in the background,
+      # one process each, while the short page selftests run in the foreground; each check's own step
+      # below waits for its status file and fails with its log. A step's background process lives until
+      # the job ends.
+      - name: Start the slow page checks
+        if: env.INPUTS_UNCHANGED != '1'
+        run: |
+          bg() {
+            n=$1; shift
+            nohup bash -c 'n=$1; shift; rc=0; "$@" || rc=$?; echo "$rc" > "$RUNNER_TEMP/$n.status.tmp" && mv "$RUNNER_TEMP/$n.status.tmp" "$RUNNER_TEMP/$n.status"' _ "$n" "$@" </dev/null > "$RUNNER_TEMP/$n.log" 2>&1 &
+            echo $! > "$RUNNER_TEMP/$n.pid"
+          }
+          bg pc6sample bash -c 'set -euo pipefail; cargo build --release --locked --manifest-path pipeline/sim/pc6-rs/Cargo.toml; python3 pipeline/sim/emit-pc6-setups.py sample pipeline/sim/pc6-rs/target/release/pc6 b1 b139 b227'
+          bg tstdrill python3 -m pipeline.tst_drill_page --selftest
+          bg tstlearn python3 -m pipeline.tst_learn_page --selftest
+          bg tstopeners python3 -m pipeline.tst_openers_page --selftest
+          bg pc6page python3 -m pipeline.pc6_page --selftest
+
       # The per-session replay pages are RENDERED by build-docs (not copied), and every
       # render runs replay_page.audit: quarantine sentences, no badge, no markup sink, no
       # external request. --selftest plants one corruption per rule and requires that
@@ -1610,7 +1635,13 @@ jobs:
 
       - name: Check the 6-line PC opener page audit catches its corruptions
         if: env.INPUTS_UNCHANGED != '1'
-        run: python3 -m pipeline.pc6_page --selftest
+        run: |
+          # started in the background by `Start the slow page checks`; this waits for it and fails with its log
+          pid=$(cat "$RUNNER_TEMP/pc6page.pid" 2>/dev/null || true)
+          while [ ! -e "$RUNNER_TEMP/pc6page.status" ]; do kill -0 "$pid" 2>/dev/null || break; sleep 2; done
+          cat "$RUNNER_TEMP/pc6page.log"
+          [ -e "$RUNNER_TEMP/pc6page.status" ] || exit 1
+          exit "$(cat "$RUNNER_TEMP/pc6page.status")"
 
       # The worked bag-2 + PC examples on each card (analysis/pc6-openers-examples.json, constructed): their md5s,
       # the boards they name, and an independent replay of every example (stdlib only, no crate run).
@@ -1631,21 +1662,42 @@ jobs:
       - name: Re-run three 6-line PC setups boards under the movegen checks
         if: env.INPUTS_UNCHANGED != '1'
         run: |
-          set -euo pipefail
-          cargo build --release --locked --manifest-path pipeline/sim/pc6-rs/Cargo.toml
-          python3 pipeline/sim/emit-pc6-setups.py sample pipeline/sim/pc6-rs/target/release/pc6 b1 b139 b227
+          # started in the background by `Start the slow page checks`; this waits for it and fails with its log
+          pid=$(cat "$RUNNER_TEMP/pc6sample.pid" 2>/dev/null || true)
+          while [ ! -e "$RUNNER_TEMP/pc6sample.status" ]; do kill -0 "$pid" 2>/dev/null || break; sleep 2; done
+          cat "$RUNNER_TEMP/pc6sample.log"
+          [ -e "$RUNNER_TEMP/pc6sample.status" ] || exit 1
+          exit "$(cat "$RUNNER_TEMP/pc6sample.status")"
 
       - name: Check the TST opener page audit catches its corruptions
         if: env.INPUTS_UNCHANGED != '1'
-        run: python3 -m pipeline.tst_openers_page --selftest
+        run: |
+          # started in the background by `Start the slow page checks`; this waits for it and fails with its log
+          pid=$(cat "$RUNNER_TEMP/tstopeners.pid" 2>/dev/null || true)
+          while [ ! -e "$RUNNER_TEMP/tstopeners.status" ]; do kill -0 "$pid" 2>/dev/null || break; sleep 2; done
+          cat "$RUNNER_TEMP/tstopeners.log"
+          [ -e "$RUNNER_TEMP/tstopeners.status" ] || exit 1
+          exit "$(cat "$RUNNER_TEMP/tstopeners.status")"
 
       - name: Check the TST learn-order page audit catches its corruptions
         if: env.INPUTS_UNCHANGED != '1'
-        run: python3 -m pipeline.tst_learn_page --selftest
+        run: |
+          # started in the background by `Start the slow page checks`; this waits for it and fails with its log
+          pid=$(cat "$RUNNER_TEMP/tstlearn.pid" 2>/dev/null || true)
+          while [ ! -e "$RUNNER_TEMP/tstlearn.status" ]; do kill -0 "$pid" 2>/dev/null || break; sleep 2; done
+          cat "$RUNNER_TEMP/tstlearn.log"
+          [ -e "$RUNNER_TEMP/tstlearn.status" ] || exit 1
+          exit "$(cat "$RUNNER_TEMP/tstlearn.status")"
 
       - name: Check the TST drill page audit catches its corruptions
         if: env.INPUTS_UNCHANGED != '1'
-        run: python3 -m pipeline.tst_drill_page --selftest
+        run: |
+          # started in the background by `Start the slow page checks`; this waits for it and fails with its log
+          pid=$(cat "$RUNNER_TEMP/tstdrill.pid" 2>/dev/null || true)
+          while [ ! -e "$RUNNER_TEMP/tstdrill.status" ]; do kill -0 "$pid" 2>/dev/null || break; sleep 2; done
+          cat "$RUNNER_TEMP/tstdrill.log"
+          [ -e "$RUNNER_TEMP/tstdrill.status" ] || exit 1
+          exit "$(cat "$RUNNER_TEMP/tstdrill.status")"
 
       - name: Check the pc-miss page audit catches its corruptions
         if: env.INPUTS_UNCHANGED != '1'
