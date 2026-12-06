@@ -4264,90 +4264,107 @@ def selftest(repo=REPO):
     r0 = R[0][0]["name"]
     k0 = f'{r0}#{live(R[0][0])[0]}'
     n1 = len(R[0][0]["pieces"])
-    worse = _dc(art)
-    b = next(b for b in worse["boards"] if len(b["classes"]) > 1 and b["name"] == r0)
-    b["classes"][0][2] -= 1
-    expect("a class's p5 edited in the artefact", lambda: render(art, cat, PR, pcxd), True, a=worse)
-    worse = _dc(art)
-    b = next(b for b in worse["boards"] if b["name"] == r0)
-    b["cum"]["inf"][-1] += 7
-    expect("a cumulative count edited after rendering", page, True, a=worse)
-    worse = _dc(art)
-    b = next(b for b in worse["boards"] if b["name"] == r0)
-    b["cum"]["0"][-1] = b["cum"]["inf"][-1] + 1
-    expect("a budget count above the unlimited one", lambda: rnd(worse), True, a=worse)
-    worse = _dc(art)
-    b = next(b for b in worse["boards"] if b["name"] == r0)
-    b["classes"].reverse()
-    expect("classes reordered", page, True, a=worse)
-    worse = _dc(art)
-    worse["prune"]["kept"] += 1
-    expect("the pruning count edited in the artefact", page, True, a=worse)
+    if not other("a class's p5 edited in the artefact"):
+        worse = _dc(art)
+        b = next(b for b in worse["boards"] if len(b["classes"]) > 1 and b["name"] == r0)
+        b["classes"][0][2] -= 1
+        expect("a class's p5 edited in the artefact", lambda: render(art, cat, PR, pcxd), True, a=worse)
+    if not other("a cumulative count edited after rendering"):
+        worse = _dc(art)
+        b = next(b for b in worse["boards"] if b["name"] == r0)
+        b["cum"]["inf"][-1] += 7
+        expect("a cumulative count edited after rendering", page, True, a=worse)
+    if not other("a budget count above the unlimited one"):
+        worse = _dc(art)
+        b = next(b for b in worse["boards"] if b["name"] == r0)
+        b["cum"]["0"][-1] = b["cum"]["inf"][-1] + 1
+        expect("a budget count above the unlimited one", lambda: rnd(worse), True, a=worse)
+    if not other("classes reordered"):
+        worse = _dc(art)
+        b = next(b for b in worse["boards"] if b["name"] == r0)
+        b["classes"].reverse()
+        expect("classes reordered", page, True, a=worse)
+    if not other("the pruning count edited in the artefact"):
+        worse = _dc(art)
+        worse["prune"]["kept"] += 1
+        expect("the pruning count edited in the artefact", page, True, a=worse)
     # the builds and worked PCs: rendered from corrupted inputs, so only audit_builds can see it
-    bd = _dc(builds)
-    o = bd[k0]["order"]
-    o[-1][1] = [q + 1 for q in o[-1][1]]
-    expect("a build piece moved", lambda: render(art, cat, PR, pcxd, bd), True, bd=bd)
-    bd = _dc(builds)
-    o = bd[k0]["order"]
-    o[0], o[n1] = o[n1], o[0]
-    expect("bag 1 not placed first", lambda: render(art, cat, PR, pcxd, bd), True, bd=bd)
-    bd = _dc(builds)
-    bd[k0]["order"][0][2] += 1
-    expect("a soft-drop count edited", lambda: render(art, cat, PR, pcxd, bd), True, bd=bd)
-    bd = _dc(builds)
-    rests = lambda cs, occ: any(q < 10 or (q - 10 in occ and q - 10 not in cs) for q in cs)
-    o, sw = next((v["order"], i) for v in bd.values() for i in range(len(v["order"]) - 1)
-                 if not rests(v["order"][i + 1][1], {q for _, cs, _ in v["order"][:i] for q in cs}))
-    o[sw], o[sw + 1] = o[sw + 1], o[sw]
-    expect("two build steps swapped so one floats", lambda: render(art, cat, PR, pcxd, bd), True, bd=bd)
-    bd = _dc(builds)
-    kk, o = next((k, v["order"]) for k, v in bd.items()
-                 if any(x for _, _, x in v["order"]) and not all(x for _, _, x in v["order"]))
-    a = next(i for i, st in enumerate(o) if st[2])
-    z = next(i for i, st in enumerate(o) if not st[2])
-    o[a][2], o[z][2] = 0, 1
-    expect("a soft drop moved to another step, total unchanged", lambda: render(art, cat, PR, pcxd, bd), True, bd=bd)
+    if not other("a build piece moved"):
+        bd = _dc(builds)
+        o = bd[k0]["order"]
+        o[-1][1] = [q + 1 for q in o[-1][1]]
+        expect("a build piece moved", lambda: render(art, cat, PR, pcxd, bd), True, bd=bd)
+    if not other("bag 1 not placed first"):
+        bd = _dc(builds)
+        o = bd[k0]["order"]
+        o[0], o[n1] = o[n1], o[0]
+        expect("bag 1 not placed first", lambda: render(art, cat, PR, pcxd, bd), True, bd=bd)
+    if not other("a soft-drop count edited"):
+        bd = _dc(builds)
+        bd[k0]["order"][0][2] += 1
+        expect("a soft-drop count edited", lambda: render(art, cat, PR, pcxd, bd), True, bd=bd)
+    if not other("two build steps swapped so one floats"):
+        bd = _dc(builds)
+        rests = lambda cs, occ: any(q < 10 or (q - 10 in occ and q - 10 not in cs) for q in cs)
+        o, sw = next((v["order"], i) for v in bd.values() for i in range(len(v["order"]) - 1)
+                     if not rests(v["order"][i + 1][1], {q for _, cs, _ in v["order"][:i] for q in cs}))
+        o[sw], o[sw + 1] = o[sw + 1], o[sw]
+        expect("two build steps swapped so one floats", lambda: render(art, cat, PR, pcxd, bd), True, bd=bd)
+    if not other("a soft drop moved to another step, total unchanged"):
+        bd = _dc(builds)
+        kk, o = next((k, v["order"]) for k, v in bd.items()
+                     if any(x for _, _, x in v["order"]) and not all(x for _, _, x in v["order"]))
+        a = next(i for i, st in enumerate(o) if st[2])
+        z = next(i for i, st in enumerate(o) if not st[2])
+        o[a][2], o[z][2] = 0, 1
+        expect("a soft drop moved to another step, total unchanged", lambda: render(art, cat, PR, pcxd, bd), True, bd=bd)
     k180 = next((k for k, v in builds.items() if v.get("tst") is False), None)
     if k180 is None:
         print("  skipped: a build whose T needs a 180 (none in the artefact)")
     else:
-        bd = _dc(builds)
-        bd[k180]["tst180"] = False
-        expect("a build whose T reaches the slot neither without nor with 180", page, True, bd=bd)
-        bd = _dc(builds)
-        del bd[k180]["tst180"]
-        expect("a no-180 miss with its 180 result dropped", page, True, bd=bd)
+        if not other("a build whose T reaches the slot neither without nor with 180"):
+            bd = _dc(builds)
+            bd[k180]["tst180"] = False
+            expect("a build whose T reaches the slot neither without nor with 180", page, True, bd=bd)
+        if not other("a no-180 miss with its 180 result dropped"):
+            bd = _dc(builds)
+            del bd[k180]["tst180"]
+            expect("a no-180 miss with its 180 result dropped", page, True, bd=bd)
     hk = next((r for r, _ in R if r["kind"] == "held"), None)
     if hk is None:
         print("  skipped: a held build with a T in its first six steps (no ranked held card)")
     else:
+        if not other("a held build with a T in its first six steps"):
+            bd = _dc(builds)
+            kh = f'{hk["name"]}#{live(hk)[0]}'
+            bd[kh]["order"][0][0] = "T"
+            expect("a held build with a T in its first six steps", lambda: render(art, cat, PR, pcxd, bd), True, bd=bd)
+    if not other("a build missing"):
         bd = _dc(builds)
-        kh = f'{hk["name"]}#{live(hk)[0]}'
-        bd[kh]["order"][0][0] = "T"
-        expect("a held build with a T in its first six steps", lambda: render(art, cat, PR, pcxd, bd), True, bd=bd)
-    bd = _dc(builds)
-    del bd[k0]
-    expect("a build missing", lambda: render(art, cat, PR, pcxd, bd), True, bd=bd)
-    px = _dc(pcxd)
-    shown = {shown_line(cat, r) for r, _ in R}
-    ln = next(k for k, v in px.items() if v["b3"] and k not in shown)
-    pl = px[ln]["b3"]["plan"]
-    pl[0][1] = [q + 1 for q in pl[0][1]]
-    expect("a class's worked-PC step moved", lambda: render(art, cat, PR, px), True, px=px)
+        del bd[k0]
+        expect("a build missing", lambda: render(art, cat, PR, pcxd, bd), True, bd=bd)
+    if not other("a class's worked-PC step moved"):
+        px = _dc(pcxd)
+        shown = {shown_line(cat, r) for r, _ in R}
+        ln = next(k for k, v in px.items() if v["b3"] and k not in shown)
+        pl = px[ln]["b3"]["plan"]
+        pl[0][1] = [q + 1 for q in pl[0][1]]
+        expect("a class's worked-PC step moved", lambda: render(art, cat, PR, px), True, px=px)
     expect("a worked-PC step's soft drop edited on the page", sub(r'data-sd="(\d+)" data-k="\d+">', lambda d: str(int(d) + 1)), True)
     expect("a worked-PC step's key count edited on the page", sub(r'<li data-p="[A-Z]" data-c="[\d,]+" data-h="[01]" data-sd="\d+" data-k="(\d+)">', lambda d: str(int(d) + 1)), True)
     expect("a worked-PC total edited on the page", sub(r'pcx-tot" data-sd="\d+" data-k="(\d+)">', lambda d: str(int(d) + 1)), True)
-    px = _dc(pcxd)
-    ex0 = next(v["b3"] for v in px.values() if v["b3"])
-    ex0["sd"] += 1
-    expect("a worked-PC soft-drop total edited in the artefact", lambda: render(art, cat, PR, px), True, px=px)
-    px = _dc(pcxd)
-    ex0 = next(v["b3"] for v in px.values() if v["b3"] and any(st[3] == 0 for st in v["b3"]["plan"]))
-    st0 = next(st for st in ex0["plan"] if st[3] == 0)
-    st0[3] = 1
-    ex0["sd"] += 1
-    expect("a soft drop claimed where nothing lies above (total kept consistent)", lambda: render(art, cat, PR, px), True, px=px)
+    if not other("a worked-PC soft-drop total edited in the artefact"):
+        px = _dc(pcxd)
+        ex0 = next(v["b3"] for v in px.values() if v["b3"])
+        ex0["sd"] += 1
+        expect("a worked-PC soft-drop total edited in the artefact", lambda: render(art, cat, PR, px), True, px=px)
+    if not other("a soft drop claimed where nothing lies above (total kept consistent)"):
+        px = _dc(pcxd)
+        ex0 = next(v["b3"] for v in px.values() if v["b3"] and any(st[3] == 0 for st in v["b3"]["plan"]))
+        st0 = next(st for st in ex0["plan"] if st[3] == 0)
+        st0[3] = 1
+        ex0["sd"] += 1
+        expect("a soft drop claimed where nothing lies above (total kept consistent)", lambda: render(art, cat, PR, px), True, px=px)
     m = OP._ISLAND.search(page)
     isl = json.loads(m.group(1).replace("<\\/", "</"))
     e = next(v for v in isl["px"].values() if v["b3"])
