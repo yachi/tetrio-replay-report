@@ -19,7 +19,8 @@ its own head repository, so it cannot forge a green mark for `main`.  Any API fa
 MISS: the job runs.  A hit writes `INPUTS_UNCHANGED=1` to `$GITHUB_ENV`, and every later step
 of the job carries `if: env.INPUTS_UNCHANGED != '1'`; the check stays green and says why.
 
-THE AUDIT.  On the daily schedule `gate` starts `inotifywait -m -r` on the workspace (after
+THE AUDIT.  On the daily schedule `gate` starts an inotify watcher (`watch`, in this file;
+`inotifywait -m -r` until 2026-12-06) on the workspace (after
 hashing, so its own reads are not logged); `audit`, the step before the record, reads that
 log and fails on a tracked file opened outside the closure.  It stops the watcher before it
 computes the closure, because that computation runs `git status` and reads the workflows, and
@@ -107,27 +108,101 @@ def lookup(artifact):
     return False
 
 
+def watch(log, err, root):
+    """The audit's watcher, run as its own process: log every open under `root` as
+    inotifywait's `%e %w%f` would (`OPEN <path>`, `OPEN,ISDIR <dir>`), watching new
+    directories as they appear and skipping `.git`.  It replaced `inotifywait -m -r` on
+    2026-12-06, because installing inotify-tools cost every daily job ~24 s of apt.  On
+    SIGTERM it drains what the kernel has queued before it exits (inotifywait dropped it), and
+    a queue overflow is written as a `Q_OVERFLOW` line, which the audit refuses."""
+    import ctypes
+    import select
+    import struct
+    IN_OPEN, IN_CREATE, IN_MOVED_TO = 0x20, 0x100, 0x80
+    IN_ISDIR, IN_Q_OVERFLOW, IN_ONLYDIR = 0x40000000, 0x4000, 0x01000000
+    MASK = IN_OPEN | IN_CREATE | IN_MOVED_TO | IN_ONLYDIR
+    libc = ctypes.CDLL(None, use_errno=True)
+    fd = libc.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
+    if fd < 0:
+        raise SystemExit(f"input-hash: inotify_init1: {os.strerror(ctypes.get_errno())}")
+    wds = {}
+
+    def add(d):
+        if "/.git/" in d + "/":
+            return
+        wd = libc.inotify_add_watch(fd, os.fsencode(d), MASK)
+        if wd < 0:
+            e = ctypes.get_errno()
+            if e in (2, 20):          # vanished, or no longer a directory
+                return
+            raise SystemExit(f"input-hash: inotify_add_watch {d}: {os.strerror(e)}")
+        wds[wd] = d + "/"
+        for sub in sorted(os.scandir(d), key=lambda x: x.name):
+            if sub.is_dir(follow_symlinks=False):
+                add(sub.path)
+
+    add(str(root).rstrip("/"))
+    out = open(log, "w")
+    stop = []
+    signal.signal(signal.SIGTERM, lambda *_: stop.append(1))
+    with open(err, "w") as fh:
+        fh.write("Watches established.\n")
+
+    def drain():
+        n = 0
+        while True:
+            try:
+                buf = os.read(fd, 1 << 16)
+            except BlockingIOError:
+                return n
+            i = 0
+            while i < len(buf):
+                wd, mask, _cookie, ln = struct.unpack_from("iIII", buf, i)
+                name = buf[i + 16:i + 16 + ln].split(b"\0", 1)[0].decode("utf-8", "surrogateescape")
+                i += 16 + ln
+                n += 1
+                if mask & IN_Q_OVERFLOW:
+                    out.write("Q_OVERFLOW \n")
+                    continue
+                base = wds.get(wd)
+                if base is None:
+                    continue
+                path = base + name
+                if (mask & IN_ISDIR) and (mask & (IN_CREATE | IN_MOVED_TO)) and name:
+                    add(path)
+                if mask & IN_OPEN and "/.git/" not in path + "/":
+                    out.write(("OPEN,ISDIR " if mask & IN_ISDIR else "OPEN ") + path + "\n")
+            out.flush()
+
+    while not stop:
+        try:
+            select.select([fd], [], [], 0.2)
+        except InterruptedError:
+            pass
+        drain()
+    drain()
+    out.close()
+
+
 def start_watch():
     """Daily only: log every file the rest of the job opens."""
-    if not shutil.which("inotifywait"):
-        subprocess.run(["sudo", "apt-get", "install", "-y", "-qq", "inotify-tools"],
-                       check=True, stdout=subprocess.DEVNULL)
     log = Path(os.environ["RUNNER_TEMP"]) / AUDIT_LOG
     err = log.with_suffix(".err")
-    proc = subprocess.Popen(["inotifywait", "-m", "-r", "-e", "open", "--format", "%e %w%f",
-                             "--exclude", r"/\.git/", str(REPO)], stdout=open(log, "w"),
-                            stderr=open(err, "w"), start_new_session=True)
+    err.write_text("")
+    proc = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--watch", str(log),
+                             str(err), str(REPO)], stdout=subprocess.DEVNULL,
+                            stderr=open(log.with_suffix(".stderr"), "w"), start_new_session=True)
     log.with_suffix(".pid").write_text(f"{proc.pid}\n")
-    # -r sets its watches up in the background; a step that starts before they are all in
-    # place is not watched, so wait for inotifywait to say they are.
+    # watches are added before the watcher says so; a step that starts earlier is not watched
     for _ in range(600):
         if "Watches established" in err.read_text() or proc.poll() is not None:
             break
         time.sleep(0.1)
     else:
-        raise SystemExit("input-hash: inotifywait did not establish its watches in 60 s")
+        raise SystemExit("input-hash: the watcher did not establish its watches in 60 s")
     if proc.poll() is not None:
-        raise SystemExit(f"input-hash: inotifywait exited: {err.read_text().strip()}")
+        raise SystemExit("input-hash: the watcher exited: "
+                         f"{log.with_suffix('.stderr').read_text().strip()}")
     print(f"input-hash: auditing opens into {log}")
 
 
@@ -138,11 +213,14 @@ def stop_watch(log):
     in the log the audit is checking, and every daily run reported them as the job's."""
     pid = log.with_suffix(".pid")
     if pid.exists():
+        p = int(pid.read_text())
         try:
-            os.kill(int(pid.read_text()), signal.SIGTERM)
+            os.kill(p, signal.SIGTERM)
+            for _ in range(100):          # it drains its queue, then exits
+                os.kill(p, 0)
+                time.sleep(0.05)
         except ProcessLookupError:
             pass
-        time.sleep(0.5)
     return log.read_text().splitlines()
 
 
@@ -181,7 +259,11 @@ def cmd_audit(job, mv, log):
         print(f"input-hash: no audit log at {log}", file=sys.stderr)
         return 1
     # stop the watcher BEFORE computing the closure: see stop_watch
-    opened, listed = ic.parse_inotify(stop_watch(log))
+    lines = stop_watch(log)
+    if any(ln.startswith("Q_OVERFLOW") for ln in lines):
+        print("::error title=input closure::the watcher's event queue overflowed; the log is incomplete")
+        return 1
+    opened, listed = ic.parse_inotify(lines)
     cl, _, tree = compute(job, mv)
     bad = ic.audit(cl, tree, opened, listed)
     for b in bad:
@@ -192,6 +274,9 @@ def cmd_audit(job, mv, log):
 
 
 def main(argv):
+    if argv[:1] == ["--watch"]:
+        watch(*argv[1:4])
+        return 0
     if len(argv) < 2 or argv[0] not in ("hash", "gate", "record", "audit"):
         print(__doc__, file=sys.stderr)
         return 2
