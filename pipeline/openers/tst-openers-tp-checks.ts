@@ -678,7 +678,7 @@ const CIDX = new Map<string, number>(CANDS.map((c, n) => [c.join(','), n] as [st
 const unionOf = (cs: number[][]) => [...new Set(cs.flat())].sort((a, b) => a - b);
 /** every board's vector, flat: board i is VEC[i] = V.subarray(i * B, (i + 1) * B). */
 const NB = POOL.length;
-// Built on first use (setsInit), not at import: four test files import this module and only the 'rest' part reads them.
+// Built on first use (setsInit), not at import: four test files import this module and only the 'rest' and 'fam' parts read them.
 let V: Uint8Array, VEC: Uint8Array[], STAT: any[];
 function setsInit() {
   if (STAT) return;
