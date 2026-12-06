@@ -1236,14 +1236,22 @@ def b1_build(art, jsonl):
             "vectors": {n: base64.b64encode(zlib.compress(v.encode(), 9)).decode() for n, v in sorted(vec.items())}}
 
 
+_B1V = {}
+
+
 def b1_vectors(b1):
-    """{board: bytes of B cost codes 0..INFEAS} (stdlib only: CI installs no numpy)."""
+    """{board: bytes of B cost codes 0..INFEAS} (stdlib only: CI installs no numpy). Decoded once per b1 object (held, so
+    its id cannot be reused); each call gets its own dict, since callers update it, sharing the immutable bytes."""
+    hit = _B1V.get(id(b1))
+    if hit is not None:
+        return dict(hit[0])
     out = {}
     for n, z in b1["vectors"].items():
         v = zlib.decompress(base64.b64decode(z)).decode()
         assert len(v) == B
         out[n] = decode_costs(v)
-    return out
+    _B1V[id(b1)] = (out, b1)
+    return dict(out)
 
 
 _COSTS = bytes.maketrans(b".0123456789", bytes([INFEAS] + list(range(10))))
@@ -1711,21 +1719,33 @@ def sets_crate_md5():
     return h.hexdigest()
 
 
+_EDGE = []
+
+
 def edge_excluded():
-    """(rule, sorted names) of the pooled boards the learn-these-boards search leaves out: any live class ends on a TST
+    """Memoised: it loads the page's inputs, and the sets check asks for it more than once. (rule, sorted names) of the pooled boards the learn-these-boards search leaves out: any live class ends on a TST
     against the wall (the page's own edge_cspin, so the page and the search agree on the set)."""
-    sys.path.insert(0, str(ROOT))
-    from pipeline import tst_openers_tp_page as P
-    art, cat = P.load_inputs(tag=TAG)
-    return P.EDGE_RULE, sorted(b["name"] for b in art["boards"] + art["xboards"] if P.edge_cspin(cat, b))
+    if not _EDGE:
+        sys.path.insert(0, str(ROOT))
+        from pipeline import tst_openers_tp_page as P
+        art, cat = P.load_inputs(tag=TAG)
+        _EDGE.append((P.EDGE_RULE, sorted(b["name"] for b in art["boards"] + art["xboards"] if P.edge_cspin(cat, b))))
+    return _EDGE[0]
+
+
+_TABLES = {}
 
 
 def board_tables(art, b1, pt=None, exclude=()):
-    """{name: {bk: (J[0..10], Bt[0..10])}} and {name: b1 vector (numpy uint8, INFEAS for '.')}. `pt` {name: per-class p vector}
+    """Memoised per (art, b1, pt, exclude) object, because the sets check builds the same tables for its input lines and its
+    numpy recount; callers only read them. {name: {bk: (J[0..10], Bt[0..10])}} and {name: b1 vector (numpy uint8, INFEAS for '.')}. `pt` {name: per-class p vector}
     swaps the objective (default: each class's p5); a board in `exclude` gets all-zero tables, so no order ever picks it."""
+    exclude = frozenset(exclude)                  # once: an iterator would be spent by the key
+    ck = (id(art), id(b1), id(pt), exclude)
+    if ck in _TABLES:
+        return _TABLES[ck][0]
     vec = b1_vectors(b1)
     zero = {bk: ([0] * (INFEAS + 1), [0] * (INFEAS + 1)) for bk in BKEYS}
-    exclude = set(exclude)
     out = {}
     for b in art["boards"]:
         if b["name"] in exclude:
@@ -1735,6 +1755,7 @@ def board_tables(art, b1, pt=None, exclude=()):
             out[b["name"]] = zero
         else:
             out[b["name"]] = j_tables(b, solve_D(b["cum"], vec[b["name"]]), None if pt is None else pt[b["name"]])
+    _TABLES[ck] = ((out, vec), (art, b1, pt))     # the inputs are held so their ids cannot be reused while cached
     return out, vec
 
 
@@ -1942,9 +1963,14 @@ def sets_check_equal_cmd(args):
     sets_check_pairs(art["boards"], raw)
     bk = args.sets_check_equal
     assert bk in BKEYS, "budget is one of " + " ".join(BKEYS)
-    nat = sets_check_native(raw, lines, bk)
-    tasks, _ = sets_check_obj(art, b1, raw, None)
-    ref = dict(tasks)[bk]()
+    from concurrent.futures import ThreadPoolExecutor
+    # one Rust check (it builds the crate) beside the numpy recount; the altered runs after it, one at a time, so their copies
+    # of the run are not held at the peak (four processes at once ran out of memory)
+    with ThreadPoolExecutor(1) as ex:
+        fnat = ex.submit(sets_check_native, raw, lines, bk)
+        tasks, _ = sets_check_obj(art, b1, raw, None)
+        ref = dict(tasks)[bk]()
+        nat = fnat.result()
     assert nat[bk] == ref, f"native and numpy notes differ at budget {bk}: {nat[bk]!r} vs {ref!r}"
     muts = {}
     m = copy.deepcopy(raw); m["budgets"][bk]["exact"][1]["pc3"] += 1; muts["set value"] = m
@@ -2036,20 +2062,30 @@ def sets_check_obj(art, b1, raw, pt):
                 np.maximum(row, bkey(q), out=row)
             key[c] = row
         # dominance, pointwise: every listed claim, and no non-listed board is dominated
+        ksum = key.sum(1)                                         # each key < 2^38 (J <= 5040^2, shifted 13), times 5040 orders < 2^51: no int64 overflow
         dom = {u: v for u, v in r["dominated"]}
         assert len(dom) == len(r["dominated"])
 
-        def dominated_by(v, u):
-            return bool((key[v] >= key[u]).all()) and (bool((key[v] != key[u]).any()) or v < u)
+        def dominators(u, among):
+            """Every w in `among` (w != u) with key[w] >= key[u] at every order and either key[w] != key[u] somewhere or w < u,
+            ascending. The >= test runs a column block at a time over the survivors of the blocks before it, so a candidate
+            that fails early is never compared again; the answer is the whole-row test's, not a sample's."""
+            c = among[(among != u) & (ksum[among] >= ksum[u])]   # >= everywhere forces a row sum >= u's: a necessary cut
+            ku = key[u]
+            for lo in range(0, B, 128):
+                if not c.size:
+                    return c
+                c = c[(key[c, lo:lo + 128] >= ku[lo:lo + 128]).all(1)]
+            return c[(ksum[c] > ksum[u]) | (c < u)]   # given >= everywhere, a row differs somewhere iff its sum is larger
         reduced = [i for i in range(n) if i not in dom]
         assert len(reduced) == r["reduced"]
+        red_a = np.array(reduced, dtype=np.int64)
         for u, v in dom.items():
-            assert v in reduced and dominated_by(v, u), f"dominance claim {u} <- {v} fails ({bk})"
-            assert not any(dominated_by(w, u) for w in reduced if w < v), f"dominator of {u} is not the earliest ({bk})"
+            d = dominators(u, red_a)
+            assert v in reduced and v in d, f"dominance claim {u} <- {v} fails ({bk})"
+            assert d.min() == v, f"dominator of {u} is not the earliest ({bk})"
         for u in reduced:
-            ge = (key >= key[u]).all(1) & (((key != key[u]).any(1)) | (pos < u))
-            ge[u] = False
-            assert not ge.any(), f"board {u} is dominated but not listed ({bk})"
+            assert not dominators(u, pos).size, f"board {u} is dominated but not listed ({bk})"
         red = np.array(reduced)
 
         def setval(s):
