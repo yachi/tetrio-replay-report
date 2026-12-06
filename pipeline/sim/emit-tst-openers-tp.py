@@ -7,7 +7,7 @@ The counter is `pipeline/sim/tst2bag-tp-rs` (binary `tst2bag-tp`; a sibling of `
 hold, `held == "T"`; names h<i>, listed after every placed board). Both kinds are counted by the same method and ranked together. The ranking counts, for each board, the 5040^2 dealt orders of bags 1 and 2 that
 finish on ANY of the 246 shapes (127 transcribed + 119 mirrors) holding that board, and the bag-3 Perfect Clear chance
 of the leftover (`p5`, out of 5040). Everything below is offline (about 1.5 h on 4 cores) and never runs in CI;
-`tst-openers-tp.test.ts` re-runs a pinned cheap subset and checks the artefact's invariants.
+`tst-openers-tp-checks.ts` (run through `tst-openers-tp-*.test.ts`) re-runs a pinned cheap subset and checks the artefact's invariants.
 
   B=pipeline/sim/tst2bag-tp-rs/target/release/tst2bag-tp ; E=pipeline/sim/emit-tst-openers-tp.py ; W=/tmp/tp3
 
