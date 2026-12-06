@@ -6682,7 +6682,7 @@ off the artefact and its tests, never typed here.
 **Four theorems, each written twice and independently**: `spec/RouteOrders.dfy` (Dafny) and `lean/`
 (Lean 4.35, no Mathlib). T1 order independence of the step-by-step lock with clear and rowmap. T2 the
 procedure (`accepts()`'s case order) accepts iff the step relation reaches the full set. T3 the counts:
-Dafny's proved `AcceptsMemo` compiled to Python (`spec/route_orders_data.py --check`) and Lean's
+Dafny's proved `AcceptsMemo` compiled to Python, or to Go with `--target go` as CI runs it (`spec/route_orders_data.py --check`) and Lean's
 `native_decide` (`lean/check.sh`) each recount every node and must reproduce the artefact's counts AND
 bitsets — three DP implementations agreeing, TS, Dafny and Lean. T4 an empty hold accepts exactly the
 orders that holding the first piece does. Neither prover models Tetris: an edge is data, and that the
@@ -6713,7 +6713,7 @@ Three things the gates do NOT establish, stated so nobody reads them in:
   a `full_ok: false` fixture in `route-orders.test.ts` test 7, and `route_orders_data.py --check`
   re-running one node with `full_ok` flipped and requiring zero counts.
 
-CI: `spec` verifies `RouteOrders.dfy`, runs its vacuity controls and the T3 recount on every push and
+CI: `spec` verifies `RouteOrders.dfy` and runs its vacuity controls on every push, `spec-recount` runs the T3 recount (Go target) beside it, and `spec` runs
 both mutation suites on the schedule; `lean` installs Lean by sha256 (GitHub's asset digest, one
 authority) and runs `lean/check.sh`, with `lean/mutate.sh` on the schedule. A bare `lake build` fails
 on a clean checkout because `RouteOrders/Generated/` is gitignored — always `bash lean/check.sh`.
