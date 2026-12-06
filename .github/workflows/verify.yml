@@ -1966,29 +1966,35 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = schedule ]; then export ORACLE_CACHE=off ORACLE_NATIVE_FULL=1 FORECAST_NATIVE_FULL=1 REPLAY_NATIVE_FULL=1 REACH_NATIVE_FULL=1 ATTACK_NATIVE_FULL=1 FINESSE_NATIVE_FULL=1 CUTCOPY_NATIVE_FULL=1; fi
-          REPLAY_DIR=sessions/2026-07-22 bun test --parallel --shard=${{ matrix.shard }}/4 2>&1 | tee "$RUNNER_TEMP/bun-shard.log"
+          python3 -m pipeline.test_shard --weights .github/ts-timings.json --shards 4 --shard ${{ matrix.shard }} > "$RUNNER_TEMP/bun-shard.files"
+          mapfile -t files < "$RUNNER_TEMP/bun-shard.files"
+          (( ${#files[@]} > 0 ))
+          REPLAY_DIR=sessions/2026-07-22 bun test --parallel --shard=1/1 "${files[@]}" 2>&1 | tee "$RUNNER_TEMP/bun-shard.log"
 
-      # A shard that ran fewer files than its share would read green over tests nobody ran. bun
-      # prints `--shard=k/n: running X/Y test files`; Y must be every test file git tracks (the count
-      # is re-derived here, never typed) and X the share bun's round-robin split gives shard k,
-      # (Y + n - k) // n, so the n shards together run all Y. n is the 4 of `--shard=k/4` and of the matrix above; change all three together.
+      # The shards are dealt by measured time (LPT over .github/ts-timings.json), not by bun's
+      # round-robin, so bun runs each shard's own list as --shard=1/1. A shard that ran fewer files
+      # than its list would read green over tests nobody ran: bun prints `--shard=1/1: running X/Y
+      # test files`, and X and Y must both equal the list's length, and the list must be the one the dealing gives this shard. The partition check proves the
+      # 4 lists together hold every test file git tracks, each once (the 4 is the matrix's; change
+      # both together). Stale weights can only unbalance the shards, never drop a file.
       - name: Check the shard ran its share of the test files
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           set -euo pipefail
-          python3 - "${{ matrix.shard }}" 4 "$RUNNER_TEMP/bun-shard.log" <<'EOF'
-          import re, subprocess, sys
-          k, n, log = int(sys.argv[1]), int(sys.argv[2]), open(sys.argv[3], encoding='utf-8', errors='replace').read()
-          m = re.search(r'--shard=%d/%d: running (\d+)/(\d+) test files' % (k, n), log)
+          python3 -m pipeline.test_shard --selftest
+          python3 -m pipeline.test_shard --weights .github/ts-timings.json --shards 4 --check
+          python3 -m pipeline.test_shard --weights .github/ts-timings.json --shards 4 --shard ${{ matrix.shard }} | cmp - "$RUNNER_TEMP/bun-shard.files"
+          python3 - "$RUNNER_TEMP/bun-shard.files" "$RUNNER_TEMP/bun-shard.log" <<'EOF'
+          import re, sys
+          want = len([l for l in open(sys.argv[1], encoding='utf-8') if l.strip()])
+          log = open(sys.argv[2], encoding='utf-8', errors='replace').read()
+          m = re.search(r'--shard=1/1: running (\d+)/(\d+) test files?', log)
           if not m:
-              sys.exit(f'no `--shard={k}/{n}: running X/Y test files` line in the bun output')
+              sys.exit('no `--shard=1/1: running X/Y test files` line in the bun output')
           x, y = int(m[1]), int(m[2])
-          tracked = subprocess.run(['git', 'ls-files'], capture_output=True, text=True, check=True).stdout.split('\n')
-          want = sum(1 for f in tracked if re.search(r'(\.|_)(test|spec)\.(ts|tsx|js|mjs|cjs|jsx)$', f))
-          share = (y + n - k) // n
-          print(f'shard {k}/{n} ran {x} of {y} test files; git tracks {want}; its share is {share}')
-          if y != want or x != share:
-              sys.exit('FAIL: the shard did not run its share of the tracked test files')
+          print(f'shard ran {x} of {y} test files; its list holds {want}')
+          if want == 0 or x != want or y != want:
+              sys.exit('FAIL: the shard did not run exactly its list of test files')
           EOF
 
       - name: Audit the input closure
