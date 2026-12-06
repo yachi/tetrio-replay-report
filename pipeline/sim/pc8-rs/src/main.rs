@@ -191,7 +191,7 @@ impl Ctx {
             let lines = h - nh;
             let empty = self.tmp.is_empty();
             if empty && nh > 0 { continue; } // an earlier PC does not count
-            if !empty && !walls_ok(&self.tmp, nh) { continue; }
+            if !empty && !(if env_flag(&COLS, "WALLS") { walls_ok(&self.tmp, nh) } else { cols_ok(&self.tmp, nh) }) { continue; }
             let (tot, k) = if noatk() {
                 (atk, if empty { SUCC } else { key(&self.tmp, nh, nhold, nf, -1, -1) })
             } else {
@@ -252,19 +252,33 @@ fn seq_solve(ctx: &mut Ctx, memo: &mut HashMap<(Key, u8), i8, FxBuild>, k: Key, 
     if k == SUCC { return 0; }
     if depth == 14 { return -1; }
     if let Some(&v) = memo.get(&(k, depth as u8)) { return v; }
+    if memo.len() >= budget() { return -2; }
     let mut best = -1i8;
-    for (ck, a) in ctx.kids(k, seq[depth]) {
+    let mut ks = ctx.kids(k, seq[depth]);
+    if first && order_on() { ks.sort_by_key(|&(ck, _)| low_score(ck)); }
+    for (ck, a) in ks {
         let sub = seq_solve(ctx, memo, ck, seq, depth + 1, first);
+        if sub == -2 { if best < 0 { best = -2; } continue; }
         if sub >= 0 { let v = (sub as i32 + a).min(127) as i8; if v > best { best = v; if first { break; } } }
     }
-    memo.insert((k, depth as u8), best);
+    if best != -2 { memo.insert((k, depth as u8), best); }
     best
 }
+fn order_on() -> bool { static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("NOORDER").is_err()) }
+/// move ordering only (never a prune): prefer children whose low rows are fuller.
+fn low_score(k: Key) -> u64 {
+    if k == SUCC { return 0; }
+    let (rows, h, ..) = unkey(k);
+    let mut s = 0u64;
+    for y in 0..h as usize { let e = 10 - (rows.get(y).copied().unwrap_or(0) & 0x3ff).count_ones() as u64; s = s * 16 + e; }
+    s << (4 * (8 - h as u64))
+}
+fn budget() -> usize { static V: std::sync::OnceLock<usize> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("MC_BUDGET").ok().and_then(|s| s.parse().ok()).unwrap_or(usize::MAX)) }
 fn mc(ctx: &mut Ctx, start: Key, n: usize, pm: &[Vec<u8>]) -> String {
     let mut x: u64 = std::env::var("MC_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(12345);
     let mut rnd = || { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x };
     let first = noatk();
-    let (mut hit, mut atk, mut nodes) = (0u64, 0u64, 0u64);
+    let (mut hit, mut atk, mut nodes, mut unk) = (0u64, 0u64, 0u64, 0u64);
     let t0 = now(); let mut tmax = 0f64;
     for _ in 0..n {
         let (a, b) = ((rnd() % 5040) as usize, (rnd() % 5040) as usize);
@@ -275,12 +289,27 @@ fn mc(ctx: &mut Ctx, start: Key, n: usize, pm: &[Vec<u8>]) -> String {
         let r = seq_solve(ctx, &mut memo, start, &seq, 0, first);
         tmax = tmax.max(now() - t);
         nodes += memo.len() as u64;
-        if r >= 0 { hit += 1; atk += r as u64; }
+        if r >= 0 { hit += 1; atk += r as u64; } else if r == -2 { unk += 1; }
     }
-    format!("\"mc\":{},\"hit\":{},\"atk\":{},\"nodes\":{},\"t\":{:.2},\"tmax\":{:.3},", n, hit, atk, nodes, now() - t0, tmax)
+    format!("\"mc\":{},\"unk\":{},\"hit\":{},\"atk\":{},\"nodes\":{},\"t\":{:.2},\"tmax\":{:.3},", n, unk, hit, atk, nodes, now() - t0, tmax)
 }
 /// sound prune: a column filled in every row still to clear is a wall no piece can cross (clears keep it full), so the
 /// empty cells between two walls must be a whole number of pieces.
+static COLS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+/// sound (pc-solver-rs claude/pc-prune-sound): empties linked horizontally in a row are joined, and
+/// the column intervals they join must each hold a multiple of 4 empties.
+fn cols_ok(rows: &[u16], h: i32) -> bool {
+    let mut link: u16 = 0;
+    let mut cnt = [0i32; 10];
+    for y in 0..h as usize {
+        let e = !rows.get(y).copied().unwrap_or(0) & 0x3ff;
+        link |= e & (e >> 1);
+        let mut m = e; while m != 0 { cnt[m.trailing_zeros() as usize] += 1; m &= m - 1; }
+    }
+    let mut s = 0;
+    for c in 0..10 { s += cnt[c]; if c == 9 || link >> c & 1 == 0 { if s % 4 != 0 { return false; } s = 0; } }
+    true
+}
 fn walls_ok(rows: &[u16], h: i32) -> bool {
     let mut full = 0x3ffu16;
     for y in 0..h as usize { full &= rows.get(y).copied().unwrap_or(0); }
