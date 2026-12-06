@@ -1,0 +1,467 @@
+//! Eight-line Perfect Clear openers: per bag-1 board, which bag-1 orders build it and how often an 8-line PC follows over
+//! bags 2 and 3, with its attack. CONSTRUCTED and quarantined like the six-line counts (pc6-rs). No 180 rotation anywhere.
+//!
+//! Input lines `name#K:c,c,c,c/...` (6 or 7 pieces, cell = y*10+x, y up from the floor, every cell below row 8).
+//! Denominator: 5040 bag-2 orders x 5040 bag-3 orders. A deal counts when some play (place, hold, swap) clears all eight
+//! rows with no earlier PC; the search sees the whole deal, so every figure is an upper bound.
+//! Method: bag 2 is walked layer by layer with one 5040-bit set of bag-2 order prefixes per state (pc6-rs fwd_bits2);
+//! every state after the 7th bag-2 piece is solved over all 5040 bag-3 orders (memoised `solve`), and a bag-2 order's
+//! PC deals are the OR of the bag-3 sets of the states it reaches.
+use std::collections::HashMap;
+use std::io::{BufRead, Write};
+use std::sync::{atomic::{AtomicUsize, Ordering}, Arc, Mutex};
+
+use oracle_rs::engine::{garbage_calc, Spin};
+use oracle_rs::reach;
+use pc_solver_rs::solver::{apply, Gen};
+/// FxHash with a mixing finish. pc-solver-rs's Fx returns the raw product, whose low bits (the table index) see only
+/// the low bits of the last word written; for a Key that word is hold/flags, so nearly every Key collided.
+#[derive(Default, Clone, Copy)]
+struct Mx(u64);
+impl std::hash::Hasher for Mx {
+    #[inline] fn write(&mut self, bytes: &[u8]) { for &b in bytes { self.write_u64(b as u64); } }
+    #[inline] fn write_u8(&mut self, i: u8) { self.write_u64(i as u64); }
+    #[inline] fn write_u64(&mut self, i: u64) { self.0 = (self.0.rotate_left(5) ^ i).wrapping_mul(0x51_7c_c1_b7_27_22_0a_95); }
+    #[inline] fn write_u128(&mut self, i: u128) { self.write_u64(i as u64); self.write_u64((i >> 64) as u64); }
+    #[inline] fn finish(&self) -> u64 { let mut x = self.0; x ^= x >> 33; x = x.wrapping_mul(0xff51afd7ed558ccd); x ^= x >> 33; x }
+}
+type FxBuild = std::hash::BuildHasherDefault<Mx>;
+mod fastgen;
+
+
+fn env_flag(v: &'static std::sync::OnceLock<bool>, name: &str) -> bool { *v.get_or_init(|| std::env::var(name).is_ok()) }
+/// engine movegen without 180: fastgen's bit-parallel gen2 behind a per-thread cache. FASTGEN_CHECK compares every list
+/// with pc-solver-rs's movegen (MAX_ROWS 8), GEN2_CHECK with fastgen's cell-by-cell gen.
+fn placements(gen: Gen, rows: &[u16], pk: u8, h: i32) -> std::rc::Rc<[[u8; 4]]> {
+    assert!(gen == Gen::EngineNo180);
+    type C = HashMap<(u128, u8, i32), std::rc::Rc<[[u8; 4]]>, FxBuild>;
+    thread_local! { static CACHE: std::cell::RefCell<C> = Default::default(); }
+    static CHECK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    static CHECK2: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    assert!(rows.len() <= 8);
+    let mut rk: u128 = rows.len() as u128;
+    for (i, &m) in rows.iter().enumerate() { rk |= (m as u128 & 0x3ff) << (4 + 10 * i); }
+    let key = (rk, pk, h);
+    if let Some(v) = CACHE.with(|c| c.borrow().get(&key).cloned()) { return v; }
+    let v: std::rc::Rc<[[u8; 4]]> = fastgen::gen2(rows, pk, h).into();
+    if env_flag(&CHECK2, "GEN2_CHECK") { assert!(&*fastgen::gen(rows, pk, h) == &*v, "gen2 differs rows={:?} p={} h={}", rows, pk, h); }
+    if env_flag(&CHECK, "FASTGEN_CHECK") { assert!(&*pc_solver_rs::solver::placements(gen, rows, pk, h) == &*v, "fastgen differs rows={:?} p={} h={}", rows, pk as char, h); }
+    CACHE.with(|c| { let mut c = c.borrow_mut(); if c.len() > 2_000_000 { c.clear(); } c.insert(key, v.clone()); });
+    v
+}
+
+const K: &[u8] = b"IOTSZJL";
+const REACH: &[u8] = b"ijlostz";
+const INF: u8 = 255;
+const T_SYM: usize = 5;
+const NONE: u8 = 0;
+
+fn sym_of(k: u8) -> usize { REACH.iter().position(|&c| c == k.to_ascii_lowercase()).expect("piece kind") }
+fn bits(cs: &[u16; 4]) -> u128 { cs.iter().fold(0u128, |a, &c| a | 1u128 << c) }
+
+// ───────── bag 1 ─────────
+struct Reach { cache: HashMap<(usize, u128), Vec<[u16; 4]>> }
+impl Reach {
+    fn get(&mut self, occ: u128, sym: usize) -> &Vec<[u16; 4]> {
+        self.cache.entry((sym, occ)).or_insert_with(|| {
+            let mut b = [[false; 10]; 40];
+            for i in 0..128 { if occ >> i & 1 == 1 { b[i / 10][i % 10] = true; } }
+            let start = if REACH[sym] == b'o' { (4.0, 22.04, 0) } else { (3.0, 22.04, 0) };
+            reach::search(&b, sym, start, true).into_iter().map(|f| { let mut c = f.cells; c.sort(); c }).collect()
+        })
+    }
+}
+fn sd_cost(occ: u128, c: &[u16; 4]) -> u8 {
+    for &cc in c { let x = cc % 10; let mut y = cc / 10 + 1; while y < 12 { let k = y * 10 + x; if occ >> k & 1 == 1 && !c.contains(&k) { return 1; } y += 1; } }
+    0
+}
+fn perms() -> Vec<Vec<u8>> {
+    let mut out = vec![];
+    fn r(p: &mut Vec<u8>, rest: &mut Vec<u8>, out: &mut Vec<Vec<u8>>) {
+        if rest.is_empty() { out.push(p.clone()); return; }
+        for i in 0..rest.len() { let c = rest.remove(i); p.push(c); r(p, rest, out); p.pop(); rest.insert(i, c); }
+    }
+    r(&mut vec![], &mut K.to_vec(), &mut out);
+    out
+}
+fn edges(ps: &[(u8, [u16; 4])], rc: &mut Reach) -> Vec<Vec<Option<u8>>> {
+    let n = ps.len();
+    let mut e = vec![vec![None; n]; 1 << n];
+    for m in 0..(1u32 << n) {
+        let occ = (0..n).filter(|&i| m >> i & 1 == 1).fold(0u128, |a, i| a | bits(&ps[i].1));
+        for i in 0..n {
+            if m >> i & 1 == 1 { continue; }
+            if rc.get(occ, sym_of(ps[i].0)).iter().any(|c| *c == ps[i].1) { e[m as usize][i] = Some(sd_cost(occ, &ps[i].1)); }
+        }
+    }
+    e
+}
+/// (f=0 string, f=1 string)
+fn b1vec(ps: &[(u8, [u16; 4])], rc: &mut Reach, pm: &[Vec<u8>]) -> (String, String) {
+    let n = ps.len();
+    let e = edges(ps, rc);
+    let idx: Vec<Option<usize>> = K.iter().map(|&k| ps.iter().position(|p| p.0 == k)).collect();
+    let full = (1usize << n) - 1;
+    let sz = (1usize << n) * 16;
+    let (mut o0, mut o1) = (String::new(), String::new());
+    for order in pm {
+        let mut cur = vec![INF; sz];
+        cur[0] = 0;
+        for &kc in order {
+            let c = K.iter().position(|&k| k == kc).unwrap();
+            let mut nx = vec![INF; sz];
+            let put = |nx: &mut Vec<u8>, m: usize, h: usize, f: usize, s: u8| { let i = m * 16 + h * 2 + f; if s < nx[i] { nx[i] = s; } };
+            for m in 0..=full { for h in 0..8usize { for f in 0..2usize {
+                let s = cur[m * 16 + h * 2 + f];
+                if s == INF { continue; }
+                if let Some(pi) = idx[c] { if let Some(cost) = e[m][pi] { put(&mut nx, m | 1 << pi, h, 0, s + cost); } }
+                if f == 1 { continue; }
+                if h == 0 { put(&mut nx, m, c + 1, 1, s); }
+                else if let Some(pi) = idx[h - 1] { if let Some(cost) = e[m][pi] { put(&mut nx, m | 1 << pi, c + 1, 0, s + cost); } }
+            }}}
+            cur = nx;
+        }
+        let (mut b0, mut b1) = (INF, INF);
+        for h in 0..8 { b0 = b0.min(cur[full * 16 + h * 2]); b1 = b1.min(cur[full * 16 + h * 2 + 1]); }
+        let ch = |b: u8| if b == INF { '.' } else { (b'0' + b.min(9)) as char };
+        o0.push(ch(b0)); o1.push(ch(b1));
+    }
+    (o0, o1)
+}
+
+
+// ───────── attack ─────────
+// ───────── attack ─────────
+fn lock_attack(b2b: i32, combo: i32, lines: i32, spin: u8, pc: bool) -> (i32, i32, i32) {
+    let (mut b2b, mut combo) = (b2b, combo);
+    if lines > 0 {
+        combo += 1;
+        if spin > 0 || lines >= 4 { b2b += 1; } else { b2b = -1; }
+    } else { combo = -1; }
+    let sp = match spin { 0 => Spin::None, 1 => Spin::Mini, _ => Spin::Normal };
+    let g = garbage_calc(b2b.max(0) as f64, combo.max(0) as f64, lines as f64, sp, true);
+    let mut a = if g > 0.0 { g.floor() as i32 } else { 0 };
+    if pc { a += 10; }
+    (a, b2b, combo)
+}
+#[derive(Default)]
+struct SpinCache { m: HashMap<u128, Vec<([u16; 4], u8)>, FxBuild> }
+fn pack(rows: &[u16]) -> u128 { rows.iter().enumerate().fold(0u128, |a, (y, &r)| a | ((r & 0x3ff) as u128) << (10 * y)) }
+impl SpinCache {
+    fn spin_of(&mut self, rows: &[u16], cells: &[u8; 4]) -> u8 {
+        let key = pack(rows);
+        if self.m.len() > 200_000 { self.m.clear(); }
+        let f = self.m.entry(key).or_insert_with(|| {
+            let mut b = [[false; 10]; 40];
+            for k in 0..80 { if key >> k & 1 == 1 { b[k / 10][k % 10] = true; } }
+            let mut v: Vec<([u16; 4], u8)> = Vec::new();
+            for f in reach::search(&b, T_SYM, (3.0, 22.04, 0), true) {
+                let mut c = f.cells; c.sort();
+                match v.iter_mut().find(|e| e.0 == c) { Some(e) => e.1 = e.1.max(f.spin), None => v.push((c, f.spin)) }
+            }
+            v.sort(); v
+        });
+        let mut c = [cells[0] as u16, cells[1] as u16, cells[2] as u16, cells[3] as u16]; c.sort();
+        match f.binary_search_by(|e| e.0.cmp(&c)) { Ok(k) => f[k].1, Err(_) => 0 }
+    }
+}
+
+// ───────── completion ─────────
+// state key: rows 80 bits | h 4 bits <<80 | hold 3 bits <<84 | f <<87 | (b2b+1) 5 bits <<88 | (combo+1) 5 bits <<93
+type Key = u128;
+const SUCC: Key = u128::MAX;
+fn key(rows: &[u16], h: i32, hold: u8, f: u8, b2b: i32, combo: i32) -> Key {
+    pack(rows) | (h as u128) << 80 | (hold as u128) << 84 | (f as u128) << 87 | ((b2b + 1).min(31) as u128) << 88 | ((combo + 1).min(31) as u128) << 93
+}
+fn unkey(k: Key) -> (Vec<u16>, i32, u8, u8, i32, i32) {
+    let h = (k >> 80 & 15) as i32;
+    let mut rows: Vec<u16> = (0..8).map(|y| (k >> (10 * y) & 0x3ff) as u16).collect();
+    while rows.last() == Some(&0) { rows.pop(); }
+    (rows, h, (k >> 84 & 7) as u8, (k >> 87 & 1) as u8, (k >> 88 & 31) as i32 - 1, (k >> 93 & 31) as i32 - 1)
+}
+type Set = HashMap<Key, i32, FxBuild>;
+
+struct Ctx { sc: SpinCache, tmp: Vec<u16>, gen: Gen }
+impl Ctx {
+    fn place(&mut self, rows: &[u16], h: i32, p: u8, b2b: i32, combo: i32, atk: i32, nhold: u8, nf: u8, out: &mut Set) {
+        let pk = K[(p - 1) as usize];
+        let list = placements(self.gen, rows, pk, h);
+        for cells in list.iter() {
+            let nh = apply(rows, cells, h, &mut self.tmp);
+            let lines = h - nh;
+            let empty = self.tmp.is_empty();
+            if empty && nh > 0 { continue; } // an earlier PC does not count
+            if !empty && !walls_ok(&self.tmp, nh) { continue; }
+            let (tot, k) = if noatk() {
+                (atk, if empty { SUCC } else { key(&self.tmp, nh, nhold, nf, -1, -1) })
+            } else {
+                let spin = if lines > 0 && pk == b'T' { self.sc.spin_of(rows, cells) } else { 0 };
+                let (a, nb, nc) = lock_attack(b2b, combo, lines, spin, empty);
+                (atk + a, if empty { SUCC } else { key(&self.tmp, nh, nhold, nf, nb, nc) })
+            };
+            let e = out.entry(k).or_insert(i32::MIN);
+            if tot > *e { *e = tot; }
+        }
+    }
+    /// children of one state under dealt piece `c`: child key -> best lock attack on the way
+    fn kids(&mut self, k: Key, c: u8) -> Vec<(Key, i32)> {
+        let mut nx: Set = HashMap::default();
+        let (rows, h, hold, f, b2b, combo) = unkey(k);
+        self.place(&rows, h, c, b2b, combo, 0, hold, 0, &mut nx);
+        if f == 0 {
+            if hold == NONE { nx.entry(key(&rows, h, c, 1, b2b, combo)).or_insert(0); }
+            else { self.place(&rows, h, hold, b2b, combo, 0, c, 0, &mut nx); }
+        }
+        nx.into_iter().collect()
+    }
+}
+
+/// bag-3 suffix count below `depth` (7..=14): orders of the bag-3 pieces left.
+fn suff(depth: usize) -> usize { (1..=(14 - depth)).product::<usize>().max(1) }
+type Vec8 = std::rc::Rc<Vec<i8>>;
+struct Memo { m: HashMap<(Key, u8), Vec8, FxBuild>, bytes: usize, nodes: u64 }
+/// best future attack for every bag-3 suffix (-1 = no 8-line PC), indexed in suff order (next piece by kind rank).
+fn solve(ctx: &mut Ctx, memo: &mut Memo, k: Key, depth: usize, b3: u8) -> Vec8 {
+    let n = suff(depth);
+    if k == SUCC { return std::rc::Rc::new(vec![0; n]); }
+    if depth == 14 { return std::rc::Rc::new(vec![-1]); }
+    if let Some(v) = memo.m.get(&(k, b3)) { return v.clone(); }
+    memo.nodes += 1;
+    let mut res = vec![-1i8; n];
+    let blk = suff(depth + 1);
+    let mut j = 0usize;
+    for c in 1..=7u8 {
+        let bit = 1u8 << (c - 1);
+        if b3 & bit != 0 { continue; }
+        for (ck, a) in ctx.kids(k, c) {
+            let sub = solve(ctx, memo, ck, depth + 1, b3 | bit);
+            let out = &mut res[j * blk..(j + 1) * blk];
+            for i in 0..blk { if sub[i] >= 0 { let v = (sub[i] as i32 + a).min(127) as i8; if v > out[i] { out[i] = v; } } }
+        }
+        j += 1;
+    }
+    let v = std::rc::Rc::new(res);
+    memo.bytes += n + 64;
+    if memo.bytes > memo_cap() { memo.m.clear(); memo.bytes = 0; }
+    memo.m.insert((k, b3), v.clone());
+    v
+}
+
+/// one fixed deal (bag-2 then bag-3 order): best attack of an 8-line PC, -1 if none. Memo keyed by (state, depth).
+fn seq_solve(ctx: &mut Ctx, memo: &mut HashMap<(Key, u8), i8, FxBuild>, k: Key, seq: &[u8; 14], depth: usize, first: bool) -> i8 {
+    if k == SUCC { return 0; }
+    if depth == 14 { return -1; }
+    if let Some(&v) = memo.get(&(k, depth as u8)) { return v; }
+    let mut best = -1i8;
+    for (ck, a) in ctx.kids(k, seq[depth]) {
+        let sub = seq_solve(ctx, memo, ck, seq, depth + 1, first);
+        if sub >= 0 { let v = (sub as i32 + a).min(127) as i8; if v > best { best = v; if first { break; } } }
+    }
+    memo.insert((k, depth as u8), best);
+    best
+}
+fn mc(ctx: &mut Ctx, start: Key, n: usize, pm: &[Vec<u8>]) -> String {
+    let mut x: u64 = std::env::var("MC_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(12345);
+    let mut rnd = || { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x };
+    let first = noatk();
+    let (mut hit, mut atk, mut nodes) = (0u64, 0u64, 0u64);
+    let t0 = now(); let mut tmax = 0f64;
+    for _ in 0..n {
+        let (a, b) = ((rnd() % 5040) as usize, (rnd() % 5040) as usize);
+        let mut seq = [0u8; 14];
+        for i in 0..7 { seq[i] = K.iter().position(|&k| k == pm[a][i]).unwrap() as u8 + 1; seq[7 + i] = K.iter().position(|&k| k == pm[b][i]).unwrap() as u8 + 1; }
+        let mut memo: HashMap<(Key, u8), i8, FxBuild> = HashMap::default();
+        let t = now();
+        let r = seq_solve(ctx, &mut memo, start, &seq, 0, first);
+        tmax = tmax.max(now() - t);
+        nodes += memo.len() as u64;
+        if r >= 0 { hit += 1; atk += r as u64; }
+    }
+    format!("\"mc\":{},\"hit\":{},\"atk\":{},\"nodes\":{},\"t\":{:.2},\"tmax\":{:.3},", n, hit, atk, nodes, now() - t0, tmax)
+}
+/// sound prune: a column filled in every row still to clear is a wall no piece can cross (clears keep it full), so the
+/// empty cells between two walls must be a whole number of pieces.
+fn walls_ok(rows: &[u16], h: i32) -> bool {
+    let mut full = 0x3ffu16;
+    for y in 0..h as usize { full &= rows.get(y).copied().unwrap_or(0); }
+    if full == 0 { return true; }
+    let mut cnt = 0u32;
+    for x in 0..=10 {
+        if x == 10 || full >> x & 1 == 1 {
+            if cnt % 4 != 0 { return false; }
+            cnt = 0;
+        } else {
+            for y in 0..h as usize { if rows.get(y).copied().unwrap_or(0) >> x & 1 == 0 { cnt += 1; } }
+        }
+    }
+    true
+}
+fn noatk() -> bool { static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("NOATK").is_ok()) }
+fn memo_cap() -> usize {
+    static V: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *V.get_or_init(|| std::env::var("MEMO_MB").ok().and_then(|s| s.parse().ok()).unwrap_or(3000usize) << 20)
+}
+
+fn pieces(s: &str) -> Vec<(u8, [u16; 4])> {
+    s.split('/').filter(|x| !x.is_empty()).map(|p| {
+        let (k, cs) = p.split_once(':').expect("K:cells");
+        let mut v: Vec<u16> = cs.split(',').map(|c| c.parse().unwrap()).collect();
+        v.sort();
+        assert!(v.len() == 4 && v[3] < 80, "piece cells");
+        (k.as_bytes()[0], [v[0], v[1], v[2], v[3]])
+    }).collect()
+}
+
+const OW: usize = 79; // 5040 bits
+fn now() -> f64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64() }
+
+/// bag 2 by layers with order-prefix bitsets; returns (per bag-2 order, number of bag-3 orders with a PC) and stats.
+fn walk(ctx: &mut Ctx, start: Key, stats: &mut String) -> Vec<u16> {
+    let mut prefs: Vec<Vec<[u8; 7]>> = vec![vec![[0u8; 7]]];
+    let mut child: Vec<Vec<u16>> = Vec::new();
+    for d in 0..7 {
+        let mut nx: Vec<[u8; 7]> = Vec::new();
+        let mut ch = vec![u16::MAX; prefs[d].len() * 8];
+        for (pi, p) in prefs[d].iter().enumerate() {
+            for c in 1..=7u8 {
+                if p[..d].contains(&c) { continue; }
+                let mut q = *p; q[d] = c; ch[pi * 8 + c as usize] = nx.len() as u16; nx.push(q);
+            }
+        }
+        prefs.push(nx); child.push(ch);
+    }
+    let wd = |d: usize| (prefs[d].len() + 63) / 64;
+    // SAMPLE2=S keeps every (5040/S)-th bag-2 order (a seeded stride); ok[d][i] marks prefixes of a kept order
+    let s2: usize = std::env::var("SAMPLE2").ok().and_then(|s| s.parse().ok()).unwrap_or(5040);
+    let mut ok: Vec<Vec<bool>> = (0..8).map(|d| vec![false; prefs[d].len()]).collect();
+    {
+        let step = (5040 / s2.max(1)).max(1);
+        let off: usize = std::env::var("SAMPLE2_OFF").ok().and_then(|s| s.parse().ok()).unwrap_or(0) % step;
+        let mut o = off;
+        while o < 5040 {
+            let mut idx = o; ok[7][idx] = true;
+            for d in (0..7).rev() { let pi = (0..prefs[d].len()).find(|&pi| child[d][pi * 8 + prefs[7][o][d] as usize] == idx as u16).unwrap(); idx = pi; ok[d][idx] = true; }
+            o += step;
+        }
+    }
+    let mut cur_keys: Vec<Key> = vec![start];
+    let mut cur_bits: Vec<u64> = vec![1u64];
+    let mut m = vec![0u64; OW];
+    let limit: usize = std::env::var("LIMIT7").ok().and_then(|s| s.parse().ok()).unwrap_or(usize::MAX);
+    let t0 = now();
+    for d in 0..7 {
+        let (w0, w1) = (wd(d), wd(d + 1));
+        let chd = &child[d];
+        let mut ids: HashMap<Key, u32, FxBuild> = HashMap::default();
+        let mut nkeys: Vec<Key> = Vec::new();
+        let mut nbits: Vec<u64> = Vec::new();
+        let mut edges = 0u64;
+        for i in 0..cur_keys.len() {
+            let k = cur_keys[i];
+            for c in 1..=7u8 {
+                for w in 0..w1 { m[w] = 0; }
+                let mut any = 0u64;
+                let b = &cur_bits[i * w0..(i + 1) * w0];
+                for w in 0..w0 { let mut x = b[w]; while x != 0 { let t = x.trailing_zeros() as usize; x &= x - 1;
+                    let q = chd[(w * 64 + t) * 8 + c as usize]; if q != u16::MAX && ok[d + 1][q as usize] { m[q as usize >> 6] |= 1 << (q & 63); any = 1; } } }
+                if any == 0 { continue; }
+                for (ck, _) in ctx.kids(k, c) {
+                    assert!(ck != SUCC, "a PC inside bag 2");
+                    edges += 1;
+                    let q = *ids.entry(ck).or_insert_with(|| { nkeys.push(ck); nbits.resize(nbits.len() + w1, 0); nkeys.len() as u32 - 1 });
+                    let nb = &mut nbits[q as usize * w1..(q as usize + 1) * w1];
+                    for w in 0..w1 { nb[w] |= m[w]; }
+                }
+            }
+        }
+        *stats += &format!("\"U{}\":{},\"E{}\":{},\"t{}\":{:.1},", d + 1, nkeys.len(), d + 1, edges, d + 1, now() - t0);
+        eprintln!("  depth {} states {} edges {} ({:.1}s) memo-bytes {}", d + 1, nkeys.len(), edges, now() - t0, nbits.len() * 8);
+        cur_keys = nkeys; cur_bits = nbits;
+    }
+    // bag 3 for every state after the 7th bag-2 piece
+    let mut memo = Memo { m: HashMap::default(), bytes: 0, nodes: 0 };
+    let mut acc = vec![0u64; 5040 * OW];
+    let (mut live, mut full, mut solved) = (0usize, 0usize, 0usize);
+    let t1 = now();
+    let n7 = cur_keys.len();
+    // a seeded stride when LIMIT7 samples
+    let stride = if limit < n7 { n7 / limit } else { 1 };
+    let mut i = 0;
+    while i < n7 {
+        let r = solve(ctx, &mut memo, cur_keys[i], 7, 0);
+        solved += 1;
+        let mut mk = [0u64; OW];
+        let mut cnt = 0;
+        for j in 0..5040 { if r[j] >= 0 { mk[j >> 6] |= 1 << (j & 63); cnt += 1; } }
+        if cnt > 0 { live += 1; }
+        if cnt == 5040 { full += 1; }
+        if cnt > 0 && stride == 1 {
+            let b = &cur_bits[i * OW..(i + 1) * OW];
+            for w in 0..OW { let mut x = b[w]; while x != 0 { let t = x.trailing_zeros() as usize; x &= x - 1;
+                let a = &mut acc[(w * 64 + t) * OW..(w * 64 + t + 1) * OW]; for q in 0..OW { a[q] |= mk[q]; } } }
+        }
+        if solved % 20000 == 0 { eprintln!("  solved {} of {} ({:.0}s) memo {} nodes {}", solved, n7, now() - t1, memo.m.len(), memo.nodes); }
+        i += stride;
+    }
+    *stats += &format!("\"solved7\":{},\"live7\":{},\"full7\":{},\"t_bag3\":{:.1},\"nodes\":{},\"memo\":{},", solved, live, full, now() - t1, memo.nodes, memo.m.len());
+    if stride != 1 { return vec![]; }
+    (0..5040).map(|o| acc[o * OW..(o + 1) * OW].iter().map(|x| x.count_ones()).sum::<u32>() as u16).collect()
+}
+
+fn run(l: &str, pm: &[Vec<u8>], rc: &mut Reach) -> String {
+    let (name, rest) = l.split_once('#').expect("name#pieces");
+    let rest = rest.split('\t').next().unwrap();
+    let ps = pieces(rest);
+    assert!(ps.len() == 6 || ps.len() == 7);
+    let pconly = std::env::var("PCONLY").is_ok();
+    let fs: String = l.split('\t').nth(1).unwrap_or("01").to_string();
+    let (v0, v1) = if pconly { (String::new(), String::new()) } else { b1vec(&ps, rc, pm) };
+    let mut rows = vec![0u16; 8];
+    for p in &ps { for &c in &p.1 { rows[(c / 10) as usize] |= 1 << (c % 10); } }
+    while rows.last() == Some(&0) { rows.pop(); }
+    let hold = if ps.len() == 6 { (K.iter().position(|&k| !ps.iter().any(|p| p.0 == k)).unwrap() + 1) as u8 } else { NONE };
+    let mut ctx = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
+    let mut res = String::new();
+    let t0 = std::time::Instant::now();
+    for f in 0..2u8 {
+        let want = if f == 0 { &v0 } else { &v1 };
+        let skip = if std::env::var("B1ONLY").is_ok() { true } else if pconly { !fs.contains((b'0' + f) as char) } else { !want.bytes().any(|b| b != b'.') };
+        if skip { res += &format!(",\"f{}\":null", f); continue; }
+        let mut st = String::new();
+        if let Some(n) = std::env::var("MC").ok().and_then(|s| s.parse::<usize>().ok()) {
+            res += &format!(",\"f{}\":{{{}}}", f, mc(&mut ctx, key(&rows, 8, hold, f, -1, -1), n, pm).trim_end_matches(','));
+            continue;
+        }
+        let per = walk(&mut ctx, key(&rows, 8, hold, f, -1, -1), &mut st);
+        let n: u64 = per.iter().map(|&x| x as u64).sum();
+        res += &format!(",\"f{}\":{{{}\"n\":{},\"per\":\"{}\"}}", f, st, n, if std::env::var("PER").is_ok() { per.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",") } else { String::new() });
+    }
+    format!("{{\"name\":{:?},\"b1\":\"{}\",\"b1f\":\"{}\"{},\"secs\":{:.1}}}", name, v0, v1, res, t0.elapsed().as_secs_f64())
+}
+
+fn main() {
+    let lines: Vec<String> = std::io::stdin().lock().lines().map(|l| l.unwrap()).filter(|l| !l.is_empty()).collect();
+    let nt: usize = std::env::var("JOBS").ok().and_then(|s| s.parse().ok()).unwrap_or(4);
+    let lines = Arc::new(lines);
+    let next = Arc::new(AtomicUsize::new(0));
+    let out: Arc<Mutex<Vec<Option<String>>>> = Arc::new(Mutex::new(vec![None; lines.len()]));
+    let mut hs = vec![];
+    for _ in 0..nt {
+        let (lines, next, out) = (lines.clone(), next.clone(), out.clone());
+        hs.push(std::thread::Builder::new().stack_size(64 << 20).spawn(move || {
+            let pm = perms();
+            let mut rc = Reach { cache: HashMap::new() };
+            loop {
+                let i = next.fetch_add(1, Ordering::SeqCst);
+                if i >= lines.len() { break; }
+                let r = run(&lines[i], &pm, &mut rc);
+                eprintln!("{}", &r[..r.len().min(400)]);
+                out.lock().unwrap()[i] = Some(r);
+                if rc.cache.len() > 200_000 { rc.cache.clear(); }
+            }
+        }).unwrap());
+    }
+    for h in hs { h.join().unwrap(); }
+    let so = std::io::stdout(); let mut so = so.lock();
+    for r in out.lock().unwrap().iter() { writeln!(so, "{}", r.as_ref().unwrap()).unwrap(); }
+}
