@@ -487,9 +487,11 @@ PLAN = {
     # spec's T3 recount, split out of spec on 2026-11-17 so it runs beside the verifier rather
     # than after it. `route_orders_data.py --check` still runs `dafny verify` on the proof it
     # compiles, so the job installs Dafny like spec does.
-    "spec-recount": Entry(DEFAULT, needs=["dafny"], roots=("spec/", "analysis/sdpcspin-orders.json"),
+    "spec-recount": Entry(DEFAULT, needs=["dafny", "go", "goimports"],
+                          roots=("spec/", "analysis/sdpcspin-orders.json"),
                           skips={
         "Install Dafny ${{ env.DAFNY_VERSION }} (pinned by sha256)": _TOOLCHAIN_SKIP % "dafny",
+        "Install Go and goimports (pinned)": _TOOLCHAIN_SKIP % "go and goimports",
     }),
     "lean": Entry(DEFAULT, needs=["lean", "lake"],
                   roots=("lean/", "analysis/sdpcspin-orders.json"),
@@ -1011,7 +1013,7 @@ def tool_versions(env):
         want = env[key]
         if want not in out:
             diverge.append(f"{tool}: CI pins {want}, local is {out.strip().splitlines()[0]}")
-    for t in ("jq", "nix", "sha256sum"):
+    for t in ("jq", "nix", "sha256sum", "go", "goimports"):
         have[t] = shutil.which(t)
     return have, diverge
 

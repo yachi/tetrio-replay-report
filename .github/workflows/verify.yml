@@ -2259,12 +2259,32 @@ jobs:
           unzip -q dafny.zip -d "$HOME/dafny-dist"
           echo "$HOME/dafny-dist/dafny" >> "$GITHUB_PATH"
 
-      # T3 of the route-order proofs: the proved AcceptsMemo, compiled to Python, recounts every
-      # node of analysis/sdpcspin-orders.json over all 5040 dealt orders in both hold modes and must
+      # Dafny's Go back end calls goimports. Go is pinned by go.dev's published sha256 and goimports
+      # by its module version, which `go install` checks against the Go checksum database.
+      - name: Install Go and goimports (pinned)
+        if: env.INPUTS_UNCHANGED != '1'
+        env:
+          GO_VERSION: 1.24.7
+          GO_SHA256: da18191ddb7db8a9339816f3e2b54bdded8047cdc2a5d67059478f8d1595c43f
+          GOIMPORTS_VERSION: v0.29.0
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz" -o go.tgz
+          echo "${GO_SHA256}  go.tgz" | sha256sum -c -
+          mkdir -p "$HOME/go-dist"
+          tar -C "$HOME/go-dist" -xzf go.tgz
+          "$HOME/go-dist/go/bin/go" version
+          GOBIN="$HOME/gobin" "$HOME/go-dist/go/bin/go" install "golang.org/x/tools/cmd/goimports@${GOIMPORTS_VERSION}"
+          echo "$HOME/go-dist/go/bin" >> "$GITHUB_PATH"
+          echo "$HOME/gobin" >> "$GITHUB_PATH"
+
+      # T3 of the route-order proofs: the proved AcceptsMemo, compiled to Go, recounts every node of
+      # analysis/sdpcspin-orders.json over all 5040 dealt orders in both hold modes and must
       # reproduce the artefact's counts AND bitsets. The data module is generated into a temp dir.
+      # The Go target runs the same proved procedure as the default Python one, about eight times faster.
       - name: Recount the route orders with the proved procedure
         if: env.INPUTS_UNCHANGED != '1'
-        run: python3 spec/route_orders_data.py analysis/sdpcspin-orders.json --check
+        run: python3 spec/route_orders_data.py analysis/sdpcspin-orders.json --check --target go
 
       - name: Audit the input closure
         if: env.INPUTS_UNCHANGED != '1' && github.event.schedule == '41 5 * * *'

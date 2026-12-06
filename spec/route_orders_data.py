@@ -13,6 +13,7 @@ answer as `AcceptsMemo` in spec/RouteOrders.dfy, which is proved to decide the h
     python3 spec/route_orders_data.py analysis/sdpcspin-orders.json --dafny <out.dfy>  # write the data module
     python3 spec/route_orders_data.py analysis/sdpcspin-orders.json --check            # counts + bitsets, exit 1 on any mismatch,
                                                                                         #   plus the full_ok negative control
+                                                                                        #   (--target go: same, compiled to Go)
     python3 spec/route_orders_data.py analysis/sdpcspin-orders.json --mutants          # each T2 mutant must move a count
 
 The data module is generated into a temporary directory and handed to `dafny run --input`, so the
@@ -103,8 +104,8 @@ def run(cmd: list[str], timeout: int) -> str:
 
 
 def stage(tmp: str, name: str) -> tuple[str, str]:
-    """A private copy of the two spec files beside a fresh data module: `dafny run --target:py` writes
-    its build directory next to the program, and that must never be spec/."""
+    """A private copy of the two spec files beside a fresh data module: `dafny run` writes its build
+    directory next to the program, and that must never be spec/."""
     d = os.path.join(tmp, name)
     os.makedirs(d)
     for f in ('RouteOrders.dfy', 'RouteOrdersCount.dfy'):
@@ -112,11 +113,18 @@ def stage(tmp: str, name: str) -> tuple[str, str]:
     return os.path.join(d, 'RouteOrdersCount.dfy'), os.path.join(d, 'route_orders_data.dfy')
 
 
+# Which Dafny back end compiles the runner. Both run the same proved AcceptsMemo; the target only
+# changes how fast it runs. Python is the default because it needs nothing beyond Dafny. Go needs a Go
+# toolchain and `goimports` on PATH (Dafny's Go back end calls it) and recounts the whole artefact
+# about eight times faster, measured once by hand on 2026-12-06; the spec-recount CI job uses it.
+TARGET = 'py'
+
+
 def counts(art: dict, mutant: str, tmp: str, tag: str = '') -> dict:
     """{node: (empty, next, hex_empty, hex_next)} as the compiled, proved procedure computes them."""
     runner, data = stage(tmp, f'run_{mutant}{tag}')
     write_module(art, data)
-    stdout = run(['dafny', 'run', '--target:py', '--no-verify', runner, '--input', data, mutant], 3000)
+    stdout = run(['dafny', 'run', f'--target:{TARGET}', '--no-verify', runner, '--input', data, mutant], 3000)
     res = {}
     header = [l for l in stdout.splitlines() if l.startswith('mutant ')]
     if header != [f'mutant {mutant} orders 5040']:
@@ -159,7 +167,15 @@ def main() -> None:
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--mutants', action='store_true')
     ap.add_argument('--no-verify-runner', action='store_true')
+    ap.add_argument('--target', choices=('py', 'go'), default='py',
+                    help='Dafny back end for the compiled runner (go needs go and goimports on PATH)')
     a = ap.parse_args()
+    global TARGET
+    TARGET = a.target
+    if TARGET == 'go':
+        missing = [t for t in ('go', 'goimports') if shutil.which(t) is None]
+        if missing:
+            raise SystemExit(f'--target go needs {" and ".join(missing)} on PATH')
     art = json.load(open(a.artefact))
     if art.get('schema') != 'route-orders/1':
         raise SystemExit(f'schema {art.get("schema")!r}, expected route-orders/1')
