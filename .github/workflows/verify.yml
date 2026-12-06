@@ -2809,6 +2809,12 @@ jobs:
           python3 bin/verify-repo --selftest
           python3 bin/verify-repo --check
 
+      - name: Check every repo-relative file path cited in code, prose, or workflows exists
+        run: |
+          set -euo pipefail
+          python3 -m pipeline.check_repo_paths --selftest
+          python3 -m pipeline.check_repo_paths
+
   # GitHub Pages. The site is the `docs` job's upload, deployed only on a push to main and only
   # once EVERY other job in this workflow has passed, so a page goes live only after the gates
   # that check its numbers. `bin/verify-repo --check` refuses a `needs:` list that leaves a job

@@ -42,7 +42,7 @@ a scale-free concentration score (fires on 145 of 285).
 sentence carrying the leave-one-out annotation this file renders — the reader is told which
 round the sentence rests on, and the sentence stays. `ANNOTATED` is the named exception list
 of the cases already investigated, one entry per (session, figure) with its reason, following
-`DT_ORDER_IN_OPENER` in pipeline/sim/openers.test.ts: **relax to a named list so a sixth case
+`DT_ORDER_IN_OPENER` in pipeline/openers/openers.test.ts: **relax to a named list so a sixth case
 has to be investigated rather than absorbed, never to a loosened threshold.** A figure that is
 named and no longer crosses fails too — an unearned caveat is as stale as a missing one.
 
