@@ -101,6 +101,10 @@ concurrency:
 
 jobs:
   verify:
+    # Queued behind workflow-plan (~26 s) so the long single jobs take the ~20 runners first: in
+    # run 47647012906 these short legs started at 1 s and pushed docs and tst-tp-selftest (2-4)
+    # to 160-263 s, which set the run's wall. Re-measure the start offsets before removing it.
+    needs: [workflow-plan]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -299,6 +303,7 @@ jobs:
   # is byte-identical to what is committed, then generate and verify its Dafny. This is
   # what keeps "a new session is one command" true rather than aspirational.
   pipeline:
+    needs: [workflow-plan]  # see verify
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
