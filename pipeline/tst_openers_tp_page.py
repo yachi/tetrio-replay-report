@@ -3895,6 +3895,29 @@ def selftest(repo=REPO):
             return json.dumps([bool(bad), str(bad[:2])[:2000], round(time.process_time() - t0, 2)])
         pending.append((label, want, pool.submit(run)))
 
+    def pooled(label, fn):
+        """A mutant that is not a page: fn runs in a forked worker and returns the audit's findings (a list), or None when
+        the edit had nothing to plant. It takes a shard slot like expect, so the orders mutants split over the matrix
+        instead of running serially in every shard's parent."""
+        k = seen[0]
+        seen[0] += 1
+        now = time.monotonic()
+        dt, last[0] = now - last[0], now
+        if k % shard_n != shard_i - 1:
+            built["skipped"] += dt
+            print(f"  parent {dt:.2f} s: {label} (other shard)")
+            return
+        built["ran"] += dt
+        print(f"  parent {dt:.2f} s: {label}")
+
+        def run():
+            t0 = time.process_time()
+            bad = fn()
+            if bad is None:
+                return json.dumps([None, "NOT PLANTED", 0.0])
+            return json.dumps([bool(bad), str(bad[:2])[:2000], round(time.process_time() - t0, 2)])
+        pending.append((label, True, pool.submit(run)))
+
     def report_expects():
         nonlocal killed, survived
         phase("every mutant submitted")
@@ -4325,18 +4348,12 @@ def selftest(repo=REPO):
         print("  SURVIVED (control fails): the order lines as built", file=sys.stderr)
 
     def island_mut(label, edit):
-        nonlocal killed, survived
-        isl = copy.deepcopy(good)
-        if edit(isl) is False:
-            print(f"  NOT PLANTED: {label}", file=sys.stderr)
-            survived += 1
-            return
-        if audit_orders(isl, R, orders):
-            killed += 1
-            print(f"  killed: {label}")
-        else:
-            survived += 1
-            print(f"  SURVIVED: {label}", file=sys.stderr)
+        def fn():
+            isl = copy.deepcopy(good)
+            if edit(isl) is False:
+                return None
+            return audit_orders(isl, R, orders)
+        pooled(label, fn)
 
     def first(pred):
         for nm, c in isl_iter(good):
@@ -4363,23 +4380,16 @@ def selftest(repo=REPO):
                                                          for _n, c in isl_iter(isl) if c["pl"]["e"]), False))
 
     def art_mut(label, edit, sec=False, key="plans"):
-        nonlocal killed, survived
-        od = copy.deepcopy(orders)
-        S = od["no180"] if sec else od
-        label = label + (" (no 180)" if sec else "")
-        for card, pl in S[key].items():
-            if edit(pl, S, card) is not False:
-                break
-        else:
-            print(f"  NOT PLANTED: {label}", file=sys.stderr)
-            survived += 1
-            return
-        if audit_orders(build_data(art, cat, R, PR, builds, pcxd, od), R, od):
-            killed += 1
-            print(f"  killed: {label}")
-        else:
-            survived += 1
-            print(f"  SURVIVED: {label}", file=sys.stderr)
+        def fn():
+            od = copy.deepcopy(orders)
+            S = od["no180"] if sec else od
+            for card, pl in S[key].items():
+                if edit(pl, S, card) is not False:
+                    break
+            else:
+                return None
+            return audit_orders(build_data(art, cat, R, PR, builds, pcxd, od), R, od)
+        pooled(label + (" (no 180)" if sec else ""), fn)
     ranked_names = {r["name"] for r, _ in R}
 
     def easy_is_best(pl, S, card):
@@ -4544,7 +4554,7 @@ def selftest(repo=REPO):
     island_mut("a no-180 n_inf edited", lambda isl: next((c["d1"][0].__setitem__(1, c["d1"][0][1] + 1)
                                                          for _n, c in isl_iter(isl) if c["d1"] and c["d1"][0]), False))
     expect("an order line edited in the orders artefact",
-           render(art, cat, PR, pcxd, None, L=Lsets, orders={**orders, "orders": {**orders["orders"], next(iter(orders["orders"])):
+           lambda: render(art, cat, PR, pcxd, None, L=Lsets, orders={**orders, "orders": {**orders["orders"], next(iter(orders["orders"])):
                                                                   {**next(iter(orders["orders"].values())), "n": [0, 0, 0, 1]}}}),
            True)
     report_expects()
