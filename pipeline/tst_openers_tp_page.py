@@ -2930,6 +2930,10 @@ def audit_atk(page, R, PR, L, spin, island, cards):
     return bad
 
 
+# set True only in a selftest worker, where the verdict is bool(bad): audit() then returns at its first finding
+_FIRST_FAIL = False
+
+
 def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=None):
     builds = builds if builds is not None else load_builds()
     L = L if L is not None else load_sets()
@@ -2937,8 +2941,12 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
     pcxd = pcxd if pcxd is not None else load_pcx()
     bad = RP.audit_quarantine(page, [RS.EYEBROW, RS.NO_CLAIM, PR["quarantine"]], DATA_ID)
     bad += audit_sets(page, art, cat, PR, L)
+    if _FIRST_FAIL and bad:  # selftest workers stop at the first finding (only bool(bad) is compared)
+        return bad
     if PR["held_note"] not in page or f'<a href="{HELD_PAGE}">' not in page:
         bad.append("the note or the link to the reference page is missing")
+    if _FIRST_FAIL and bad:  # selftest workers stop at the first finding (only bool(bad) is compared)
+        return bad
     bad += spin_bad(page, PR, spin)
     if set(page) & SIMPLIFIED:
         bad.append(f"the page carries simplified glyph(s) {sorted(set(page) & SIMPLIFIED)}")
@@ -2946,6 +2954,8 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
     used = set(re.findall(r"D\.cl\.(\w+)", page))
     if used - set(CL_KEYS):
         bad.append(f"the script reads prose key(s) {sorted(used - set(CL_KEYS))} the island does not carry")
+    if _FIRST_FAIL and bad:  # selftest workers stop at the first finding (only bool(bad) is compared)
+        return bad
     R, U, M_ = ranked(art, cat), unranked(art, cat), mid(art, cat)
     RA = card_ra(art, cat)
     RALL = ranked_all(art, cat)
@@ -2993,6 +3003,8 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
             bad.append(f"card {name}: the kind chip is missing or of the other kind")
     if PR["mirror_assumed" if art["mirror"]["assumed"] else "mirror_counted"] not in page:
         bad.append("the mirror sentence does not match the artefact's `mirror.assumed`")
+    if _FIRST_FAIL and bad:  # selftest workers stop at the first finding (only bool(bad) is compared)
+        return bad
     # the artefact's own invariants a page figure rests on
     seen = set()
     for r, _ in R:
@@ -3007,6 +3019,8 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
         for a, b2 in zip(BK, BK[1:]):
             if r["cum"][a][-1] > r["cum"][b2][-1]:
                 bad.append(f"board {r['name']}: the soft-drop budgets are not monotone")
+    if _FIRST_FAIL and bad:  # selftest workers stop at the first finding (only bool(bad) is compared)
+        return bad
     RD = rank_data(art, RA, len(R))
     rk, od = RD["both"]
     fam = families(art, cat)
@@ -3017,7 +3031,11 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
     card_at = {}  # name -> where `data-card="name"` first occurs, i.e. page.index of it, found in one pass
     for cm in _CARDAT.finditer(page):
         card_at.setdefault(cm.group(1), cm.start())
+    if _FIRST_FAIL and bad:  # selftest workers stop at the first finding (only bool(bad) is compared)
+        return bad
     for n, (name, rkt, body) in enumerate(cards):
+        if _FIRST_FAIL and bad:  # selftest workers stop at the first finding (only bool(bad) is compared)
+            return bad
         r, m = R[n]
         f = {k: re.sub(r"<[^>]+>", "", html.unescape(v)) for k, v in OP._FIG.findall(body)}
         ex = ex_strings(r)
@@ -3148,6 +3166,8 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
             om = re.search(r'data-fother="1">(.*?)</p>', fbody, re.S)
             if (len(idx) > 1) != bool(om) or (om and html.unescape(om.group(1)) != PR["card"]["fam_other"].format(n=len(idx) - 1)):
                 bad.append(f"card {name}: the note on the other layouts is wrong")
+    if _FIRST_FAIL and bad:  # selftest workers stop at the first finding (only bool(bad) is compared)
+        return bad
     # ranks and orders, recomputed from the artefact's raw counts: the two-hand figure from `families.pairs`, the single hand from `cum`
     def pj_of(r, k):
         return Fraction(pair_of(art, r["name"], by[r["mirror"]]["name"])["num"][k][1], N2 * BAG)
@@ -3208,7 +3228,11 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
             if sorted(o) != list(range(len(R))) or [i for i, _ in sorted(enumerate(o), key=lambda x: x[1])] != \
                     sorted(range(len(R)), key=lambda i: (-jj[i], i)):
                 bad.append(f"budget {k}: the {md} card order is not by that mode's figure")
+    if _FIRST_FAIL and bad:  # selftest workers stop at the first finding (only bool(bad) is compared)
+        return bad
     bad += audit_pcx(cards, R, cat, pcxd)
+    if _FIRST_FAIL and bad:  # selftest workers stop at the first finding (only bool(bad) is compared)
+        return bad
     # the ranking table, the folded mid table and the unranked table
     got = [(n, {k: re.sub(r"<[^>]+>", "", v) for k, v in _G.findall(b)}) for n, b in _TROW.findall(page)]
     exp_order = sorted(range(len(R)), key=lambda i: (-pj_of(R[i][0], TABLE_BK), i))[:TABLE_SHOWN]
@@ -3239,6 +3263,8 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
         for (name, fg), (r0, _) in zip(gi, U):
             if [fg.get(k) for k in BK] != [pct(pj_of(r0, k)) for k in BK]:
                 bad.append(f"unranked table row {name}: figures are not the recomputed ones")
+    if _FIRST_FAIL and bad:  # selftest workers stop at the first finding (only bool(bad) is compared)
+        return bad
     # the island
     m = OP._ISLAND.search(page)
     if not m:
@@ -3898,6 +3924,8 @@ def selftest(repo=REPO):
         def run(args=args):
             if callable(args[0]):  # a mutant page built in the worker, not in the serial parent
                 args = (args[0](),) + args[1:]
+            global _FIRST_FAIL
+            _FIRST_FAIL = True  # a forked worker: the parent and the clean audit keep the full run
             t0 = time.process_time()
             bad = audit(*args)
             return json.dumps([bool(bad), str(bad[:2])[:2000], round(time.process_time() - t0, 2)])
