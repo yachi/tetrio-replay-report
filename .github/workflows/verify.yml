@@ -2021,7 +2021,8 @@ jobs:
           d="$RUNNER_TEMP/checks"; mkdir -p "$d"
           if [ "$SPIN" = no180 ]; then n=1; f=--no180; else n=0; f=; fi
           jobs=()
-          go() { local k=$1; shift; "$@" >"$d/$k" 2>&1 & jobs+=("$k $!"); }
+          # Each check prints its own wall clock, so the leg's longest check is named in the log.
+          go() { local k=$1; shift; ( s=$SECONDS; "$@"; r=$?; echo "[$k] $((SECONDS - s)) s"; exit $r ) >"$d/$k" 2>&1 & jobs+=("$k $!"); }
           go families env NO180=$n python3 pipeline/sim/emit-tst-openers-tp.py --check
           go tsd env NO180=$n python3 pipeline/sim/emit-tst-openers-tp.py --tsd-check
           go atk env NO180=$n python3 pipeline/sim/emit-tst-openers-tp.py --atk-check
