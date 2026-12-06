@@ -517,6 +517,7 @@ test('(h) every family figure is recomputed from the boards and the first-bag ve
   const byName = new Map<string, any>(ALL.map((b: any) => [b.name, b]));
   // the vectors and tables are the module-level VEC / STAT over POOL (the same boards in the same order),
   // computed once for this test and (j) rather than twice
+  setsInit();
   expect(POOL.map((b: any) => b.name)).toEqual(ALL.map((b: any) => b.name));
   const vec = new Map<string, Uint8Array>(), tab = new Map<string, any>();
   for (const [i, b] of ALL.entries()) {
