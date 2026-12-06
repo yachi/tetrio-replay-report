@@ -1214,9 +1214,16 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         run: python3 bin/build-docs --out _site
 
-      - name: Check a second render of the site is byte-identical
+      # The second render writes nothing (it byte-compares against _site), so it runs in the
+      # background beside the Playwright install, the browser check and its selftest; the step
+      # `Check a second render of the site is byte-identical` below waits for it.
+      - name: Start the second render
         if: env.INPUTS_UNCHANGED != '1'
-        run: python3 bin/build-docs --check --out _site
+        run: |
+          nohup bash -c '
+            python3 bin/build-docs --check --out _site
+            echo $? > "$RUNNER_TEMP/rerender.status.tmp" && mv "$RUNNER_TEMP/rerender.status.tmp" "$RUNNER_TEMP/rerender.status"
+          ' > "$RUNNER_TEMP/rerender.log" 2>&1 &
 
       # Drive the rendered site in a phone-sized browser (tools/site-check): every page at 390 px
       # with no uncaught error, console error, failed or off-site request and no sideways scroll;
@@ -1240,6 +1247,14 @@ jobs:
       - name: Check the site check reports every planted defect
         if: env.INPUTS_UNCHANGED != '1'
         run: node tools/site-check/selftest.js _site
+
+      - name: Check a second render of the site is byte-identical
+        if: env.INPUTS_UNCHANGED != '1'
+        run: |
+          # started in the background after the first render; this waits for it and prints its log
+          while [ ! -e "$RUNNER_TEMP/rerender.status" ]; do sleep 2; done
+          cat "$RUNNER_TEMP/rerender.log"
+          exit "$(cat "$RUNNER_TEMP/rerender.status")"
 
       - name: Upload the site for the deploy job
         if: env.INPUTS_UNCHANGED != '1' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
