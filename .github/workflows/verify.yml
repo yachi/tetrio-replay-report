@@ -1877,8 +1877,8 @@ jobs:
 
       # The solver's own unit tests: the SRS fast path against the generic movegen, and cols_ok (the
       # sound column-block %4 prune that replaced the connected-region one on 2026-12-06) never
-      # rejecting a board a brute-force tiling search can clear, while naming how many the old prune
-      # rejected (a control: the test fails if the old rule stops being caught).
+      # rejecting a board a brute-force tiling search can clear, and printing how many of those boards the
+      # old prune rejected (printed only, not asserted).
       - name: Test the native PC solver
         if: env.INPUTS_UNCHANGED != '1'
         run: cargo test --release --locked --manifest-path pipeline/sim/pc-solver-rs/Cargo.toml

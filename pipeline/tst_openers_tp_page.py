@@ -157,6 +157,7 @@ def _filememo(fn):
     def sig(repo):
         fs = sorted(glob.glob(os.path.join(repo, "analysis", "tst-openers*.json")))
         fs.append(os.path.join(repo, "pipeline", "openers", "tst-openers-shapes.json"))
+        fs.append(os.path.join(repo, "pipeline", "openers", "tst-openers-shapes-enum.json"))
         out = []
         for f in fs:
             st = os.stat(f)
@@ -238,8 +239,11 @@ def load_inputs(repo=REPO, tag=""):
         en = json.loads(eraw)
         _need(en["schema"] == "tst-openers-tp-enum/1" and en["report_eligible"] is False and en["constructed"] is True,
               "the enum artefact is not tst-openers-tp-enum/1 marked report_eligible: false / constructed: true")
-        with open(os.path.join(repo, "pipeline", "openers", "tst-openers-shapes-enum.json"), encoding="utf-8") as f:
-            enames = {s["id"]: s["names"] for s in json.load(f)["shapes"]}
+        with open(os.path.join(repo, "pipeline", "openers", "tst-openers-shapes-enum.json"), "rb") as f:
+            sraw = f.read()
+        _need(en["md5"].get("enum_shapes") == hashlib.md5(sraw).hexdigest(),
+              "the enum artefact was built from another pipeline/openers/tst-openers-shapes-enum.json")
+        enames = {s["id"]: s["names"] for s in json.loads(sraw)["shapes"]}
         for e in en["shapes"]:
             _need(e["id"] not in cat, f"enum shape {e['id']} collides with a catalogued id")
             nm = list(enames[e["id"]]) if e["mirror_of"] is None else [n + sfx for n in enames[e["mirror_of"]]]

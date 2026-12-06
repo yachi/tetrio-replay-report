@@ -28,7 +28,8 @@ const md5 = (b: string | Buffer) => createHash('md5').update(b).digest('hex');
 
 /** Cheap shapes re-run through the crate (each a few seconds or less); pinned by NAME, never by a bound. */
 const PINNED_SHAPES = ['s99', 's98', 's81', 's46', 's47', 's119'];
-/** bag-4 lines re-run through `pc4`: one that finds nothing at all, one that finds it every time. */
+/** bag-4 lines re-run through `pc4`, pinned by NAME: one the sampler clears on every sample (ok = n = 200), one it never
+ *  reaches (n = 0). Since the sound cols_ok prune, no sampled line finds nothing. */
 const PINNED_PC4 = ['1019,977,1011,224|', '1015,899,961,897,896|'];
 const PC4_PREFIX = 3;
 
@@ -212,10 +213,11 @@ test('(b) pinned cheap shapes and bag-4 lines re-run through the crate equal the
   for (const l of PINNED_PC4) {
     const want = ART.pc4.find((x: any) => x.line === l);
     const prefix = want.n > 0;
-    const p = Bun.spawnSync([pc4], { stdin: Buffer.from(l + '\n'), stderr: 'pipe', env: prefix ? { ...process.env, K: String(PC4_PREFIX) } : process.env });
+    const p = Bun.spawnSync([pc4], { stdin: Buffer.from(l + '\n'), stderr: 'pipe', env: prefix ? { ...process.env, K: String(PC4_PREFIX) } : (({ K, ...e }) => e)(process.env as any) });
     expect(p.exitCode).toBe(0);
     const got = JSON.parse(p.stdout.toString().trim());
     if (!prefix) { expect(got).toEqual(want); continue; }
+    expect(want.n).toBe(200);
     expect(want.ok).toBe(want.n);
     expect(got).toEqual({ ...want, n: PC4_PREFIX, ok: PC4_PREFIX, unk: 0 });
   }

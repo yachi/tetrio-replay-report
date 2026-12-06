@@ -1,7 +1,8 @@
 name: tst-recount
 
 # A ONE-OFF full recount of the TST-opener ranking (analysis/tst-openers-tp*.json) after yachi chose, 2026-11-29, to rank by the
-# two-hand pair joint, prune by pair and catalogue the 669 enumerated finishes with bag-3 pc3 above 85% (the tst-enum run).
+# two-hand pair joint, prune by pair and catalogue the enumerated finishes above a bag-3 pc3 threshold (the tst-enum run:
+# 669 shapes above 85% at first; since 2026-12-06, after the sound cols_ok prune, 795 shapes above 92%).
 # The recount is hours of CPU on one machine, so pipeline/sim/tst-recount.sh splits each of its five stages into 40 shards by
 # input line; a merge job between stages concatenates the shards and runs the emitter's merge steps. NOT a gate: nothing on
 # push or schedule runs it. A failed run can be resumed: dispatch again with from_job and resume_run, and the jobs before

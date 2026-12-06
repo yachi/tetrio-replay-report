@@ -8,9 +8,6 @@ name: tst-held-recount
 
 on:
   workflow_dispatch: {}
-  push:  # TEMP: a new workflow cannot be dispatched before it is on main; drop before merge
-    branches: [claude/pc-prune-sound]
-    paths: [.github/workflows/tst-held-recount.yml]
 
 permissions:
   contents: read
