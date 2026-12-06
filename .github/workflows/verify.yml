@@ -1598,6 +1598,23 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: python3 pipeline/sim/emit-pc6-examples.py --check
 
+      # The bag-2 shapes on each card (analysis/pc6-openers-setups.json, constructed): its md5s (the crate's
+      # included, so an edit to pipeline/sim/pc6-rs stales it here), the board set, the cap, and a replay of every
+      # worked deal. It does not recompute the greedy picks; the next step re-runs three light boards for that.
+      - name: Check the 6-line PC opener setups replay
+        if: env.INPUTS_UNCHANGED != '1'
+        run: python3 pipeline/sim/emit-pc6-setups.py --check
+
+      # pc6-rs's bit-parallel movegen (fastgen.rs) against pc-solver-rs's movegen and its own cell-by-cell copy,
+      # and the SETUPS fast path against its plain recursive walk: three light boards re-run with the check flags,
+      # each record equal to the committed analysis/pc6-openers-setups.json (about a minute).
+      - name: Re-run three 6-line PC setups boards under the movegen checks
+        if: env.INPUTS_UNCHANGED != '1'
+        run: |
+          set -euo pipefail
+          cargo build --release --locked --manifest-path pipeline/sim/pc6-rs/Cargo.toml
+          python3 pipeline/sim/emit-pc6-setups.py sample pipeline/sim/pc6-rs/target/release/pc6 b1 b139 b227
+
       - name: Check the TST opener page audit catches its corruptions
         if: env.INPUTS_UNCHANGED != '1'
         run: python3 -m pipeline.tst_openers_page --selftest

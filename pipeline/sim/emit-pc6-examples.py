@@ -32,7 +32,9 @@ def md5(p):
 
 def crate_md5():
     h = hashlib.md5()
-    for rel in ('Cargo.toml', 'Cargo.lock', 'src/main.rs'):
+    # every source file of the crate (src/fastgen.rs since 2026-12-06), so an edit to any of them stales the artefacts
+    rels = ['Cargo.toml', 'Cargo.lock'] + sorted('src/' + f for f in os.listdir(os.path.join(CRATE, 'src')) if f.endswith('.rs'))
+    for rel in rels:
         p = os.path.join(CRATE, rel)
         if os.path.exists(p):
             h.update(rel.encode()); h.update(open(p, 'rb').read())
@@ -146,7 +148,7 @@ def _shapes(k):
 SHAPES = {k: _shapes(k) for k in SH}
 
 
-def replay(r, e):
+def replay(r, e, mid=None):
     """Replay one example from scratch: bag-1 build, then every step of the plan in the frame of rows still to clear."""
     name = r['name']
     occ = set()
@@ -166,7 +168,10 @@ def replay(r, e):
         assert s['deal'] == seq[d], f'{name}: step {d} deal'
         if s['act'] == 'h':
             assert hold is None and not held_once, f'{name}: hold with a full box'
-            hold = s['deal']; held_once = True; assert s['kind'] is None; continue
+            hold = s['deal']; held_once = True; assert s['kind'] is None
+            if mid:
+                mid(d, rows, hold)
+            continue
         held_once = False
         if s['act'] == 's':
             assert hold is not None and s['kind'] == hold; hold = s['deal']
@@ -188,6 +193,8 @@ def replay(r, e):
         if s['spin']:
             assert s['kind'] == 'T' and s['lines'] > 0
         total += s['atk']
+        if mid:
+            mid(d, rows, hold)
     assert not rows, f'{name}: not a PC'
     assert total == e['atk'] == e['target'], f'{name}: attack {total} vs {e["atk"]}/{e["target"]}'
 

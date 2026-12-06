@@ -1,0 +1,87 @@
+name: pc6-setups
+
+# A ONE-OFF run of the most-covering bag-2 end shapes per opener on docs/pc6-openers.html (yachi, 2026-12-05:
+# 「有冇可能每個opening 都show 幾款高機率二巡3巡」). pipeline/sim/emit-pc6-setups.py lists one line per board with a PC
+# in analysis/pc6-openers.json; pipeline/sim/pc6-rs with SETUPS=1 groups every bag-2 end state by shape, picks up to
+# five shapes greedily by (bag-2 order, bag-3 pair) deals covered, and plays one deal of each.
+#
+# Every board was measured once, whole, on 2026-12-06 (seconds and peak RSS, pipeline/sim/pc6-setups-cost.tsv). The
+# boards go to 16 jobs by LPT on those seconds (`input <out> j/16`), and each job runs its boards four at a time,
+# heaviest first, never starting one that would take the job's measured RSS past RSS_CAP_MB (`run`). Whole boards only:
+# splitting a board by its first bag-2 piece (SETUPS_PART) costs about three times the CPU. With 16 jobs the longest
+# job is the heaviest single board, so more jobs would not finish sooner (yachi: 「最好就constant 時間per job」, then
+# 「calculate physical limit … optimize until limit is hit」). The merge job only concatenates and checks.
+#
+# NOT a gate: nothing on schedule runs it. The committed artefact is checked by `emit-pc6-setups.py --check`.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ST_JOBS_N: 16
+
+jobs:
+  pc6-st-shard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Build the counter
+        run: cargo build --release --locked --manifest-path pipeline/sim/pc6-rs/Cargo.toml
+
+      - name: Solve this job's boards
+        timeout-minutes: 60
+        run: |
+          mkdir -p out/b
+          python3 pipeline/sim/emit-pc6-setups.py input out/lines.tsv ${{ matrix.job }}/$ST_JOBS_N
+          python3 pipeline/sim/emit-pc6-setups.py run out/lines.tsv out/b pipeline/sim/pc6-rs/target/release/pc6
+          [ "$(ls out/b/*.jsonl | wc -l)" -eq "$(wc -l < out/lines.tsv)" ]
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc6-st-${{ matrix.job }}
+          path: out/b/*.jsonl
+          if-no-files-found: warn
+          retention-days: 7
+
+  pc6-st-merge:
+    needs: pc6-st-shard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Download shards
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          pattern: pc6-st-*
+          path: shards
+          merge-multiple: true
+
+      - name: Merge and check
+        run: |
+          mkdir -p pc6-st
+          cat shards/b*.jsonl > pc6-st/all.jsonl
+          python3 pipeline/sim/emit-pc6-setups.py merge pc6-st/all.jsonl analysis/pc6-openers-setups.json
+          python3 pipeline/sim/emit-pc6-setups.py --check
+          cp analysis/pc6-openers-setups.json pc6-st/
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc6-setups
+          path: pc6-st
+          retention-days: 30
