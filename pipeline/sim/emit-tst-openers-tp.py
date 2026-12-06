@@ -915,11 +915,18 @@ def validate_families(art):
     assert fams["complete"] is True
     bs = {b["name"]: b for b in art["boards"] + x["boards"]}
     order = {n: i for i, n in enumerate(bs)}
+    jmemo = {}
+
+    def jt(v, bk):   # each board's joint at a budget, once: the sandwiches below ask for it per family it sits in
+        r = jmemo.get((v, bk))
+        if r is None:
+            r = jmemo[(v, bk)] = joint(bs[v]["cum"][bk], bs[v]["classes"])
+        return r
     for f in fams["list"]:
         assert len(f["variants"]) >= 2 and f["variants"] == sorted(f["variants"], key=order.get)
         assert f["variants"][0] in order and order[f["variants"][0]] < len(art["boards"]), "a family with no kept variant"
         for bk in BKEYS:
-            js = [joint(bs[v]["cum"][bk], bs[v]["classes"]) for v in f["variants"]]
+            js = [jt(v, bk) for v in f["variants"]]
             bl = [built_of(bs[v]["cum"][bk]) for v in f["variants"]]
             jf, bf = Fraction(f["num"][bk][1], N2 * B), Fraction(f["num"][bk][0], N2)
             assert max(js) <= jf <= min(1, sum(js)), f"{f['variants']} {bk}: joint sandwich"
@@ -928,7 +935,7 @@ def validate_families(art):
             # `both`: the variants and their mirror boards; a superset of each hand's options, so at least either hand's joint
             bv = f["both"]["variants"]
             jb = Fraction(f["both"]["num"][bk][1], N2 * B)
-            js2 = [joint(bs[v]["cum"][bk], bs[v]["classes"]) for v in bv]
+            js2 = [jt(v, bk) for v in bv]
             hands = [jf] + ([Fraction(fams["list"][f["mirror"]]["num"][bk][1], N2 * B)] if f["mirror"] is not None else [])
             assert max(hands) <= jb <= min(1, sum(js2)), f"{bv} {bk}: both sandwich"
             assert sum(f["both"]["pick"][bk]) <= B
@@ -936,7 +943,7 @@ def validate_families(art):
         a, m = (bs[n] for n in p["boards"])
         assert a["mirror"] == m["name"] and m["mirror"] == a["name"]
         for bk in BKEYS:
-            ja, jm = joint(a["cum"][bk], a["classes"]), joint(m["cum"][bk], m["classes"])
+            ja, jm = jt(a["name"], bk), jt(m["name"], bk)
             jp = Fraction(p["num"][bk][1], N2 * B)
             assert max(ja, jm) <= jp <= min(1, ja + jm), f"{p['boards']} {bk}: pair sandwich"
             assert sum(p["pick"][bk]) <= B
@@ -1339,6 +1346,34 @@ def layouts_of(bs, nkept):
     return out
 
 
+def column_counts(vs):
+    """collections.Counter(zip(*vs)) over equal-length byte strings of codes 0..INFEAS, counted at C speed: each vector is
+    spread into 64-bit lanes (one slice assignment), the lanes are summed as one big integer in base INFEAS + 1 (no lane
+    carries, since (INFEAS + 1) ** len(vs) < 2 ** 64), and the lanes are counted through a memoryview. Same keys, same counts
+    and the same first-occurrence order as the Counter it replaces; more vectors than a lane holds fall back to it."""
+    base = INFEAS + 1
+    if len(vs) == 0 or base ** len(vs) >= 1 << 64:
+        return collections.Counter(zip(*vs))
+    n = len(vs[0])
+    lo = 0 if sys.byteorder == "little" else 7
+    acc, m = 0, 1
+    for v in vs:
+        assert len(v) == n
+        buf = bytearray(8 * n)
+        buf[lo::8] = v
+        acc += int.from_bytes(buf, sys.byteorder) * m
+        m *= base
+    lanes = collections.Counter(memoryview(acc.to_bytes(8 * n, sys.byteorder)).cast("Q"))
+    out = {}
+    for key, w in lanes.items():
+        cols = []
+        for _ in vs:
+            key, d = divmod(key, base)
+            cols.append(d)
+        out[tuple(cols)] = w
+    return out
+
+
 def families_of(art, b1, x=None):
     """The families object recomputed from the boards, the b1 vectors and (schema /5) the extra boards with their own vectors:
     per layout its variants' figures under the policy, and `both`, the same policy over the variants and their mirror boards
@@ -1360,9 +1395,7 @@ def families_of(art, b1, x=None):
         for bk in BKEYS:       # a one-board family reproduces the board's own figures: the policy identity
             J, Bt = tabs[b["name"]][bk]
             v = vec[b["name"]]
-            cnt = [0] * (INFEAS + 1)
-            for c in v:
-                cnt[c] += 1
+            cnt = [v.count(c) for c in range(INFEAS + 1)]
             assert sum(cnt[s] * Bt[s] for s in range(INFEAS + 1)) == b["cum"][bk][-1], f"{b['name']} {bk}: built identity"
             assert sum(cnt[s] * J[s] for s in range(INFEAS + 1)) == joint(b["cum"][bk], b["classes"]) * N2 * B, \
                 f"{b['name']} {bk}: pc3 identity"
@@ -1371,8 +1404,7 @@ def families_of(art, b1, x=None):
         """Per budget, each first-bag order picks the available variant with the largest J*8192 + built (ties to the
         earlier one); an order no variant can build adds nothing. Stdlib only: CI installs no numpy."""
         num, pick = {}, {}
-        vs = [vec[n] for n in nm]
-        cnt = collections.Counter(zip(*vs))  # identical first-bag-order columns pick identically
+        cnt = column_counts([vec[n] for n in nm])  # identical first-bag-order columns pick identically
         for bk in BKEYS:
             lim = INFEAS - 1 if bk == "inf" else int(bk)
             keys = [[(tabs[n][bk][0][s] * 8192 + tabs[n][bk][1][s]) if s <= lim else -1 for s in range(INFEAS + 1)]
