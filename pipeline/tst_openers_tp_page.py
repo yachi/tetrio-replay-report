@@ -2323,9 +2323,11 @@ _EXPLAN_MEMO = {}
 
 
 def ex_plan_pc(pl, classes):
-    """Memoised by CONTENT (a marshal of both arguments), so a corrupted artefact copy that leaves a card's plan and classes
-    as they were still hits; the recount itself is `_ex_plan_pc`."""
-    key = marshal.dumps((pl, classes))
+    """Memoised by CONTENT (the repr of both arguments), so a corrupted artefact copy that leaves a card's plan and classes
+    as they were still hits; the recount itself is `_ex_plan_pc`. Not marshal: marshal writes a back-reference for an
+    object whose refcount is above one, so equal contents gave different bytes and the memo missed (measured 2026-12-06:
+    168 of 174 calls missed in a warm audit, 13.9 s)."""
+    key = repr((pl, classes))
     if key not in _EXPLAN_MEMO:
         _EXPLAN_MEMO[key] = _ex_plan_pc(pl, classes)
     return _EXPLAN_MEMO[key]
@@ -2755,8 +2757,27 @@ def audit_simple(sec, r, ws, pre, full, isl, sname):
     sp = sec["simple"].get(r["name"])
     if sp is None:
         return [f"{tag}: no simple plan"]
-    pc = int.bit_count
     p5 = {i: r["classes"][i][2] for i in ws}
+    key = (tuple(sorted(ws.items())), tuple(sorted(p5.items())), full)
+    exp = _SIMPLE_MEMO.get(key)
+    if exp is None:
+        exp = _SIMPLE_MEMO[key] = _simple_exp(ws, p5, pre, full)
+    bad = []
+    if sp != exp:
+        bad.append(f"{tag}: not the plan w gives ({sp} against {exp})")
+    if isl != card_simple(sec, r):
+        bad.append(f"{tag}: the island plan is not the artefact's")
+    return bad
+
+
+# audit_simple's expected plan is a pure function of the classes' order sets, their PC rates and the order count (`pre` is a
+# fixed function of the permutation table), so it is memoised by those VALUES: a mutant that edits any of them misses the
+# memo and is recomputed, and the comparison with the artefact and the island always runs.
+_SIMPLE_MEMO = {}
+
+
+def _simple_exp(ws, p5, pre, full):
+    pc = int.bit_count
     order = sorted(ws, key=lambda i: (-p5[i], i))
     B = 0
     for w in ws.values():
@@ -2784,13 +2805,7 @@ def audit_simple(sec, r, ws, pre, full, isl, sname):
         if want is None or k < want[0]:
             want = (k, a + b, h)
     _k, pr, h = want
-    exp = {"pair": pr, "halves": [{"chain": x[1], "open": x[2]} for x in h], "none": pc(full & ~B)}
-    bad = []
-    if sp != exp:
-        bad.append(f"{tag}: not the plan w gives ({sp} against {exp})")
-    if isl != card_simple(sec, r):
-        bad.append(f"{tag}: the island plan is not the artefact's")
-    return bad
+    return {"pair": pr, "halves": [{"chain": x[1], "open": x[2]} for x in h], "none": pc(full & ~B)}
 
 
 _B1R = re.compile(r'<span data-fl="(\w+)" data-b1r="(\w+),(\w?),(\w?),(\d+),(\d+)"( hidden)?>(.*?)</span>', re.S)
@@ -2808,6 +2823,23 @@ def _b1r_sets():
     return _B1R_SETS
 
 
+_B1R_MEMO = {}
+
+
+def _b1r_core(va, vb, lim, S):
+    """For two first-bag vectors and a budget: the sizes of each hand's covered set and the union, each precedence's
+    coverage (x before y on this hand, y before x on the mirror) and the largest. Memoised by the vector STRINGS and the
+    budget, so a mutant that edits a vector misses the memo; the comparison with the printed span always runs."""
+    key = (va, vb, lim)
+    got = _B1R_MEMO.get(key)
+    if got is None:
+        A = {i for i, c in enumerate(va) if c != "." and int(c) <= lim}
+        B = {i for i, c in enumerate(vb) if c != "." and int(c) <= lim}
+        covs = {p: len(A & S[p]) + len(B & S[p[1] + p[0]]) for p in S}
+        got = _B1R_MEMO[key] = (len(A), len(B), len(A | B), covs, max(covs.values()))
+    return got
+
+
 def audit_b1r(body, r, m, vecs, C):
     """The card's bag-1 hand line, recomputed from the two first-bag vectors without the bitmask route: one span per
     budget in BK order, the opening budget shown; the hands' covered sets and the union; the printed rule's coverage; that
@@ -2823,21 +2855,17 @@ def audit_b1r(body, r, m, vecs, C):
     out = []
     for k, kind, x, y, cov, e, _h, txt in sp:
         lim = 9 if k == "inf" else int(k)
-        A = {i for i, c in enumerate(va) if c != "." and int(c) <= lim}
-        B = {i for i, c in enumerate(vb) if c != "." and int(c) <= lim}
-        U = A | B
+        nA, nB, nU, covs, top = _b1r_core(va, vb, lim, S)
         cov, e = int(cov), int(e)
-        if e != len(U):
-            out.append(f"card {name}: the bag-1 union at budget {k} is {e}, recomputed {len(U)}")
+        if e != nU:
+            out.append(f"card {name}: the bag-1 union at budget {k} is {e}, recomputed {nU}")
             continue
         if kind == "this":
-            ok = not x and not y and cov == e and len(A) == e
+            ok = not x and not y and cov == e and nA == e
         elif kind == "mirror":
-            ok = not x and not y and cov == e and len(B) == e and len(A) < e
+            ok = not x and not y and cov == e and nB == e and nA < e
         elif kind == "rule" and x in P7 and y in P7 and x != y:
-            got = len(A & S[x + y]) + len(B & S[y + x])
-            top = max(len(A & S[p]) + len(B & S[p[1] + p[0]]) for p in S)
-            ok = len(A) < e and len(B) < e and cov == got == top
+            ok = nA < e and nB < e and cov == covs[x + y] == top
         else:
             ok = False
         if not ok:
