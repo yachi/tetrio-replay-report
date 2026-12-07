@@ -466,9 +466,10 @@ PLAN = {
     # Renders every session to trace the quantizers, so it is not instant — but it
     # writes nothing (the round table renders into a copy) and needs no toolchain.
     "rounding": Entry(FAST, roots=CORPUS + DOCS),
-    # This script's own gate. Running it here is not circular: the job's two commands
-    # are --selftest and --check, neither of which executes any job, and both of which
-    # are exactly what a local run should confirm before a push.
+    # This script's own gate. Running it here is not circular: its commands are this
+    # script's --selftest and --check and pipeline.check_repo_paths (with its selftest),
+    # none of which executes any job, and all of which are exactly what a local run
+    # should confirm before a push.
     "workflow-plan": Entry(FAST, never_skip="it checks the gates themselves; a skip would let a "
                                             "workflow edit that broke them go green"),
     # Sharded over four runners (`--shard=k/4`); each shard is a matrix entry with its own hash,

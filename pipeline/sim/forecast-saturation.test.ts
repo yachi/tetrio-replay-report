@@ -111,8 +111,8 @@ function stackTop(board: Board): number {
  *  14, forcing the decision the pinned list was deferring.
  *
  *  It is resolved, with evidence, in favour of the global gate: on ALL 14 risers a T-spin was already
- *  GLOBALLY available when the roof went up (`bestTspinLines(boardJ) > 0`, verified — see
- *  tools/triangle-oracle/_roofavail.mjs). A forecast is a slot BUILT while none was available; if a
+ *  GLOBALLY available when the roof went up (`bestTspinLines(boardJ) > 0`, verified by a
+ *  one-off probe that was never committed). A forecast is a slot BUILT while none was available; if a
  *  T-spin was already on the board at the roof, executing a different slot that rose slot-locally is
  *  opportunism, not a forecast the player had to see coming. So the gate no longer pins identities — it
  *  asserts the PROPERTY that makes the decision sound: every slot-local riser had a global T-spin at the

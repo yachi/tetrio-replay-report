@@ -1,5 +1,5 @@
 /**
- * The Rust port of `minNeed` (`pipeline/sim/oracle-rs/src/cutcopy.rs`, via `cutcopy-native.ts`) must answer exactly as
+ * The Rust port of `minNeed` (`pipeline/sim/cutcopy-rs/src/lib.rs`, via `cutcopy-native.ts`) must answer exactly as
  * the TS reference `minNeedTs` does: the same depth, the same `{ beyond, cut }`. The drills' difficulty (and so
  * `analysis/cutcopy-drills.json`) rests on it. Every committed drill is asked at caps 1-3 under `CUTCOPY_NATIVE_FULL=1`
  * (the weekly run sets it); by default cap 3, the slow reference search, is asked on a stride only.

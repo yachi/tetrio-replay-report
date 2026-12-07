@@ -1,9 +1,6 @@
 /**
- * DESTINATION: `pipeline/sim/arrival-key.test.ts`. The imports below are relative to THAT
- * directory, so landing this file is a move and nothing else — do not "fix" them to point out of
- * `.goal/`, which would make `check_ts_imports` green today and red the moment the file moves.
- * The gate is red in the working tree for exactly this reason; rooted at a tree with this file in
- * `pipeline/sim/` it returns rc 0. See `.goal/harness/RESULT.md` §0.
+ * Written under `.goal/` and moved here unchanged; the harness notes it cited there were never
+ * committed.
  *
  * The BFS visited key must include the ARRIVAL MODE, or a real T-spin is lost.
  *
@@ -39,7 +36,7 @@
  *
  * The defect is therefore an ORDERING artifact, not a geometry one, which is what `WITNESS` and
  * its two controls are for. `WITNESS` is one cell smaller than `REDUCED_022` (10 cells — the
- * smallest disagreement found by exhaustive enumeration; see .goal/harness/fixture.md), and it
+ * smallest disagreement found by exhaustive enumeration in an uncommitted harness run), and it
  * differs from `CONTROL_ORDER` by moving a single blocker one column. Both offer the same T-spin
  * at the same position, `3:8:37`; the blocker removes no placement, it only forces a detour, and
  * the detour is enough to lose the race and with it the answer.

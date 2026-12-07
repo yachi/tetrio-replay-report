@@ -450,6 +450,8 @@ python3 -m pipeline.check_badge_links sessions/<date>/report    # CI gate: every
 python3 -m pipeline.check_report_shell sessions/<date>/report   # CI gate: no hand-written <section> in the body
 python3 -m pipeline.check_cross_artefact             # CI gate: two artefacts of ONE session agree
 python3 -m pipeline.check_cross_artefact --selftest  #   its mutants (8 planted, 4 controls)
+python3 -m pipeline.check_repo_paths              # CI gate: every repo path cited in pipeline/ bin/ tools/ workflows is tracked
+python3 -m pipeline.check_repo_paths --selftest   #   its mutants (tree and git modes, exceptions, bad argv)
 python3 -m pipeline.check_finesse_denominator sessions/<date>/report  # CI gate: every per-piece rate names 每粒
 python3 -m pipeline.check_finesse_denominator sessions/<date>/report --selftest  # its mutants
 python3 -m pipeline.check_opener_section sessions/<date>/report  # CI gate: the C-Spin / DT 砲 section
