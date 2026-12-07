@@ -2402,10 +2402,10 @@ jobs:
           GOIMPORTS_VERSION: v0.29.0
         run: |
           set -euo pipefail
-          curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz" -o go.tgz
-          echo "${GO_SHA256}  go.tgz" | sha256sum -c -
+          curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz" -o "$RUNNER_TEMP/go.tgz"
+          echo "${GO_SHA256}  $RUNNER_TEMP/go.tgz" | sha256sum -c -
           mkdir -p "$HOME/go-dist"
-          tar -C "$HOME/go-dist" -xzf go.tgz
+          tar -C "$HOME/go-dist" -xzf "$RUNNER_TEMP/go.tgz"
           "$HOME/go-dist/go/bin/go" version
           GOBIN="$HOME/gobin" "$HOME/go-dist/go/bin/go" install "golang.org/x/tools/cmd/goimports@${GOIMPORTS_VERSION}"
           echo "$HOME/go-dist/go/bin" >> "$GITHUB_PATH"
@@ -2647,7 +2647,7 @@ jobs:
           set -u
           pids=(); names=()
           for f in pipeline/sim/cross-movegen.test.ts pipeline/sim/cross-srs-tables.test.ts pipeline/sim/cross-tspin.test.ts pipeline/openers/cutcopy-own-cc.test.ts pipeline/openers/route-orders-cc.test.ts; do
-            bun test "$f" > "$RUNNER_TEMP/$(basename "$f").log" 2>&1 &
+            bun test "./$f" > "$RUNNER_TEMP/$(basename "$f").log" 2>&1 &
             pids+=($!); names+=("$f")
           done
           rc=0

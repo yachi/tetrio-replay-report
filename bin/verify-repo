@@ -505,7 +505,7 @@ PLAN = {
     # it is built "the way the local Mac could not".
     "oracle-image": Entry(SLOW, needs=["nix", "bun"],
                           roots=CORPUS + ("tools/", "nix/", "flake.nix", "flake.lock", "lean/",
-                                           ".gitignore", "spec/", ".github/workflows/", ".goal/", "LICENSES/",
+                                           ".gitignore", "spec/", ".github/", ".goal/", "LICENSES/",
                                            "pipeline/video_verify_fixtures/"), unless=(
         "aarch64-linux", "needs an aarch64 Linux runner (ubuntu-24.04-arm) — the image is aarch64-linux "
                  "and nix has no builder for it here")),
