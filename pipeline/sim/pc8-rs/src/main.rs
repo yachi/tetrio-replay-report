@@ -597,6 +597,7 @@ fn mc(ctx: &mut Ctx, start: Key, n: usize, pm: &[Vec<u8>]) -> String {
         nodes += memo.len() as u64;
         if r >= 0 { hit += 1; atk += r as u64; } else if r == -2 { unk += 1; }
         if std::env::var("DEAL").is_ok() { eprintln!("deal {} r {} t {:.1}", di, r, now() - t); }
+        if r >= 0 && std::env::var("WITNESS").is_ok() { eprintln!("SEQ {}", seq.iter().map(|&c| K[(c-1) as usize] as char).collect::<String>()); eprintln!("WIT {}", witness(ctx, &mut memo, start, &seq)); }
     }
     format!("\"mc\":{},\"unk\":{},\"hit\":{},\"atk\":{},\"yes\":{},\"wup\":{},\"wex\":{},\"nodes\":{},\"t\":{:.2},\"tmax\":{:.3},", n, unk, hit, atk, p_yes, wup, wex, nodes, now() - t0, tmax)
 }
@@ -802,4 +803,51 @@ fn main() {
     for h in hs { h.join().unwrap(); }
     let so = std::io::stdout(); let mut so = so.lock();
     for r in out.lock().unwrap().iter() { writeln!(so, "{}", r.as_ref().unwrap()).unwrap(); }
+}
+
+/// WITNESS=1 (with DEAL/MC, NOATK, TSPIN): after a deal answers yes, walk the solved memo and print one line of
+/// placements as JSON to stderr: per lock the piece, its cells (y*10+x in the frame before the lock), whether the hold
+/// was used, the board rows before it, lines cleared and the engine spin code. Debug output, not an artefact.
+fn witness(ctx: &mut Ctx, memo: &mut Flat, start: Key, seq: &[u8; 14]) -> String {
+    let mut k = start;
+    let mut out: Vec<String> = Vec::new();
+    for depth in 0..14 {
+        let (rows, h, hold, f, _, _) = unkey(k);
+        let tsf = (k >> 98 & 3) as u8;
+        let c = seq[depth];
+        // candidates: (piece, via_hold, new hold, cells) or a hold-only move
+        let mut cand: Vec<(u8, bool, u8, Option<[u8; 4]>)> = Vec::new();
+        for cells in placements(ctx.gen, &rows, K[(c - 1) as usize], h).iter() { cand.push((c, false, hold, Some(*cells))); }
+        if f == 0 {
+            if hold == NONE { cand.push((c, true, c, None)); }
+            else { for cells in placements(ctx.gen, &rows, K[(hold - 1) as usize], h).iter() { cand.push((hold, true, c, Some(*cells))); } }
+        }
+        let mut chosen = None;
+        for (p, vh, nhold, cells) in cand {
+            let (ck, lines, spin) = match cells {
+                None => (key(&rows, h, c, 1, -1, -1) | (tsf as u128) << 98, 0, 0),
+                Some(cells) => {
+                    let pk = K[(p - 1) as usize];
+                    let nh = apply(&rows, &cells, h, &mut ctx.tmp);
+                    let lines = h - nh;
+                    let empty = ctx.tmp.is_empty();
+                    if empty && nh > 0 { continue; }
+                    if !empty && !cols_ok(&ctx.tmp, nh) { continue; }
+                    let sp = if pk == b'T' && lines > 0 { ctx.sc.spin_of(&rows, &cells) } else { 0 };
+                    let ts = (tsf + (lines >= 2 && pk == b'T' && sp == 2) as u8).min(tspin());
+                    if empty { if ts < tspin() { continue; } (SUCC, lines, sp) }
+                    else { (key(&ctx.tmp.clone(), nh, nhold, 0, -1, -1) | (ts as u128) << 98, lines, sp) }
+                }
+            };
+            let ok = ck == SUCC || seq_solve(ctx, memo, ck, seq, depth + 1, true) >= 0;
+            if ok { chosen = Some((ck, p, vh, cells, lines, spin)); break; }
+        }
+        let (ck, p, vh, cells, lines, spin) = chosen.expect("witness: no child keeps the yes");
+        out.push(format!("{{\"d\":{},\"dealt\":\"{}\",\"piece\":\"{}\",\"hold_used\":{},\"cells\":{},\"rows\":{:?},\"h\":{},\"lines\":{},\"spin\":{},\"tspins\":{}}}",
+            depth, K[(c - 1) as usize] as char, K[(p - 1) as usize] as char, vh,
+            match cells { Some(c) => format!("{:?}", c), None => "null".into() }, rows, h, lines, spin, if ck == SUCC { tspin() as u128 } else { ck >> 98 & 3 }));
+        if ck == SUCC { break; }
+        k = ck;
+    }
+    format!("[{}]", out.join(","))
 }

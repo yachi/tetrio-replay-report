@@ -7,7 +7,7 @@ name: pc8-tspin
 # with TSPIN=2 NOATK=1 asks whether some play of the 14 dealt pieces holds two full T-spins clearing >= 2 lines each and
 # ends in the 8-line PC: r 0 = yes, -1 = proven no, -2 = the state budget ran out (unknown). Every prune is sound.
 #
-# Phase 1 (default): 60 tasks, 20 jobs x 3 processes at MC_BUDGET states each (16 B a state). Phase 2: list the
+# Phase 1 (default): 60 tasks (deals 0-19), 20 jobs x 3 processes at MC_BUDGET states each (16 B a state). Phase 2: list the
 # unknown tasks in pipeline/sim/pc8-rs/tspin-tasks.txt (or `tasks`) ("board:f:deal ...") with a larger budget and par 1.
 #
 # NOT a gate: nothing on schedule runs it, and nothing reads its output until a person commits a reviewed result.
@@ -56,9 +56,12 @@ jobs:
           mkdir -p out
           B=pipeline/sim/pc8-rs/target/release/pc8
           if [ -n "$TASKS" ]; then printf '%s\n' $TASKS > out/all.txt
-          elif [ -s pipeline/sim/pc8-rs/tspin-tasks.txt ]; then cp pipeline/sim/pc8-rs/tspin-tasks.txt out/all.txt
-            # phase 2 defaults: one process a job at the RAM limit (600M x 16 B x 1.25 = 12 GB of a 16 GB runner)
-            BUDGET=${BUDGET:-600000000}; PAR=${PAR:-1}
+          elif [ -s pipeline/sim/pc8-rs/tspin-tasks.txt ]; then grep -v '^#' pipeline/sim/pc8-rs/tspin-tasks.txt > out/all.txt
+            # an optional first line "# BUDGET=<n> PAR=<n>" sets the run; else phase 2 defaults: one process a job at
+            # the RAM limit (600M x 16 B x 1.25 = 12 GB of a 16 GB runner)
+            H=$(head -1 pipeline/sim/pc8-rs/tspin-tasks.txt)
+            case "$H" in "# BUDGET="*) for kv in ${H#\# }; do case "$kv" in BUDGET=*|PAR=*) eval "F_$kv";; esac; done;; esac
+            BUDGET=${BUDGET:-${F_BUDGET:-600000000}}; PAR=${PAR:-${F_PAR:-1}}
           else awk -F'\t' '{split($1,a,"#"); for (d = 0; d < 20; d++) print a[1] ":" $2 ":" d}' pipeline/sim/pc8-rs/tspin-boards.tsv > out/all.txt; fi
           BUDGET=${BUDGET:-150000000}; PAR=${PAR:-3}
           awk -v j=${{ matrix.job }} '(NR-1) % 20 == j' out/all.txt > out/mine.txt
