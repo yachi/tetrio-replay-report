@@ -12,6 +12,10 @@ name: pc8-tspin
 # NOT a gate: nothing on schedule runs it, and nothing reads its output until a person commits a reviewed result.
 
 on:
+  # TEMP: push trigger so the branch can run it before the workflow exists on main; drop before merge.
+  push:
+    branches: [claude/project-thread-fufr8q]
+    paths: [.github/workflows/pc8-tspin.yml]
   workflow_dispatch:
     inputs:
       budget:
@@ -44,8 +48,8 @@ jobs:
 
       - name: Solve this job's tasks
         env:
-          BUDGET: ${{ inputs.budget }}
-          PAR: ${{ inputs.par }}
+          BUDGET: ${{ inputs.budget || '150000000' }}
+          PAR: ${{ inputs.par || '3' }}
           TASKS: ${{ inputs.tasks }}
         run: |
           mkdir -p out
