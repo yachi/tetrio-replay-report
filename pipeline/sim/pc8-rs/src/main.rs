@@ -779,6 +779,7 @@ fn run(l: &str, pm: &[Vec<u8>], rc: &mut Reach) -> String {
 }
 
 fn main() {
+    if let Some(n) = std::env::var("CHAIN").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", chain_mc(n)); return; }
     let lines: Vec<String> = std::io::stdin().lock().lines().map(|l| l.unwrap()).filter(|l| !l.is_empty()).collect();
     let nt: usize = std::env::var("JOBS").ok().and_then(|s| s.parse().ok()).unwrap_or(4);
     let lines = Arc::new(lines);
@@ -850,4 +851,112 @@ fn witness(ctx: &mut Ctx, memo: &mut Flat, start: Key, seq: &[u8; 14]) -> String
         k = ck;
     }
     format!("[{}]", out.join(","))
+}
+
+// ───────── CHAIN: PC chains inside the first 20 locks (yachi 2026-12-07: 「搵攻擊勁過 cspin then pc 嘅 opening」) ─────────
+// From an empty board, the player picks a frame height h from H_SET (default 2,4) whenever the board is empty, and must
+// clear exactly that frame to empty (a Perfect Clear, +10). Hold, B2B and combo carry across PCs. At most CHAIN_LOCKS
+// (20) locks. Value = total attack of the best chain; stopping on an empty board is worth 0 more; a frame left
+// unfinished is worth nothing (the chain must end empty). Clairvoyant over the dealt 28 pieces: an upper bound.
+const CDEAD: i32 = -10_000;
+fn chain_locks() -> usize { std::env::var("CHAIN_LOCKS").ok().and_then(|s| s.parse().ok()).unwrap_or(20) }
+impl Ctx {
+    fn place_c(&mut self, rows: &[u16], h: i32, p: u8, b2b: i32, combo: i32, nhold: u8, nf: u8, out: &mut Set) {
+        let pk = K[(p - 1) as usize];
+        let list = placements(self.gen, rows, pk, h);
+        for cells in list.iter() {
+            let nh = apply(rows, cells, h, &mut self.tmp);
+            let lines = h - nh;
+            let empty = self.tmp.is_empty();
+            if empty && nh > 0 { continue; }
+            if !empty && !cols_ok(&self.tmp, nh) { continue; }
+            let spin = if lines > 0 && pk == b'T' { self.sc.spin_of(rows, cells) } else { 0 };
+            let (a, nb, nc) = lock_attack(b2b, combo, lines, spin, empty);
+            let k = if empty { key(&[], 0, nhold, nf, nb, nc) } else { key(&self.tmp, nh, nhold, nf, nb, nc) };
+            let e = out.entry(k).or_insert(i32::MIN);
+            if a > *e { *e = a; }
+        }
+    }
+    fn chain_kids(&mut self, k: Key, c: u8) -> Vec<(Key, i32)> {
+        let mut nx: Set = HashMap::default();
+        let (rows, h, hold, f, b2b, combo) = unkey(k);
+        self.place_c(&rows, h, c, b2b, combo, hold, 0, &mut nx);
+        if f == 0 {
+            if hold == NONE { nx.entry(key(&rows, h, c, 1, b2b, combo)).or_insert(0); }
+            else { self.place_c(&rows, h, hold, b2b, combo, c, 0, &mut nx); }
+        }
+        nx.into_iter().collect()
+    }
+}
+fn with_h(k: Key, h: i32) -> Key { (k & !(15u128 << 80)) | (h as u128) << 80 }
+fn chain(ctx: &mut Ctx, memo: &mut HashMap<(Key, u8), i16, FxBuild>, k: Key, seq: &[u8], depth: usize, hs: &[i32]) -> i32 {
+    let h = (k >> 80 & 15) as i32;
+    let hold = (k >> 84 & 7) as u8;
+    let locks = depth - (hold != NONE) as usize;
+    let rem = chain_locks().saturating_sub(locks);
+    if let Some(&v) = memo.get(&(k, depth as u8)) { return v as i32; }
+    let v = if h == 0 {
+        let mut best = 0;
+        for &nh in hs { if (10 * nh as usize) <= 4 * rem { let v = chain(ctx, memo, with_h(k, nh), seq, depth, hs); best = best.max(v); } }
+        best
+    } else {
+        let filled = (k & ((1u128 << 80) - 1)).count_ones() as usize;
+        let need = (10 * h as usize - filled) / 4;
+        if need > rem || depth >= seq.len() { CDEAD } else {
+            let mut best = CDEAD;
+            for (ck, a) in ctx.chain_kids(k, seq[depth]) {
+                let v = chain(ctx, memo, ck, seq, depth + 1, hs);
+                if v > CDEAD && a + v > best { best = a + v; }
+            }
+            best
+        }
+    };
+    memo.insert((k, depth as u8), v as i16);
+    v
+}
+/// the best chain as text: frame picks [h] and each lock's attack (+a), PCs marked *
+fn chain_route(ctx: &mut Ctx, memo: &mut HashMap<(Key, u8), i16, FxBuild>, mut k: Key, seq: &[u8], mut depth: usize, hs: &[i32]) -> String {
+    let mut s = String::new();
+    loop {
+        let v = chain(ctx, memo, k, seq, depth, hs);
+        let h = (k >> 80 & 15) as i32;
+        if h == 0 {
+            if v == 0 { break; }
+            let nh = *hs.iter().find(|&&nh| { let kk = with_h(k, nh); memo.get(&(kk, depth as u8)).map(|&x| x as i32) == Some(v) }).unwrap();
+            s += &format!("[{}]", nh); k = with_h(k, nh); continue;
+        }
+        let c = seq[depth];
+        let (ck, a) = ctx.chain_kids(k, c).into_iter().find(|&(ck, a)| { let w = chain(ctx, memo, ck, seq, depth + 1, hs); w > CDEAD && a + w == v }).unwrap();
+        let ch = ck >> 80 & 15 == 0 && ck & ((1u128 << 80) - 1) == 0;
+        let held = ck >> 87 & 1 == 1;
+        s += &format!("{}{}{} ", K[(c - 1) as usize] as char, if held { "h" } else if a > 0 { "" } else { "" }, if a > 0 { format!("+{}{}", a, if ch { "*" } else { "" }) } else { String::new() });
+        k = ck; depth += 1;
+    }
+    s
+}
+fn chain_mc(n: usize) -> String {
+    let pm = perms();
+    let hs: Vec<i32> = std::env::var("H_SET").unwrap_or("2,4".into()).split(',').map(|x| x.parse().unwrap()).collect();
+    let mut x: u64 = std::env::var("MC_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(12345);
+    let mut rnd = || { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x };
+    let mut ctx = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
+    let mut hist: std::collections::BTreeMap<i32, u32> = Default::default();
+    let skip: usize = std::env::var("MC_SKIP").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
+    let t0 = now();
+    for di in 0..n {
+        let mut seq = Vec::with_capacity(28);
+        for _ in 0..4 { let a = (rnd() % 5040) as usize; for i in 0..7 { seq.push(K.iter().position(|&k| k == pm[a][i]).unwrap() as u8 + 1); } }
+        if di < skip { continue; }
+        let mut memo: HashMap<(Key, u8), i16, FxBuild> = HashMap::default();
+        let t = now();
+        let start = key(&[], 0, NONE, 0, -1, -1);
+        let v = chain(&mut ctx, &mut memo, start, &seq, 0, &hs);
+        *hist.entry(v).or_insert(0) += 1;
+        let route = chain_route(&mut ctx, &mut memo, start, &seq, 0, &hs);
+        eprintln!("DEAL {} {} atk {} states {} {:.1}s  {}", di, seq.iter().map(|&c| K[(c - 1) as usize] as char).collect::<String>(), v, memo.len(), now() - t, route);
+    }
+    let m = (n - skip.min(n)) as f64;
+    let e: f64 = hist.iter().map(|(&k, &c)| k as f64 * c as f64).sum::<f64>() / m;
+    let ge = |t: i32| hist.iter().filter(|(&k, _)| k >= t).map(|(_, &c)| c).sum::<u32>();
+    format!("{{\"h_set\":{:?},\"locks\":{},\"n\":{},\"E\":{:.3},\"ge24\":{},\"ge29\":{},\"hist\":{:?},\"t\":{:.1}}}", hs, chain_locks(), m, e, ge(24), ge(29), hist, now() - t0)
 }
