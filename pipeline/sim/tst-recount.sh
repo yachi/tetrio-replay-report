@@ -12,6 +12,7 @@
 #   tst-recount.sh shard <S> <k> <n>     run stage S's counter runs over input lines with (line number % n) == k
 #   tst-recount.sh merge <S>             concatenate stage S's shard outputs, run its merge steps, write the next stage's inputs
 #   tst-recount.sh all                   every stage on this machine, one shard
+#   tst-recount.sh reuse <run> <k> <st>  CI only: stage E shard k's output from an earlier run, checked (see reuse())
 #
 # $W (default ./tst-recount-work) holds the inputs, the shard outputs (out/<run>.<k>) and the merged outputs (<run>.out).
 set -euo pipefail
@@ -158,11 +159,47 @@ merge() {
   esac
 }
 
+# reuse <run> <k> <state-run>: copy stage E shard k's output from an earlier run into $W/out if that run finished it, and print
+# hit=true|false. The earlier run must be a tst-recount run whose three counter crates (tst-tsd and its path dependencies)
+# are the pinned CAP ones or the pre-cap BASE ones (the cap changes no count while no order is undecided, which the merge
+# asserts), this checkout must hold CAP, and the job that made the shard must have read the same rc-state-4 run as this one
+# (so the same tsd.in) under the same NO180, read off that job's log; the two spins' tsd.in share almost every line, so a
+# line-set check alone cannot tell them apart. Its lines must also be exactly this shard's. Anything else fails.
+REUSE_BASE=ddf74649a21b981896c1994479b2606b1e852180
+REUSE_CAP=f3bcf3252645995ec00fd0bbebf7c5fcf8d1b100
+reuse() {
+  local run=$1 k=$2 state=$3 repo=${GITHUB_REPOSITORY:?} sha job log tmp want got
+  [[ "$run" =~ ^[0-9]+$ && "$k" =~ ^[0-9]+$ && "$state" =~ ^[0-9]+$ ]] || { echo "reuse: run, shard and state run must be numbers" >&2; exit 1; }
+  sha=$(gh api "repos/$repo/actions/runs/$run" --jq 'select(.path == ".github/workflows/tst-recount.yml") | .head_sha')
+  [ -n "$sha" ] || { echo "run $run is not a tst-recount run" >&2; exit 1; }
+  git fetch -q --depth=1 origin "$sha" "$REUSE_BASE" "$REUSE_CAP"
+  local c=(pipeline/sim/tst-tsd-rs pipeline/sim/oracle-rs pipeline/sim/pc-solver-rs)
+  git diff --quiet "$REUSE_CAP" HEAD -- "${c[@]}" || { echo "this checkout's counter crates are not the pinned CAP ones" >&2; exit 1; }
+  git diff --quiet "$sha" "$REUSE_CAP" -- "${c[@]}" || git diff --quiet "$sha" "$REUSE_BASE" -- "${c[@]}" \
+    || { echo "run $run counted with other counter crates" >&2; exit 1; }
+  job=$(gh api "repos/$repo/actions/runs/$run/jobs?per_page=100&filter=all" --paginate \
+    --jq ".jobs[] | select(.name == \"shard-E ($k)\" and .conclusion == \"success\") | .id" | tail -n 1)
+  [ -n "$job" ] || { echo "hit=false"; return; }
+  log=$(gh api "repos/$repo/actions/jobs/$job/logs")
+  [ "$(grep -oE 'rc-state-4 from run [0-9]+' <<<"$log" | sort -u)" = "rc-state-4 from run $state" ] \
+    || { echo "shard $k of run $run did not read rc-state-4 of run $state" >&2; exit 1; }
+  [ "$(grep -E '^[^ ]+Z +NO180:' <<<"$log" | sed -E 's/.*NO180: *//; s/ *$//' | sort -u)" = "${NO180:-}" ] \
+    || { echo "shard $k of run $run ran under another NO180" >&2; exit 1; }
+  tmp=$(mktemp -d)
+  pipeline/sim/gh-artifacts.sh "$run" "rc-E-$k" "$tmp" >&2 || { echo "hit=false"; return; }
+  want=$(select_lines E "$k" "$NSHARDS" "$W/tsd.in" | sort)
+  got=$(python3 -c 'import json, sys; [print(json.loads(l)["line"]) for l in open(sys.argv[1]) if l.strip()]' "$tmp/tsd.$k" | sort)
+  [ -n "$want" ] && [ "$want" = "$got" ] || { echo "rc-E-$k of run $run does not hold this shard's lines" >&2; exit 1; }
+  cp "$tmp"/* "$W/out/"
+  echo "hit=true"
+}
+
 case ${1:-} in
   build) build ;;
   prep) prep ;;
   shard) shard "$2" "$3" "$4" ;;
   lines) select_lines "$2" "$3" "$4" "$W/$5" ;;
+  reuse) reuse "$2" "$3" "$4" ;;
   merge) merge "$2" ;;
   all) build; prep; for S in A B C D E; do shard $S 0 1; NSHARDS=1 merge $S; done ;;
   *) sed -n '2,15p' "$0"; exit 2 ;;
