@@ -272,22 +272,24 @@ fn seq_solve(ctx: &mut Ctx, memo: &mut HashMap<(Key, u8), i8, FxBuild>, k: Key, 
 /// actions too), so this bounds the real future attack from above. i16::MIN = no sequence clears exactly r in l.
 struct Ub { m: HashMap<u32, i16, FxBuild>, q: HashMap<u64, i16, FxBuild>, qs: [u8; 14] }
 impl Ub {
-    fn get(&mut self, r: i32, l: i32, t: i32, q: i32, b: i32, c: i32) -> i16 {
+    fn get(&mut self, r: i32, l: i32, t: i32, q: i32, b: i32, c: i32) -> i16 { self.getx(r, l, t, q, b, c, 1) }
+    /// x = 1: a T-spin Triple is still possible; 0: no column has 3 empty cells left, so none is.
+    fn getx(&mut self, r: i32, l: i32, t: i32, q: i32, b: i32, c: i32, x: i32) -> i16 {
         if r == 0 { return if l == 0 { 0 } else { i16::MIN }; }
         if l <= 0 { return i16::MIN; }
         let (b, c) = (b.min(14), c.min(14));
-        let k = (r as u32) | (l as u32) << 4 | (t as u32) << 9 | (q as u32) << 11 | ((b + 1) as u32) << 13 | ((c + 1) as u32) << 17;
+        let k = (r as u32) | (l as u32) << 4 | (t as u32) << 9 | (q as u32) << 11 | ((b + 1) as u32) << 13 | ((c + 1) as u32) << 17 | (x as u32) << 21;
         if let Some(&v) = self.m.get(&k) { return v; }
         let mut best = i16::MIN;
         // a lock that clears nothing (b2b kept, combo broken)
-        if l > 1 { let s = self.get(r, l - 1, t, q, b, -1); if s > best { best = s; } }
+        if l > 1 { let s = self.getx(r, l - 1, t, q, b, -1, x); if s > best { best = s; } }
         // clears: (lines, spin, uses T, uses I)
         for &(n, sp, ut, ui) in &[(1,0,0,0),(2,0,0,0),(3,0,0,0),(4,0,0,1),(1,1,1,0),(2,1,1,0),(1,2,1,0),(2,2,1,0),(3,2,1,0)] {
-            if n > r || ut > t || ui > q { continue; }
+            if n > r || ut > t || ui > q || (sp == 2 && n == 3 && x == 0) { continue; }
             let last = n == r;
             if last != (l == 1) { continue; }
             let (a, nb, nc) = lock_attack(b, c, n, sp as u8, last);
-            let s = if last { 0 } else { self.get(r - n, l - 1, t - ut, q - ui, nb, nc) };
+            let s = if last { 0 } else { self.getx(r - n, l - 1, t - ut, q - ui, nb, nc, x) };
             if s == i16::MIN { continue; }
             let v = s + a as i16;
             if v > best { best = v; }
@@ -344,8 +346,14 @@ impl Ub {
         let l = (10 * h - filled as i32) / 4;
         let left = &seq[depth..];
         let t = (left.iter().filter(|&&p| p == 3).count() + (hold == 3) as usize).min(3) as i32;
-        let q = (left.iter().filter(|&&p| p == 1).count() + (hold == 1) as usize).min(3) as i32;
-        self.get(h, l, t, q, b2b, combo)
+        let mut q = (left.iter().filter(|&&p| p == 1).count() + (hold == 1) as usize).min(3) as i32;
+        let mut t = t; let mut x = 1;
+        if std::env::var("COLCAP").is_ok() {
+            // empty cells only disappear, and a vertical I / a stood T / any T needs 4 / 3 / 2 empty cells in one column
+            let m = (0..10).map(|c| (0..h as usize).filter(|&y| rows.get(y).copied().unwrap_or(0) >> c & 1 == 0).count()).max().unwrap_or(0);
+            if m < 4 { q = 0; } if m < 3 { x = 0; } if m < 2 { t = 0; }
+        }
+        self.getx(h, l, t, q, b2b, combo, x)
     }
 }
 /// decision query: is there an 8-line PC from `k` earning at least `need` more attack? Returns the witness's future
@@ -353,6 +361,7 @@ impl Ub {
 fn dfs_need(ctx: &mut Ctx, ub: &mut Ub, memo: &mut HashMap<(Key, u8), i16, FxBuild>, k: Key, seq: &[u8; 14], depth: usize, need: i32, nodes: &mut u64) -> Option<i32> {
     if k == SUCC { return if need <= 0 { Some(0) } else { None }; }
     if depth == 14 { return None; }
+    if DEAD.with(|d| d.borrow().contains(&(k, depth as u8))) { return None; }
     let mut cap = ub.of(k, seq, depth) as i32;
     if let Some(&m) = memo.get(&(k, depth as u8)) { cap = cap.min(m as i32); }
     if cap < need { return None; }
@@ -361,6 +370,13 @@ fn dfs_need(ctx: &mut Ctx, ub: &mut Ub, memo: &mut HashMap<(Key, u8), i16, FxBui
     let mut ks = ctx.kids(k, seq[depth]);
     if order_on() {
         if need <= 10 { ks.sort_by_key(|&(ck, _)| low_score(ck)); }
+        else if let Ok(o) = std::env::var("ORD") {
+            let mut v: Vec<(u8, i32, u64, Key, i32)> = ks.into_iter().map(|(ck, a)| {
+                let close = if need - a <= 10 { 0 } else { 1 };
+                match o.as_str() { "1" => (close, -a, low_score(ck), ck, a), "2" => (0, 0, low_score(ck), ck, a), _ => (close, 0, low_score(ck), ck, a) }
+            }).collect();
+            v.sort(); ks = v.into_iter().map(|(_, _, _, ck, a)| (ck, a)).collect();
+        }
         else { let mut v: Vec<(i32, Key, i32)> = ks.into_iter().map(|(ck, a)| (-(a + if ck == SUCC { 0 } else { ub.of(ck, seq, depth + 1) as i32 }), ck, a)).collect(); v.sort(); ks = v.into_iter().map(|(_, ck, a)| (ck, a)).collect(); }
     }
     let mut best = -1i32;
@@ -397,6 +413,29 @@ fn exact_max(ctx: &mut Ctx, ub: &mut Ub, start: Key, seq: &[u8; 14], nodes: &mut
     }
 }
 
+/// witness search (never a proof of NO): beam over depth, states scored by attack so far + sound bound; returns the
+/// best PC attack any beam path reached, -1 if none. Skips states the exact first-hit search proved dead.
+fn beam_witness(ctx: &mut Ctx, ub: &mut Ub, start: Key, seq: &[u8; 14], w: usize, need: i32) -> i32 {
+    let mut cur: Vec<(Key, i32)> = vec![(start, 0)]; let mut best = -1;
+    for depth in 0..14 {
+        let mut nx: HashMap<Key, i32, FxBuild> = HashMap::default();
+        for &(k, a0) in &cur {
+            for (ck, a) in ctx.kids(k, seq[depth]) {
+                let v = a0 + a;
+                if ck == SUCC { best = best.max(v); continue; }
+                if DEAD.with(|d| d.borrow().contains(&(ck, depth as u8 + 1))) { continue; }
+                let e = nx.entry(ck).or_insert(-1); if v > *e { *e = v; }
+            }
+        }
+        if best >= need { return best; }
+        let mut sc: Vec<(i32, i32, u64, Key, i32)> = nx.into_iter().filter_map(|(ck, v)| { let u = ub.of(ck, seq, depth + 1) as i32; if u < 0 || v + u < need { None } else { let ls = low_score(ck); Some(if std::env::var("BLOW").is_ok() { ((ls >> 20) as i32, -(v + u), ls, ck, v) } else { (-(v + u), -v, ls, ck, v) }) } }).collect();
+        sc.sort(); sc.truncate(w);
+        cur = sc.into_iter().map(|(_, _, _, ck, v)| (ck, v)).collect();
+        if cur.is_empty() { break; }
+    }
+    best
+}
+thread_local! { static DEAD: std::cell::RefCell<std::collections::HashSet<(Key, u8), FxBuild>> = Default::default(); }
 thread_local! { static LIM: std::cell::Cell<u64> = std::cell::Cell::new(u64::MAX); }
 /// tiered queries on one deal: per tau, 1 = proven attack >= tau, 0 = proven < tau, 2 = undecided (node budget).
 fn tiers(ctx: &mut Ctx, ub: &mut Ub, start: Key, seq: &[u8; 14], taus: &[i32], per: u64, nodes: &mut u64) -> (Vec<u8>, i32) {
@@ -445,11 +484,16 @@ fn mc(ctx: &mut Ctx, start: Key, n: usize, pm: &[Vec<u8>]) -> String {
             let per: u64 = std::env::var("TIER_NODES").ok().and_then(|s| s.parse().ok()).unwrap_or(200_000);
             let r = seq_solve(ctx, &mut memo, start, &seq, 0, true) as i32;
             nodes += memo.len() as u64;
+            // states the exact first-hit search explored fully and found no PC from: proven dead (Neon round 5, idea 2)
+            if std::env::var("NODEAD").is_err() { DEAD.with(|d| { let mut d = d.borrow_mut(); d.clear(); d.extend(memo.iter().filter(|e| *e.1 == -1).map(|e| *e.0)); }); }
             if r >= 0 {
                 hit += 1;
+                let bw: usize = std::env::var("BEAM").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
                 if r >= tau { p_yes += 1; }
+                else if bw > 0 && { let bv = beam_witness(ctx, &mut ub, start, &seq, bw, tau); if std::env::var("PER").is_ok() { eprint!("r{} b{} ", r, bv); } bv >= tau } { p_yes += 1; }
                 else { match tiers(ctx, &mut ub, start, &seq, &[tau], per, &mut nodes).0[0] { 1 => p_yes += 1, 2 => unk += 1, _ => {} } }
             }
+            DEAD.with(|d| d.borrow_mut().clear());
             tmax = tmax.max(now() - t);
             continue;
         }
