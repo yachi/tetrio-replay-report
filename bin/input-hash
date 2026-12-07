@@ -114,32 +114,78 @@ def watch(log, err, root):
     directories as they appear and skipping `.git`.  It replaced `inotifywait -m -r` on
     2026-12-06, because installing inotify-tools cost every daily job ~24 s of apt.  On
     SIGTERM it drains what the kernel has queued before it exits (inotifywait dropped it), and
-    a queue overflow is written as a `Q_OVERFLOW` line, which the audit refuses."""
+    a queue overflow is written as a `Q_OVERFLOW` line, which the audit refuses.
+
+    Its first version scanned each directory after watching its parent, and those scans were
+    logged as the job listing every directory: on 2026-12-06's daily run (its first) the audit
+    failed nearly every job on `listed .github/workflows/ …`.  Watches are added deepest first
+    now, and a directory open is logged from the directory's own watch only.  A directory the
+    job creates is watched after it is first seen, so an open of it before then is not logged;
+    such a directory holds no tracked file, which is all the audit reads."""
     import ctypes
     import select
+    import stat
     import struct
     IN_OPEN, IN_CREATE, IN_MOVED_TO = 0x20, 0x100, 0x80
-    IN_ISDIR, IN_Q_OVERFLOW, IN_ONLYDIR = 0x40000000, 0x4000, 0x01000000
-    MASK = IN_OPEN | IN_CREATE | IN_MOVED_TO | IN_ONLYDIR
+    IN_ISDIR, IN_Q_OVERFLOW, IN_ONLYDIR, IN_IGNORED = 0x40000000, 0x4000, 0x01000000, 0x8000
+    IN_DONT_FOLLOW = 0x02000000
+    MASK = IN_OPEN | IN_CREATE | IN_MOVED_TO | IN_ONLYDIR | IN_DONT_FOLLOW
     libc = ctypes.CDLL(None, use_errno=True)
     fd = libc.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
     if fd < 0:
         raise SystemExit(f"input-hash: inotify_init1: {os.strerror(ctypes.get_errno())}")
     wds = {}
+    inode = {}                       # (st_dev, st_ino) -> wd, and back, for watched directories
+    wd_ino = {}
+
+    def moved(d):
+        """If `d` is a directory already watched under another path, rename its paths (and
+        its descendants') to `d`, scanning nothing, and say so."""
+        try:
+            st = os.lstat(d)
+        except OSError:
+            return False
+        key = (st.st_dev, st.st_ino)
+        if key not in inode:
+            return False
+        wd0 = inode[key]
+        old = wds[wd0]
+        for w, pth in list(wds.items()):
+            if pth.startswith(old):
+                wds[w] = d + "/" + pth[len(old):]
+        return True
 
     def add(d):
+        """Watch `d` and everything under it, deepest first.  Scanning a directory is an open
+        of it, which the kernel reports on its own watch and on its parent's; adding each
+        watch only after the scan, and logging directory opens only from a directory's own
+        watch (below), keeps the watcher's own scans out of the log."""
         if "/.git/" in d + "/":
             return
+        try:
+            st = os.lstat(d)
+        except OSError:
+            return
+        if not stat.S_ISDIR(st.st_mode):  # a symlink or a file now: never follow it
+            return
+        key = (st.st_dev, st.st_ino)
+        if moved(d):                 # already watched (moved here): renamed, no scan
+            return
+        try:
+            subs = sorted(x.path for x in os.scandir(d) if x.is_dir(follow_symlinks=False))
+        except OSError:              # vanished, or no longer a directory
+            return
+        for sub in subs:
+            add(sub)
         wd = libc.inotify_add_watch(fd, os.fsencode(d), MASK)
         if wd < 0:
             e = ctypes.get_errno()
-            if e in (2, 20):          # vanished, or no longer a directory
+            if e in (2, 20):
                 return
             raise SystemExit(f"input-hash: inotify_add_watch {d}: {os.strerror(e)}")
         wds[wd] = d + "/"
-        for sub in sorted(os.scandir(d), key=lambda x: x.name):
-            if sub.is_dir(follow_symlinks=False):
-                add(sub.path)
+        inode.pop(wd_ino.get(wd), None)   # a reused wd: drop the key it carried before
+        inode[key], wd_ino[wd] = wd, key
 
     add(str(root).rstrip("/"))
     out = open(log, "w")
@@ -149,30 +195,47 @@ def watch(log, err, root):
         fh.write("Watches established.\n")
 
     def drain():
-        n = 0
+        new = []
         while True:
             try:
                 buf = os.read(fd, 1 << 16)
             except BlockingIOError:
-                return n
+                break
             i = 0
             while i < len(buf):
                 wd, mask, _cookie, ln = struct.unpack_from("iIII", buf, i)
                 name = buf[i + 16:i + 16 + ln].split(b"\0", 1)[0].decode("utf-8", "surrogateescape")
                 i += 16 + ln
-                n += 1
                 if mask & IN_Q_OVERFLOW:
                     out.write("Q_OVERFLOW \n")
+                    continue
+                if mask & IN_IGNORED:        # the watch is gone (directory removed)
+                    wds.pop(wd, None)
+                    inode.pop(wd_ino.pop(wd, None), None)
                     continue
                 base = wds.get(wd)
                 if base is None:
                     continue
                 path = base + name
                 if (mask & IN_ISDIR) and (mask & (IN_CREATE | IN_MOVED_TO)) and name:
-                    add(path)
-                if mask & IN_OPEN and "/.git/" not in path + "/":
-                    out.write(("OPEN,ISDIR " if mask & IN_ISDIR else "OPEN ") + path + "\n")
-            out.flush()
+                    # a watched directory moved here is renamed at once, so later events in
+                    # this batch carry the new path; anything else is scanned after the queue
+                    # is empty, resolved then from (wd, name) in case its parent moved too
+                    if not (mask & IN_MOVED_TO and moved(path)):
+                        new.append((wd, name))
+                if not mask & IN_OPEN or "/.git/" in path + "/":
+                    continue
+                if mask & IN_ISDIR:
+                    # a directory open is logged from its own watch only (name empty); the
+                    # parent's copy of it may be the watcher scanning a new directory
+                    if not name:
+                        out.write("OPEN,ISDIR " + path + "\n")
+                else:
+                    out.write("OPEN " + path + "\n")
+        out.flush()
+        for wd, name in dict.fromkeys(new):  # after the queue is empty, so no scan lands mid-buffer
+            if wd in wds:
+                add(wds[wd] + name)
 
     while not stop:
         try:
