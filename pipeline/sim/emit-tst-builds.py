@@ -79,6 +79,21 @@ def build():
                 by[g["id"]] = g
     got = [by[l.split("|", 1)[0]] for l in ls]
     assert [g["id"] for g in got] == [l.split("|", 1)[0] for l in ls], "the binary did not answer every line in order"
+    # The 180 ranking holds a few classes no placement order builds without a 180 (the no-180 search returns no order).
+    # Only there, and only on the 180 page, the build is re-run with 180 allowed and its order is that one (`order180`);
+    # the page says so beside the build. The no-180 page must never need one.
+    none = [l for l in ls if by[l.split("|", 1)[0]]["order"] is None]
+    assert not (none and TAG), f"the no-180 ranking holds classes with no no-180 build: {[l.split('|', 1)[0] for l in none][:5]}"
+    if none:
+        o = subprocess.run([exe], input="\n".join(none) + "\n", text=True, capture_output=True, check=True,
+                           env={"PATH": "/usr/bin:/bin"}).stdout
+        for l in o.splitlines():
+            if l.strip():
+                g = json.loads(l)
+                assert g["order"] is not None, f"{g['id']}: no placement order even with 180"
+                by[g["id"]] = dict(g, order180=True)
+        assert all(by[l.split("|", 1)[0]].get("order180") for l in none), "the 180 re-run did not answer every line"
+        got = [by[l.split("|", 1)[0]] for l in ls]
     # A build whose T cannot reach the TST slot without a 180 is re-run with 180 allowed, only to say whether 180 reaches it
     # (`tst180`); its order and soft drops stay the no-180 ones the page draws.
     miss = [l for l in ls if not by[l.split("|", 1)[0]]["tst"]]
@@ -100,10 +115,12 @@ def build():
         "constructed": True,
         "about": ("Per ranked card and live class of docs/tst-openers.html, a placement order of the drawn tiling (bag 1 "
                   "first) that the engine's own movegen plays from spawn with no 180 rotation, with the fewest soft-drop placements, and "
-                  "whether the T then reaches the TST slot with a full spin. A placement order, not a deal order."),
+                  "whether the T then reaches the TST slot with a full spin. A placement order, not a deal order. On the 180 ranking only, "
+                  "a class no order builds without 180 carries the order found with 180 (`order180`)."),
         "no180": True,
         "md5": {"crate": crate_md5(), "tst_openers_tp": tp},
         "builds": {g["id"]: {"order": g["order"], "sd": g["sd"], "tst": g["tst"],
+                             **({"order180": True} if g.get("order180") else {}),
                              **({"tst180": t180[g["id"]]} if g["id"] in t180 else {})} for g in got},
     }
 

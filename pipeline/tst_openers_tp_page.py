@@ -323,6 +323,8 @@ def builds_bad(builds):
             bad.append(f"build {key}: the engine did not confirm the T reaches the TST slot with a full spin, with or without 180")
         if ("tst180" in v) != (v.get("tst") is False):
             bad.append(f"build {key}: tst180 is recorded exactly when tst is false")
+        if v.get("order180") not in (None, True) or (v.get("order180") and v.get("tst") is not True):
+            bad.append(f"build {key}: an order found with 180 must be marked order180: true and its T must reach the slot")
     return bad
 
 
@@ -1150,7 +1152,7 @@ def counts_line(b, k, C):
 
 
 CL_KEYS = ("od_title", "od_n", "od_n0", "od_held", "od_how", "od_before", "od_and", "od_count", "od_rmore", "od_note", "pl_title", "pl_if", "pl_or", "pl_then", "pl_else", "pl_always", "pl_open", "pl_none", "pl_nr", "pl_none_open", "pl_here", "pl_tile", "pl_r180", "pl_n180", "pl_best", "pl_easy", "pl_easy_note", "pl_simple", "pl_simple_note", "sp_if", "sp_any", "sp_else", "sp_open", "sp_none", "sp_pc", "pl_full", "pl_n180_note", "pl_n180_none", "pcx_b3", "pcx_left", "pcx_deal3", "pcx_hold", "pcx_none3",
-           "cl_hint", "bo_title", "bo_note", "bo_b1", "bo_rest", "bo_tst", "bo_t180", "bo_sd", "bo_step", "bo_first", "bo_prev", "bo_next",
+           "cl_hint", "bo_title", "bo_note", "bo_b1", "bo_rest", "bo_tst", "bo_t180", "bo_o180", "bo_sd", "bo_step", "bo_first", "bo_prev", "bo_next",
            "bo_last", "bo_pc", "bo_pc_note", "bo_none", "bo_nobuild", "an_v3", "an_play", "an_pause", "an_speed",
            "an_slow", "an_mid", "an_fast", "an_seek", "an_clear", "an_left", "an_pcg", "an_pc_step", "an_pc_done", "an_static")
 
@@ -1183,7 +1185,8 @@ def build_data(art, cat, R, PR, builds, pcxd, orders, pt=None, spin=None, atk=No
         for i in lv:
             si, left, p5 = r["classes"][i]
             b = builds.get(f'{r["name"]}#{i}')
-            bb.append(([[[k, list(c), sd] for k, c, sd in b["order"]], b["sd"]] + ([1] if b.get("tst") is False else []))
+            bb.append(([[[k, list(c), sd] for k, c, sd in b["order"]], b["sd"]]
+                       + ([2] if b.get("order180") else [1] if b.get("tst") is False else []))
                       if b else None)
             ln = class_line(cat, r, i)
             xx.append([tst_cells(cat[r["shapes"][si]]), ln, int(p5 >= BAG)])
@@ -2475,7 +2478,7 @@ def audit_builds(island, R, cat, pcxd):
                 bad.append(f"{tag}: no build")
                 continue
             order, sd = c["b"][j][:2]
-            if len(c["b"][j]) not in (2, 3) or c["b"][j][2:] not in ([], [1]):
+            if len(c["b"][j]) not in (2, 3) or c["b"][j][2:] not in ([], [1], [2]):
                 bad.append(f"{tag}: the build's 180 flag is malformed")
             b1 = frozenset((k, tuple(sorted(cs))) for k, cs, _ in order[:c["n1"]])
             if b1 != piece_set(r["pieces"]):
