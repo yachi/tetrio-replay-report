@@ -307,14 +307,17 @@ def load_builds(repo=REPO, tag=""):
     with open(os.path.join(repo, "analysis", f"tst-openers-tp{tag}.json"), "rb") as f:
         _need(bd["md5"]["tst_openers_tp"] == hashlib.md5(f.read()).hexdigest(),
               "the builds artefact was built from another analysis/tst-openers-tp.json: re-run emit-tst-builds.py")
-    bad = builds_bad(bd["builds"])
+    _need(bd.get("tag", "") == tag, "the builds artefact is the other spin mode's")
+    bad = builds_bad(bd["builds"], no180=bool(tag))
     _need(not bad, "; ".join(bad[:3]))
     return bd["builds"]
 
 
-def builds_bad(builds):
+def builds_bad(builds, no180=False):
     """Every build has an order, and the engine confirmed its T reaches the TST slot with a full spin: without 180
-    (`tst`), or, where not, with one (`tst180`, recorded exactly then; the page says so beside that build)."""
+    (`tst`), or, where not, with one (`tst180`, recorded exactly then; the page says so beside that build). An order
+    the engine found only with 180 is marked `order180: true` (never another value), its T then reaching the slot; the
+    no-180 ranking (`no180`) carries neither fallback."""
     bad = []
     for key, v in builds.items():
         if v.get("order") is None:
@@ -323,8 +326,10 @@ def builds_bad(builds):
             bad.append(f"build {key}: the engine did not confirm the T reaches the TST slot with a full spin, with or without 180")
         if ("tst180" in v) != (v.get("tst") is False):
             bad.append(f"build {key}: tst180 is recorded exactly when tst is false")
-        if v.get("order180") not in (None, True) or (v.get("order180") and v.get("tst") is not True):
+        if ("order180" in v and v["order180"] is not True) or (v.get("order180") is True and v.get("tst") is not True):
             bad.append(f"build {key}: an order found with 180 must be marked order180: true and its T must reach the slot")
+        if no180 and ("order180" in v or "tst180" in v or v.get("tst") is not True):
+            bad.append(f"build {key}: the no-180 ranking carries a 180 fallback")
     return bad
 
 
@@ -2452,7 +2457,7 @@ def audit_pcx(cards, R, cat, pcxd):
     return bad
 
 
-def audit_builds(island, R, cat, pcxd):
+def audit_builds(island, R, cat, pcxd, spin=None):
     """A second reading of every class's build and worked PC in the island: the build is the class's drawn tiling, bag 1
     first, whole pieces, no overlap, with the soft-drop total its pieces' sum; the T cells are a T, off the build; and every
     worked PC replays from the class's residue to the placed cells the island draws, with the examples artefact's plan."""
@@ -2478,8 +2483,10 @@ def audit_builds(island, R, cat, pcxd):
                 bad.append(f"{tag}: no build")
                 continue
             order, sd = c["b"][j][:2]
-            if len(c["b"][j]) not in (2, 3) or c["b"][j][2:] not in ([], [1], [2]):
-                bad.append(f"{tag}: the build's 180 flag is malformed")
+            flg = c["b"][j][2:]
+            if (len(c["b"][j]) not in (2, 3) or flg not in (([],) if spin == "no180" else ([], [1], [2]))
+                    or any(type(x) is not int for x in flg)):
+                bad.append(f"{tag}: the build's 180 flag is malformed, or a 180 fallback on the no-180 page")
             b1 = frozenset((k, tuple(sorted(cs))) for k, cs, _ in order[:c["n1"]])
             if b1 != piece_set(r["pieces"]):
                 bad.append(f"{tag}: the build does not place the bag-1 board first")
@@ -3317,7 +3324,7 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
         if island != built:
             bad.append("the data island is not what the artefact builds")
         if island:
-            bad += audit_builds(island, R, cat, pcxd) + builds_bad(builds)
+            bad += audit_builds(island, R, cat, pcxd, spin) + builds_bad(builds, no180=spin == "no180")
             bad += audit_orders(island, R, orders)
         bad += audit_atk(page, R, PR, L, spin, island if built is not None and island == built else None, cards)
         if built is not None and island == built:
@@ -3912,6 +3919,18 @@ def selftest(repo=REPO):
 
     builds = load_builds(repo)
     phase("builds loaded")
+    # the order180 fallback's own rules, asked of builds_bad directly (each must be refused)
+    k = next((k for k, v in builds.items() if v.get("order180")), None)
+    if k is None:
+        print("  skipped: the order180 checks (no order180 build in the artefact)")
+    else:
+        for lab, edit, n180 in (("order180 with a T that misses the slot", {"tst": False, "tst180": True}, False),
+                                ("order180: null", {"order180": None}, False), ("order180: 1", {"order180": 1}, False),
+                                ("order180 on the no-180 ranking", {}, True)):
+            _need(builds_bad({k: dict(builds[k], **edit)}, no180=n180), f"selftest: builds_bad accepted {lab}")
+        _need(builds_bad({"x": {"order": [], "tst": False, "tst180": True}}, no180=True),
+              "selftest: builds_bad accepted a tst180 fallback on the no-180 ranking")
+        print("  killed: 5 order180 / no-180 fallback checks (builds_bad)")
 
     # each audit runs in a forked worker (copy-on-write, nothing pickled); the verdicts are read back and
     # reported in submission order at the end, so the counts and the printed lines are the serial run's

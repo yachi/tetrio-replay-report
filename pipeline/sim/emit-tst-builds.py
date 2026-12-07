@@ -97,6 +97,7 @@ def build():
     # A build whose T cannot reach the TST slot without a 180 is re-run with 180 allowed, only to say whether 180 reaches it
     # (`tst180`); its order and soft drops stay the no-180 ones the page draws.
     miss = [l for l in ls if not by[l.split("|", 1)[0]]["tst"]]
+    assert not (miss and TAG), f"the no-180 ranking holds classes whose T misses the slot without 180: {[l.split('|', 1)[0] for l in miss][:5]}"
     t180 = {}
     if miss:
         o = subprocess.run([exe], input="\n".join(miss) + "\n", text=True, capture_output=True, check=True,
