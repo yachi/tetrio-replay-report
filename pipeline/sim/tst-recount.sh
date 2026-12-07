@@ -162,6 +162,7 @@ case ${1:-} in
   build) build ;;
   prep) prep ;;
   shard) shard "$2" "$3" "$4" ;;
+  lines) select_lines "$2" "$3" "$4" "$W/$5" ;;
   merge) merge "$2" ;;
   all) build; prep; for S in A B C D E; do shard $S 0 1; NSHARDS=1 merge $S; done ;;
   *) sed -n '2,15p' "$0"; exit 2 ;;

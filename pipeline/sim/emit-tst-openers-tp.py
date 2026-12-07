@@ -1547,6 +1547,10 @@ def tsd_merge_cmd(args):
         rows[r["line"]] = {"p5": r["p5"], "p5u": r["p5u"], "pt3": r["pt3"], "pt3u": r["pt3u"]}
     assert set(rows) == want, "crate output does not cover exactly the live lines (%d of %d)" % (len(rows), len(want))
     assert bad == 0, "the crate reports %d plans its own replay refused" % bad
+    # the crate clears its memo when it grows past MEMO_CAP (a pure cache, but a cleared memo spends nodes again), so a
+    # count is the uncapped one only while no order runs out of the node budget: refuse any undecided order
+    und = [ln for ln, r in rows.items() if r["p5u"] or r["pt3u"]]
+    assert not und, "%d lines hold orders the crate could not decide, e.g. %s" % (len(und), und[0] if und else "")
     out = {"schema": TSD_SCHEMA, **NO180_MARK, "report_eligible": False, "constructed": True,
            "means": QUARANTINE + ". Per live (shape residue rows, leftover) line: p5 = how many of the 5040 bag-3 dealt orders the Perfect Clear "
                     "solver clears (the same figure as the class p5 of tst-openers-tp.json), pt3 = how many orders have SOME Perfect Clear plan holding a full T-spin Double "
@@ -1594,8 +1598,9 @@ def tsd_check_cmd(args):
             r = lines[ln]
             assert r["p5"] == b["classes"][i][2], f"{b['name']} class {i}: crate p5 {r['p5']} != artefact {b['classes'][i][2]}"
             assert 0 <= r["pt3"] <= r["p5"] <= B, ln
+            assert r["p5u"] == 0 and r["pt3u"] == 0, f"{ln}: undecided orders (p5u {r['p5u']}, pt3u {r['pt3u']})"
             bad_u += r["pt3u"]
-    print(f"ok: {len(lines)} lines, p5 equals the artefact's class p5, pt3 <= p5; undecided orders {bad_u}")
+    print(f"ok: {len(lines)} lines, p5 equals the artefact's class p5, pt3 <= p5, no undecided order")
 
 
 ATK_SCHEMA = "tst-openers-tp-atk/1"

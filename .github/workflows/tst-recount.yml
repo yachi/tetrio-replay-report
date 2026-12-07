@@ -394,26 +394,13 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
-      - name: Reuse a finished shard
-        # this shard's output from an earlier run of the same counter, if it finished there (2026-12-07: the memo cap
-        # changes no verdict, so shards that finished before it was added are kept instead of recounted)
-        id: reuse
-        env: {GH_TOKEN: "${{ github.token }}", REUSE: "${{ inputs.reuse_E }}"}
-        run: |
-          set -euo pipefail
-          hit=false
-          if [[ "$REUSE" =~ ^[0-9]+$ ]] && pipeline/sim/gh-artifacts.sh "$REUSE" 'rc-E-${{ matrix.shard }}' tst-recount-work/out; then hit=true; fi
-          echo "hit=$hit" >> "$GITHUB_OUTPUT"
       - name: Download rc-bin
-        if: ${{ steps.reuse.outputs.hit != 'true' }}
         env: {GH_TOKEN: "${{ github.token }}"}
         run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_prep }}" 'rc-bin' rcbin
       - name: Download rc-state-4
-        if: ${{ steps.reuse.outputs.hit != 'true' }}
         env: {GH_TOKEN: "${{ github.token }}"}
         run: pipeline/sim/gh-artifacts.sh "${{ needs.plan.outputs.rid_merge_D }}" 'rc-state-4' rc-state
       - name: Restore state
-        if: ${{ steps.reuse.outputs.hit != 'true' }}
         run: |
           set -euo pipefail
           chmod +x rcbin/*
@@ -422,6 +409,35 @@ jobs:
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
+      - name: Reuse a finished shard
+        # this shard's output from an earlier run, if it finished there (2026-12-07: the memo cap changes no count while no
+        # order is undecided, which the merge asserts, so the shards that finished before it was added are kept). The run
+        # must have counted with the pinned tst-tsd (CAP) or the one before the cap (BASE), this checkout must hold CAP,
+        # and the shard must hold exactly this shard's lines of this run's tsd.in (the two spins' tsd.in differ); anything
+        # else fails the job rather than recounting under a wrong reading. A missing artifact recounts the shard.
+        id: reuse
+        env: {GH_TOKEN: "${{ github.token }}", REUSE: "${{ inputs.reuse_E }}", BASE: ddf74649a21b981896c1994479b2606b1e852180, CAP: f3bcf3252645995ec00fd0bbebf7c5fcf8d1b100}
+        run: |
+          set -euo pipefail
+          hit=false k=${{ matrix.shard }}
+          if [ -n "$REUSE" ]; then
+            [[ "$REUSE" =~ ^[0-9]+$ ]] || { echo "reuse_E must be a run id" >&2; exit 1; }
+            sha=$(gh api "repos/{owner}/{repo}/actions/runs/$REUSE" --jq 'select(.path == ".github/workflows/tst-recount.yml") | .head_sha')
+            [ -n "$sha" ] || { echo "run $REUSE is not a tst-recount run" >&2; exit 1; }
+            git fetch -q --depth=1 origin "$sha" "$BASE" "$CAP"
+            c=pipeline/sim/tst-tsd-rs
+            git diff --quiet "$CAP" HEAD -- $c || { echo "this checkout's tst-tsd is not the pinned CAP one" >&2; exit 1; }
+            git diff --quiet "$sha" "$CAP" -- $c || git diff --quiet "$sha" "$BASE" -- $c \
+              || { echo "run $REUSE counted with another tst-tsd" >&2; exit 1; }
+            tmp=$(mktemp -d)
+            if pipeline/sim/gh-artifacts.sh "$REUSE" "rc-E-$k" "$tmp"; then
+              want=$(pipeline/sim/tst-recount.sh lines E "$k" "$NSHARDS" tsd.in | sort)
+              got=$(python3 -c 'import json, sys; [print(json.loads(l)["line"]) for l in open(sys.argv[1]) if l.strip()]' "$tmp/tsd.$k" | sort)
+              [ -n "$want" ] && [ "$want" = "$got" ] || { echo "rc-E-$k of run $REUSE does not hold this shard's lines" >&2; exit 1; }
+              mkdir -p "$W/out"; cp "$tmp"/* "$W/out/"; hit=true
+            fi
+          fi
+          echo "hit=$hit" >> "$GITHUB_OUTPUT"
       - name: Build tst-tsd from this checkout
         if: ${{ steps.reuse.outputs.hit != 'true' }}
         # a run resumed at shard-E reuses an older prep's rc-bin; the counter it runs must be this commit's
