@@ -66,6 +66,15 @@ fn pcode(p: u8) -> u128 { PIECES.iter().position(|&q| q == p).map(|i| i as u128 
 /// with the same suffix share a subproblem. `shorts` remembers keys whose `None` came from running out of pieces.
 #[derive(Default)]
 struct SMemo { m: Memo, shorts: std::collections::HashSet<u128, FxBuild> }
+impl SMemo {
+    /// Drop the memo between orders once it passes MEMO_CAP entries (default 14M per thread, just under a 2^24-bucket table, about 0.6 GB): a shared memo over 720
+    /// orders grows without bound (it OOM-killed 16 GB runners). Clearing changes no verdict, only how much is reused.
+    fn cap(&mut self) {
+        static CAP: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+        let cap = *CAP.get_or_init(|| std::env::var("MEMO_CAP").ok().and_then(|s| s.parse().ok()).unwrap_or(14_000_000));
+        if self.m.m.len() > cap { if std::env::var("MEMO_LOG").is_ok() { eprintln!("memo clear at {}", self.m.m.len()); } *self = SMemo::default(); }
+    }
+}
 struct Ctx<'a> { seq: &'a [u8], memo: &'a mut SMemo, nodes: i64, short: bool, buf: Vec<Vec<u16>>, rc: &'a mut ReachCache }
 
 impl Ctx<'_> {
@@ -219,6 +228,7 @@ fn task(l: &str, ps: &[Vec<u8>], base: bool, rc: &mut ReachCache) -> [u32; 5] {
             let v = if old { check(&rows, c, h, &s, 0, &mut Memo::default(), 5, 2_000_000, if no180() { Gen::EngineNo180 } else { Gen::Engine }) }
                     else { check_tsd(&rows, c, h, &s, &mut sm, 5, 2_000_000, rc, true) };
             match v { Verdict::Ok { .. } => o[0] += 1, Verdict::Short => o[1] += 1, Verdict::False => {} }
+            sm.cap();
         }
     }
     let mut sm = SMemo::default();
@@ -230,6 +240,7 @@ fn task(l: &str, ps: &[Vec<u8>], base: bool, rc: &mut ReachCache) -> [u32; 5] {
             Verdict::Short => o[3] += 1,
             Verdict::False => {}
         }
+        sm.cap();
     }
     o
 }
