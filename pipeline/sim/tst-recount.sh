@@ -180,7 +180,11 @@ reuse() {
   job=$(gh api "repos/$repo/actions/runs/$run/jobs?per_page=100&filter=all" --paginate \
     --jq ".jobs[] | select(.name == \"shard-E ($k)\" and .conclusion == \"success\") | .id" | tail -n 1)
   [ -n "$job" ] || { echo "hit=false"; return; }
-  log=$(gh api "repos/$repo/actions/jobs/$job/logs")
+  # job logs carry ANSI colour codes, which newer gh refuses to print without this flag (older gh has no such flag)
+  # (captured first, not piped into grep -q: an early grep exit would SIGPIPE gh and, under pipefail, drop the flag)
+  local esc=() help; help=$(gh api --help 2>&1)
+  [[ $help == *--allow-escape-sequences* ]] && esc=(--allow-escape-sequences)
+  log=$(gh api "${esc[@]}" "repos/$repo/actions/jobs/$job/logs")
   [ "$(grep -oE 'rc-state-4 from run [0-9]+' <<<"$log" | sort -u)" = "rc-state-4 from run $state" ] \
     || { echo "shard $k of run $run did not read rc-state-4 of run $state" >&2; exit 1; }
   log=$(tr -d '\r' <<<"$log")
