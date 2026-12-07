@@ -6,6 +6,9 @@
  * else: `oracle-cache.test.ts` walks this file's import closure and requires it to stay inside
  * `pipeline/sim`, which `technique-facts.ts` (through `route-facts.ts`) does not. Every technique,
  * DPC and Second PC artefact is built from this; their byte-rebuild tests are what catch a change.
+ *
+ * The entry is filled on first use, not by `oracle-cache.ts --warm`: warming it cost each CI typescript
+ * shard 12-26 s (measured once, PR #226's run) while the shards' wall time is set by their longest files.
  */
 import { loadCases, runCaseOracle, verifiedIndex } from './verified-prefix.ts';
 import { cachedCaseValue } from './oracle-cache.ts';
