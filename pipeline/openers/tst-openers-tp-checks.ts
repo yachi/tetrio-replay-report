@@ -904,7 +904,7 @@ test('(j) the fixed set (budget 2 exact triple) is valued at every budget, and p
   const fx = SETS.fixed, p = fx.boards.map((x: any) => x.pos);
   expect(p).toEqual(SETS.budgets['2'].exact['3'].boards.map((x: any) => x.pos));
   expect(fx.pairs).toEqual(SETS.budgets['2'].exact['3'].pairs);
-  const want = ['I:1,2,3,4/J:6,16,26,27/L:9,19,28,29/O:7,8,17,18/S:12,13,23,24/T:0,10,11,20', 'I:5,6,7,8/J:0,10,20,21/L:3,13,22,23/O:1,2,11,12/T:9,18,19,29/Z:16,17,25,26', 'I:10,20,30,40/J:8,9,19,29/L:2,3,4,14/O:21,22,31,32/S:0,1,11,12/T:5,15,16,25', 'I:19,29,39,49/J:5,6,7,15/L:0,1,10,20/O:27,28,37,38/T:4,13,14,24/Z:8,9,17,18', 'I:10,20,30,40/J:8,9,19,29/O:21,22,31,32/S:0,1,11,12/T:5,15,16,25/Z:7,17,18,28', 'I:19,29,39,49/L:0,1,10,20/O:27,28,37,38/S:2,11,12,21/T:4,13,14,24/Z:8,9,17,18'];
+  const want = ['I:1,2,3,4/J:6,16,26,27/L:9,19,28,29/O:7,8,17,18/S:12,13,23,24/T:0,10,11,20', 'I:5,6,7,8/J:0,10,20,21/L:3,13,22,23/O:1,2,11,12/T:9,18,19,29/Z:16,17,25,26', 'I:10,20,30,40/J:8,9,19,29/O:21,22,31,32/S:0,1,11,12/T:5,15,16,25/Z:7,17,18,28', 'I:19,29,39,49/L:0,1,10,20/O:27,28,37,38/S:2,11,12,21/T:4,13,14,24/Z:8,9,17,18', 'I:2,12,22,32/L:7,8,9,19/O:0,1,10,11/S:4,5,15,16/T:3,13,14,23/Z:18,28,29,39', 'I:7,17,27,37/J:0,1,2,10/O:8,9,18,19/S:11,20,21,30/T:6,15,16,26/Z:4,5,13,14'];
   expect(fx.boards.map((x: any) => keyOf(x.pieces))).toEqual(want);
   for (const bk of BKEYS) expect(valOf(keysOf(bk), p)).toEqual([fx.values[bk].pc3, fx.values[bk].built]);
   expect(valOf(keysOf('0'), p)).not.toEqual([fx.values['1'].pc3, fx.values['1'].built]);
@@ -955,7 +955,7 @@ test('(k) pins: the tsd artefact is current, flagged constructed, and pt3 <= p5 
   const ls = Object.values(TSD.lines) as any[];
   expect(ls.length).toBeGreaterThan(0);
   for (const r of ls) expect(0 <= r.pt3 && r.pt3 <= r.p5 && r.p5 <= B).toBe(true);
-});
+}, 60_000);
 
 test('(k) pilot lines re-run through the tst-tsd binary reproduce the artefact (skipped without cargo)', () => {
   const r0 = Bun.spawnSync(['cargo', 'build', '--release', '--locked', '--quiet', '--manifest-path', join(TSD_CRATE, 'Cargo.toml')], { stderr: 'pipe' });
@@ -1001,5 +1001,5 @@ for (const tag of ['', '-no180']) {
       expect(r.p5).toBe(T.lines[k].p5);
       expect(r.pc_sum >= 0 && r.fail_sum >= 0 && r.free_sum >= r.pc_sum + r.fail_sum).toBe(true);
     }
-  });
+  }, 60_000);
 }

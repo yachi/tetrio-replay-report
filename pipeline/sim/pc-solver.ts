@@ -60,7 +60,8 @@ export function placements(rows: number[], piece: string, H: number): number[][]
       seen.add(nk); q.push(n);
     }
   }
-  const res = [...out.values()];
+  // canonical order (cells compared element by element), the order pc-solver-rs's bit-parallel movegen returns
+  const res = [...out.values()].sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]! || a[2]! - b[2]! || a[3]! - b[3]!);
   if (genCache.size > 200000) genCache.clear();
   genCache.set(ck, res);
   return res;
@@ -77,24 +78,24 @@ export function apply(rows: number[], cells: number[], H: number): { rows: numbe
   return { rows: kept, H: H - cleared, cleared };
 }
 
-/** Every empty region inside the frame must hold a multiple of four cells. */
-function regionsOk(rows: number[], H: number): boolean {
-  const empty = new Uint8Array(H * W);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) empty[y * W + x] = ((rows[y] ?? 0) >> x & 1) ? 0 : 1;
-  const st: number[] = [];
-  for (let s = 0; s < H * W; s++) {
-    if (!empty[s]) continue;
-    let n = 0; empty[s] = 0; st.push(s);
-    while (st.length) {
-      const c = st.pop()!; n++;
-      const x = c % W, y = (c / W) | 0;
-      if (x > 0 && empty[c - 1]) { empty[c - 1] = 0; st.push(c - 1); }
-      if (x < W - 1 && empty[c + 1]) { empty[c + 1] = 0; st.push(c + 1); }
-      if (y > 0 && empty[c - W]) { empty[c - W] = 0; st.push(c - W); }
-      if (y < H - 1 && empty[c + W]) { empty[c + W] = 0; st.push(c + W); }
-    }
-    if (n % 4) return false;
+/**
+ * A sound prune. Columns c and c+1 are linked when some row of the frame has both empty; each block
+ * of linked columns must hold a multiple of four empty cells. Sound because a piece spanning two
+ * adjacent columns has a row holding both, every row of the board is a row of the frame (a clear
+ * only removes rows), so a piece never crosses an unlinked boundary, and a perfect clear fills every
+ * block exactly. The old "every 4-connected region a multiple of four" test was unsound: a line
+ * clear joins regions. Same as pc-solver-rs's cols_ok.
+ */
+export function regionsOk(rows: number[], H: number): boolean {
+  let link = 0;
+  const cnt = new Array<number>(W).fill(0);
+  for (let y = 0; y < H; y++) {
+    const e = ~(rows[y] ?? 0) & FULL;
+    link |= e & (e >> 1);
+    for (let x = 0; x < W; x++) if (e >> x & 1) cnt[x]!++;
   }
+  let s = 0;
+  for (let c = 0; c < W; c++) { s += cnt[c]!; if (c === W - 1 || !(link >> c & 1)) { if (s % 4) return false; s = 0; } }
   return true;
 }
 

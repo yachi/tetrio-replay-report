@@ -6780,13 +6780,24 @@ and classes differ between the two sets, so each page loads its own builds, orde
 mutants in `--selftest`). verify.yml's typescript job re-checks the five no-180 artefacts side by side in one step.
 
 **Enumerated finishes and the pair prune (since 2026-11-29, yachi).** Every opener's finish shapes were enumerated
-once in CI (`tst-enum.yml`, dispatch only) and the finishes whose bag-3 PC rate exceeds 85% were catalogued
-(`analysis/tst-openers-tp-enum.json`); the ranking was then recounted once in CI (`tst-recount.yml`, dispatch
+once in CI (`tst-enum.yml`, dispatch only) and the finishes whose bag-3 PC rate exceeds a threshold were catalogued
+(`analysis/tst-openers-tp-enum.json`; 85% at first, 92% since 2026-12-06, see below); the ranking was then recounted once in CI (`tst-recount.yml`, dispatch
 only, five sharded stages). Neither workflow runs on push or schedule, and `bin/verify-repo` plans their jobs as
 CI-only. The prune is now by PAIR (`prune.by == "pair"`): a board is kept when its upper bound plus its mirror
 board's exceeds 9/25, so a mirror pair is kept or dropped together; the ranking is by the two-hand pair joint
 with the single-hand figure as a toggle, and cards are drawn only above 60% joint (`CARD_MIN`). Counts are the
 artefact's, never typed here.
+
+**The PC solver's prune is cols_ok since 2026-12-06 (yachi: 「pc-solver 個%4 剪枝唔穩陣」).** The old prune
+rejected a state whose 4-connected empty regions were not each a multiple of four; a line clear joins regions, so it
+was unsound (a fuzz in `pc-solver-rs`'s `prune_soundness` test found solvable boards it rejected; the test keeps that as
+a control and requires cols_ok to reject none). cols_ok links columns c and c+1 when some row has both empty and requires
+each linked block to hold a multiple of four empty cells; `pc-solver.ts`'s `regionsOk` is the same rule under its old
+name. It only ever returned false negatives, so every pc3 / p5 / pc-miss figure before it was a LOWER bound. Everything
+that reads the solver was recomputed: the pc-miss artefacts, the held artefact (`tst-held-recount.yml`, dispatch only),
+the enum rescore, and the T-placed ranking (`tst-recount.yml`, both spins). On the rescore yachi chose to tighten the
+catalogue to pc3 above 92% (795 shapes; ids re-assigned by `emit-tst-openers-tp.py`, kept shapes keep theirs, so an id
+named before that date may now name another shape).
 
 **Cataloguing a 52-cell finish.** `survey_ok` (`extract_tst_opener_shapes.py`) admits a shape when the
 cells are a whole number of tetrominoes, from 36 to 52, the stack is at most 8 rows, and no row is

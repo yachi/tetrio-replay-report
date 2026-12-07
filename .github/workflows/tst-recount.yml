@@ -1,7 +1,8 @@
 name: tst-recount
 
 # A ONE-OFF full recount of the TST-opener ranking (analysis/tst-openers-tp*.json) after yachi chose, 2026-11-29, to rank by the
-# two-hand pair joint, prune by pair and catalogue the 669 enumerated finishes with bag-3 pc3 above 85% (the tst-enum run).
+# two-hand pair joint, prune by pair and catalogue the enumerated finishes above a bag-3 pc3 threshold (the tst-enum run:
+# 669 shapes above 85% at first; since 2026-12-06, after the sound cols_ok prune, 795 shapes above 92%).
 # The recount is hours of CPU on one machine, so pipeline/sim/tst-recount.sh splits each of its five stages into 40 shards by
 # input line; a merge job between stages concatenates the shards and runs the emitter's merge steps. NOT a gate: nothing on
 # push or schedule runs it. A failed run can be resumed: dispatch again with from_job and resume_run, and the jobs before
@@ -21,6 +22,10 @@ on:
         options: [prep, shard-A, merge-A, shard-B, merge-B, shard-C, merge-C, shard-D, merge-D, shard-E, merge-E]
       resume_run:
         description: "Resume: the run id whose artifacts the skipped jobs made (required unless from_job is prep)"
+        type: string
+        default: ""
+      reuse_E:
+        description: "Stage E only: a run id whose finished rc-E-<shard> artifacts are reused as they are (only for a run of the same counter)"
         type: string
         default: ""
 
@@ -66,9 +71,12 @@ jobs:
         env:
           FROM: ${{ inputs.from_job || 'prep' }}
           RESUME: ${{ inputs.resume_run }}
+          REUSE: ${{ inputs.reuse_E }}
           RUN: ${{ github.run_id }}
         run: |
           set -euo pipefail
+          if [ -n "$REUSE" ] && ! [[ "$REUSE" =~ ^[0-9]+$ ]]; then echo "reuse_E must be a run id" >&2; exit 1; fi
+          if [ -n "$REUSE" ] && [ "$FROM" != shard-E ]; then echo "reuse_E needs from_job shard-E" >&2; exit 1; fi
           if [ "$FROM" != prep ] && ! [[ "$RESUME" =~ ^[0-9]+$ ]]; then echo "from_job $FROM needs a numeric resume_run" >&2; exit 1; fi
           on=false
           for j in prep shard-A merge-A shard-B merge-B shard-C merge-C shard-D merge-D shard-E merge-E; do
@@ -404,7 +412,22 @@ jobs:
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
+      - name: Reuse a finished shard
+        # this shard's output from an earlier run, if it finished there (2026-12-07: the memo cap changes no count while no
+        # order is undecided, which the merge asserts, so the shards that finished before it was added are kept). The checks
+        # (counter crates, the rc-state-4 run and NO180 of the job that made it, its lines) are tst-recount.sh reuse's; any
+        # mismatch fails the job rather than recounting under a wrong reading. A missing artifact recounts the shard.
+        id: reuse
+        env: {GH_TOKEN: "${{ github.token }}", REUSE: "${{ inputs.reuse_E }}", STATE: "${{ needs.plan.outputs.rid_merge_D }}"}
+        run: |
+          set -euo pipefail
+          if [ -n "$REUSE" ]; then pipeline/sim/tst-recount.sh reuse "$REUSE" ${{ matrix.shard }} "$STATE"; else echo hit=false; fi | tee -a "$GITHUB_OUTPUT"
+      - name: Build tst-tsd from this checkout
+        if: ${{ steps.reuse.outputs.hit != 'true' }}
+        # a run resumed at shard-E reuses an older prep's rc-bin; the counter it runs must be this commit's
+        run: cargo build --release --locked --manifest-path pipeline/sim/tst-tsd-rs/Cargo.toml
       - name: Count
+        if: ${{ steps.reuse.outputs.hit != 'true' }}
         run: pipeline/sim/tst-recount.sh shard E ${{ matrix.shard }} $NSHARDS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with: {name: "rc-E-${{ matrix.shard }}", path: tst-recount-work/out, retention-days: 7}

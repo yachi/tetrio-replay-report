@@ -158,6 +158,7 @@ def _filememo(fn):
     def sig(repo):
         fs = sorted(glob.glob(os.path.join(repo, "analysis", "tst-openers*.json")))
         fs.append(os.path.join(repo, "pipeline", "openers", "tst-openers-shapes.json"))
+        fs.append(os.path.join(repo, "pipeline", "openers", "tst-openers-shapes-enum.json"))
         out = []
         for f in fs:
             st = os.stat(f)
@@ -239,8 +240,11 @@ def load_inputs(repo=REPO, tag=""):
         en = json.loads(eraw)
         _need(en["schema"] == "tst-openers-tp-enum/1" and en["report_eligible"] is False and en["constructed"] is True,
               "the enum artefact is not tst-openers-tp-enum/1 marked report_eligible: false / constructed: true")
-        with open(os.path.join(repo, "pipeline", "openers", "tst-openers-shapes-enum.json"), encoding="utf-8") as f:
-            enames = {s["id"]: s["names"] for s in json.load(f)["shapes"]}
+        with open(os.path.join(repo, "pipeline", "openers", "tst-openers-shapes-enum.json"), "rb") as f:
+            sraw = f.read()
+        _need(en["md5"].get("enum_shapes") == hashlib.md5(sraw).hexdigest(),
+              "the enum artefact was built from another pipeline/openers/tst-openers-shapes-enum.json")
+        enames = {s["id"]: s["names"] for s in json.loads(sraw)["shapes"]}
         for e in en["shapes"]:
             _need(e["id"] not in cat, f"enum shape {e['id']} collides with a catalogued id")
             nm = list(enames[e["id"]]) if e["mirror_of"] is None else [n + sfx for n in enames[e["mirror_of"]]]
@@ -303,14 +307,17 @@ def load_builds(repo=REPO, tag=""):
     with open(os.path.join(repo, "analysis", f"tst-openers-tp{tag}.json"), "rb") as f:
         _need(bd["md5"]["tst_openers_tp"] == hashlib.md5(f.read()).hexdigest(),
               "the builds artefact was built from another analysis/tst-openers-tp.json: re-run emit-tst-builds.py")
-    bad = builds_bad(bd["builds"])
+    _need(bd.get("tag", "") == tag, "the builds artefact is the other spin mode's")
+    bad = builds_bad(bd["builds"], no180=bool(tag))
     _need(not bad, "; ".join(bad[:3]))
     return bd["builds"]
 
 
-def builds_bad(builds):
+def builds_bad(builds, no180=False):
     """Every build has an order, and the engine confirmed its T reaches the TST slot with a full spin: without 180
-    (`tst`), or, where not, with one (`tst180`, recorded exactly then; the page says so beside that build)."""
+    (`tst`), or, where not, with one (`tst180`, recorded exactly then; the page says so beside that build). An order
+    the engine found only with 180 is marked `order180: true` (never another value), its T then reaching the slot; the
+    no-180 ranking (`no180`) carries neither fallback."""
     bad = []
     for key, v in builds.items():
         if v.get("order") is None:
@@ -319,6 +326,10 @@ def builds_bad(builds):
             bad.append(f"build {key}: the engine did not confirm the T reaches the TST slot with a full spin, with or without 180")
         if ("tst180" in v) != (v.get("tst") is False):
             bad.append(f"build {key}: tst180 is recorded exactly when tst is false")
+        if ("order180" in v and v["order180"] is not True) or (v.get("order180") is True and v.get("tst") is not True):
+            bad.append(f"build {key}: an order found with 180 must be marked order180: true and its T must reach the slot")
+        if no180 and ("order180" in v or "tst180" in v or v.get("tst") is not True):
+            bad.append(f"build {key}: the no-180 ranking carries a 180 fallback")
     return bad
 
 
@@ -1146,7 +1157,7 @@ def counts_line(b, k, C):
 
 
 CL_KEYS = ("od_title", "od_n", "od_n0", "od_held", "od_how", "od_before", "od_and", "od_count", "od_rmore", "od_note", "pl_title", "pl_if", "pl_or", "pl_then", "pl_else", "pl_always", "pl_open", "pl_none", "pl_nr", "pl_none_open", "pl_here", "pl_tile", "pl_r180", "pl_n180", "pl_best", "pl_easy", "pl_easy_note", "pl_simple", "pl_simple_note", "sp_if", "sp_any", "sp_else", "sp_open", "sp_none", "sp_pc", "pl_full", "pl_n180_note", "pl_n180_none", "pcx_b3", "pcx_left", "pcx_deal3", "pcx_hold", "pcx_none3",
-           "cl_hint", "bo_title", "bo_note", "bo_b1", "bo_rest", "bo_tst", "bo_t180", "bo_sd", "bo_step", "bo_first", "bo_prev", "bo_next",
+           "cl_hint", "bo_title", "bo_note", "bo_b1", "bo_rest", "bo_tst", "bo_t180", "bo_o180", "bo_sd", "bo_step", "bo_first", "bo_prev", "bo_next",
            "bo_last", "bo_pc", "bo_pc_note", "bo_none", "bo_nobuild", "an_v3", "an_play", "an_pause", "an_speed",
            "an_slow", "an_mid", "an_fast", "an_seek", "an_clear", "an_left", "an_pcg", "an_pc_step", "an_pc_done", "an_static")
 
@@ -1179,7 +1190,8 @@ def build_data(art, cat, R, PR, builds, pcxd, orders, pt=None, spin=None, atk=No
         for i in lv:
             si, left, p5 = r["classes"][i]
             b = builds.get(f'{r["name"]}#{i}')
-            bb.append(([[[k, list(c), sd] for k, c, sd in b["order"]], b["sd"]] + ([1] if b.get("tst") is False else []))
+            bb.append(([[[k, list(c), sd] for k, c, sd in b["order"]], b["sd"]]
+                       + ([2] if b.get("order180") else [1] if b.get("tst") is False else []))
                       if b else None)
             ln = class_line(cat, r, i)
             xx.append([tst_cells(cat[r["shapes"][si]]), ln, int(p5 >= BAG)])
@@ -2445,7 +2457,7 @@ def audit_pcx(cards, R, cat, pcxd):
     return bad
 
 
-def audit_builds(island, R, cat, pcxd):
+def audit_builds(island, R, cat, pcxd, spin=None):
     """A second reading of every class's build and worked PC in the island: the build is the class's drawn tiling, bag 1
     first, whole pieces, no overlap, with the soft-drop total its pieces' sum; the T cells are a T, off the build; and every
     worked PC replays from the class's residue to the placed cells the island draws, with the examples artefact's plan."""
@@ -2471,8 +2483,10 @@ def audit_builds(island, R, cat, pcxd):
                 bad.append(f"{tag}: no build")
                 continue
             order, sd = c["b"][j][:2]
-            if len(c["b"][j]) not in (2, 3) or c["b"][j][2:] not in ([], [1]):
-                bad.append(f"{tag}: the build's 180 flag is malformed")
+            flg = c["b"][j][2:]
+            if (len(c["b"][j]) not in (2, 3) or flg not in (([],) if spin == "no180" else ([], [1], [2]))
+                    or any(type(x) is not int for x in flg)):
+                bad.append(f"{tag}: the build's 180 flag is malformed, or a 180 fallback on the no-180 page")
             b1 = frozenset((k, tuple(sorted(cs))) for k, cs, _ in order[:c["n1"]])
             if b1 != piece_set(r["pieces"]):
                 bad.append(f"{tag}: the build does not place the bag-1 board first")
@@ -3310,7 +3324,7 @@ def audit(page, art, cat, PR, pcxd=None, builds=None, L=None, orders=None, spin=
         if island != built:
             bad.append("the data island is not what the artefact builds")
         if island:
-            bad += audit_builds(island, R, cat, pcxd) + builds_bad(builds)
+            bad += audit_builds(island, R, cat, pcxd, spin) + builds_bad(builds, no180=spin == "no180")
             bad += audit_orders(island, R, orders)
         bad += audit_atk(page, R, PR, L, spin, island if built is not None and island == built else None, cards)
         if built is not None and island == built:
@@ -3905,6 +3919,18 @@ def selftest(repo=REPO):
 
     builds = load_builds(repo)
     phase("builds loaded")
+    # the order180 fallback's own rules, asked of builds_bad directly (each must be refused)
+    k = next((k for k, v in builds.items() if v.get("order180")), None)
+    if k is None:
+        print("  skipped: the order180 checks (no order180 build in the artefact)")
+    else:
+        for lab, edit, n180 in (("order180 with a T that misses the slot", {"tst": False, "tst180": True}, False),
+                                ("order180: null", {"order180": None}, False), ("order180: 1", {"order180": 1}, False),
+                                ("order180 on the no-180 ranking", {}, True)):
+            _need(builds_bad({k: dict(builds[k], **edit)}, no180=n180), f"selftest: builds_bad accepted {lab}")
+        _need(builds_bad({"x": {"order": [], "tst": False, "tst180": True}}, no180=True),
+              "selftest: builds_bad accepted a tst180 fallback on the no-180 ranking")
+        print("  killed: 5 order180 / no-180 fallback checks (builds_bad)")
 
     # each audit runs in a forked worker (copy-on-write, nothing pickled); the verdicts are read back and
     # reported in submission order at the end, so the counts and the printed lines are the serial run's

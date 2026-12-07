@@ -546,9 +546,22 @@ PLAN = {
     "merge-D": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
                        unless=("github-actions", "packs tst-recount stage D's shards; CI dispatch only")),
     "shard-E": Entry(WEEKLY, matrix="shard", never_skip="a one-off dispatch run, never on push or schedule",
-                       unless=("github-actions", "tst-recount stage E, sharded; CI dispatch only")),
+                       unless=("github-actions", "tst-recount stage E, sharded; CI dispatch only"),
+                       skips={n: "only when the reuse_E input names a run holding this shard; the job is CI dispatch only anyway" for n in ("Build tst-tsd from this checkout", "Count")}),
     "merge-E": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
                        unless=("github-actions", "packs tst-recount stage E's shards; CI dispatch only")),
+    # tst-held-recount.yml: the one-off recount of the held-T ranking (analysis/tst-openers.json) after the pc-solver's
+    # %4 prune was made sound, shard matrices and merges, dispatch only. Like tst-recount it has no local run worth making.
+    "held-prep": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
+                       unless=("github-actions", "builds tst-held-recount's counter; CI dispatch only")),
+    "held-base": Entry(WEEKLY, matrix="shard", never_skip="a one-off dispatch run, never on push or schedule",
+                       unless=("github-actions", "tst-held-recount base and pc4 counts, sharded; CI dispatch only")),
+    "held-merge-base": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
+                             unless=("github-actions", "merges tst-held-recount's base shards; CI dispatch only")),
+    "held-fixed": Entry(WEEKLY, matrix="shard", never_skip="a one-off dispatch run, never on push or schedule",
+                        unless=("github-actions", "tst-held-recount fixed bag 1 and board lists, sharded; CI dispatch only")),
+    "held-merge": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
+                        unless=("github-actions", "merges tst-held-recount's fixed shards; CI dispatch only")),
     # cc-habits.yml: the one-off rebuild of the Cold Clear habits page over every night (yachi 2026-12-04), a night
     # matrix of cc-coach grades, the detectors, a rollout-seed matrix and the page, dispatch only. Hours of cc-coach
     # search, so it has no local run worth making.

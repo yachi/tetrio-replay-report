@@ -12,6 +12,7 @@
 #   tst-recount.sh shard <S> <k> <n>     run stage S's counter runs over input lines with (line number % n) == k
 #   tst-recount.sh merge <S>             concatenate stage S's shard outputs, run its merge steps, write the next stage's inputs
 #   tst-recount.sh all                   every stage on this machine, one shard
+#   tst-recount.sh reuse <run> <k> <st>  CI only: stage E shard k's output from an earlier run, checked (see reuse())
 #
 # $W (default ./tst-recount-work) holds the inputs, the shard outputs (out/<run>.<k>) and the merged outputs (<run>.out).
 set -euo pipefail
@@ -65,19 +66,45 @@ shard() {
   local p; for p in "${pids[@]}"; do wait "$p"; done
 }
 
+# The lines of shard k of n. Stage E is split by LPT on a per-line cost estimate, because its cost is set by how many
+# pieces the line leaves over (old per-line CPU, 2026-12-06 180 run: 0 left ~1 s, 1 ~4 s, 2 ~30 s, 4 ~13400 s), so
+# NR % n put up to three of the heavy lines on one shard and it hit the job timeout. Heaviest first, each line to the
+# least loaded shard (ties to the lowest), every shard's lines in input order: deterministic, and the shards partition
+# the input. Other stages keep NR % n.
+select_lines() {
+  local S=$1 k=$2 n=$3 f=$4
+  if [ "$S" = E ]; then
+    python3 - "$k" "$n" "$f" <<'PY'
+import sys
+k, n, f = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+lines = [l.rstrip("\n") for l in open(f) if l.strip()]
+cost = {0: 1, 1: 4, 2: 30, 3: 1000, 4: 13400}
+def w(l):
+    left = l.split("|")[1] if "|" in l else ""
+    return cost.get(len(left), 13400)
+load, owner = [0] * n, [0] * len(lines)
+for i in sorted(range(len(lines)), key=lambda i: (-w(lines[i]), i)):
+    s = min(range(n), key=lambda j: (load[j], j)); owner[i] = s; load[s] += w(lines[i])
+sys.stdout.write("".join(l + "\n" for i, l in enumerate(lines) if owner[i] == k))
+PY
+  else
+    awk -v k="$k" -v n="$n" 'NF && (NR % n) == k' "$f"
+  fi
+}
+
 run_one() {
   local S=$1 k=$2 n=$3 name=$4 input=$5 bin=$6 envs=$7 t0=$SECONDS
   if [[ $name == @* ]]; then
     local p=${name#@}
     # shellcheck disable=SC2086
-    awk -v k="$k" -v n="$n" 'NF && (NR % n) == k' "$W/$input" | env $envs "$bin" \
+    select_lines "$S" "$k" "$n" "$W/$input" | env $envs "$bin" \
       | awk -F'\t' -v o="$W/out" -v p="$p" -v k="$k" '
           BEGIN { f["0"] = p "sd0"; f["1"] = p "sd1"; f["2"] = p "sd2"; f["inf"] = p "inf"; for (t in f) printf "" > (o "/" f[t] "." k) }
           !($1 in f) { print "bad ALLSDB tag: " $1 > "/dev/stderr"; exit 1 }
           { print substr($0, length($1) + 2) > (o "/" f[$1] "." k) }'
   else
     # shellcheck disable=SC2086
-    awk -v k="$k" -v n="$n" 'NF && (NR % n) == k' "$W/$input" | env $envs "$bin" > "$W/out/$name.$k"
+    select_lines "$S" "$k" "$n" "$W/$input" | env $envs "$bin" > "$W/out/$name.$k"
   fi
   local r; for r in $(names "$name"); do
     echo "$S $r shard $k/$n: $(wc -l < "$W/out/$r.$k") lines in $((SECONDS - t0)) s" | tee -a "$W/out/times.$S.$k"
@@ -132,10 +159,56 @@ merge() {
   esac
 }
 
+# reuse <run> <k> <state-run>: copy stage E shard k's output from an earlier run into $W/out if that run finished it, and print
+# hit=true|false. The earlier run must be a tst-recount run whose three counter crates (tst-tsd and its path dependencies)
+# are the pinned CAP ones or the pre-cap BASE ones (the cap changes no count while no order is undecided, which the merge
+# asserts), this checkout must hold CAP, and the job that made the shard must have read the same rc-state-4 run as this one
+# (so the same tsd.in) under the same NO180 and run a counter built from its own commit, read off that job's log; the two spins' tsd.in share almost every line, so a
+# line-set check alone cannot tell them apart. Its lines must also be exactly this shard's. Anything else fails.
+REUSE_BASE=ddf74649a21b981896c1994479b2606b1e852180
+REUSE_CAP=f3bcf3252645995ec00fd0bbebf7c5fcf8d1b100
+reuse() {
+  local run=$1 k=$2 state=$3 repo=${GITHUB_REPOSITORY:?} sha job log tmp want got
+  [[ "$run" =~ ^[0-9]+$ && "$k" =~ ^[0-9]+$ && "$state" =~ ^[0-9]+$ ]] || { echo "reuse: run, shard and state run must be numbers" >&2; exit 1; }
+  sha=$(gh api "repos/$repo/actions/runs/$run" --jq 'select(.path == ".github/workflows/tst-recount.yml") | .head_sha')
+  [ -n "$sha" ] || { echo "run $run is not a tst-recount run" >&2; exit 1; }
+  git fetch -q --depth=1 origin "$sha" "$REUSE_BASE" "$REUSE_CAP"
+  local c=(pipeline/sim/tst-tsd-rs pipeline/sim/oracle-rs pipeline/sim/pc-solver-rs)
+  git diff --quiet "$REUSE_CAP" HEAD -- "${c[@]}" || { echo "this checkout's counter crates are not the pinned CAP ones" >&2; exit 1; }
+  git diff --quiet "$sha" "$REUSE_CAP" -- "${c[@]}" || git diff --quiet "$sha" "$REUSE_BASE" -- "${c[@]}" \
+    || { echo "run $run counted with other counter crates" >&2; exit 1; }
+  job=$(gh api "repos/$repo/actions/runs/$run/jobs?per_page=100&filter=all" --paginate \
+    --jq ".jobs[] | select(.name == \"shard-E ($k)\" and .conclusion == \"success\") | .id" | tail -n 1)
+  [ -n "$job" ] || { echo "hit=false"; return; }
+  # job logs carry ANSI colour codes, which newer gh refuses to print without this flag (older gh has no such flag)
+  # (captured first, not piped into grep -q: an early grep exit would SIGPIPE gh and, under pipefail, drop the flag)
+  local esc=() help; help=$(gh api --help 2>&1)
+  [[ $help == *--allow-escape-sequences* ]] && esc=(--allow-escape-sequences)
+  log=$(gh api "${esc[@]}" "repos/$repo/actions/jobs/$job/logs")
+  [ "$(grep -oE 'rc-state-4 from run [0-9]+' <<<"$log" | sort -u)" = "rc-state-4 from run $state" ] \
+    || { echo "shard $k of run $run did not read rc-state-4 of run $state" >&2; exit 1; }
+  log=$(tr -d '\r' <<<"$log")
+  [ "$(sed -nE 's/^[^ ]+Z +NO180: */NO180=/p' <<<"$log" | sed 's/ *$//' | sort -u)" = "NO180=${NO180:-}" ] \
+    || { echo "shard $k of run $run ran under another NO180" >&2; exit 1; }
+  # the counter that job ran: built from $sha in the job, or the shard was itself a checked reuse (a run resumed at shard-E
+  # before the build step existed ran rc-bin of an older run, which the crate check above does not cover)
+  grep -qE '^[^ ]+Z ##\[group\]Run cargo build --release --locked --manifest-path pipeline/sim/tst-tsd-rs/Cargo.toml$' <<<"$log" \
+    || grep -qE '^[^ ]+Z hit=true$' <<<"$log" || { echo "shard $k of run $run did not build its counter from its own commit" >&2; exit 1; }
+  tmp=$(mktemp -d)
+  pipeline/sim/gh-artifacts.sh "$run" "rc-E-$k" "$tmp" >&2 || { echo "hit=false"; return; }
+  want=$(select_lines E "$k" "$NSHARDS" "$W/tsd.in" | sort)
+  got=$(python3 -c 'import json, sys; [print(json.loads(l)["line"]) for l in open(sys.argv[1]) if l.strip()]' "$tmp/tsd.$k" | sort)
+  [ -n "$want" ] && [ "$want" = "$got" ] || { echo "rc-E-$k of run $run does not hold this shard's lines" >&2; exit 1; }
+  cp "$tmp"/* "$W/out/"
+  echo "hit=true"
+}
+
 case ${1:-} in
   build) build ;;
   prep) prep ;;
   shard) shard "$2" "$3" "$4" ;;
+  lines) select_lines "$2" "$3" "$4" "$W/$5" ;;
+  reuse) reuse "$2" "$3" "$4" ;;
   merge) merge "$2" ;;
   all) build; prep; for S in A B C D E; do shard $S 0 1; NSHARDS=1 merge $S; done ;;
   *) sed -n '2,15p' "$0"; exit 2 ;;

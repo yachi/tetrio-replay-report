@@ -1,0 +1,137 @@
+name: tst-held-recount
+
+# A ONE-OFF recount of the held-T TST ranking (analysis/tst-openers.json: the base counts, the bag-4 pc4 samples, the
+# fixed-bag-1 cums and board lists) after the pc-solver's unsound connected-region %4 prune was replaced by cols_ok
+# (2026-12-06). The 180 recount of the T-placed ranking (tst-recount.yml with no180 off) reads this artefact as its
+# `old`, so it must be committed first. Hours of CPU on one machine, so each pass is split into shards by input line
+# (every reader keys its output by name or line). NOT a gate: nothing on push or schedule runs it.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  HSHARDS: 20
+  BIN: pipeline/sim/tst2bag-rs/target/release
+
+jobs:
+  held-prep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - name: Build the counter
+        run: cargo build --release --locked --manifest-path pipeline/sim/tst2bag-rs/Cargo.toml
+      - name: Pack binaries and inputs
+        run: |
+          set -euo pipefail
+          mkdir -p hb
+          cp "$BIN/tst2bag" "$BIN/pc4" hb/
+          python3 -c "import importlib.util as u, json; sp = u.spec_from_file_location('e', 'pipeline/sim/emit-tst-openers.py'); m = u.module_from_spec(sp); sp.loader.exec_module(m); [print(m.input_line(s)) for s in sorted(json.load(open('pipeline/openers/tst-openers-shapes.json'))['shapes'], key=lambda s: s['id'])]" > hb/base.in
+          python3 -c "import json; [print(p['line']) for p in json.load(open('analysis/tst-openers.json'))['pc4']]" > hb/pc4.in
+          wc -l hb/base.in hb/pc4.in
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: hr-bin, path: hb, retention-days: 7}
+
+  held-base:
+    needs: held-prep
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - name: Download hr-bin
+        env: {GH_TOKEN: "${{ github.token }}", RUN: "${{ github.run_id }}"}
+        run: pipeline/sim/gh-artifacts.sh "$RUN" 'hr-bin' hb
+      - name: Count
+        env: {S: "${{ matrix.shard }}"}
+        run: |
+          set -euo pipefail
+          chmod +x hb/tst2bag hb/pc4; mkdir -p out
+          awk -v n="$HSHARDS" -v s="$S" '(NR-1)%n==s' hb/base.in > b.in
+          awk -v n="$HSHARDS" -v s="$S" '(NR-1)%n==s' hb/pc4.in > p.in
+          JOBS=4 hb/tst2bag < b.in > "out/base.$S" 2> "out/time.$S"
+          JOBS=4 hb/pc4 < p.in > "out/pc4.$S" 2> /dev/null
+          wc -l b.in p.in "out/base.$S" "out/pc4.$S"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: "hr-base-${{ matrix.shard }}", path: out, retention-days: 7}
+
+  held-merge-base:
+    needs: held-base
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - name: Download hr-base-*
+        env: {GH_TOKEN: "${{ github.token }}", RUN: "${{ github.run_id }}"}
+        run: pipeline/sim/gh-artifacts.sh "$RUN" 'hr-base-*' shards
+      - name: Merge
+        run: |
+          set -euo pipefail
+          mkdir -p st
+          cat shards/*/base.* > base.out; cat shards/*/pc4.* > pc4.out
+          python3 pipeline/sim/emit-tst-openers.py --shapes-out base.out --pc4-out pc4.out \
+            $(for f in shards/*/time.*; do printf -- '--timing %s ' "$f"; done) --out st/tst-openers.json
+          python3 pipeline/sim/emit-tst-openers.py --fixed-input --out st/tst-openers.json > st/fixed.in
+          wc -l st/fixed.in
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: hr-state, path: st, retention-days: 30}
+
+  held-fixed:
+    needs: held-merge-base
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - name: Download hr-bin
+        env: {GH_TOKEN: "${{ github.token }}", RUN: "${{ github.run_id }}"}
+        run: pipeline/sim/gh-artifacts.sh "$RUN" 'hr-bin' hb
+      - name: Download hr-state
+        env: {GH_TOKEN: "${{ github.token }}", RUN: "${{ github.run_id }}"}
+        run: pipeline/sim/gh-artifacts.sh "$RUN" 'hr-state' st
+      - name: Count
+        env: {S: "${{ matrix.shard }}"}
+        run: |
+          set -euo pipefail
+          chmod +x hb/tst2bag; mkdir -p out
+          awk -v n="$HSHARDS" -v s="$S" '(NR-1)%n==s' st/fixed.in > f.in
+          FIXED=1 JOBS=4 hb/tst2bag < f.in > "out/fixed.$S" 2> "out/ftime.$S"
+          FIXED=1 FIXED_BOARDS=1 JOBS=4 hb/tst2bag < f.in > "out/boards.$S" 2> /dev/null
+          wc -l f.in "out/fixed.$S" "out/boards.$S"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: "hr-fixed-${{ matrix.shard }}", path: out, retention-days: 7}
+
+  held-merge:
+    needs: held-fixed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - name: Download hr-state
+        env: {GH_TOKEN: "${{ github.token }}", RUN: "${{ github.run_id }}"}
+        run: pipeline/sim/gh-artifacts.sh "$RUN" 'hr-state' st
+      - name: Download hr-fixed-*
+        env: {GH_TOKEN: "${{ github.token }}", RUN: "${{ github.run_id }}"}
+        run: pipeline/sim/gh-artifacts.sh "$RUN" 'hr-fixed-*' shards
+      - name: Merge
+        run: |
+          set -euo pipefail
+          cat shards/*/fixed.* > fixed.out; cat shards/*/boards.* > boards.out
+          cat shards/*/ftime.* | sort | tail -n 20
+          python3 pipeline/sim/emit-tst-openers.py --merge-fixed fixed.out --out st/tst-openers.json
+          python3 pipeline/sim/emit-tst-openers.py --merge-boards boards.out --out st/tst-openers.json
+          mkdir -p res; cp st/tst-openers.json res/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with: {name: tst-openers-held, path: res, retention-days: 30}

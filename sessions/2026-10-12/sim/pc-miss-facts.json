@@ -24,8 +24,8 @@
   "pipeline/sim/pc-miss.ts": "b7c4ec56e9339e051ebe0377cf1d209b",
   "pipeline/sim/pc-solver-native.ts": "50f6aeefc7639a88ea563ae56ae9ef9a",
   "pipeline/sim/pc-solver-rs/src/lib.rs": "9494289d499fd8789803c501dc9d4625",
-  "pipeline/sim/pc-solver-rs/src/srs.rs": "7cc697e065cd0490517133bc142fdab0",
-  "pipeline/sim/pc-solver-rs/src/solver.rs": "041863d33c5749307e060fb1d51ba70f",
+  "pipeline/sim/pc-solver-rs/src/srs.rs": "ce445ece3753dc7e027c1e0e092c8565",
+  "pipeline/sim/pc-solver-rs/src/solver.rs": "0b21ef7d35eeb758ce1a154dc2ea5670",
   "pipeline/sim/pc-solver-rs/src/engine_gen.rs": "66f88768c1a853f252f1406e9cbafc64",
   "pipeline/sim/pc-solver-rs/src/ffi.rs": "0a7ee5b22247affca54bf745905f6b08"
  },
@@ -187,6 +187,117 @@
        ],
        "plan_H": 5,
        "category": "spot"
+      },
+      {
+       "i": 18,
+       "verified": true,
+       "verified_resumed": true,
+       "lost_to": "placement",
+       "in_preview": false,
+       "state": {
+        "grid": [
+         "IZZJ..LLOO",
+         "ZZJ....OOL",
+         "JJJ....OOL",
+         "........LL",
+         "..........",
+         ".........."
+        ],
+        "cur": "S",
+        "hold": "I",
+        "next": "ZSIJO",
+        "piece": "S",
+        "held": false,
+        "cells": [
+         4,
+         13,
+         14,
+         23
+        ],
+        "lines": 0,
+        "later": "TZLOTLS"
+       },
+       "after": [
+        "IZZJS.LLOO",
+        "ZZJSS..OOL",
+        "JJJS...OOL",
+        "........LL",
+        "..........",
+        ".........."
+       ],
+       "plan": [
+        {
+         "piece": "S",
+         "cells": [
+          13,
+          14,
+          24,
+          25
+         ],
+         "held": false
+        },
+        {
+         "piece": "I",
+         "cells": [
+          46,
+          47,
+          48,
+          49
+         ],
+         "held": true
+        },
+        {
+         "piece": "S",
+         "cells": [
+          23,
+          32,
+          33,
+          42
+         ],
+         "held": false
+        },
+        {
+         "piece": "Z",
+         "cells": [
+          5,
+          15,
+          16,
+          26
+         ],
+         "held": true
+        },
+        {
+         "piece": "I",
+         "cells": [
+          14,
+          15,
+          16,
+          17
+         ],
+         "held": true
+        },
+        {
+         "piece": "O",
+         "cells": [
+          10,
+          11,
+          20,
+          21
+         ],
+         "held": false
+        },
+        {
+         "piece": "T",
+         "cells": [
+          4,
+          13,
+          14,
+          15
+         ],
+         "held": false
+        }
+       ],
+       "plan_H": 5
       }
      ]
     }
@@ -241,8 +352,15 @@
      "start": 13,
      "end": 25,
      "pcLock": null,
-     "outcome": "never",
-     "misses": []
+     "outcome": "lost_other",
+     "misses": [
+      {
+       "i": 16,
+       "verified": true,
+       "verified_resumed": true,
+       "lost_to": "garbage"
+      }
+     ]
     }
    ]
   },
@@ -689,70 +807,60 @@
        "category": "over"
       },
       {
-       "i": 17,
+       "i": 18,
        "verified": true,
        "verified_resumed": true,
        "lost_to": "placement",
        "in_preview": false,
        "state": {
         "grid": [
-         "IZZJ..LLOO",
-         "ZZ.....LLL",
-         ".......SSL",
+         "IZZJ.ZLLOO",
+         "ZZ...ZZLLL",
+         "......ZSSL",
          "........SS",
          "..........",
          ".........."
         ],
-        "cur": "Z",
+        "cur": "I",
         "hold": "J",
-        "next": "IOSLT",
-        "piece": "Z",
-        "held": false,
+        "next": "OSLTZ",
+        "piece": "J",
+        "held": true,
         "cells": [
-         5,
-         15,
-         16,
-         26
+         12,
+         20,
+         21,
+         22
         ],
         "lines": 0,
-        "later": "ZOJILZTO"
+        "later": "OJILZTO"
        },
        "after": [
         "IZZJ.ZLLOO",
-        "ZZ...ZZLLL",
-        "......ZSSL",
+        "ZZJ..ZZLLL",
+        "JJJ...ZSSL",
         "........SS",
         "..........",
         ".........."
        ],
        "plan": [
         {
-         "piece": "Z",
-         "cells": [
-          12,
-          22,
-          23,
-          33
-         ],
-         "held": false
-        },
-        {
          "piece": "I",
          "cells": [
-          16,
-          26,
-          36,
-          46
+          20,
+          21,
+          22,
+          23
          ],
          "held": false
         },
         {
          "piece": "O",
          "cells": [
-          20,
-          21,
           30,
-          31
+          31,
+          40,
+          41
          ],
          "held": false
         },
@@ -779,32 +887,32 @@
         {
          "piece": "J",
          "cells": [
+          12,
           22,
-          30,
-          31,
-          32
+          32,
+          33
          ],
          "held": true
         },
         {
          "piece": "T",
          "cells": [
-          15,
-          24,
-          25,
-          35
+          4,
+          13,
+          14,
+          24
          ],
          "held": true
         },
         {
-         "piece": "Z",
+         "piece": "O",
          "cells": [
-          4,
           5,
-          13,
-          14
+          6,
+          15,
+          16
          ],
-         "held": true
+         "held": false
         }
        ],
        "plan_H": 5
@@ -844,8 +952,15 @@
      "start": 13,
      "end": 25,
      "pcLock": null,
-     "outcome": "never",
-     "misses": []
+     "outcome": "lost_other",
+     "misses": [
+      {
+       "i": 21,
+       "verified": true,
+       "verified_resumed": true,
+       "lost_to": "garbage"
+      }
+     ]
     }
    ]
   },
@@ -909,82 +1024,52 @@
      "outcome": "lost_placement",
      "misses": [
       {
-       "i": 24,
+       "i": 27,
        "verified": false,
        "verified_resumed": true,
        "lost_to": "placement",
        "in_preview": false,
        "state": {
         "grid": [
-         ".JJJZZ....",
-         ".J.ZZL....",
-         ".....LLL..",
-         "..........",
-         "..........",
+         ".JJJZZ.ZZ.",
+         ".J.ZZLZZOO",
+         "....SLLLOO",
+         "...SS.....",
+         "...S......",
          ".........."
         ],
-        "cur": "Z",
+        "cur": "L",
         "hold": "T",
-        "next": "SOLIO",
-        "piece": "Z",
+        "next": "IOZSJ",
+        "piece": "L",
         "held": false,
         "cells": [
-         7,
-         8,
-         16,
-         17
+         37,
+         38,
+         47,
+         57
         ],
         "lines": 0,
-        "later": "ZSJTTJSIZLOS"
+        "later": "TTJSIZLOS"
        },
        "after": [
         ".JJJZZ.ZZ.",
-        ".J.ZZLZZ..",
-        ".....LLL..",
-        "..........",
-        "..........",
-        ".........."
+        ".J.ZZLZZOO",
+        "....SLLLOO",
+        "...SS..LL.",
+        "...S...L..",
+        ".......L.."
        ],
        "plan": [
         {
-         "piece": "Z",
+         "piece": "L",
          "cells": [
           35,
-          45,
-          46,
-          56
+          36,
+          37,
+          47
          ],
          "held": false
-        },
-        {
-         "piece": "S",
-         "cells": [
-          43,
-          44,
-          54,
-          55
-         ],
-         "held": false
-        },
-        {
-         "piece": "O",
-         "cells": [
-          23,
-          24,
-          33,
-          34
-         ],
-         "held": false
-        },
-        {
-         "piece": "T",
-         "cells": [
-          12,
-          21,
-          22,
-          32
-         ],
-         "held": true
         },
         {
          "piece": "I",
@@ -999,70 +1084,70 @@
         {
          "piece": "O",
          "cells": [
-          6,
-          7,
-          16,
-          17
-         ],
-         "held": false
-        },
-        {
-         "piece": "L",
-         "cells": [
-          9,
-          19,
-          28,
-          29
-         ],
-         "held": true
-        },
-        {
-         "piece": "S",
-         "cells": [
-          21,
-          30,
-          31,
-          40
-         ],
-         "held": false
-        },
-        {
-         "piece": "J",
-         "cells": [
-          26,
-          27,
-          37,
-          47
+          38,
+          39,
+          48,
+          49
          ],
          "held": false
         },
         {
          "piece": "T",
          "cells": [
-          32,
-          41,
-          42,
-          43
+          12,
+          21,
+          22,
+          23
          ],
-         "held": false
+         "held": true
         },
         {
          "piece": "Z",
          "cells": [
-          18,
-          28,
-          29,
-          39
+          11,
+          12,
+          20,
+          21
          ],
          "held": true
         },
         {
          "piece": "J",
          "cells": [
-          8,
+          12,
+          20,
+          21,
+          22
+         ],
+         "held": false
+        },
+        {
+         "piece": "T",
+         "cells": [
+          6,
+          15,
+          16,
+          26
+         ],
+         "held": false
+        },
+        {
+         "piece": "T",
+         "cells": [
+          14,
+          23,
+          24,
+          25
+         ],
+         "held": false
+        },
+        {
+         "piece": "J",
+         "cells": [
+          9,
+          17,
           18,
-          28,
-          29
+          19
          ],
          "held": false
         }
@@ -1157,87 +1242,87 @@
         {
          "piece": "T",
          "cells": [
-          13,
-          23,
-          24,
-          33
-         ],
-         "held": false
-        },
-        {
-         "piece": "I",
-         "cells": [
-          14,
+          6,
           15,
           16,
           17
-         ],
-         "held": true
-        },
-        {
-         "piece": "O",
-         "cells": [
-          28,
-          29,
-          38,
-          39
-         ],
-         "held": false
-        },
-        {
-         "piece": "Z",
-         "cells": [
-          22,
-          32,
-          33,
-          43
-         ],
-         "held": false
-        },
-        {
-         "piece": "L",
-         "cells": [
-          30,
-          40,
-          41,
-          42
-         ],
-         "held": false
-        },
-        {
-         "piece": "J",
-         "cells": [
-          24,
-          34,
-          44,
-          45
          ],
          "held": false
         },
         {
          "piece": "S",
          "cells": [
+          3,
+          4,
+          14,
+          15
+         ],
+         "held": false
+        },
+        {
+         "piece": "I",
+         "cells": [
           6,
-          15,
           16,
-          25
+          26,
+          36
          ],
          "held": true
         },
         {
-         "piece": "T",
+         "piece": "Z",
          "cells": [
-          6,
+          12,
+          22,
+          23,
+          33
+         ],
+         "held": false
+        },
+        {
+         "piece": "L",
+         "cells": [
+          3,
+          13,
+          14,
+          15
+         ],
+         "held": false
+        },
+        {
+         "piece": "J",
+         "cells": [
+          9,
+          17,
+          18,
+          19
+         ],
+         "held": false
+        },
+        {
+         "piece": "O",
+         "cells": [
+          14,
           15,
-          16,
-          26
+          24,
+          25
          ],
          "held": true
         },
         {
          "piece": "L",
          "cells": [
-          7,
+          10,
+          20,
+          21,
+          22
+         ],
+         "held": false
+        },
+        {
+         "piece": "T",
+         "cells": [
+          8,
           17,
           18,
           19
@@ -1571,8 +1656,80 @@
      "start": 12,
      "end": 24,
      "pcLock": null,
-     "outcome": "never",
-     "misses": []
+     "outcome": "lost_placement",
+     "misses": [
+      {
+       "i": 17,
+       "verified": true,
+       "verified_resumed": true,
+       "lost_to": "placement",
+       "in_preview": true,
+       "state": {
+        "grid": [
+         "IIII.ZZTOO",
+         "JSS...OOLJ",
+         "JJSS..OOZZ",
+         "IIII...ZZJ",
+         "IIII...JJJ",
+         ".........."
+        ],
+        "cur": "S",
+        "hold": "O",
+        "next": "TLZOI",
+        "piece": "S",
+        "held": false,
+        "cells": [
+         45,
+         46,
+         56,
+         57
+        ],
+        "lines": 0
+       },
+       "after": [
+        "IIII.ZZTOO",
+        "JSS...OOLJ",
+        "JJSS..OOZZ",
+        "IIII...ZZJ",
+        "IIII.SSJJJ",
+        "......SS.."
+       ],
+       "plan": [
+        {
+         "piece": "S",
+         "cells": [
+          13,
+          14,
+          24,
+          25
+         ],
+         "held": false
+        },
+        {
+         "piece": "T",
+         "cells": [
+          15,
+          24,
+          25,
+          26
+         ],
+         "held": false
+        },
+        {
+         "piece": "L",
+         "cells": [
+          4,
+          14,
+          15,
+          16
+         ],
+         "held": false
+        }
+       ],
+       "plan_H": 5,
+       "category": "hole"
+      }
+     ]
     }
    ]
   },
@@ -1615,130 +1772,8 @@
      "start": 19,
      "end": 31,
      "pcLock": null,
-     "outcome": "lost_placement",
+     "outcome": "lost_other",
      "misses": [
-      {
-       "i": 22,
-       "verified": false,
-       "verified_resumed": true,
-       "lost_to": "placement",
-       "in_preview": false,
-       "state": {
-        "grid": [
-         ".OO....OO.",
-         ".OO....OO.",
-         "..........",
-         "..........",
-         "..........",
-         ".........."
-        ],
-        "cur": "Z",
-        "hold": "J",
-        "next": "SITLT",
-        "piece": "J",
-        "held": true,
-        "cells": [
-         19,
-         27,
-         28,
-         29
-        ],
-        "lines": 0,
-        "later": "OIZSJLOI"
-       },
-       "after": [
-        ".OO....OO.",
-        ".OO....OOJ",
-        ".......JJJ",
-        "..........",
-        "..........",
-        ".........."
-       ],
-       "plan": [
-        {
-         "piece": "J",
-         "cells": [
-          5,
-          6,
-          16,
-          26
-         ],
-         "held": true
-        },
-        {
-         "piece": "S",
-         "cells": [
-          3,
-          4,
-          14,
-          15
-         ],
-         "held": false
-        },
-        {
-         "piece": "I",
-         "cells": [
-          0,
-          10,
-          20,
-          30
-         ],
-         "held": false
-        },
-        {
-         "piece": "T",
-         "cells": [
-          13,
-          22,
-          23,
-          24
-         ],
-         "held": false
-        },
-        {
-         "piece": "L",
-         "cells": [
-          21,
-          31,
-          32,
-          33
-         ],
-         "held": false
-        },
-        {
-         "piece": "T",
-         "cells": [
-          25,
-          34,
-          35,
-          36
-         ],
-         "held": false
-        },
-        {
-         "piece": "O",
-         "cells": [
-          27,
-          28,
-          37,
-          38
-         ],
-         "held": false
-        },
-        {
-         "piece": "I",
-         "cells": [
-          9,
-          19,
-          29,
-          39
-         ],
-         "held": false
-        }
-       ],
-       "plan_H": 4,
-       "category": "hole"
-      },
       {
        "i": 28,
        "verified": false,
@@ -1842,49 +1877,19 @@
          "piece": "S",
          "cells": [
           6,
-          15,
-          16,
-          25
-         ],
-         "held": false
-        },
-        {
-         "piece": "L",
-         "cells": [
           7,
-          8,
           17,
-          27
-         ],
-         "held": false
-        },
-        {
-         "piece": "J",
-         "cells": [
-          26,
-          34,
-          35,
-          36
+          18
          ],
          "held": false
         },
         {
          "piece": "L",
          "cells": [
-          18,
-          28,
-          37,
-          38
-         ],
-         "held": false
-        },
-        {
-         "piece": "I",
-         "cells": [
-          30,
-          31,
-          32,
-          33
+          13,
+          14,
+          15,
+          25
          ],
          "held": false
         },
@@ -1899,14 +1904,44 @@
          "held": true
         },
         {
-         "piece": "O",
+         "piece": "L",
          "cells": [
-          3,
-          4,
-          13,
-          14
+          16,
+          26,
+          27,
+          28
          ],
          "held": false
+        },
+        {
+         "piece": "I",
+         "cells": [
+          20,
+          21,
+          22,
+          23
+         ],
+         "held": false
+        },
+        {
+         "piece": "S",
+         "cells": [
+          13,
+          14,
+          24,
+          25
+         ],
+         "held": false
+        },
+        {
+         "piece": "J",
+         "cells": [
+          8,
+          16,
+          17,
+          18
+         ],
+         "held": true
         }
        ],
        "plan_H": 4
@@ -2183,40 +2218,40 @@
         {
          "piece": "I",
          "cells": [
-          46,
-          47,
-          48,
-          49
+          5,
+          15,
+          25,
+          35
          ],
          "held": true
         },
         {
          "piece": "O",
          "cells": [
-          30,
-          31,
-          40,
-          41
+          10,
+          11,
+          20,
+          21
          ],
          "held": false
         },
         {
          "piece": "L",
          "cells": [
-          26,
-          36,
-          37,
-          38
+          6,
+          16,
+          17,
+          18
          ],
          "held": false
         },
         {
          "piece": "I",
          "cells": [
-          5,
-          15,
-          25,
-          35
+          26,
+          27,
+          28,
+          29
          ],
          "held": false
         },
@@ -2422,30 +2457,30 @@
         {
          "piece": "I",
          "cells": [
+          4,
+          14,
           24,
-          25,
-          26,
-          27
+          34
          ],
          "held": true
         },
         {
          "piece": "I",
          "cells": [
-          24,
+          5,
+          15,
           25,
-          26,
-          27
+          35
          ],
          "held": false
         },
         {
          "piece": "O",
          "cells": [
-          4,
-          5,
-          14,
-          15
+          6,
+          7,
+          16,
+          17
          ],
          "held": false
         }
@@ -2505,13 +2540,134 @@
      "start": 13,
      "end": 25,
      "pcLock": null,
-     "outcome": "lost_other",
+     "outcome": "lost_placement",
      "misses": [
       {
        "i": 16,
        "verified": true,
        "verified_resumed": true,
        "lost_to": "garbage"
+      },
+      {
+       "i": 20,
+       "verified": true,
+       "verified_resumed": true,
+       "lost_to": "placement",
+       "in_preview": false,
+       "state": {
+        "grid": [
+         "G.GGGGGGGG",
+         "G.GGGGGGGG",
+         "..........",
+         "..........",
+         "..........",
+         ".........."
+        ],
+        "cur": "Z",
+        "hold": "Z",
+        "next": "LTJSI",
+        "piece": "Z",
+        "held": false,
+        "cells": [
+         23,
+         24,
+         32,
+         33
+        ],
+        "lines": 0,
+        "later": "OOJILSTZ"
+       },
+       "after": [
+        "G.GGGGGGGG",
+        "G.GGGGGGGG",
+        "...ZZ.....",
+        "..ZZ......",
+        "..........",
+        ".........."
+       ],
+       "plan": [
+        {
+         "piece": "Z",
+         "cells": [
+          25,
+          26,
+          34,
+          35
+         ],
+         "held": false
+        },
+        {
+         "piece": "L",
+         "cells": [
+          1,
+          11,
+          20,
+          21
+         ],
+         "held": false
+        },
+        {
+         "piece": "T",
+         "cells": [
+          9,
+          18,
+          19,
+          29
+         ],
+         "held": false
+        },
+        {
+         "piece": "Z",
+         "cells": [
+          7,
+          8,
+          16,
+          17
+         ],
+         "held": true
+        },
+        {
+         "piece": "S",
+         "cells": [
+          12,
+          13,
+          23,
+          24
+         ],
+         "held": false
+        },
+        {
+         "piece": "I",
+         "cells": [
+          25,
+          26,
+          27,
+          28
+         ],
+         "held": false
+        },
+        {
+         "piece": "O",
+         "cells": [
+          10,
+          11,
+          20,
+          21
+         ],
+         "held": false
+        },
+        {
+         "piece": "J",
+         "cells": [
+          2,
+          3,
+          4,
+          12
+         ],
+         "held": true
+        }
+       ],
+       "plan_H": 5
       }
      ]
     }
@@ -2532,6 +2688,107 @@
      "pcLock": null,
      "outcome": "lost_placement",
      "misses": [
+      {
+       "i": 14,
+       "verified": true,
+       "verified_resumed": true,
+       "lost_to": "placement",
+       "in_preview": true,
+       "state": {
+        "grid": [
+         "OOTSS.IIII",
+         "LJOO...ZZL",
+         "..OO..ZZLL",
+         "......IIII",
+         "..........",
+         ".........."
+        ],
+        "cur": "J",
+        "hold": "L",
+        "next": "TIOSZ",
+        "piece": "L",
+        "held": true,
+        "cells": [
+         20,
+         21,
+         30,
+         40
+        ],
+        "lines": 0
+       },
+       "after": [
+        "OOTSS.IIII",
+        "LJOO...ZZL",
+        "LLOO..ZZLL",
+        "L.....IIII",
+        "L.........",
+        ".........."
+       ],
+       "plan": [
+        {
+         "piece": "J",
+         "cells": [
+          30,
+          31,
+          32,
+          40
+         ],
+         "held": false
+        },
+        {
+         "piece": "T",
+         "cells": [
+          5,
+          14,
+          15,
+          16
+         ],
+         "held": false
+        },
+        {
+         "piece": "I",
+         "cells": [
+          26,
+          27,
+          28,
+          29
+         ],
+         "held": false
+        },
+        {
+         "piece": "O",
+         "cells": [
+          4,
+          5,
+          14,
+          15
+         ],
+         "held": false
+        },
+        {
+         "piece": "L",
+         "cells": [
+          13,
+          23,
+          24,
+          25
+         ],
+         "held": true
+        },
+        {
+         "piece": "S",
+         "cells": [
+          0,
+          1,
+          11,
+          12
+         ],
+         "held": true
+        }
+       ],
+       "plan_H": 5,
+       "category": "hold"
+      },
       {
        "i": 17,
        "verified": true,
@@ -2573,20 +2830,30 @@
         {
          "piece": "O",
          "cells": [
-          27,
-          28,
-          37,
-          38
+          4,
+          5,
+          14,
+          15
          ],
          "held": false
         },
         {
          "piece": "S",
          "cells": [
-          14,
-          15,
-          25,
-          26
+          7,
+          8,
+          18,
+          19
+         ],
+         "held": false
+        },
+        {
+         "piece": "Z",
+         "cells": [
+          2,
+          3,
+          11,
+          12
          ],
          "held": false
         },
@@ -2601,52 +2868,42 @@
          "held": false
         },
         {
-         "piece": "Z",
-         "cells": [
-          14,
-          15,
-          23,
-          24
-         ],
-         "held": false
-        },
-        {
          "piece": "L",
          "cells": [
-          9,
-          19,
-          28,
-          29
+          10,
+          20,
+          21,
+          22
          ],
          "held": false
         },
         {
          "piece": "T",
          "cells": [
+          6,
+          15,
           16,
-          25,
-          26,
-          27
+          17
+         ],
+         "held": false
+        },
+        {
+         "piece": "J",
+         "cells": [
+          9,
+          17,
+          18,
+          19
          ],
          "held": false
         },
         {
          "piece": "I",
          "cells": [
-          10,
-          11,
-          12,
-          13
-         ],
-         "held": true
-        },
-        {
-         "piece": "J",
-         "cells": [
-          2,
-          10,
-          11,
-          12
+          3,
+          4,
+          5,
+          6
          ],
          "held": true
         }
@@ -2676,109 +2933,8 @@
      "start": 13,
      "end": 25,
      "pcLock": null,
-     "outcome": "lost_placement",
+     "outcome": "lost_other",
      "misses": [
-      {
-       "i": 14,
-       "verified": true,
-       "verified_resumed": true,
-       "lost_to": "placement",
-       "in_preview": true,
-       "state": {
-        "grid": [
-         "IIII.ZZTOO",
-         "ISS...JOOJ",
-         "ILSS..JJ..",
-         "ILLL......",
-         "..........",
-         ".........."
-        ],
-        "cur": "O",
-        "hold": "J",
-        "next": "TSILZ",
-        "piece": "O",
-        "held": false,
-        "cells": [
-         28,
-         29,
-         38,
-         39
-        ],
-        "lines": 0
-       },
-       "after": [
-        "IIII.ZZTOO",
-        "ISS...JOOJ",
-        "ILSS..JJOO",
-        "ILLL....OO",
-        "..........",
-        ".........."
-       ],
-       "plan": [
-        {
-         "piece": "J",
-         "cells": [
-          28,
-          29,
-          39,
-          49
-         ],
-         "held": true
-        },
-        {
-         "piece": "T",
-         "cells": [
-          4,
-          13,
-          14,
-          15
-         ],
-         "held": false
-        },
-        {
-         "piece": "S",
-         "cells": [
-          4,
-          5,
-          15,
-          16
-         ],
-         "held": false
-        },
-        {
-         "piece": "I",
-         "cells": [
-          10,
-          11,
-          12,
-          13
-         ],
-         "held": false
-        },
-        {
-         "piece": "L",
-         "cells": [
-          4,
-          14,
-          15,
-          16
-         ],
-         "held": false
-        },
-        {
-         "piece": "O",
-         "cells": [
-          7,
-          8,
-          17,
-          18
-         ],
-         "held": true
-        }
-       ],
-       "plan_H": 5,
-       "category": "hold"
-      },
       {
        "i": 17,
        "verified": true,
@@ -2811,7 +2967,7 @@
        "lost_to": "garbage"
       },
       {
-       "i": 20,
+       "i": 21,
        "verified": true,
        "verified_resumed": true,
        "lost_to": "placement",
@@ -2820,113 +2976,103 @@
         "grid": [
          "GGGG.GGGGG",
          "GGGG.GGGGG",
-         "..........",
+         "......IIII",
          "..........",
          "..........",
          ".........."
         ],
-        "cur": "I",
+        "cur": "Z",
         "hold": "Z",
-        "next": "ZLTJO",
-        "piece": "I",
+        "next": "LTJOS",
+        "piece": "Z",
         "held": false,
         "cells": [
-         26,
-         27,
-         28,
-         29
+         22,
+         32,
+         33,
+         43
         ],
         "lines": 0,
-        "later": "SLOISZJT"
+        "later": "LOISZJT"
        },
        "after": [
         "GGGG.GGGGG",
         "GGGG.GGGGG",
-        "......IIII",
-        "..........",
-        "..........",
+        "..Z...IIII",
+        "..ZZ......",
+        "...Z......",
         ".........."
        ],
        "plan": [
         {
          "piece": "Z",
          "cells": [
-          25,
-          26,
-          34,
-          35
-         ],
-         "held": true
-        },
-        {
-         "piece": "Z",
-         "cells": [
-          27,
-          28,
-          36,
-          37
+          21,
+          22,
+          30,
+          31
          ],
          "held": false
         },
         {
          "piece": "L",
          "cells": [
-          20,
-          21,
-          22,
-          32
+          4,
+          14,
+          23,
+          24
          ],
          "held": false
         },
         {
          "piece": "T",
          "cells": [
-          29,
-          38,
-          39,
-          49
-         ],
-         "held": false
-        },
-        {
-         "piece": "I",
-         "cells": [
-          45,
-          46,
-          47,
-          48
-         ],
-         "held": true
-        },
-        {
-         "piece": "O",
-         "cells": [
-          30,
-          31,
-          40,
-          41
-         ],
-         "held": false
-        },
-        {
-         "piece": "S",
-         "cells": [
+          5,
           14,
-          23,
-          24,
-          33
+          15,
+          16
          ],
          "held": false
         },
         {
          "piece": "J",
          "cells": [
-          4,
+          17,
+          25,
+          26,
+          27
+         ],
+         "held": false
+        },
+        {
+         "piece": "O",
+         "cells": [
+          18,
+          19,
+          28,
+          29
+         ],
+         "held": false
+        },
+        {
+         "piece": "S",
+         "cells": [
           12,
           13,
-          14
+          23,
+          24
          ],
-         "held": true
+         "held": false
+        },
+        {
+         "piece": "L",
+         "cells": [
+          0,
+          10,
+          11,
+          12
+         ],
+         "held": false
         }
        ],
        "plan_H": 5
@@ -3021,20 +3167,20 @@
         {
          "piece": "J",
          "cells": [
-          37,
-          45,
-          46,
-          47
+          1,
+          11,
+          21,
+          22
          ],
          "held": true
         },
         {
          "piece": "J",
          "cells": [
-          1,
-          11,
-          21,
-          22
+          17,
+          25,
+          26,
+          27
          ],
          "held": false
         },
@@ -3104,13 +3250,135 @@
      "start": 19,
      "end": 31,
      "pcLock": null,
-     "outcome": "lost_other",
+     "outcome": "lost_placement",
      "misses": [
       {
        "i": 20,
        "verified": true,
        "verified_resumed": true,
        "lost_to": "garbage"
+      },
+      {
+       "i": 30,
+       "verified": true,
+       "verified_resumed": true,
+       "lost_to": "placement",
+       "in_preview": false,
+       "state": {
+        "grid": [
+         "GGGGGGGG.G",
+         "OOSJ.OOZSS",
+         ".JJJ...ZZI",
+         "........ZI",
+         ".........I",
+         ".........I"
+        ],
+        "cur": "L",
+        "hold": "T",
+        "next": "ZSIOT",
+        "piece": "L",
+        "held": false,
+        "cells": [
+         14,
+         24,
+         25,
+         26
+        ],
+        "lines": 1,
+        "later": "IZSJLZIO"
+       },
+       "after": [
+        "GGGGGGGG.G",
+        ".JJJLLLZZI",
+        "........ZI",
+        ".........I",
+        ".........I",
+        ".........."
+       ],
+       "plan": [
+        {
+         "piece": "L",
+         "cells": [
+          31,
+          32,
+          41,
+          51
+         ],
+         "held": false
+        },
+        {
+         "piece": "Z",
+         "cells": [
+          14,
+          24,
+          25,
+          35
+         ],
+         "held": false
+        },
+        {
+         "piece": "S",
+         "cells": [
+          23,
+          24,
+          34,
+          35
+         ],
+         "held": false
+        },
+        {
+         "piece": "I",
+         "cells": [
+          10,
+          20,
+          30,
+          40
+         ],
+         "held": false
+        },
+        {
+         "piece": "O",
+         "cells": [
+          32,
+          33,
+          42,
+          43
+         ],
+         "held": false
+        },
+        {
+         "piece": "T",
+         "cells": [
+          16,
+          26,
+          27,
+          36
+         ],
+         "held": false
+        },
+        {
+         "piece": "T",
+         "cells": [
+          8,
+          17,
+          18,
+          28
+         ],
+         "held": true
+        },
+        {
+         "piece": "I",
+         "cells": [
+          4,
+          5,
+          6,
+          7
+         ],
+         "held": true
+        }
+       ],
+       "plan_H": 6,
+       "category": "spot"
       }
      ]
     }
@@ -3165,8 +3433,15 @@
      "start": 13,
      "end": 25,
      "pcLock": null,
-     "outcome": "never",
-     "misses": []
+     "outcome": "lost_other",
+     "misses": [
+      {
+       "i": 14,
+       "verified": true,
+       "verified_resumed": true,
+       "lost_to": "garbage"
+      }
+     ]
     }
    ]
   },
@@ -3439,8 +3714,15 @@
      "start": 13,
      "end": 25,
      "pcLock": null,
-     "outcome": "never",
-     "misses": []
+     "outcome": "lost_other",
+     "misses": [
+      {
+       "i": 15,
+       "verified": true,
+       "verified_resumed": true,
+       "lost_to": "garbage"
+      }
+     ]
     }
    ]
   },
@@ -3459,6 +3741,107 @@
      "pcLock": null,
      "outcome": "lost_placement",
      "misses": [
+      {
+       "i": 14,
+       "verified": true,
+       "verified_resumed": true,
+       "lost_to": "placement",
+       "in_preview": true,
+       "state": {
+        "grid": [
+         "OOLL.TZJJI",
+         "ILL...SSZZ",
+         "ILOO..S..Z",
+         "ILOO......",
+         "..........",
+         ".........."
+        ],
+        "cur": "S",
+        "hold": "L",
+        "next": "ZIOTJ",
+        "piece": "S",
+        "held": false,
+        "cells": [
+         27,
+         28,
+         38,
+         39
+        ],
+        "lines": 0
+       },
+       "after": [
+        "OOLL.TZJJI",
+        "ILL...SSZZ",
+        "ILOO..SSSZ",
+        "ILOO....SS",
+        "..........",
+        ".........."
+       ],
+       "plan": [
+        {
+         "piece": "S",
+         "cells": [
+          13,
+          14,
+          24,
+          25
+         ],
+         "held": false
+        },
+        {
+         "piece": "L",
+         "cells": [
+          27,
+          28,
+          37,
+          47
+         ],
+         "held": true
+        },
+        {
+         "piece": "I",
+         "cells": [
+          30,
+          31,
+          32,
+          33
+         ],
+         "held": false
+        },
+        {
+         "piece": "O",
+         "cells": [
+          28,
+          29,
+          38,
+          39
+         ],
+         "held": false
+        },
+        {
+         "piece": "Z",
+         "cells": [
+          15,
+          25,
+          26,
+          36
+         ],
+         "held": true
+        },
+        {
+         "piece": "J",
+         "cells": [
+          4,
+          14,
+          24,
+          25
+         ],
+         "held": false
+        }
+       ],
+       "plan_H": 5,
+       "category": "spot"
+      },
       {
        "i": 19,
        "verified": true,
@@ -3761,79 +4144,48 @@
      "outcome": "lost_placement",
      "misses": [
       {
-       "i": 13,
+       "i": 14,
        "verified": true,
        "verified_resumed": true,
        "lost_to": "placement",
-       "in_preview": false,
+       "in_preview": true,
        "state": {
         "grid": [
          "OOTSS.IIII",
          "LJOO...ZZI",
-         "..OO..ZZ.I",
-         ".........I",
+         "OOOO..ZZ.I",
+         "OO.......I",
          "..........",
          ".........."
         ],
-        "cur": "O",
+        "cur": "I",
         "hold": "L",
-        "next": "ILSJT",
-        "piece": "O",
-        "held": false,
+        "next": "LSJTZ",
+        "piece": "L",
+        "held": true,
         "cells": [
-         20,
-         21,
-         30,
-         31
+         40,
+         41,
+         50,
+         60
         ],
-        "lines": 0,
-        "later": "ZIZSLJO"
+        "lines": 0
        },
        "after": [
         "OOTSS.IIII",
         "LJOO...ZZI",
         "OOOO..ZZ.I",
         "OO.......I",
-        "..........",
-        ".........."
+        "LL........",
+        "L........."
        ],
        "plan": [
         {
-         "piece": "L",
-         "cells": [
-          20,
-          21,
-          30,
-          40
-         ],
-         "held": true
-        },
-        {
          "piece": "I",
          "cells": [
-          46,
-          47,
-          48,
-          49
-         ],
-         "held": false
-        },
-        {
-         "piece": "O",
-         "cells": [
-          31,
-          32,
+          40,
           41,
-          42
-         ],
-         "held": true
-        },
-        {
-         "piece": "S",
-         "cells": [
-          24,
-          33,
-          34,
+          42,
           43
          ],
          "held": false
@@ -3841,10 +4193,20 @@
         {
          "piece": "L",
          "cells": [
-          25,
+          32,
+          33,
+          34,
+          44
+         ],
+         "held": false
+        },
+        {
+         "piece": "L",
+         "cells": [
           35,
-          44,
-          45
+          36,
+          37,
+          47
          ],
          "held": true
         },
@@ -3852,9 +4214,19 @@
          "piece": "J",
          "cells": [
           28,
-          36,
-          37,
-          38
+          38,
+          48,
+          49
+         ],
+         "held": false
+        },
+        {
+         "piece": "S",
+         "cells": [
+          24,
+          25,
+          35,
+          36
          ],
          "held": true
         },
@@ -3869,7 +4241,8 @@
          "held": true
         }
        ],
-       "plan_H": 5
+       "plan_H": 5,
+       "category": "over"
       }
      ]
     }
@@ -4030,40 +4403,30 @@
         {
          "piece": "S",
          "cells": [
-          24,
-          33,
-          34,
-          43
+          21,
+          30,
+          31,
+          40
          ],
          "held": true
         },
         {
          "piece": "J",
          "cells": [
-          21,
-          22,
-          32,
-          42
-         ],
-         "held": false
-        },
-        {
-         "piece": "O",
-         "cells": [
-          30,
-          31,
-          40,
-          41
+          33,
+          34,
+          35,
+          43
          ],
          "held": false
         },
         {
          "piece": "L",
          "cells": [
-          25,
-          35,
-          44,
-          45
+          22,
+          32,
+          41,
+          42
          ],
          "held": true
         },
@@ -4074,6 +4437,16 @@
           14,
           15,
           16
+         ],
+         "held": false
+        },
+        {
+         "piece": "O",
+         "cells": [
+          4,
+          5,
+          14,
+          15
          ],
          "held": true
         }
@@ -4173,140 +4546,8 @@
      "start": 19,
      "end": 31,
      "pcLock": null,
-     "outcome": "lost_placement",
+     "outcome": "lost_other",
      "misses": [
-      {
-       "i": 21,
-       "verified": false,
-       "verified_resumed": true,
-       "lost_to": "placement",
-       "in_preview": false,
-       "state": {
-        "grid": [
-         ".......OO.",
-         ".......OO.",
-         "..........",
-         "..........",
-         "..........",
-         ".........."
-        ],
-        "cur": "J",
-        "hold": "T",
-        "next": "OISLZ",
-        "piece": "J",
-        "held": false,
-        "cells": [
-         19,
-         27,
-         28,
-         29
-        ],
-        "lines": 0,
-        "later": "LZTISOJZO"
-       },
-       "after": [
-        ".......OO.",
-        ".......OOJ",
-        ".......JJJ",
-        "..........",
-        "..........",
-        ".........."
-       ],
-       "plan": [
-        {
-         "piece": "J",
-         "cells": [
-          25,
-          26,
-          27,
-          35
-         ],
-         "held": false
-        },
-        {
-         "piece": "O",
-         "cells": [
-          5,
-          6,
-          15,
-          16
-         ],
-         "held": false
-        },
-        {
-         "piece": "T",
-         "cells": [
-          0,
-          10,
-          11,
-          20
-         ],
-         "held": true
-        },
-        {
-         "piece": "S",
-         "cells": [
-          1,
-          2,
-          12,
-          13
-         ],
-         "held": false
-        },
-        {
-         "piece": "L",
-         "cells": [
-          9,
-          19,
-          28,
-          29
-         ],
-         "held": false
-        },
-        {
-         "piece": "Z",
-         "cells": [
-          21,
-          22,
-          30,
-          31
-         ],
-         "held": false
-        },
-        {
-         "piece": "L",
-         "cells": [
-          4,
-          14,
-          23,
-          24
-         ],
-         "held": false
-        },
-        {
-         "piece": "I",
-         "cells": [
-          16,
-          17,
-          18,
-          19
-         ],
-         "held": true
-        },
-        {
-         "piece": "T",
-         "cells": [
-          3,
-          12,
-          13,
-          14
-         ],
-         "held": false
-        }
-       ],
-       "plan_H": 4,
-       "category": "hole"
-      },
       {
        "i": 28,
        "verified": false,
@@ -4476,14 +4717,14 @@
        ],
        "plan": [
         {
-         "piece": "J",
+         "piece": "Z",
          "cells": [
-          28,
-          38,
-          48,
-          49
+          14,
+          24,
+          25,
+          35
          ],
-         "held": true
+         "held": false
         },
         {
          "piece": "O",
@@ -4506,12 +4747,12 @@
          "held": false
         },
         {
-         "piece": "Z",
+         "piece": "J",
          "cells": [
-          14,
-          24,
-          25,
-          35
+          28,
+          38,
+          48,
+          49
          ],
          "held": true
         },
@@ -4574,8 +4815,110 @@
      "start": 13,
      "end": 25,
      "pcLock": null,
-     "outcome": "never",
-     "misses": []
+     "outcome": "lost_placement",
+     "misses": [
+      {
+       "i": 14,
+       "verified": true,
+       "verified_resumed": true,
+       "lost_to": "placement",
+       "in_preview": true,
+       "state": {
+        "grid": [
+         "ILLST.JJOO",
+         "SSZZ...JJI",
+         "S..Z..OOJI",
+         "......OOJI",
+         "..........",
+         ".........."
+        ],
+        "cur": "S",
+        "hold": "Z",
+        "next": "IOLTJ",
+        "piece": "Z",
+        "held": true,
+        "cells": [
+         21,
+         22,
+         30,
+         31
+        ],
+        "lines": 0
+       },
+       "after": [
+        "ILLST.JJOO",
+        "SSZZ...JJI",
+        "SZZZ..OOJI",
+        "ZZ....OOJI",
+        "..........",
+        ".........."
+       ],
+       "plan": [
+        {
+         "piece": "S",
+         "cells": [
+          21,
+          30,
+          31,
+          40
+         ],
+         "held": false
+        },
+        {
+         "piece": "I",
+         "cells": [
+          46,
+          47,
+          48,
+          49
+         ],
+         "held": false
+        },
+        {
+         "piece": "Z",
+         "cells": [
+          15,
+          16,
+          24,
+          25
+         ],
+         "held": true
+        },
+        {
+         "piece": "L",
+         "cells": [
+          22,
+          32,
+          41,
+          42
+         ],
+         "held": false
+        },
+        {
+         "piece": "T",
+         "cells": [
+          14,
+          23,
+          24,
+          25
+         ],
+         "held": false
+        },
+        {
+         "piece": "J",
+         "cells": [
+          5,
+          13,
+          14,
+          15
+         ],
+         "held": false
+        }
+       ],
+       "plan_H": 5,
+       "category": "hold"
+      }
+     ]
     }
    ]
   },
@@ -4601,8 +4944,110 @@
      "start": 13,
      "end": 25,
      "pcLock": null,
-     "outcome": "never",
-     "misses": []
+     "outcome": "lost_placement",
+     "misses": [
+      {
+       "i": 14,
+       "verified": true,
+       "verified_resumed": true,
+       "lost_to": "placement",
+       "in_preview": true,
+       "state": {
+        "grid": [
+         "OOLL.TZJJI",
+         "ILL...SSZZ",
+         "ILOO..S..Z",
+         "ILOO......",
+         "..........",
+         ".........."
+        ],
+        "cur": "L",
+        "hold": "J",
+        "next": "ZTSIO",
+        "piece": "J",
+        "held": true,
+        "cells": [
+         35,
+         36,
+         46,
+         56
+        ],
+        "lines": 0
+       },
+       "after": [
+        "OOLL.TZJJI",
+        "ILL...SSZZ",
+        "ILOO..S..Z",
+        "ILOO.JJ...",
+        "......J...",
+        "......J..."
+       ],
+       "plan": [
+        {
+         "piece": "L",
+         "cells": [
+          34,
+          35,
+          36,
+          46
+         ],
+         "held": false
+        },
+        {
+         "piece": "Z",
+         "cells": [
+          28,
+          38,
+          39,
+          49
+         ],
+         "held": false
+        },
+        {
+         "piece": "J",
+         "cells": [
+          27,
+          37,
+          47,
+          48
+         ],
+         "held": true
+        },
+        {
+         "piece": "T",
+         "cells": [
+          4,
+          13,
+          14,
+          15
+         ],
+         "held": true
+        },
+        {
+         "piece": "I",
+         "cells": [
+          10,
+          11,
+          12,
+          13
+         ],
+         "held": false
+        },
+        {
+         "piece": "O",
+         "cells": [
+          4,
+          5,
+          14,
+          15
+         ],
+         "held": false
+        }
+       ],
+       "plan_H": 5,
+       "category": "hole"
+      }
+     ]
     }
    ]
   },
@@ -4701,40 +5146,40 @@
         {
          "piece": "S",
          "cells": [
-          2,
-          3,
-          13,
-          14
-         ],
-         "held": false
-        },
-        {
-         "piece": "S",
-         "cells": [
           0,
           1,
           11,
           12
-         ],
-         "held": true
-        },
-        {
-         "piece": "J",
-         "cells": [
-          5,
-          13,
-          14,
-          15
          ],
          "held": false
         },
         {
          "piece": "L",
          "cells": [
-          0,
           10,
-          11,
-          12
+          20,
+          21,
+          22
+         ],
+         "held": false
+        },
+        {
+         "piece": "J",
+         "cells": [
+          15,
+          23,
+          24,
+          25
+         ],
+         "held": false
+        },
+        {
+         "piece": "S",
+         "cells": [
+          2,
+          3,
+          13,
+          14
          ],
          "held": true
         }
@@ -4891,139 +5336,13 @@
      "start": 19,
      "end": 31,
      "pcLock": null,
-     "outcome": "lost_placement",
+     "outcome": "lost_other",
      "misses": [
       {
-       "i": 21,
+       "i": 23,
        "verified": false,
        "verified_resumed": true,
-       "lost_to": "placement",
-       "in_preview": false,
-       "state": {
-        "grid": [
-         "....SS....",
-         ".....SS...",
-         "..........",
-         "..........",
-         "..........",
-         ".........."
-        ],
-        "cur": "T",
-        "hold": "S",
-        "next": "ZIOLJ",
-        "piece": "S",
-        "held": true,
-        "cells": [
-         1,
-         2,
-         12,
-         13
-        ],
-        "lines": 0,
-        "later": "ISTOZLJLT"
-       },
-       "after": [
-        ".SS.SS....",
-        "..SS.SS...",
-        "..........",
-        "..........",
-        "..........",
-        ".........."
-       ],
-       "plan": [
-        {
-         "piece": "T",
-         "cells": [
-          23,
-          24,
-          25,
-          34
-         ],
-         "held": false
-        },
-        {
-         "piece": "Z",
-         "cells": [
-          26,
-          27,
-          35,
-          36
-         ],
-         "held": false
-        },
-        {
-         "piece": "I",
-         "cells": [
-          0,
-          1,
-          2,
-          3
-         ],
-         "held": false
-        },
-        {
-         "piece": "O",
-         "cells": [
-          10,
-          11,
-          20,
-          21
-         ],
-         "held": false
-        },
-        {
-         "piece": "S",
-         "cells": [
-          6,
-          7,
-          17,
-          18
-         ],
-         "held": true
-        },
-        {
-         "piece": "J",
-         "cells": [
-          12,
-          13,
-          14,
-          22
-         ],
-         "held": false
-        },
-        {
-         "piece": "I",
-         "cells": [
-          30,
-          31,
-          32,
-          33
-         ],
-         "held": false
-        },
-        {
-         "piece": "L",
-         "cells": [
-          9,
-          19,
-          28,
-          29
-         ],
-         "held": true
-        },
-        {
-         "piece": "T",
-         "cells": [
-          8,
-          17,
-          18,
-          19
-         ],
-         "held": false
-        }
-       ],
-       "plan_H": 4,
-       "category": "hole"
+       "lost_to": "garbage"
       }
      ]
     }
@@ -5248,80 +5567,80 @@
         {
          "piece": "O",
          "cells": [
-          13,
+          4,
+          5,
           14,
-          23,
-          24
+          15
          ],
          "held": false
         },
         {
          "piece": "S",
          "cells": [
-          12,
-          21,
-          22,
-          31
+          2,
+          3,
+          13,
+          14
          ],
          "held": false
         },
         {
          "piece": "J",
          "cells": [
-          20,
-          30,
-          40,
-          41
+          5,
+          13,
+          14,
+          15
          ],
          "held": false
         },
         {
          "piece": "S",
          "cells": [
-          37,
-          38,
-          48,
-          49
-         ],
-         "held": false
-        },
-        {
-         "piece": "O",
-         "cells": [
-          32,
-          33,
-          42,
-          43
+          17,
+          18,
+          28,
+          29
          ],
          "held": false
         },
         {
          "piece": "I",
          "cells": [
-          44,
-          45,
-          46,
-          47
+          22,
+          23,
+          24,
+          25
          ],
          "held": true
         },
         {
-         "piece": "J",
+         "piece": "L",
          "cells": [
-          5,
-          15,
-          25,
-          26
+          0,
+          1,
+          2,
+          12
          ],
          "held": false
         },
         {
-         "piece": "L",
+         "piece": "J",
          "cells": [
-          4,
-          14,
-          15,
-          16
+          6,
+          16,
+          26,
+          27
+         ],
+         "held": false
+        },
+        {
+         "piece": "O",
+         "cells": [
+          0,
+          1,
+          10,
+          11
          ],
          "held": true
         }
@@ -5444,7 +5763,7 @@
      "start": 15,
      "end": 27,
      "pcLock": null,
-     "outcome": "never",
+     "outcome": "possible_to_end",
      "misses": []
     }
    ]

@@ -167,25 +167,6 @@ fn rows_key(rows: &[u16]) -> u128 {
     for (i, &m) in rows.iter().enumerate() { k |= (m as u128 & 0x3ff) << (4 + 10 * i); }
     k
 }
-fn regions_ok(rows: &[u16], h: i32) -> bool {
-    let n = (h * W) as usize;
-    let mut empty = [0u8; 160];
-    for y in 0..h as usize { let m = rows.get(y).copied().unwrap_or(0); for x in 0..W as usize { empty[y * 10 + x] = if m >> x & 1 != 0 { 0 } else { 1 }; } }
-    let mut st: Vec<usize> = Vec::with_capacity(64);
-    for s in 0..n {
-        if empty[s] == 0 { continue; }
-        let mut cnt = 0; empty[s] = 0; st.push(s);
-        while let Some(c) = st.pop() {
-            cnt += 1; let x = c % 10; let y = c / 10;
-            if x > 0 && empty[c - 1] != 0 { empty[c - 1] = 0; st.push(c - 1); }
-            if x < 9 && empty[c + 1] != 0 { empty[c + 1] = 0; st.push(c + 1); }
-            if y > 0 && empty[c - 10] != 0 { empty[c - 10] = 0; st.push(c - 10); }
-            if (y as i32) < h - 1 && empty[c + 10] != 0 { empty[c + 10] = 0; st.push(c + 10); }
-        }
-        if cnt % 4 != 0 { return false; }
-    }
-    true
-}
 #[inline] fn pcode(p: u8) -> u64 { PIECES.iter().position(|&q| q == p).map(|i| i as u64 + 1).unwrap_or(0) }
 
 // ───────────────────────── search ─────────────────────────
@@ -238,7 +219,7 @@ impl Se<'_> {
             return Ok(match self.mode { Mode::Free => 0, Mode::Clean => if self.rc.is_clean(bd.s()) { 0 } else { NEG }, Mode::Pc => NEG });
         }
         if self.mode == Mode::Pc {
-            if !regions_ok(bd.s(), h) { return Ok(NEG); }
+            if !pc_solver_rs::solver::cols_ok(bd.s(), h) { return Ok(NEG); }
             let need4 = (h * W - filled(bd.s())) as i64;
             let avail = (self.seq.len() - ptr.min(self.seq.len())) as i64 + 1 + if hold != NONE { 1 } else { 0 };
             if avail * 4 < need4 { return Ok(NEG); }
