@@ -183,7 +183,8 @@ type Set = HashMap<Key, i32, FxBuild>;
 
 struct Ctx { sc: SpinCache, tmp: Vec<u16>, gen: Gen }
 impl Ctx {
-    fn place(&mut self, rows: &[u16], h: i32, p: u8, b2b: i32, combo: i32, atk: i32, nhold: u8, nf: u8, out: &mut Set) {
+    fn place(&mut self, rows: &[u16], h: i32, p: u8, b2b: i32, combo: i32, atk: i32, nhold: u8, nf: u8, out: &mut Set) { self.place_f(rows, h, p, b2b, combo, atk, nhold, nf, 0, out) }
+    fn place_f(&mut self, rows: &[u16], h: i32, p: u8, b2b: i32, combo: i32, atk: i32, nhold: u8, nf: u8, tsf: u8, out: &mut Set) {
         let pk = K[(p - 1) as usize];
         let list = placements(self.gen, rows, pk, h);
         for cells in list.iter() {
@@ -193,7 +194,10 @@ impl Ctx {
             if empty && nh > 0 { continue; } // an earlier PC does not count
             if !empty && !(if env_flag(&COLS, "WALLS") { walls_ok(&self.tmp, nh) } else { cols_ok(&self.tmp, nh) }) { continue; }
             let (tot, k) = if noatk() {
-                (atk, if empty { SUCC } else { key(&self.tmp, nh, nhold, nf, -1, -1) })
+                // TSPIN=1: a PC counts only if the route holds a full T-spin clearing >= 2 lines (bit 98 carries it)
+                let ts = if tspin() > 0 { (tsf + (lines >= 2 && pk == b'T' && self.sc.spin_of(rows, cells) == 2) as u8).min(tspin()) } else { 0 };
+                if empty && ts < tspin() { continue; }
+                (atk, if empty { SUCC } else { key(&self.tmp, nh, nhold, nf, -1, -1) | (ts as u128) << 98 })
             } else {
                 let spin = if lines > 0 && pk == b'T' { self.sc.spin_of(rows, cells) } else { 0 };
                 let (a, nb, nc) = lock_attack(b2b, combo, lines, spin, empty);
@@ -207,10 +211,11 @@ impl Ctx {
     fn kids(&mut self, k: Key, c: u8) -> Vec<(Key, i32)> {
         let mut nx: Set = HashMap::default();
         let (rows, h, hold, f, b2b, combo) = unkey(k);
-        self.place(&rows, h, c, b2b, combo, 0, hold, 0, &mut nx);
+        let tsf = if k != SUCC { (k >> 98 & 3) as u8 } else { 0 };
+        self.place_f(&rows, h, c, b2b, combo, 0, hold, 0, tsf, &mut nx);
         if f == 0 {
-            if hold == NONE { nx.entry(key(&rows, h, c, 1, b2b, combo)).or_insert(0); }
-            else { self.place(&rows, h, hold, b2b, combo, 0, c, 0, &mut nx); }
+            if hold == NONE { nx.entry(key(&rows, h, c, 1, b2b, combo) | (tsf as u128) << 98).or_insert(0); }
+            else { self.place_f(&rows, h, hold, b2b, combo, 0, c, 0, tsf, &mut nx); }
         }
         nx.into_iter().collect()
     }
@@ -247,21 +252,65 @@ fn solve(ctx: &mut Ctx, memo: &mut Memo, k: Key, depth: usize, b3: u8) -> Vec8 {
     v
 }
 
+/// compact memo for seq_solve: open addressing, one u128 per slot (Neon r10: ~49 B/entry in HashMap -> 16 B).
+/// slot = key bits 0..99 | depth << 100 | (value as u8) << 108 | 1 << 127. Sized once from MC_BUDGET, reused per deal.
+struct Flat { t: Vec<u128>, n: usize, cap: usize }
+impl Flat {
+    fn new() -> Flat {
+        let want = budget().min(1usize << 40);
+        let slots = if want >= 1usize << 40 { 1usize << 24 } else { (want + want / 4 + 1024).max(1 << 16) };
+        Flat { t: vec![0u128; slots], n: 0, cap: slots }
+    }
+    fn clear(&mut self) { if self.n > 0 { self.t.fill(0); self.n = 0; } }
+    fn len(&self) -> usize { self.n }
+    #[inline] fn tag(k: &(Key, u8)) -> u128 { (k.0 & ((1u128 << 100) - 1)) | (k.1 as u128) << 100 }
+    #[inline] fn slot(&self, tag: u128) -> usize {
+        let x = (tag as u64) ^ ((tag >> 64) as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        ((x.wrapping_mul(0xBF58_476D_1CE4_E5B9) as u128 * self.cap as u128) >> 64) as usize
+    }
+    fn get(&self, k: &(Key, u8)) -> Option<i8> {
+        let tag = Self::tag(k); let mut i = self.slot(tag);
+        loop { let e = self.t[i]; if e == 0 { return None; } if e & ((1u128 << 108) - 1) == tag { return Some((e >> 108) as u8 as i8); } i += 1; if i == self.cap { i = 0; } }
+    }
+    fn insert(&mut self, k: (Key, u8), v: i8) {
+        assert!(k.0 >> 100 == 0, "key uses bits >= 100");
+        let tag = Self::tag(&k); let mut i = self.slot(tag);
+        if self.n + 1 > self.cap - self.cap / 8 { panic!("flat memo full: raise MC_BUDGET sizing"); }
+        loop { let e = self.t[i]; if e == 0 { self.n += 1; break; } if e & ((1u128 << 108) - 1) == tag { break; } i += 1; if i == self.cap { i = 0; } }
+        self.t[i] = tag | (v as u8 as u128) << 108 | 1u128 << 127;
+    }
+    fn dead(&self) -> impl Iterator<Item = (Key, u8)> + '_ {
+        self.t.iter().filter(|&&e| e != 0 && (e >> 108) as u8 as i8 == -1).map(|&e| (e & ((1u128 << 100) - 1), (e >> 100 & 0xff) as u8))
+    }
+}
 /// one fixed deal (bag-2 then bag-3 order): best attack of an 8-line PC, -1 if none. Memo keyed by (state, depth).
-fn seq_solve(ctx: &mut Ctx, memo: &mut HashMap<(Key, u8), i8, FxBuild>, k: Key, seq: &[u8; 14], depth: usize, first: bool) -> i8 {
+fn seq_solve(ctx: &mut Ctx, memo: &mut Flat, k: Key, seq: &[u8; 14], depth: usize, first: bool) -> i8 {
     if k == SUCC { return 0; }
     if depth == 14 { return -1; }
-    if let Some(&v) = memo.get(&(k, depth as u8)) { return v; }
+    if let Some(v) = memo.get(&(k, depth as u8)) { return v; }
+    // TSPIN: sound prune - no T-spin yet and no T left to play (none dealt ahead, none held), or under 2 lines left
+    if (k >> 98 & 3) < tspin() as u128 && !env_flag(&NOPRUNE, "TSPIN_NOPRUNE") {
+        let c = (k >> 98 & 3) as u8; let rem = (tspin() - c) as u128;
+        let tk = (K.iter().position(|&c| c == b'T').unwrap() + 1) as u8;
+        let ts_left = ((k >> 84 & 7) as u8 == tk) as u128 + seq[depth..].iter().filter(|&&p| p == tk).count() as u128;
+        // a full T-spin clearing >=2 needs >=3 rows (Neon r10 kick proof), and the first of two leaves >=3: h >= 2*rem+1
+        if (k >> 80 & 15) < 2 * rem + 1 || ts_left < rem { return -1; }
+        // dominance (Neon r9): the same state with more T-spins already seen has a superset of successes
+        for c2 in c + 1..=tspin() {
+            if memo.get(&(k & !(3u128 << 98) | (c2 as u128) << 98, depth as u8)) == Some(-1) { return -1; }
+        }
+    }
     if memo.len() >= budget() { return -2; }
     let mut best = -1i8;
     let mut ks = ctx.kids(k, seq[depth]);
-    if first && order_on() { ks.sort_by_key(|&(ck, _)| low_score(ck)); }
+    if first && tspin() > 0 { ks.sort_by_key(|&(ck, _)| (std::cmp::Reverse(if ck == SUCC { 3 } else { ck >> 98 & 3 }), low_score(ck))); }
+    else if first && order_on() { ks.sort_by_key(|&(ck, _)| low_score(ck)); }
     for (ck, a) in ks {
         let sub = seq_solve(ctx, memo, ck, seq, depth + 1, first);
         if sub == -2 { if best < 0 { best = -2; } continue; }
         if sub >= 0 { let v = (sub as i32 + a).min(127) as i8; if v > best { best = v; if first { break; } } }
     }
-    if best != -2 { memo.insert((k, depth as u8), best); }
+    if best != -2 && !(tspin() > 0 && depth >= 12) { memo.insert((k, depth as u8), best); }
     best
 }
 
@@ -473,11 +522,14 @@ fn mc(ctx: &mut Ctx, start: Key, n: usize, pm: &[Vec<u8>]) -> String {
     let (mut wup, mut wex) = (0u64, 0u64);
     let t0 = now(); let mut tmax = 0f64;
     let mut ub = Ub { m: HashMap::default(), q: HashMap::default(), qs: [0; 14] };
-    for _ in 0..n {
+    let mut memo = Flat::new();
+    let skip: usize = std::env::var("MC_SKIP").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
+    for di in 0..n {
         let (a, b) = ((rnd() % 5040) as usize, (rnd() % 5040) as usize);
+        if di < skip { continue; }
         let mut seq = [0u8; 14];
         for i in 0..7 { seq[i] = K.iter().position(|&k| k == pm[a][i]).unwrap() as u8 + 1; seq[7 + i] = K.iter().position(|&k| k == pm[b][i]).unwrap() as u8 + 1; }
-        let mut memo: HashMap<(Key, u8), i8, FxBuild> = HashMap::default();
+        memo.clear();
         let t = now();
         if let Ok(tau) = std::env::var("PC_TAU") {
             // stage 1: exact PC existence (first hit), then a node-budgeted query "attack >= tau" on PC deals
@@ -486,7 +538,7 @@ fn mc(ctx: &mut Ctx, start: Key, n: usize, pm: &[Vec<u8>]) -> String {
             let r = seq_solve(ctx, &mut memo, start, &seq, 0, true) as i32;
             nodes += memo.len() as u64;
             // states the exact first-hit search explored fully and found no PC from: proven dead (Neon round 5, idea 2)
-            if std::env::var("NODEAD").is_err() { DEAD.with(|d| { let mut d = d.borrow_mut(); d.clear(); d.extend(memo.iter().filter(|e| *e.1 == -1).map(|e| *e.0)); }); }
+            if std::env::var("NODEAD").is_err() { DEAD.with(|d| { let mut d = d.borrow_mut(); d.clear(); d.extend(memo.dead()); }); }
             if r >= 0 {
                 hit += 1;
                 let bw: usize = std::env::var("BEAM").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
@@ -504,7 +556,7 @@ fn mc(ctx: &mut Ctx, start: Key, n: usize, pm: &[Vec<u8>]) -> String {
             let per: u64 = wn.parse().unwrap_or(1_000_000);
             let r = seq_solve(ctx, &mut memo, start, &seq, 0, true) as i32;
             nodes += memo.len() as u64;
-            if std::env::var("NODEAD").is_err() { DEAD.with(|d| { let mut d = d.borrow_mut(); d.clear(); d.extend(memo.iter().filter(|e| *e.1 == -1).map(|e| *e.0)); }); }
+            if std::env::var("NODEAD").is_err() { DEAD.with(|d| { let mut d = d.borrow_mut(); d.clear(); d.extend(memo.dead()); }); }
             if r >= 0 {
                 hit += 1;
                 let bw: usize = std::env::var("BEAM").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
@@ -544,12 +596,14 @@ fn mc(ctx: &mut Ctx, start: Key, n: usize, pm: &[Vec<u8>]) -> String {
         tmax = tmax.max(now() - t);
         nodes += memo.len() as u64;
         if r >= 0 { hit += 1; atk += r as u64; } else if r == -2 { unk += 1; }
+        if std::env::var("DEAL").is_ok() { eprintln!("deal {} r {} t {:.1}", di, r, now() - t); }
     }
     format!("\"mc\":{},\"unk\":{},\"hit\":{},\"atk\":{},\"yes\":{},\"wup\":{},\"wex\":{},\"nodes\":{},\"t\":{:.2},\"tmax\":{:.3},", n, unk, hit, atk, p_yes, wup, wex, nodes, now() - t0, tmax)
 }
 /// sound prune: a column filled in every row still to clear is a wall no piece can cross (clears keep it full), so the
 /// empty cells between two walls must be a whole number of pieces.
 static COLS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+static NOPRUNE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 /// sound (pc-solver-rs claude/pc-prune-sound): empties linked horizontally in a row are joined, and
 /// the column intervals they join must each hold a multiple of 4 empties.
 fn cols_ok(rows: &[u16], h: i32) -> bool {
@@ -579,6 +633,7 @@ fn walls_ok(rows: &[u16], h: i32) -> bool {
     }
     true
 }
+fn tspin() -> u8 { static V: std::sync::OnceLock<u8> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("TSPIN").ok().map(|v| v.parse::<u8>().unwrap_or(1).clamp(1, 3)).unwrap_or(0)) }
 fn noatk() -> bool { static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("NOATK").is_ok()) }
 fn memo_cap() -> usize {
     static V: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
