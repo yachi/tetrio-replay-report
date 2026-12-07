@@ -470,6 +470,7 @@ fn mc(ctx: &mut Ctx, start: Key, n: usize, pm: &[Vec<u8>]) -> String {
     let mut rnd = || { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x };
     let first = noatk();
     let (mut hit, mut atk, mut nodes, mut unk, mut p_yes) = (0u64, 0u64, 0u64, 0u64, 0u64);
+    let (mut wup, mut wex) = (0u64, 0u64);
     let t0 = now(); let mut tmax = 0f64;
     let mut ub = Ub { m: HashMap::default(), q: HashMap::default(), qs: [0; 14] };
     for _ in 0..n {
@@ -497,6 +498,40 @@ fn mc(ctx: &mut Ctx, start: Key, n: usize, pm: &[Vec<u8>]) -> String {
             tmax = tmax.max(now() - t);
             continue;
         }
+        if let Ok(wn) = std::env::var("WIT") {
+            // per deal: exact PC existence, then the best attack found under a node budget (a lower bound on the deal's
+            // max attack; exact when the rising-threshold search finishes) and a proven upper bound.
+            let per: u64 = wn.parse().unwrap_or(1_000_000);
+            let r = seq_solve(ctx, &mut memo, start, &seq, 0, true) as i32;
+            nodes += memo.len() as u64;
+            if std::env::var("NODEAD").is_err() { DEAD.with(|d| { let mut d = d.borrow_mut(); d.clear(); d.extend(memo.iter().filter(|e| *e.1 == -1).map(|e| *e.0)); }); }
+            if r >= 0 {
+                hit += 1;
+                let bw: usize = std::env::var("BEAM").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
+                let mut lo = r;
+                if bw > 0 { lo = lo.max(beam_witness(ctx, &mut ub, start, &seq, bw, r + 1)); }
+                let mut wm: HashMap<(Key, u8), i16, FxBuild> = HashMap::default();
+                LIM.with(|c| c.set(nodes + per));
+                let mut exact = false;
+                loop {
+                    match dfs_need(ctx, &mut ub, &mut wm, start, &seq, 0, lo + 1, &mut nodes) {
+                        None => { exact = true; break; }
+                        Some(-1000) => break,
+                        Some(w) => lo = w,
+                    }
+                }
+                LIM.with(|c| c.set(u64::MAX));
+                let mut up = ub.of(start, &seq, 0) as i32;
+                if let Some(&m) = wm.get(&(start, 0)) { up = up.min(m as i32); }
+                if exact { up = lo; }
+                up = up.max(lo);
+                atk += lo as u64; wup += up as u64; if exact { wex += 1; } else { unk += 1; }
+                if std::env::var("PER").is_ok() { eprint!("r{} w{} u{}{} ", r, lo, up, if exact { "" } else { "?" }); }
+            }
+            DEAD.with(|d| d.borrow_mut().clear());
+            tmax = tmax.max(now() - t);
+            continue;
+        }
         if let Ok(ts) = std::env::var("TIERS") {
             let taus: Vec<i32> = ts.split(',').map(|x| x.parse().unwrap()).collect();
             let per: u64 = std::env::var("TIER_NODES").ok().and_then(|s| s.parse().ok()).unwrap_or(2_000_000);
@@ -510,7 +545,7 @@ fn mc(ctx: &mut Ctx, start: Key, n: usize, pm: &[Vec<u8>]) -> String {
         nodes += memo.len() as u64;
         if r >= 0 { hit += 1; atk += r as u64; } else if r == -2 { unk += 1; }
     }
-    format!("\"mc\":{},\"unk\":{},\"hit\":{},\"atk\":{},\"yes\":{},\"nodes\":{},\"t\":{:.2},\"tmax\":{:.3},", n, unk, hit, atk, p_yes, nodes, now() - t0, tmax)
+    format!("\"mc\":{},\"unk\":{},\"hit\":{},\"atk\":{},\"yes\":{},\"wup\":{},\"wex\":{},\"nodes\":{},\"t\":{:.2},\"tmax\":{:.3},", n, unk, hit, atk, p_yes, wup, wex, nodes, now() - t0, tmax)
 }
 /// sound prune: a column filled in every row still to clear is a wall no piece can cross (clears keep it full), so the
 /// empty cells between two walls must be a whole number of pieces.
