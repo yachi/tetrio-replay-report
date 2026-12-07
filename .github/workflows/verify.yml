@@ -2795,6 +2795,10 @@ jobs:
   # command list is derived, not copied) and that PyYAML, as an independent second
   # parser, agrees with the stdlib scanner on every job id, step name and run block.
   #
+  # The job also runs pipeline.check_repo_paths: every repo path cited in pipeline/,
+  # bin/, tools/ and the workflows must be a tracked file, so a rename that misses a
+  # citation (PR #211's prose JSON) is red here, before any matrix job starts.
+  #
   # Offline, stdlib-only, well under a second. No Bun, no Dafny, no network.
   workflow-plan:
     runs-on: ubuntu-24.04
@@ -2809,7 +2813,7 @@ jobs:
           python3 bin/verify-repo --selftest
           python3 bin/verify-repo --check
 
-      - name: Check every repo-relative file path cited in code, prose, or workflows exists
+      - name: Check every repo path cited in code, prose or workflows is tracked (and that it can fail)
         run: |
           set -euo pipefail
           python3 -m pipeline.check_repo_paths --selftest
