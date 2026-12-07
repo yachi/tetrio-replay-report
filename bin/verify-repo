@@ -543,7 +543,9 @@ PLAN = {
     "merge-D": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
                        unless=("github-actions", "packs tst-recount stage D's shards; CI dispatch only")),
     "shard-E": Entry(WEEKLY, matrix="shard", never_skip="a one-off dispatch run, never on push or schedule",
-                       unless=("github-actions", "tst-recount stage E, sharded; CI dispatch only")),
+                       unless=("github-actions", "tst-recount stage E, sharded; CI dispatch only"),
+                       skips={n: "only when the reuse_E input names a run holding this shard; the job is CI dispatch only anyway" for n in ("Download rc-bin", "Download rc-state-4", "Restore state",
+                                              "Build tst-tsd from this checkout", "Count")}),
     "merge-E": Entry(WEEKLY, never_skip="a one-off dispatch run, never on push or schedule",
                        unless=("github-actions", "packs tst-recount stage E's shards; CI dispatch only")),
     # tst-held-recount.yml: the one-off recount of the held-T ranking (analysis/tst-openers.json) after the pc-solver's
