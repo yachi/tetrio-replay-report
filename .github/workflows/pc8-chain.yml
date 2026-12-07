@@ -6,8 +6,8 @@ name: pc8-chain
 # Perfect Clears whose frame heights are in H_SET (no 180, one hold; PC = flat +10). CLAIRVOYANT: it knows the whole
 # dealt sequence, so every figure is a ceiling, not what a player gets.
 #
-# Tasks "hset:deal": H_SET 4 and 2,4 over deals 0-99 (shard job, 4 processes a job), and 4,8 over deals 0-19 (the
-# 8-line frame, one process a job, 4 h a deal cap). NOT a gate: dispatch only; nothing reads its output until a
+# Tasks "hset:deal": H_SET 4 and 2,4 over deals 0-99 (shard job, 3 processes a job, 5 GB each), and 4,8 over deals 0-19 (the
+# 8-line frame, one process a job, 13 GB and 4 h a deal cap). NOT a gate: dispatch only; nothing reads its output until a
 # person commits a reviewed result.
 
 on:
@@ -41,14 +41,21 @@ jobs:
           B=pipeline/sim/pc8-rs/target/release/pc8
           for hs in 4 2,4; do for d in $(seq 0 99); do echo "$hs:$d"; done; done | awk -v j=${{ matrix.job }} '(NR-1) % 20 == j' > out/mine.txt
           echo "4,8:${{ matrix.job }}" >> out/big.txt
+          # Each process is capped (prlimit --as) so an oversized search dies alone, recorded as FAIL, instead of
+          # taking the runner down (run 47889746398 lost 7 of 20 jobs that way). Every result is also echoed to the
+          # log, so a job that dies still leaves its finished deals readable.
           run() {
-            IFS=: read -r hs deal <<< "$1"
-            CHAIN=$((deal + 1)) MC_SKIP=$deal H_SET=$hs timeout 4h $B > /dev/null 2> "out/err"$$
-            echo "$hs $(grep '^DEAL' "out/err"$$ || echo TIMEOUT $deal)" >> out/result.txt
-            rm -f "out/err"$$
+            IFS=: read -r hs deal cap <<< "$1"
+            e="out/err.$hs.$deal"
+            rc=0
+            CHAIN=$((deal + 1)) MC_SKIP=$deal H_SET=$hs timeout 4h prlimit --as=$cap $B > /dev/null 2> "$e" || rc=$?
+            line="$hs $(grep '^DEAL' "$e" || { [ $rc = 124 ] && echo TIMEOUT $deal; } || echo "FAIL$rc $deal")"
+            echo "$line" >> out/result.txt; echo "RESULT $line"
           }
           export -f run; export B
-          xargs -a out/mine.txt -P 4 -I{} bash -c 'run {}'
+          sed -i 's/$/:5000000000/' out/mine.txt
+          sed -i 's/$/:13000000000/' out/big.txt
+          xargs -a out/mine.txt -P 3 -I{} bash -c 'run {}'
           xargs -a out/big.txt -P 1 -I{} bash -c 'run {}'
           sort -V out/result.txt | tee out/result-${{ matrix.job }}.txt
 
@@ -57,5 +64,5 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: pc8-chain-${{ matrix.job }}
-          path: out/result-*.txt
+          path: out/result*.txt
           retention-days: 7
