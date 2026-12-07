@@ -2274,14 +2274,18 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           set -euo pipefail
-          for f in spec/Forecast.dfy spec/ForecastExamples.dfy spec/BfsKey.dfy spec/DonationCave.dfy spec/RouteOrders.dfy; do
-            out=$(dafny verify "$f" 2>&1) || true
-            echo "$out" | tail -1
-            case "$out" in
-              *", 0 errors"*) ;;
-              *) echo "FAIL: $f did not verify" >&2; exit 1 ;;
-            esac
-          done
+          # One Dafny process for all five files: each process pays .NET start-up and re-resolves
+          # what it includes, and --cores 4 spreads the obligations over the runner's cores. The
+          # summary line is read for `, 0 errors`, never the exit code; a failure prints the error
+          # lines, which name their file.
+          out=$(dafny verify --cores 4 spec/Forecast.dfy spec/ForecastExamples.dfy spec/BfsKey.dfy spec/DonationCave.dfy spec/RouteOrders.dfy 2>&1) || true
+          echo "$out" | tail -1
+          # Exactly one summary, and nothing after `0 errors` (a time-out or out-of-resource count
+          # would follow it and is not a pass).
+          n=$(echo "$out" | grep -cE '^Dafny program verifier finished with [1-9][0-9]* verified, 0 errors$' || true)
+          if [ "$n" != 1 ] || [ "$(echo "$out" | grep -c '^Dafny program verifier finished' || true)" != 1 ]; then
+            echo "FAIL: spec did not verify" >&2; echo "$out" | tail -30 >&2; exit 1
+          fi
 
       # A lemma whose hypotheses are contradictory is green and says nothing. The gate carries a
       # poison and a healthy control and exits 2 if either misbehaves — a uniform verdict is the
@@ -2292,6 +2296,7 @@ jobs:
       - name: Check no lemma is vacuously true
         if: env.INPUTS_UNCHANGED != '1'
         run: |
+          python3 spec/check_spec_vacuity.py --selftest
           python3 spec/check_spec_vacuity.py
           python3 spec/check_spec_vacuity.py spec/DonationCave.dfy
           python3 spec/check_spec_vacuity.py spec/RouteOrders.dfy
