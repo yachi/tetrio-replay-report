@@ -798,6 +798,7 @@ fn cspin_ub(left: i32, ts: i32, ph: u8, b2b: i32, combo: i32, path: &mut Vec<Str
 fn main() {
     if std::env::var("CSPIN_UB").is_ok() { let mut b = (i32::MIN, String::new()); cspin_ub(8, 3, 0, -1, -1, &mut vec![], &mut b, 0); println!("{} {}", b.0, b.1); return; }
     if let Some(n) = std::env::var("CHAIN").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", chain_mc(n)); return; }
+    if let Some(n) = std::env::var("ONLINE").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", online_mc(n)); return; }
     let lines: Vec<String> = std::io::stdin().lock().lines().map(|l| l.unwrap()).filter(|l| !l.is_empty()).collect();
     let nt: usize = std::env::var("JOBS").ok().and_then(|s| s.parse().ok()).unwrap_or(4);
     let lines = Arc::new(lines);
@@ -950,7 +951,33 @@ fn chain(ctx: &mut Ctx, memo: &mut HashMap<(Key, u8), i16, FxBuild>, k: Key, seq
     v
 }
 /// the best chain as text: frame picks [h] and each lock's attack (+a), PCs marked *
+thread_local! { static CWIT: std::cell::RefCell<Vec<String>> = std::cell::RefCell::new(Vec::new()); }
+/// CHAIN_WIT=1: one lock of the chosen chain as JSON (debug output, not an artefact): the piece placed, its cells
+/// (y*10+x in the frame before the lock), whether hold was used, the board rows before it, the frame height, lines
+/// cleared, the engine spin code and the lock's attack. The cells are found by re-placing the piece and matching the
+/// child key's board, frame and hold, so any cells giving that same child are equally valid.
+fn chain_wit_step(ctx: &mut Ctx, k: Key, c: u8, ck: Key, a: i32, depth: usize) -> String {
+    let (rows, h, hold, _f, _, _) = unkey(k);
+    let (rows2, h2, hold2, _, _, _) = unkey(ck);
+    let mut cand: Vec<(u8, bool, u8)> = vec![(c, false, hold)];
+    if hold != NONE { cand.push((hold, true, c)); }
+    for (p, vh, nhold) in cand {
+        if nhold != hold2 { continue; }
+        for cells in placements(ctx.gen, &rows, K[(p - 1) as usize], h).iter() {
+            let nh = apply(&rows, cells, h, &mut ctx.tmp);
+            if nh != h2 || ctx.tmp != rows2 { continue; }
+            let pk = K[(p - 1) as usize];
+            let sp = if pk == b'T' && h - nh > 0 { ctx.sc.spin_of(&rows, cells) } else { 0 };
+            return format!("{{\"d\":{},\"dealt\":\"{}\",\"piece\":\"{}\",\"hold_used\":{},\"cells\":{:?},\"rows\":{:?},\"h\":{},\"lines\":{},\"spin\":{},\"atk\":{}}}",
+                depth, K[(c - 1) as usize] as char, pk as char, vh, cells, rows, h, h - nh, sp, a);
+        }
+    }
+    // a hold-only move (the dealt piece goes to an empty hold)
+    format!("{{\"d\":{},\"dealt\":\"{}\",\"piece\":null,\"hold_used\":true,\"cells\":null,\"rows\":{:?},\"h\":{},\"lines\":0,\"spin\":0,\"atk\":{}}}",
+        depth, K[(c - 1) as usize] as char, rows, h, a)
+}
 fn chain_route(ctx: &mut Ctx, memo: &mut HashMap<(Key, u8), i16, FxBuild>, mut k: Key, seq: &[u8], mut depth: usize, hs: &[i32]) -> String {
+    CWIT.with(|b| b.borrow_mut().clear());
     let mut s = String::new();
     loop {
         let v = chain(ctx, memo, k, seq, depth, hs);
@@ -964,6 +991,7 @@ fn chain_route(ctx: &mut Ctx, memo: &mut HashMap<(Key, u8), i16, FxBuild>, mut k
         let (ck, a) = ctx.chain_kids(k, c).into_iter().find(|&(ck, a)| { let w = chain(ctx, memo, ck, seq, depth + 1, hs); w > CDEAD && a + w == v }).unwrap();
         let ch = ck >> 80 & 15 == 0 && ck & ((1u128 << 80) - 1) == 0;
         let held = ck >> 87 & 1 == 1;
+        if std::env::var("CHAIN_WIT").is_ok() { let w = chain_wit_step(ctx, k, c, ck, a, depth); CWIT.with(|b| b.borrow_mut().push(w)); }
         s += &format!("{}{}{} ", K[(c - 1) as usize] as char, if held { "h" } else if a > 0 { "" } else { "" }, if a > 0 { format!("+{}{}", a, if ch { "*" } else { "" }) } else { String::new() });
         k = ck; depth += 1;
     }
@@ -1062,6 +1090,7 @@ fn bb_route(ctx: &mut Ctx, ub: &mut CUb, memo: &mut BMemo, mut k: Key, seq: &[u8
         let (ck, a) = ctx.chain_kids(k, c).into_iter().find(|&(ck, a)| csolve(ctx, ub, memo, ck, seq, depth + 1, hs, v - a).is_some()).unwrap();
         let ch = ck >> 80 & 15 == 0 && ck & ((1u128 << 80) - 1) == 0;
         let held = ck >> 87 & 1 == 1;
+        if std::env::var("CHAIN_WIT").is_ok() { let w = chain_wit_step(ctx, k, c, ck, a, depth); CWIT.with(|b| b.borrow_mut().push(w)); }
         s += &format!("{}{}{} ", K[(c - 1) as usize] as char, if held { "h" } else { "" }, if a > 0 { format!("+{}{}", a, if ch { "*" } else { "" }) } else { String::new() });
         k = ck; depth += 1; v -= a;
     }
@@ -1091,13 +1120,14 @@ fn chain_mc(n: usize) -> String {
             for hand in 0..2 {
                 let rows: Vec<u16> = st.iter().map(|&r| if hand == 0 { r } else { (0..10).fold(0u16, |a, x| a | (((r >> x) & 1) << (9 - x))) }).collect();
                 let mut memo: HashMap<(Key, u8), i16, FxBuild> = HashMap::default();
-                let mut hb = CDEAD; let mut hr = String::from("none");
+                let mut hb = CDEAD; let mut hr = String::from("none"); let mut hw = String::new();
                 for &nh in &sh {
                     if (nh as usize) < rows.len() { continue; }
                     let k0 = key(&rows, nh, NONE, 0, -1, -1);
                     let v = chain(&mut ctx, &mut memo, k0, &seq, 7, &hs);
-                    if v > hb { hb = v; hr = format!("[{}]{}", nh, chain_route(&mut ctx, &mut memo, k0, &seq, 7, &hs)); }
+                    if v > hb { hb = v; hr = format!("[{}]{}", nh, chain_route(&mut ctx, &mut memo, k0, &seq, 7, &hs)); hw = CWIT.with(|b| b.borrow().join(",")); }
                 }
+                if std::env::var("CHAIN_WIT").is_ok() && hb > CDEAD { eprintln!("CWIT {} hand{} start {:?} [{}]", di, hand, rows, hw); }
                 best = best.max(hb);
                 out.push(format!("hand{} {} {}", hand, hb, hr));
             }
@@ -1120,10 +1150,141 @@ fn chain_mc(n: usize) -> String {
         };
         if v > CDEAD { *hist.entry(v).or_insert(0) += 1; } else { dead += 1; }
         eprintln!("DEAL {} {} atk {} states {} {:.1}s  {}", di, seq.iter().map(|&c| K[(c - 1) as usize] as char).collect::<String>(), v, states, now() - t, route);
+        if std::env::var("CHAIN_WIT").is_ok() { CWIT.with(|b| eprintln!("CWIT {} [{}]", di, b.borrow().join(","))); }
     }
     let m = (n - skip.min(n)) as f64;
     // E over the deals that have a route; dead = deals with none (a C-Spin route needs two T's, a PC needs an end)
     let e: f64 = hist.iter().map(|(&k, &c)| k as f64 * c as f64).sum::<f64>() / (m - dead as f64).max(1.0);
     let ge = |t: i32| hist.iter().filter(|(&k, _)| k >= t).map(|(_, &c)| c).sum::<u32>();
     format!("{{\"h_set\":{:?},\"locks\":{},\"n\":{},\"E\":{:.3},\"ge24\":{},\"ge29\":{},\"dead\":{},\"hist\":{:?},\"t\":{:.1}}}", hs, chain_locks(), m, e, ge(24), ge(29), dead, hist, now() - t0)
+}
+// ───────── ONLINE (ONLINE=N): a non-clairvoyant policy for the PC chain, hold + PREVIEW (5) pieces seen ─────────
+// Each decision: the current piece, the hold and the next PREVIEW pieces are known; the rest is sampled PIMC_N times
+// consistent with 7-bags (the remainder of the current bag shuffled, then fresh bags). For each move of the current
+// piece, value = its lock attack + mean over samples of seg(): the best attack still to come inside the current frame,
+// ending on its Perfect Clear (+1 if B2B is live then), 0 if the sample cannot finish it inside the lock budget. On an
+// empty board the frame is chosen from H_SET the same way. If every move is dead in every sample the deal stops and
+// scores what was sent so far. Score = attack over the first CHAIN_LOCKS locks. Same deals as CHAIN (same MC_SEED).
+fn seg(ctx: &mut Ctx, memo: &mut HashMap<(Key, u8), i16, FxBuild>, k: Key, seq: &[u8], depth: usize) -> i32 {
+    let h = (k >> 80 & 15) as i32;
+    if h == 0 { let b2b = (k >> 88 & 31) as i32 - 1; return if b2b >= 0 { 1 } else { 0 }; }
+    if let Some(&v) = memo.get(&(k, depth as u8)) { return v as i32; }
+    let hold = (k >> 84 & 7) as u8;
+    let locks = depth - (hold != NONE) as usize;
+    let rem = chain_locks().saturating_sub(locks);
+    let filled = (k & ((1u128 << 80) - 1)).count_ones() as usize;
+    let need = (10 * h as usize - filled) / 4;
+    let v = if need > rem || depth >= seq.len() { CDEAD } else {
+        let mut best = CDEAD;
+        for (ck, a) in ctx.chain_kids(k, seq[depth]) {
+            let w = seg(ctx, memo, ck, seq, depth + 1);
+            if w > CDEAD && a + w > best { best = a + w; }
+        }
+        best
+    };
+    memo.insert((k, depth as u8), v as i16);
+    v
+}
+fn online_mc(n: usize) -> String {
+    let pm = perms();
+    let hs: Vec<i32> = std::env::var("H_SET").unwrap_or("2,4".into()).split(',').map(|x| x.parse().unwrap()).collect();
+    let seed0: u64 = std::env::var("MC_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(12345);
+    let mut x: u64 = seed0;
+    let mut rnd = || { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x };
+    let npimc: usize = std::env::var("PIMC_N").ok().and_then(|s| s.parse().ok()).unwrap_or(32);
+    let prev: usize = std::env::var("PREVIEW").ok().and_then(|s| s.parse().ok()).unwrap_or(5);
+    let skip: usize = std::env::var("MC_SKIP").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
+    let mut ctx = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
+    let nthreads: usize = std::env::var("THREADS").ok().and_then(|s| s.parse().ok()).unwrap_or_else(|| std::thread::available_parallelism().map(|x| x.get()).unwrap_or(1));
+    let mut ctxs: Vec<Ctx> = (0..nthreads.max(1)).map(|_| Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 }).collect();
+    let mut hist: std::collections::BTreeMap<i32, u32> = Default::default();
+    let (mut pc1, mut pc2) = (0u32, 0u32);
+    let t0 = now();
+    for di in 0..n {
+        let mut seq = Vec::with_capacity(28);
+        for _ in 0..4 { let a = (rnd() % 5040) as usize; for i in 0..7 { seq.push(K.iter().position(|&k| k == pm[a][i]).unwrap() as u8 + 1); } }
+        if di < skip { continue; }
+        if std::env::var("ONLY").ok().map_or(false, |o| !o.split(',').any(|x| x.parse::<usize>().ok() == Some(di))) { continue; }
+        let t = now();
+        let mut k = key(&[], 0, NONE, 0, -1, -1);
+        let (mut depth, mut score, mut pcs) = (0usize, 0i32, 0u32);
+        let mut route = String::new();
+        let mut stop = "locks";
+        loop {
+            let hold = (k >> 84 & 7) as u8;
+            let locks = depth - (hold != NONE) as usize;
+            let rem = chain_locks().saturating_sub(locks);
+            if rem == 0 || depth >= seq.len() { break; }
+            // samples: known = seq[..=depth+prev], the rest drawn per bag
+            let known = (depth + 1 + prev).min(seq.len());
+            let mut samples: Vec<Vec<u8>> = Vec::with_capacity(npimc);
+            for s in 0..npimc {
+                let mut y: u64 = seed0 ^ (di as u64).wrapping_mul(0x9E3779B97F4A7C15) ^ (depth as u64).wrapping_mul(0xBF58476D1CE4E5B9) ^ (s as u64 + 1).wrapping_mul(0x94D049BB133111EB);
+                let mut r = || { y ^= y << 13; y ^= y >> 7; y ^= y << 17; y };
+                let mut sq: Vec<u8> = seq[..known].to_vec();
+                while sq.len() < 28 {
+                    let b = sq.len() / 7;
+                    let mut left: Vec<u8> = (1..=7u8).filter(|p| !sq[7 * b..].contains(p)).collect();
+                    for i in (1..left.len()).rev() { let j = (r() % (i as u64 + 1)) as usize; left.swap(i, j); }
+                    sq.extend(left);
+                }
+                samples.push(sq);
+            }
+            let h = (k >> 80 & 15) as i32;
+            // seg reads at most need+1 pieces past depth (each lock fills 4 cells, one hold), so samples equal on that
+            // prefix give the same value: keep one per distinct prefix with its multiplicity (exact, fewer solves)
+            let filled = (k & ((1u128 << 80) - 1)).count_ones() as usize;
+            let needmax = if h == 0 { 10 * *hs.iter().max().unwrap() as usize / 4 } else { (10 * h as usize - filled) / 4 };
+            let cut = (depth + needmax + 2).min(28);
+            let mut grp: Vec<(Vec<u8>, i64)> = Vec::new();
+            for sq in samples { match grp.iter_mut().find(|g| g.0[..cut] == sq[..cut]) { Some(g) => g.1 += 1, None => grp.push((sq, 1)) } }
+            let samples = grp;
+            // candidate next states: frame picks on an empty board, else the moves of the current piece
+            let cands: Vec<(Key, i32, usize)> = if h == 0 {
+                hs.iter().filter(|&&nh| 10 * nh as usize <= 4 * rem).map(|&nh| (with_h(k, nh), 0, depth)).collect()
+            } else { ctx.chain_kids(k, seq[depth]).into_iter().map(|(ck, a)| (ck, a, depth + 1)).collect() };
+            if cands.is_empty() { stop = "budget"; break; }
+            let mut tot = vec![0i64; cands.len()];
+            let mut alive = vec![0u32; cands.len()];
+            // samples split over THREADS worker threads, each with its own Ctx (spin cache kept across decisions)
+            let nt = ctxs.len();
+            let parts: Vec<(Vec<i64>, Vec<u32>)> = std::thread::scope(|sc| {
+                let hs: Vec<_> = ctxs.iter_mut().enumerate().map(|(ti, c)| {
+                    let (samples, cands) = (&samples, &cands);
+                    sc.spawn(move || {
+                        let mut tt = vec![0i64; cands.len()]; let mut aa = vec![0u32; cands.len()];
+                        for (sq, m) in samples.iter().skip(ti).step_by(nt) {
+                            let mut memo: HashMap<(Key, u8), i16, FxBuild> = HashMap::default();
+                            for (i, &(ck, _, d)) in cands.iter().enumerate() {
+                                let w = seg(c, &mut memo, ck, sq, d);
+                                if w > CDEAD { tt[i] += w as i64 * m; aa[i] += *m as u32; }
+                            }
+                        }
+                        (tt, aa)
+                    })
+                }).collect();
+                hs.into_iter().map(|h| h.join().unwrap()).collect()
+            });
+            for (tt, aa) in parts { for i in 0..cands.len() { tot[i] += tt[i]; alive[i] += aa[i]; } }
+            let bi = (0..cands.len()).max_by_key(|&i| (cands[i].1 as i64 * npimc as i64 + tot[i], alive[i], std::cmp::Reverse(i))).unwrap();
+            if alive[bi] == 0 { stop = "dead"; break; }
+            let (ck, a, d) = cands[bi];
+            if h == 0 { route += &format!("[{}]", (ck >> 80 & 15)); }
+            else {
+                let ch = ck >> 80 & 15 == 0;
+                if ch { pcs += 1; }
+                let held = ck >> 87 & 1 == 1;
+                route += &format!("{}{}{} ", K[(seq[depth] - 1) as usize] as char, if held { "h" } else { "" }, if a > 0 { format!("+{}{}", a, if ch { "*" } else { "" }) } else { String::new() });
+                score += a;
+            }
+            k = ck; depth = d;
+        }
+        *hist.entry(score).or_insert(0) += 1;
+        if pcs >= 1 { pc1 += 1; } if pcs >= 2 { pc2 += 1; }
+        eprintln!("DEAL {} {} atk {} pcs {} stop {} {:.1}s  {}", di, seq.iter().map(|&c| K[(c - 1) as usize] as char).collect::<String>(), score, pcs, stop, now() - t, route);
+    }
+    let m = (n - skip.min(n)) as f64;
+    let e: f64 = hist.iter().map(|(&k, &c)| k as f64 * c as f64).sum::<f64>() / m.max(1.0);
+    let ge = |t: i32| hist.iter().filter(|(&k, _)| k >= t).map(|(_, &c)| c).sum::<u32>();
+    format!("{{\"mode\":\"online\",\"pimc_n\":{},\"preview\":{},\"h_set\":{:?},\"locks\":{},\"n\":{},\"E\":{:.3},\"pc1\":{},\"pc2\":{},\"ge24\":{},\"ge25\":{},\"hist\":{:?},\"t\":{:.1}}}", npimc, prev, hs, chain_locks(), m, e, pc1, pc2, ge(24), ge(25), hist, now() - t0)
 }

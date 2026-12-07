@@ -1,0 +1,73 @@
+name: pc8-online
+
+# A ONE-OFF run (yachi, 2026-12-07: 「突破 cspin」): the chained 4-line-PC opener played ONLINE, not clairvoyantly.
+# pipeline/sim/pc8-rs ONLINE=N: each lock sees the current piece, the hold and 5 preview pieces; the unseen pieces are
+# sampled PIMC_N times (7-bag consistent, common random numbers across candidates), value = lock attack + mean best
+# PC-finishing attack of the frame. Deals 0-299 (default MC_SEED, the same deals pc8-chain and pc8-cspin used), so
+# it compares deal for deal with the C-Spin PC template ceiling; this run also scores that ceiling on deals 100-299.
+# NOT a gate: dispatch only; nothing reads its output until a person commits a reviewed result.
+
+on:
+  # TEMP: push trigger so the branch can run it before the workflow exists on main; drop before merge.
+  push:
+    branches: [claude/project-thread-fufr8q]
+    paths: [.github/workflows/pc8-online.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pc8-online-shard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Build the solver
+        run: cargo build --release --locked --manifest-path pipeline/sim/pc8-rs/Cargo.toml
+
+      - name: Online policy
+        run: |
+          mkdir -p out
+          B=pipeline/sim/pc8-rs/target/release/pc8
+          for d in $(seq 0 299); do
+            [ $((d % 20)) = ${{ matrix.job }} ] || continue
+            e="out/on.$d"; rc=0
+            ONLINE=$((d + 1)) MC_SKIP=$d H_SET=2,4 PIMC_N=16 THREADS=4 timeout 40m prlimit --as=12000000000 $B > /dev/null 2> "$e" || rc=$?
+            line="on $(grep '^DEAL' "$e" || { [ $rc = 124 ] && echo TIMEOUT $d; } || echo "FAIL$rc $d")"
+            echo "$line" >> out/result.txt; echo "RESULT $line"
+          done
+
+      - name: C-Spin template ceiling, deals 100-299
+        run: |
+          B=pipeline/sim/pc8-rs/target/release/pc8
+          A='LL.TOOIIII/L.TTOOZZS./L..T.ZZSS./J......S../J........./JJ........'
+          C='LL.TOOIIII/L.TTOOZZ../L..TJZZ.../..JJJS..../....SS..../....S.....'
+          for t in A C; do for d in $(seq 100 299); do echo "$t:$d"; done; done | awk -v j=${{ matrix.job }} '(NR-1) % 20 == j' > out/mine.txt
+          run() {
+            IFS=: read -r t deal <<< "$1"
+            e="out/err.$t.$deal"; rc=0
+            CHAIN=$((deal + 1)) MC_SKIP=$deal CSPIN=1 START="${!t}" START_H=8 H_SET=8 timeout 2h prlimit --as=5000000000 $B > /dev/null 2> "$e" || rc=$?
+            line="$t $(grep '^DEAL' "$e" || { [ $rc = 124 ] && echo TIMEOUT $deal; } || echo "FAIL$rc $deal")"
+            echo "$line" >> out/result.txt; echo "RESULT $line"
+          }
+          export -f run; export B A C
+          xargs -a out/mine.txt -P 3 -I{} bash -c 'run {}'
+
+      - name: Collect
+        if: always()
+        run: sort -V out/result.txt > out/result-${{ matrix.job }}.txt || true
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc8-online-${{ matrix.job }}
+          path: out/result*.txt
+          retention-days: 7
