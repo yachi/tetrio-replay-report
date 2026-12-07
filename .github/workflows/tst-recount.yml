@@ -76,6 +76,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -n "$REUSE" ] && ! [[ "$REUSE" =~ ^[0-9]+$ ]]; then echo "reuse_E must be a run id" >&2; exit 1; fi
+          if [ -n "$REUSE" ] && [ "$FROM" != shard-E ]; then echo "reuse_E needs from_job shard-E" >&2; exit 1; fi
           if [ "$FROM" != prep ] && ! [[ "$RESUME" =~ ^[0-9]+$ ]]; then echo "from_job $FROM needs a numeric resume_run" >&2; exit 1; fi
           on=false
           for j in prep shard-A merge-A shard-B merge-B shard-C merge-C shard-D merge-D shard-E merge-E; do

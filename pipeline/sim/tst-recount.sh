@@ -163,7 +163,7 @@ merge() {
 # hit=true|false. The earlier run must be a tst-recount run whose three counter crates (tst-tsd and its path dependencies)
 # are the pinned CAP ones or the pre-cap BASE ones (the cap changes no count while no order is undecided, which the merge
 # asserts), this checkout must hold CAP, and the job that made the shard must have read the same rc-state-4 run as this one
-# (so the same tsd.in) under the same NO180, read off that job's log; the two spins' tsd.in share almost every line, so a
+# (so the same tsd.in) under the same NO180 and run a counter built from its own commit, read off that job's log; the two spins' tsd.in share almost every line, so a
 # line-set check alone cannot tell them apart. Its lines must also be exactly this shard's. Anything else fails.
 REUSE_BASE=ddf74649a21b981896c1994479b2606b1e852180
 REUSE_CAP=f3bcf3252645995ec00fd0bbebf7c5fcf8d1b100
@@ -183,8 +183,13 @@ reuse() {
   log=$(gh api "repos/$repo/actions/jobs/$job/logs")
   [ "$(grep -oE 'rc-state-4 from run [0-9]+' <<<"$log" | sort -u)" = "rc-state-4 from run $state" ] \
     || { echo "shard $k of run $run did not read rc-state-4 of run $state" >&2; exit 1; }
-  [ "$(grep -E '^[^ ]+Z +NO180:' <<<"$log" | sed -E 's/.*NO180: *//; s/ *$//' | sort -u)" = "${NO180:-}" ] \
+  log=$(tr -d '\r' <<<"$log")
+  [ "$(sed -nE 's/^[^ ]+Z +NO180: */NO180=/p' <<<"$log" | sed 's/ *$//' | sort -u)" = "NO180=${NO180:-}" ] \
     || { echo "shard $k of run $run ran under another NO180" >&2; exit 1; }
+  # the counter that job ran: built from $sha in the job, or the shard was itself a checked reuse (a run resumed at shard-E
+  # before the build step existed ran rc-bin of an older run, which the crate check above does not cover)
+  grep -qE '^[^ ]+Z ##\[group\]Run cargo build --release --locked --manifest-path pipeline/sim/tst-tsd-rs/Cargo.toml$' <<<"$log" \
+    || grep -qE '^[^ ]+Z hit=true$' <<<"$log" || { echo "shard $k of run $run did not build its counter from its own commit" >&2; exit 1; }
   tmp=$(mktemp -d)
   pipeline/sim/gh-artifacts.sh "$run" "rc-E-$k" "$tmp" >&2 || { echo "hit=false"; return; }
   want=$(select_lines E "$k" "$NSHARDS" "$W/tsd.in" | sort)
