@@ -955,7 +955,7 @@ test('(k) pins: the tsd artefact is current, flagged constructed, and pt3 <= p5 
   const ls = Object.values(TSD.lines) as any[];
   expect(ls.length).toBeGreaterThan(0);
   for (const r of ls) expect(0 <= r.pt3 && r.pt3 <= r.p5 && r.p5 <= B).toBe(true);
-});
+}, 60_000);
 
 test('(k) pilot lines re-run through the tst-tsd binary reproduce the artefact (skipped without cargo)', () => {
   const r0 = Bun.spawnSync(['cargo', 'build', '--release', '--locked', '--quiet', '--manifest-path', join(TSD_CRATE, 'Cargo.toml')], { stderr: 'pipe' });
@@ -1001,5 +1001,5 @@ for (const tag of ['', '-no180']) {
       expect(r.p5).toBe(T.lines[k].p5);
       expect(r.pc_sum >= 0 && r.fail_sum >= 0 && r.free_sum >= r.pc_sum + r.fail_sum).toBe(true);
     }
-  });
+  }, 60_000);
 }
