@@ -1,0 +1,61 @@
+name: pc8-chain
+
+# A ONE-OFF run of "which opening beats C-Spin then PC (23 attack) in the first 20 locks" (yachi, 2026-12-07:
+# 「搵攻擊勁過 cspin then pc 嘅 opening」, 「例如 Tetris PC」). pipeline/sim/pc8-rs with CHAIN=1 searches, for one
+# Monte-Carlo deal (4 random bags, default MC_SEED), the play with the most attack in the first 20 locks over chained
+# Perfect Clears whose frame heights are in H_SET (no 180, one hold; PC = flat +10). CLAIRVOYANT: it knows the whole
+# dealt sequence, so every figure is a ceiling, not what a player gets.
+#
+# Tasks "hset:deal": H_SET 4 and 2,4 over deals 0-99 (shard job, 4 processes a job), and 4,8 over deals 0-19 (the
+# 8-line frame, one process a job, 4 h a deal cap). NOT a gate: dispatch only; nothing reads its output until a
+# person commits a reviewed result.
+
+on:
+  # TEMP: push trigger so the branch can run it before the workflow exists on main; drop before merge.
+  push:
+    branches: [claude/project-thread-fufr8q]
+    paths: [.github/workflows/pc8-chain.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pc8-chain-shard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Build the solver
+        run: cargo build --release --locked --manifest-path pipeline/sim/pc8-rs/Cargo.toml
+
+      - name: Solve this job's deals
+        run: |
+          mkdir -p out
+          B=pipeline/sim/pc8-rs/target/release/pc8
+          for hs in 4 2,4; do for d in $(seq 0 99); do echo "$hs:$d"; done; done | awk -v j=${{ matrix.job }} '(NR-1) % 20 == j' > out/mine.txt
+          echo "4,8:${{ matrix.job }}" >> out/big.txt
+          run() {
+            IFS=: read -r hs deal <<< "$1"
+            CHAIN=$((deal + 1)) MC_SKIP=$deal H_SET=$hs timeout 4h $B > /dev/null 2> "out/err"$$
+            echo "$hs $(grep '^DEAL' "out/err"$$ || echo TIMEOUT $deal)" >> out/result.txt
+            rm -f "out/err"$$
+          }
+          export -f run; export B
+          xargs -a out/mine.txt -P 4 -I{} bash -c 'run {}'
+          xargs -a out/big.txt -P 1 -I{} bash -c 'run {}'
+          sort -V out/result.txt | tee out/result-${{ matrix.job }}.txt
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc8-chain-${{ matrix.job }}
+          path: out/result-*.txt
+          retention-days: 7

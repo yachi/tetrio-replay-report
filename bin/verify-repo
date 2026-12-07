@@ -598,6 +598,9 @@ PLAN = {
     # pc8-tspin.yml: the one-off "two T-spins then the 8-line PC" deal runs, a shard matrix, dispatch only.
     "pc8-tspin-shard": Entry(WEEKLY, matrix="job", never_skip="a one-off dispatch run, never on schedule",
                              unless=("github-actions", "pc8 T-spin shards; CI dispatch only")),
+    # pc8-chain.yml: the one-off "most attack in 20 locks over chained PCs" deal runs, a shard matrix, dispatch only.
+    "pc8-chain-shard": Entry(WEEKLY, matrix="job", never_skip="a one-off dispatch run, never on schedule",
+                             unless=("github-actions", "pc8 chain shards; CI dispatch only")),
     # verify.yml's Pages deploy: every step is a `uses:`, so there is nothing here to run, and
     # it runs only on a push to main in CI. Planned so its `needs:` list is checked (see
     # `deploy_problems`), excused so the summary says it did not run instead of printing ok.
