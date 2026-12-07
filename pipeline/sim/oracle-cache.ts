@@ -336,6 +336,18 @@ export function cachedForecastMetric(r: SimResult): ReturnType<typeof forecastMe
   return cached('forecastMetric:strict', id, PLAIN, () => forecastMetric(r, true), mode);
 }
 
+/**
+ * A value derived from ONE registered Case alone (e.g. `technique-facts.ts`'s per-case digest),
+ * cached under `kind` with the same key as the oracle entry. `compute` must be a pure function of
+ * the Case and of code under `pipeline/sim` (the tree hash is in the key), and its result must be
+ * plain data (it is structured-cloned). A hit skips `compute` — and so the oracle replay inside it.
+ */
+export function cachedCaseValue<T>(kind: string, c: object & { rawPlayer?: any; rawRound?: any[] }, compute: () => T): T {
+  const mode = cacheMode(), id = IDS.get(c);
+  if (mode === 'off' || !id || !c.rawPlayer || !c.rawRound) return compute();
+  return cached(`case:${kind}`, id, PLAIN, compute, mode);
+}
+
 // ── CLI: warm the cache ──────────────────────────────────────────────────────
 
 async function warm(argv: string[]): Promise<void> {
@@ -361,11 +373,13 @@ async function warm(argv: string[]): Promise<void> {
 
 async function warmOne(dir: string): Promise<void> {
   const vp = await import('./verified-prefix.ts');
+  const tf = await import('./technique-digest.ts');
   const t0 = performance.now();
   // the forecast call sites run forecastMetric only on a round with a verified prefix
   for (const c of vp.loadCases(dir)) {
     const r = vp.runCaseOracle(c);
     if (vp.verifiedIndex(r, c.truth) >= 0) cachedForecastMetric(r);
+    tf.cachedTechDigest(c);
   }
   console.log(`[oracle-cache] ${dir}: ${stats.hits} hit, ${stats.misses} miss in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
 }

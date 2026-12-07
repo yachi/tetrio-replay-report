@@ -84,8 +84,9 @@
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { loadCases, runCaseOracle, verifiedIndex } from './verified-prefix.ts';
+import { loadCases } from './verified-prefix.ts';
 import { WINDOW_PIECES } from './opener-window.ts';
+import { cachedTechDigest } from './technique-digest.ts';
 import { md5Files, corpus, SESSIONS_ROOT } from './route-facts.ts';
 import type { TechniqueProfile, SpinKind } from './technique-profile.ts';
 
@@ -111,8 +112,6 @@ export interface TechDigest {
   tspins: TSpinLock[];
 }
 
-const rowsOf = (b: any[][] | undefined): string[] =>
-  b ? b.map(r => r.map((x: any) => x == null ? '.' : String(x)).join('')) : Array(H).fill('.'.repeat(W));
 
 /** One session through the oracle, reduced to what the matcher reads. Technique-independent. */
 export function digestSession(session: string, root = SESSIONS_ROOT): TechDigest[] {
@@ -124,32 +123,7 @@ export function digestSession(session: string, root = SESSIONS_ROOT): TechDigest
   for (const c of loadCases(dir)) {
     const match = pos.get(`${c.file}#${c.round}`);
     if (match === undefined) throw new Error(`technique: ${session} ${c.file} r${c.round} has no replay-facts entry`);
-    const r = runCaseOracle(c);
-    const v = verifiedIndex(r, c.truth);
-    const G = new Array(r.locks.length).fill(0);
-    for (const g of r.garbageEvents) if (g.lockIndex < G.length) G[g.lockIndex] += g.amt;
-    const locks: LockLite[] = [];
-    const tspins: TSpinLock[] = [];
-    for (let k = 0; k < r.locks.length; k++) {
-      const lk = r.locks[k]!;
-      const clearedRows = [...(r.records[k]?.clearedRows ?? [])];
-      const before = k > 0 ? rowsOf(r.boards[k - 1] as any) : rowsOf(undefined);
-      const after = r.boards[k] ? rowsOf(r.boards[k] as any) : null;
-      // the row map, verified against the engine's own next board (occupancy, above the garbage)
-      let mapOk = false;
-      if (after) {
-        const g = before.map(s => s.split('').map(x => x !== '.'));
-        for (const q of lk.cells) if (q.row >= 0 && q.row < H && q.col >= 0 && q.col < W) g[q.row]![q.col] = true;
-        const cl = new Set(clearedRows);
-        const kept = g.filter((_, i) => !cl.has(i));
-        while (kept.length < H) kept.unshift(new Array(W).fill(false));
-        const pred = kept.slice(G[k]);
-        mapOk = pred.every((row, i) => row.every((x, cc) => x === (after[i]![cc] !== '.')));
-      }
-      locks.push({ piece: lk.piece, spin: lk.spin, cleared: lk.cleared,
-                   cells: lk.cells.map(q => ({ row: q.row, col: q.col })), clearedRows, garbage: G[k], mapOk });
-      if (lk.piece === 'T' && lk.spin !== 'none' && lk.cleared > 0) tspins.push({ i: k, board: before });
-    }
+    const { v, locks, tspins } = cachedTechDigest(c);
     out.push({ session, file: c.file, round: c.round, match, user: c.user, v, locks, tspins });
   }
   return out;
