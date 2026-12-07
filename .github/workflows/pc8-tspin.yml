@@ -1,13 +1,14 @@
 name: pc8-tspin
 
 # A ONE-OFF run of the 8-line Perfect Clear opener question "at least two full T-spins (TSD or TST), then the PC"
-# (yachi, 2026-12-07: 「起碼有兩個（tst或tsd), then PC?」, 「同neon 用physical limit 去跑」). For each (board, hand) of
-# pipeline/sim/pc8-rs/tspin-boards.tsv and each of the first 20 Monte-Carlo deals (default MC_SEED), pipeline/sim/pc8-rs
+# (yachi, 2026-12-07: 「起碼有兩個（tst或tsd), then PC?」, 「同neon 用physical limit 去跑」). For each (board, f) of
+# pipeline/sim/pc8-rs/tspin-boards.tsv (f = the bag-1 hold flag; only an f some no-180 bag-1 order builds is listed,
+# so t24 is out: no no-180 order builds its bag 1; PCONLY=1 runs that f alone) and each of the first 20 Monte-Carlo deals (default MC_SEED), pipeline/sim/pc8-rs
 # with TSPIN=2 NOATK=1 asks whether some play of the 14 dealt pieces holds two full T-spins clearing >= 2 lines each and
 # ends in the 8-line PC: r 0 = yes, -1 = proven no, -2 = the state budget ran out (unknown). Every prune is sound.
 #
-# Phase 1 (default): 120 tasks, 20 jobs x 3 processes at MC_BUDGET states each (16 B a state). Phase 2: pass the
-# unknown tasks in `tasks` ("board:hand:deal ...") with a larger budget and par 1.
+# Phase 1 (default): 60 tasks, 20 jobs x 3 processes at MC_BUDGET states each (16 B a state). Phase 2: list the
+# unknown tasks in pipeline/sim/pc8-rs/tspin-tasks.txt (or `tasks`) ("board:f:deal ...") with a larger budget and par 1.
 #
 # NOT a gate: nothing on schedule runs it, and nothing reads its output until a person commits a reviewed result.
 
@@ -15,7 +16,7 @@ on:
   # TEMP: push trigger so the branch can run it before the workflow exists on main; drop before merge.
   push:
     branches: [claude/project-thread-fufr8q]
-    paths: [.github/workflows/pc8-tspin.yml]
+    paths: [.github/workflows/pc8-tspin.yml, pipeline/sim/pc8-rs/tspin-tasks.txt]
   workflow_dispatch:
     inputs:
       budget:
@@ -25,7 +26,7 @@ on:
         description: processes per job
         default: "3"
       tasks:
-        description: optional "board:hand:deal ..." list (else all 120)
+        description: optional "board:f:deal ..." list (else all 60)
         default: ""
 
 permissions:
@@ -48,20 +49,24 @@ jobs:
 
       - name: Solve this job's tasks
         env:
-          BUDGET: ${{ inputs.budget || '150000000' }}
-          PAR: ${{ inputs.par || '3' }}
+          BUDGET: ${{ inputs.budget }}
+          PAR: ${{ inputs.par }}
           TASKS: ${{ inputs.tasks }}
         run: |
           mkdir -p out
           B=pipeline/sim/pc8-rs/target/release/pc8
           if [ -n "$TASKS" ]; then printf '%s\n' $TASKS > out/all.txt
+          elif [ -s pipeline/sim/pc8-rs/tspin-tasks.txt ]; then cp pipeline/sim/pc8-rs/tspin-tasks.txt out/all.txt
+            # phase 2 defaults: one process a job at the RAM limit (600M x 16 B x 1.25 = 12 GB of a 16 GB runner)
+            BUDGET=${BUDGET:-600000000}; PAR=${PAR:-1}
           else awk -F'\t' '{split($1,a,"#"); for (d = 0; d < 20; d++) print a[1] ":" $2 ":" d}' pipeline/sim/pc8-rs/tspin-boards.tsv > out/all.txt; fi
+          BUDGET=${BUDGET:-150000000}; PAR=${PAR:-3}
           awk -v j=${{ matrix.job }} '(NR-1) % 20 == j' out/all.txt > out/mine.txt
           cat out/mine.txt
           run() {
             IFS=: read -r name hand deal <<< "$1"
             awk -F'\t' -v n="$name" -v h="$hand" '{split($1,a,"#")} a[1] == n && $2 == h' pipeline/sim/pc8-rs/tspin-boards.tsv > "out/$1.in"
-            TSPIN=2 NOATK=1 MC=$((deal + 1)) MC_SKIP=$deal MC_BUDGET=$BUDGET DEAL=1 timeout 5h $B < "out/$1.in" > "out/$1.out" 2> "out/$1.err"
+            PCONLY=1 TSPIN=2 NOATK=1 MC=$((deal + 1)) MC_SKIP=$deal MC_BUDGET=$BUDGET DEAL=1 timeout 5h $B < "out/$1.in" > "out/$1.out" 2> "out/$1.err"
             echo "$1 $(grep '^deal' "out/$1.err" || echo FAILED)" >> out/result.txt
           }
           export -f run; export B BUDGET
