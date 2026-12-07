@@ -68,7 +68,9 @@ fn pcode(p: u8) -> u128 { PIECES.iter().position(|&q| q == p).map(|i| i as u128 
 struct SMemo { m: Memo, shorts: std::collections::HashSet<u128, FxBuild> }
 impl SMemo {
     /// Drop the memo between orders once it passes MEMO_CAP entries (default 14M per thread, just under a 2^24-bucket table, about 0.6 GB): a shared memo over 720
-    /// orders grows without bound (it OOM-killed 16 GB runners). Clearing changes no verdict, only how much is reused.
+    /// orders grows without bound (it OOM-killed 16 GB runners). A memo hit costs no node, so a cleared memo can only spend
+    /// more of the node budget: a count is the uncapped one while no order comes back undecided (p5u = pt3u = 0, which
+    /// emit-tst-openers-tp.py --tsd refuses otherwise).
     fn cap(&mut self) {
         static CAP: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
         let cap = *CAP.get_or_init(|| std::env::var("MEMO_CAP").ok().and_then(|s| s.parse().ok()).unwrap_or(14_000_000));
