@@ -106,41 +106,23 @@ jobs:
     # to 160-263 s, which set the run's wall. Re-measure the start offsets before removing it.
     needs: [workflow-plan]
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
+        # Three artefacts per leg (2026-12-07): ~20-runner cap, so fewer legs cut runner-seconds.
+        # Each step loops over the space-separated value; add a new session to the last leg.
         artefact:
-          - sessions/2026-07-22/report
-          - sessions/2026-07-24/report
-          - sessions/2026-07-24/proof
-          - sessions/2026-07-28/report
-          - sessions/2026-08-01/report
-          - sessions/2026-08-09/report
-          - sessions/2026-08-14/report
-          - sessions/2026-08-19/report
-          - sessions/2026-08-25/report
-          - sessions/2026-09-03/report
-          - sessions/2026-09-10/report
-          - sessions/2026-09-11/report
-          - sessions/2026-09-17/report
-          - sessions/2026-09-18/report
-          - sessions/2026-09-19/report
-          - sessions/2026-10-03/report
-          - sessions/2026-10-09/report
-          - sessions/2026-10-12/report
-          - sessions/2026-10-20/report
-          - sessions/2026-10-22/report
-          - sessions/2026-10-29/report
-          - sessions/2026-11-01/report
-          - sessions/2026-11-05/report
-          - sessions/2026-11-17/report
-          - sessions/2026-11-19/report
-          - sessions/2026-11-23/report
-          - sessions/2026-11-24/report
-          - sessions/2026-11-25/report
-          - sessions/2026-11-26/report
-          - sessions/2026-11-27/report
+          - 'sessions/2026-07-22/report sessions/2026-07-24/report sessions/2026-07-24/proof'
+          - 'sessions/2026-07-28/report sessions/2026-08-01/report sessions/2026-08-09/report'
+          - 'sessions/2026-08-14/report sessions/2026-08-19/report sessions/2026-08-25/report'
+          - 'sessions/2026-09-03/report sessions/2026-09-10/report sessions/2026-09-18/report'
+          - 'sessions/2026-09-11/report sessions/2026-09-17/report sessions/2026-09-19/report'
+          - 'sessions/2026-10-03/report sessions/2026-10-12/report sessions/2026-10-20/report'
+          - 'sessions/2026-10-09/report sessions/2026-10-22/report sessions/2026-11-17/report'
+          - 'sessions/2026-10-29/report sessions/2026-11-01/report sessions/2026-11-05/report'
+          - 'sessions/2026-11-19/report sessions/2026-11-23/report sessions/2026-11-24/report'
+          - 'sessions/2026-11-25/report sessions/2026-11-26/report sessions/2026-11-27/report'
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
@@ -238,14 +220,22 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         env:
           MUTATION: ${{ (github.event.schedule == '17 6 * * 1' || inputs.mutation) && '1' || '0' }}
-        run: bin/verify-session "${{ matrix.artefact }}"
+        run: |
+          set -euo pipefail
+          for A in ${{ matrix.artefact }}; do
+            bin/verify-session "$A"
+          done
 
       # A badge links a claim to its lemma through the proof map, and codegen
       # derives lemma names from each claim's gloss — so editing a gloss can
       # strand the link while the verifier still reports 0 errors.
       - name: Check every proof link names a lemma that exists
         if: env.INPUTS_UNCHANGED != '1'
-        run: python3 -m pipeline.check_proof_links "${{ matrix.artefact }}"
+        run: |
+          set -euo pipefail
+          for A in ${{ matrix.artefact }}; do
+            python3 -m pipeline.check_proof_links "$A"
+          done
 
       # A const no lemma reads cannot be killed by a mutation, so it inflates the
       # dataset the proofs appear to pin down. 157 dead ones shipped for weeks.
@@ -259,7 +249,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m pipeline.check_dead_consts --selftest
-          python3 -m pipeline.check_dead_consts "${{ matrix.artefact }}"
+          for A in ${{ matrix.artefact }}; do
+            python3 -m pipeline.check_dead_consts "$A"
+          done
 
       # The APM/VS records exclude short rounds (generators.QUALIFYING_MS), which
       # frees those rounds' rate constants from the record's upper bound. The
@@ -269,11 +261,14 @@ jobs:
       - name: Check short rounds' rate constants are still pinned
         if: env.INPUTS_UNCHANGED != '1'
         run: |
-          if [ -f "${{ matrix.artefact }}/claims-generated.json" ]; then
-            python3 -m pipeline.check_rate_coverage "${{ matrix.artefact }}"
-          else
-            echo "  --  ${{ matrix.artefact }} has no generated ledger"
-          fi
+          set -euo pipefail
+          for A in ${{ matrix.artefact }}; do
+            if [ -f "$A/claims-generated.json" ]; then
+              python3 -m pipeline.check_rate_coverage "$A"
+            else
+              echo "  --  $A has no generated ledger"
+            fi
+          done
 
       # check_rate_coverage and claims/equiv.py perturb facts IN PLACE and undo, instead of
       # deep-copying the tree per mutant. deepcopy could not corrupt the original; make/unmake
@@ -283,7 +278,11 @@ jobs:
       # and requires that fingerprint to catch it.
       - name: Check the in-place perturbation always restores (and that the guard can fail)
         if: env.INPUTS_UNCHANGED != '1'
-        run: bash pipeline/test_perturb.sh "${{ matrix.artefact }}"
+        run: |
+          set -euo pipefail
+          for A in ${{ matrix.artefact }}; do
+            bash pipeline/test_perturb.sh "$A"
+          done
 
       - name: Audit the input closure
         if: env.INPUTS_UNCHANGED != '1' && github.event.schedule == '41 5 * * *'
@@ -305,16 +304,22 @@ jobs:
   pipeline:
     needs: [workflow-plan]  # see verify
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        session: ['2026-07-22', '2026-07-24', '2026-07-28', '2026-08-01', '2026-08-09',
-                  '2026-08-14', '2026-08-19', '2026-08-25', '2026-09-03', '2026-09-10',
-                  '2026-09-11', '2026-09-17', '2026-09-18', '2026-09-19',
-                  '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20',
-                  '2026-10-22', '2026-10-29', '2026-11-01',
-                  '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']
+        # Up to three sessions per leg (2026-12-07), see verify; add a new session to the last leg.
+        session:
+          - '2026-07-22 2026-07-24 2026-07-28'
+          - '2026-08-01 2026-08-09 2026-08-14'
+          - '2026-08-19 2026-08-25 2026-09-03'
+          - '2026-09-10 2026-09-11 2026-09-18'
+          - '2026-09-17 2026-09-19 2026-10-09'
+          - '2026-10-03 2026-10-12 2026-10-20'
+          - '2026-10-22 2026-10-29 2026-11-17'
+          - '2026-11-01 2026-11-05 2026-11-19'
+          - '2026-11-23 2026-11-24 2026-11-25'
+          - '2026-11-26 2026-11-27'
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
@@ -338,15 +343,17 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           set -euo pipefail
-          W="sessions/${{ matrix.session }}/report"
-          before=$(sha256sum "$W/claims-generated.json" | cut -d' ' -f1)
-          python3 -m pipeline.claims.build_claims "$W/facts.json" --out "$W/claims-generated.json"
-          after=$(sha256sum "$W/claims-generated.json" | cut -d' ' -f1)
-          [ "$before" = "$after" ] || {
-            echo "FAIL: regenerating the ledger changed it — commit the new one" >&2
-            exit 1
-          }
-          echo "  ok  generated ledger reproduces byte-for-byte"
+          for S in ${{ matrix.session }}; do
+            W="sessions/$S/report"
+            before=$(sha256sum "$W/claims-generated.json" | cut -d' ' -f1)
+            python3 -m pipeline.claims.build_claims "$W/facts.json" --out "$W/claims-generated.json"
+            after=$(sha256sum "$W/claims-generated.json" | cut -d' ' -f1)
+            [ "$before" = "$after" ] || {
+              echo "FAIL: $S: regenerating the ledger changed it — commit the new one" >&2
+              exit 1
+            }
+            echo "  ok  $S: generated ledger reproduces byte-for-byte"
+          done
 
       # Every hand ledger is built from a spec-carrying module, so none of them can
       # drift from its module either. The pairing comes from `hand_ledgers`, which
@@ -358,20 +365,22 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           set -euo pipefail
-          W="sessions/${{ matrix.session }}/report"
           python3 -m pipeline.claims.build_hand --selftest
-          PAIRS=$(python3 -c "import sys;from pipeline.claims.build_hand import hand_ledgers;print('\n'.join('%s %s' % p for p in hand_ledgers(sys.argv[1])))" "$W")
-          [ -n "$PAIRS" ] || { echo "FAIL: $W has no hand ledger at all" >&2; exit 1; }
-          while read -r MOD OUT; do
-            before=$(sha256sum "$OUT" | cut -d' ' -f1)
-            python3 -m pipeline.claims.build_hand "$MOD" --facts "$W/facts.json" --out "$OUT"
-            after=$(sha256sum "$OUT" | cut -d' ' -f1)
-            [ "$before" = "$after" ] || {
-              echo "FAIL: regenerating $OUT changed it — commit the new one" >&2
-              exit 1
-            }
-            echo "  ok  $OUT reproduces byte-for-byte from $MOD"
-          done <<< "$PAIRS"
+          for S in ${{ matrix.session }}; do
+            W="sessions/$S/report"
+            PAIRS=$(python3 -c "import sys;from pipeline.claims.build_hand import hand_ledgers;print('\n'.join('%s %s' % p for p in hand_ledgers(sys.argv[1])))" "$W")
+            [ -n "$PAIRS" ] || { echo "FAIL: $W has no hand ledger at all" >&2; exit 1; }
+            while read -r MOD OUT; do
+              before=$(sha256sum "$OUT" | cut -d' ' -f1)
+              python3 -m pipeline.claims.build_hand "$MOD" --facts "$W/facts.json" --out "$OUT"
+              after=$(sha256sum "$OUT" | cut -d' ' -f1)
+              [ "$before" = "$after" ] || {
+                echo "FAIL: regenerating $OUT changed it — commit the new one" >&2
+                exit 1
+              }
+              echo "  ok  $OUT reproduces byte-for-byte from $MOD"
+            done <<< "$PAIRS"
+          done
 
       # The charts read a JSON island. It used to be hand-written, so a chart could
       # disagree with facts.json and nothing would catch it — this makes that a
@@ -386,29 +395,43 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           set -euo pipefail
-          python3 -m pipeline.build_report "sessions/${{ matrix.session }}/report" --selftest
-          python3 -m pipeline.build_report "sessions/${{ matrix.session }}/report" --check
+          for S in ${{ matrix.session }}; do
+            python3 -m pipeline.build_report "sessions/$S/report" --selftest
+            python3 -m pipeline.build_report "sessions/$S/report" --check
+          done
 
       # 約 has to mean the floored value everywhere. The generators floor by
       # construction; hand-written Cantonese and glosses are where a rounded
       # figure gets in, and 約262.6 vs 約262.5 for one integer shipped for weeks.
       - name: Check every 約-figure in hand-written text is floored
         if: env.INPUTS_UNCHANGED != '1'
-        run: python3 -m pipeline.check_prose_figures "sessions/${{ matrix.session }}/report"
+        run: |
+          set -euo pipefail
+          for S in ${{ matrix.session }}; do
+            python3 -m pipeline.check_prose_figures "sessions/$S/report"
+          done
 
       # A generated section's <style> is injected into the body, so at equal
       # specificity it beats the report's own stylesheet. 全場之最 defining
       # .rec-grid silently collapsed 建議's two columns; nothing failed.
       - name: Check no generated CSS reaches outside its region
         if: env.INPUTS_UNCHANGED != '1'
-        run: python3 -m pipeline.check_generated_css "sessions/${{ matrix.session }}/report"
+        run: |
+          set -euo pipefail
+          for S in ${{ matrix.session }}; do
+            python3 -m pipeline.check_generated_css "sessions/$S/report"
+          done
 
       # 每粒攻擊 (the `app` region): built twice byte-identical, renders the same with every
       # player name renamed (and no typed name survives), its CSS stays in #app, and no app_*
       # module rounds outside fmt — each property with a planted mutant that must be caught.
       - name: Selftest the 每粒攻擊 section
         if: env.INPUTS_UNCHANGED != '1'
-        run: python3 -m pipeline.app_section --selftest "sessions/${{ matrix.session }}/report"
+        run: |
+          set -euo pipefail
+          for S in ${{ matrix.session }}; do
+            python3 -m pipeline.app_section --selftest "sessions/$S/report"
+          done
 
       # `finesse.faults` counts fault EVENTS and `pieces` counts pieces — 1.580
       # faults per faulty piece pooled — so faults/pieces (16.83%) and the share
@@ -423,9 +446,11 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           set -euo pipefail
-          W="sessions/${{ matrix.session }}/report"
-          python3 -m pipeline.check_finesse_denominator "$W" --selftest
-          python3 -m pipeline.check_finesse_denominator "$W"
+          for S in ${{ matrix.session }}; do
+            W="sessions/$S/report"
+            python3 -m pipeline.check_finesse_denominator "$W" --selftest
+            python3 -m pipeline.check_finesse_denominator "$W"
+          done
 
       # An unresolved badge is indistinguishable from a pending one: it renders
       # ⏳ G014 pointing at an anchor that does not exist. Both ways that has
@@ -435,7 +460,11 @@ jobs:
       # only a screenshot caught it).
       - name: Check every badge citation resolves
         if: env.INPUTS_UNCHANGED != '1'
-        run: python3 -m pipeline.check_badge_links "sessions/${{ matrix.session }}/report"
+        run: |
+          set -euo pipefail
+          for S in ${{ matrix.session }}; do
+            python3 -m pipeline.check_badge_links "sessions/$S/report"
+          done
 
       # The report body is generated from prose files into marker regions; the
       # shell is all that is left in the HTML. This scans the DOCUMENT for
@@ -444,7 +473,11 @@ jobs:
       # sat there hand-written, because it was checked the other way.
       - name: Check no hand-written section survives in the body
         if: env.INPUTS_UNCHANGED != '1'
-        run: python3 -m pipeline.check_report_shell "sessions/${{ matrix.session }}/report"
+        run: |
+          set -euo pipefail
+          for S in ${{ matrix.session }}; do
+            python3 -m pipeline.check_report_shell "sessions/$S/report"
+          done
 
       # The forecast section is simulator-derived and sits OUTSIDE the proof
       # chain, so no lemma covers its numbers. This RE-RENDERS the region from
@@ -464,11 +497,13 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           set -euo pipefail
-          W="sessions/${{ matrix.session }}/report"
-          python3 -m pipeline.check_forecast_section "$W"
-          if [ -f "sessions/${{ matrix.session }}/sim/forecast-facts.json" ]; then
-            python3 -m pipeline.check_forecast_section "$W" --selftest
-          fi
+          for S in ${{ matrix.session }}; do
+            W="sessions/$S/report"
+            python3 -m pipeline.check_forecast_section "$W"
+            if [ -f "sessions/$S/sim/forecast-facts.json" ]; then
+              python3 -m pipeline.check_forecast_section "$W" --selftest
+            fi
+          done
 
       # harddrop's own opener drawings, which the named-opener table compares
       # against. Session-independent (it checks one committed file against the
@@ -514,11 +549,13 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           set -euo pipefail
-          W="sessions/${{ matrix.session }}/report"
-          python3 -m pipeline.check_opener_section "$W"
-          if [ -f "sessions/${{ matrix.session }}/sim/opener-facts.json" ]; then
-            python3 -m pipeline.check_opener_section "$W" --selftest
-          fi
+          for S in ${{ matrix.session }}; do
+            W="sessions/$S/report"
+            python3 -m pipeline.check_opener_section "$W"
+            if [ -f "sessions/$S/sim/opener-facts.json" ]; then
+              python3 -m pipeline.check_opener_section "$W" --selftest
+            fi
+          done
 
       # The 最癲一局 replay, the third quarantined section: one engine's boards,
       # no claim ids, no badges. The region must be exactly a re-render of
@@ -533,11 +570,13 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           set -euo pipefail
-          W="sessions/${{ matrix.session }}/report"
-          python3 -m pipeline.check_replay_section "$W"
-          if [ -f "sessions/${{ matrix.session }}/sim/replay-facts.json" ]; then
-            python3 -m pipeline.check_replay_section "$W" --selftest
-          fi
+          for S in ${{ matrix.session }}; do
+            W="sessions/$S/report"
+            python3 -m pipeline.check_replay_section "$W"
+            if [ -f "sessions/$S/sim/replay-facts.json" ]; then
+              python3 -m pipeline.check_replay_section "$W" --selftest
+            fi
+          done
 
       # 攻擊由邊度嚟, the fourth quarantined section: the attack-per-piece gap split by
       # clear type, window and component, from sim/attack-facts.json. The region must be
@@ -549,11 +588,13 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           set -euo pipefail
-          W="sessions/${{ matrix.session }}/report"
-          python3 -m pipeline.check_attack_section "$W"
-          if [ -f "sessions/${{ matrix.session }}/sim/attack-facts.json" ]; then
-            python3 -m pipeline.check_attack_section "$W" --selftest
-          fi
+          for S in ${{ matrix.session }}; do
+            W="sessions/$S/report"
+            python3 -m pipeline.check_attack_section "$W"
+            if [ -f "sessions/$S/sim/attack-facts.json" ]; then
+              python3 -m pipeline.check_attack_section "$W" --selftest
+            fi
+          done
 
       # 最多犯錯嘅 finesse 擺位, the fifth quarantined section: per player, the placements with the
       # most finesse fault events, from sim/finesse-facts.json. The region must be exactly a
@@ -564,11 +605,13 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           set -euo pipefail
-          W="sessions/${{ matrix.session }}/report"
-          python3 -m pipeline.check_finesse_section "$W"
-          if [ -f "sessions/${{ matrix.session }}/sim/finesse-facts.json" ]; then
-            python3 -m pipeline.check_finesse_section "$W" --selftest
-          fi
+          for S in ${{ matrix.session }}; do
+            W="sessions/$S/report"
+            python3 -m pipeline.check_finesse_section "$W"
+            if [ -f "sessions/$S/sim/finesse-facts.json" ]; then
+              python3 -m pipeline.check_finesse_section "$W" --selftest
+            fi
+          done
 
       # 行錯咗嗰一步, the sixth quarantined section: the placement after which a Perfect Clear was no
       # longer possible, from sim/pc-miss-facts.json. The region must be exactly a re-render, carry
@@ -578,11 +621,13 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           set -euo pipefail
-          W="sessions/${{ matrix.session }}/report"
-          python3 -m pipeline.check_pc_miss_section "$W"
-          if [ -f "sessions/${{ matrix.session }}/sim/pc-miss-facts.json" ]; then
-            python3 -m pipeline.check_pc_miss_section "$W" --selftest
-          fi
+          for S in ${{ matrix.session }}; do
+            W="sessions/$S/report"
+            python3 -m pipeline.check_pc_miss_section "$W"
+            if [ -f "sessions/$S/sim/pc-miss-facts.json" ]; then
+              python3 -m pipeline.check_pc_miss_section "$W" --selftest
+            fi
+          done
 
       # C-Spin 冇砌, the eighth quarantined section: holes one cell short of a C-Spin slot that
       # cold-clear, given the round's own pieces and garbage, turned into a C-Spin and the player did
@@ -593,11 +638,13 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           set -euo pipefail
-          W="sessions/${{ matrix.session }}/report"
-          python3 -m pipeline.check_cspin_miss_section "$W"
-          if python3 -c "import json,sys; sys.exit(0 if json.load(open('sessions/${{ matrix.session }}/sim/cspin-miss-facts.json'))['cases'] else 1)" 2>/dev/null; then
-            python3 -m pipeline.check_cspin_miss_section "$W" --selftest
-          fi
+          for S in ${{ matrix.session }}; do
+            W="sessions/$S/report"
+            python3 -m pipeline.check_cspin_miss_section "$W"
+            if python3 -c "import json,sys; sys.exit(0 if json.load(open('sessions/$S/sim/cspin-miss-facts.json'))['cases'] else 1)" 2>/dev/null; then
+              python3 -m pipeline.check_cspin_miss_section "$W" --selftest
+            fi
+          done
 
       # 練習卡, the seventh quarantined section: each player's first card of 行錯咗嗰一步 and of
       # finesse, picked by rule and placed under 建議. The region must be exactly a re-render, carry
@@ -608,13 +655,15 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           set -euo pipefail
-          W="sessions/${{ matrix.session }}/report"
-          python3 -m pipeline.practice_section "$W"
-          python3 -m pipeline.report_order --selftest "$W"
-          if [ -f "sessions/${{ matrix.session }}/sim/pc-miss-facts.json" ] && \
-             [ -f "sessions/${{ matrix.session }}/sim/finesse-facts.json" ]; then
-            python3 -m pipeline.practice_section "$W" --selftest
-          fi
+          for S in ${{ matrix.session }}; do
+            W="sessions/$S/report"
+            python3 -m pipeline.practice_section "$W"
+            python3 -m pipeline.report_order --selftest "$W"
+            if [ -f "sessions/$S/sim/pc-miss-facts.json" ] && \
+               [ -f "sessions/$S/sim/finesse-facts.json" ]; then
+              python3 -m pipeline.practice_section "$W" --selftest
+            fi
+          done
 
       # 定式路線同中盤手法: the night's slice of the opener route and mid-game technique artefacts,
       # placed early in the report, and 建議's tagged 「未經證明」 items written from it. The region
@@ -625,24 +674,28 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           set -euo pipefail
-          W="sessions/${{ matrix.session }}/report"
-          python3 -m pipeline.check_routes_techniques "$W"
-          if [ -f "sessions/${{ matrix.session }}/sim/opener-facts.json" ]; then
-            python3 -m pipeline.check_routes_techniques "$W" --selftest
-          fi
+          for S in ${{ matrix.session }}; do
+            W="sessions/$S/report"
+            python3 -m pipeline.check_routes_techniques "$W"
+            if [ -f "sessions/$S/sim/opener-facts.json" ]; then
+              python3 -m pipeline.check_routes_techniques "$W" --selftest
+            fi
+          done
 
       - name: Generate and verify the Dafny proofs
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           set -euo pipefail
-          W="sessions/${{ matrix.session }}/report"
-          LEDGERS=$(python3 -c "import sys;from pipeline.codegen import partition_spec_ledgers,session_ledgers;print(' '.join(partition_spec_ledgers(session_ledgers(sys.argv[1]))[0]))" "$W")
-          echo "ledgers: $LEDGERS"
-          python3 -m pipeline.codegen "$W/facts.json" \
-            --claims $LEDGERS --outdir "$RUNNER_TEMP/dfy"
-          out=$(dafny verify "$RUNNER_TEMP/dfy/Facts.dfy" "$RUNNER_TEMP/dfy/Claims.dfy" --cores 4 2>&1 | tail -1)
-          echo "$out"
-          case "$out" in *"0 errors"*) ;; *) exit 1 ;; esac
+          for S in ${{ matrix.session }}; do
+            W="sessions/$S/report"
+            LEDGERS=$(python3 -c "import sys;from pipeline.codegen import partition_spec_ledgers,session_ledgers;print(' '.join(partition_spec_ledgers(session_ledgers(sys.argv[1]))[0]))" "$W")
+            echo "ledgers: $LEDGERS"
+            python3 -m pipeline.codegen "$W/facts.json" \
+              --claims $LEDGERS --outdir "$RUNNER_TEMP/dfy/$S"
+            out=$(dafny verify "$RUNNER_TEMP/dfy/$S/Facts.dfy" "$RUNNER_TEMP/dfy/$S/Claims.dfy" --cores 4 2>&1 | tail -1)
+            echo "$out"
+            case "$out" in *"0 errors"*) ;; *) exit 1 ;; esac
+          done
 
       # The generated ledger's lemmas are not committed, so its proof map can only
       # be checked against the directory they were just generated into.
@@ -650,17 +703,23 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           set -euo pipefail
-          W="sessions/${{ matrix.session }}/report"
-          if [ ! -f "$W/claims-generated-proof-map.json" ]; then
-            echo "  --  $W has one map covering every ledger; the verify job checks it"
-            exit 0
-          fi
-          python3 -m pipeline.check_proof_links "$W" \
-            --map claims-generated-proof-map.json --dafny-dir "$RUNNER_TEMP/dfy"
+          for S in ${{ matrix.session }}; do
+            W="sessions/$S/report"
+            if [ ! -f "$W/claims-generated-proof-map.json" ]; then
+              echo "  --  $W has one map covering every ledger; the verify job checks it"
+              continue
+            fi
+            python3 -m pipeline.check_proof_links "$W" \
+              --map claims-generated-proof-map.json --dafny-dir "$RUNNER_TEMP/dfy/$S"
+          done
 
       - name: Mutation-test the generated proofs
         if: env.INPUTS_UNCHANGED != '1' && (github.event.schedule == '17 6 * * 1' || inputs.mutation)
-        run: bash pipeline/mutation_test.sh "$RUNNER_TEMP/dfy" 12
+        run: |
+          set -euo pipefail
+          for S in ${{ matrix.session }}; do
+            bash pipeline/mutation_test.sh "$RUNNER_TEMP/dfy/$S" 12
+          done
 
       # cvc5 is the SECOND solver: independently implemented from Z3, checking the
       # same committed .smt2. Pinned by sha256 — the same hash cvc5's own Homebrew
@@ -704,8 +763,11 @@ jobs:
       - name: Check the SMT-LIB artefact (regenerates, then solves and mutates)
         if: env.INPUTS_UNCHANGED != '1'
         run: |
-          python3 -m pipeline.check_smt "sessions/${{ matrix.session }}/report" \
-            --regen --mutate 96
+          set -euo pipefail
+          for S in ${{ matrix.session }}; do
+            python3 -m pipeline.check_smt "sessions/$S/report" \
+              --regen --mutate 96
+          done
 
       - name: Audit the input closure
         if: env.INPUTS_UNCHANGED != '1' && github.event.schedule == '41 5 * * *'
