@@ -76,12 +76,14 @@ def gates(date):
             line = line.strip()
             if not line.startswith("python3 -m pipeline.") or line.endswith("\\"):
                 continue
-            if not ("$W" in line or "matrix.session" in line):
+            if not ("$W" in line or "$S" in line or "matrix.session" in line):
                 continue
             if any(tok in line for tok in EXCLUDE):
                 continue
             line = (line.replace("${{ matrix.session }}", date)
-                        .replace('"$W"', W).replace("$W", W))
+                        .replace('"$W"', W))
+            line = re.sub(r"\$W\b", W, line)
+            line = re.sub(r"\$S\b", date, line)
             if "${{" in line or "$" in line:
                 raise SystemExit(f"session-loop: cannot resolve {line!r} from step {step.name!r}")
             argv = shlex.split(line)

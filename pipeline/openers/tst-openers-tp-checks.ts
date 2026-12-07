@@ -13,9 +13,28 @@
  *   (g) the HELD boards (six pieces IJLOSZ, the T in hold, names h<i>, after every placed board t<i>): cheap shapes re-run with
  *       FIXED+LASTONLY equal `built1` on every held board listing them, and every held original-shape `built1` is a count the
  *       committed analysis/tst-openers.json holds (its `fixed.cums`), checked without cargo.
- * (d)-(f) build the crate on first use and skip loudly without cargo. Run: bun test pipeline/openers/tst-openers-tp.test.ts
+ * (d)-(f) build the crate on first use and skip loudly without cargo. Run: bun test pipeline/openers/tst-openers-tp-
+ * (the four files tst-openers-tp-{inv,mut,fam,rest}.test.ts each register one part of the tests collected here).
  */
-import { test, expect } from 'bun:test';
+import { test as bunTest, expect } from 'bun:test';
+
+// The tests below are COLLECTED, not registered: four files (tst-openers-tp-{inv,mut,fam,rest}.test.ts) each register a
+// part, so bun's --shard round-robin can put the slow ones on different shards (one file runs its tests serially, and
+// this one took about three minutes). Every test lands in exactly one file; `register` throws if a part claims none.
+type Def = { conc: boolean; name: string; fn: (...a: any[]) => any; timeout?: number };
+const DEFS: Def[] = [];
+const test = Object.assign(
+  (name: string, fn: Def['fn'], timeout?: number) => { DEFS.push({ conc: false, name, fn, timeout }); },
+  { concurrent: (name: string, fn: Def['fn'], timeout?: number) => { DEFS.push({ conc: true, name, fn, timeout }); } },
+);
+/** The parts: 'inv' (a) and (b), 'mut' (c), 'fam' (h), 'rest' everything else. */
+export const PART_OF = (name: string): string =>
+  /^\((a|b)\)/.test(name) ? 'inv' : name.startsWith('(c)') ? 'mut' : name.startsWith('(h)') ? 'fam' : 'rest';
+export function register(part: string) {
+  const mine = DEFS.filter((d) => PART_OF(d.name) === part);
+  if (!mine.length) throw new Error(`no test in part ${part}`);
+  for (const d of mine) (d.conc ? bunTest.concurrent : bunTest)(d.name, d.fn, d.timeout);
+}
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
@@ -498,6 +517,7 @@ test('(h) every family figure is recomputed from the boards and the first-bag ve
   const byName = new Map<string, any>(ALL.map((b: any) => [b.name, b]));
   // the vectors and tables are the module-level VEC / STAT over POOL (the same boards in the same order),
   // computed once for this test and (j) rather than twice
+  setsInit();
   expect(POOL.map((b: any) => b.name)).toEqual(ALL.map((b: any) => b.name));
   const vec = new Map<string, Uint8Array>(), tab = new Map<string, any>();
   for (const [i, b] of ALL.entries()) {
@@ -658,15 +678,21 @@ const CIDX = new Map<string, number>(CANDS.map((c, n) => [c.join(','), n] as [st
 const unionOf = (cs: number[][]) => [...new Set(cs.flat())].sort((a, b) => a - b);
 /** every board's vector, flat: board i is VEC[i] = V.subarray(i * B, (i + 1) * B). */
 const NB = POOL.length;
-const V = new Uint8Array(NB * B);
-const VEC: Uint8Array[] = POOL.map((b: any, i: number) => vecU8(b.name, V.subarray(i * B, (i + 1) * B)));
-const STAT = POOL.map((b: any, i: number) => tables(b, VEC[i]!));
+// Built on first use (setsInit), not at import: four test files import this module and only the 'rest' and 'fam' parts read them.
+let V: Uint8Array, VEC: Uint8Array[], STAT: any[];
+function setsInit() {
+  if (STAT) return;
+  V = new Uint8Array(NB * B);
+  VEC = POOL.map((b: any, i: number) => vecU8(b.name, V.subarray(i * B, (i + 1) * B)));
+  STAT = POOL.map((b: any, i: number) => tables(b, VEC[i]!));
+}
 /** Per-budget tables over every board, flat: for board i and first-bag cost code c (0..INFEAS), index i * 11 + c.
  * KT is the key J*8192+built, or -1 when the code is not built in the budget (c > lim); JT and BT are J and built for the
  * code, whether or not it is built (only read once the key is >= 0). Computed here from the per-code tables with this
  * file's own cost rule; nothing of size boards x orders beyond the vectors themselves is held. */
 type Tab = { KT: Float64Array; JT: Float64Array; BT: Float64Array };
 function tabFor(bk: string): Tab {
+  setsInit();   // every reader of V and STAT goes through a table built here first
   const lim = bk === 'inf' ? INFEAS - 1 : Number(bk);
   const W = INFEAS + 1;
   const KT = new Float64Array(NB * W), JT = new Float64Array(NB * W), BT = new Float64Array(NB * W);
@@ -889,6 +915,7 @@ test('(j) cross-crate: the tst-sets binary on input built here reproduces the ar
   const r0 = Bun.spawnSync(['cargo', 'build', '--release', '--locked', '--quiet', '--manifest-path', join(SETS_CRATE, 'Cargo.toml')], { stderr: 'pipe' });
   const bin = join(SETS_CRATE, 'target', 'release', 'tst-sets');
   if (r0.exitCode !== 0 || !existsSync(bin)) { console.warn('SKIPPED (j): cargo is unavailable or tst-sets failed to build; the sets are NOT re-run through the crate'); return; }
+  setsInit();
   const lines = POOL.map((b: any, i: number) => {
     const raw = inflateSync(Buffer.from(B1.vectors[b.name] ?? X.vectors[b.name], 'base64')).toString();
     const f = BKEYS.map((bk) => `${STAT[i].out[bk][0].slice(0, INFEAS).join(',')}/${STAT[i].out[bk][1].slice(0, INFEAS).join(',')}`);

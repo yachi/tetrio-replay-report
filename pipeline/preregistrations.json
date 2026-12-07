@@ -6,7 +6,7 @@
     "hypothesis": "paired AUC, winner vs loser, of rows cleared per piece over locks whose PRE-lock board carries at least one garbage row, over the verified prefix; one-sided, winner higher",
     "estimand_entry": "pipeline/sim/board-metrics.ts",
     "board_source": "runCaseOracle",
-    "pinned_commit": "4070f30d7af7b9cf1c47eabbb361bd2ef3fe115e",
+    "pinned_commit": "ea15d8ff0152a3bed4239104b28e6503d5d8c007",
     "pinned_on": "2026-11-16",
     "unblinding": [
       "CLAUDE.md publishes the UNCONDITIONAL per-piece DS paired AUC for both banked sessions (08-09: 66.0, 08-14: 70.2). That is not the registered estimand — the registered one conditions on garbage being on the pre-lock board — but the two are correlated, so the bank is partially unblinded and the confirmatory test must be reported as such.",
@@ -128,6 +128,20 @@
         "why": "Speed (yachi: port the rest to Rust). THE RELEVANT FACT FOR THIS REGISTRATION is that the change is inert: `forecast.ts` is in the closure only through `pairs.ts`, from which `board-metrics.ts` imports `auc`, `exactSignP` and `decideWinner`, none of which calls into `forecast.ts`; every session's `forecast-facts.json` and `replay-facts.json` re-emitted byte-identical; and `oracle-native.test.ts` still holds `runCaseOracle`'s result equal to the TS reference. The closure scan follows TS/JS imports only, so the Rust sources are outside it. `board-metrics.ts` is untouched and the registered estimand has still never been computed on a banked session.",
         "pin_from": "58af1888bb54bb31cc11dd765624fb0dfc683d93",
         "pin_to": "4070f30d7af7b9cf1c47eabbb361bd2ef3fe115e"
+      },
+      {
+        "date": "2026-12-07",
+        "what": "The estimand's import closure moved in two files: `oracle-cache.ts` gained `cachedCaseValue` and its warm step now also warms a per-case technique digest, imported dynamically from the new `technique-digest.ts` (the technique matcher's per-case digest, moved out of `technique-facts.ts`). All sessions stay classified as they were.",
+        "why": "CI speed (yachi: cut the suite to its physical limit, with Neon). THE RELEVANT FACT FOR THIS REGISTRATION is that the change is inert: the oracle replay and its cache key are unchanged, `technique-digest.ts` is reached only from `warmOne`, which `board-metrics.ts` never calls, and every technique artefact re-emitted identical outside its md5 lines. `board-metrics.ts` is untouched and the registered estimand has still never been computed on a banked session.",
+        "pin_from": "4070f30d7af7b9cf1c47eabbb361bd2ef3fe115e",
+        "pin_to": "a319dbbdad1513a2212a4e61a42a0e921d346dcc"
+      },
+      {
+        "date": "2026-12-07",
+        "what": "The estimand's import closure lost `technique-digest.ts`: `oracle-cache.ts`'s warm step no longer warms the per-case technique digest (it is filled on first use instead).",
+        "why": "CI speed (yachi, with Neon): warming the digest cost each typescript shard 12-26 s and did not shorten the suite. THE RELEVANT FACT FOR THIS REGISTRATION is that the change is inert: the oracle replay and its cache key are unchanged, and `board-metrics.ts` never called the warm step. `board-metrics.ts` is untouched and the registered estimand has still never been computed on a banked session.",
+        "pin_from": "a319dbbdad1513a2212a4e61a42a0e921d346dcc",
+        "pin_to": "ea15d8ff0152a3bed4239104b28e6503d5d8c007"
       }
     ]
   }

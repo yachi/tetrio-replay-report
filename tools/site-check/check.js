@@ -1,6 +1,10 @@
 // Drive the rendered Pages site in a real browser and fail on what only a browser can see.
 //
-//   node tools/site-check/check.js <site-dir> [--shots <dir>] [--jobs N]
+//   node tools/site-check/check.js <site-dir> [--shots <dir>] [--jobs N] [--only <page,...>]
+//
+// --only opens just the named pages (selftest.js passes the pages it plants and the pages their
+// links need): a link to an unopened page is checked for existence only, and the 中盤 case-link
+// step may find none. CI's full run (no --only) is the control for both.
 //
 // <site-dir> is a `bin/build-docs --out <dir>` render (CI: the docs job's _site, before it is
 // uploaded). It is served over http on 127.0.0.1, so what is checked is the bytes `deploy` publishes.
@@ -28,6 +32,7 @@ const root = path.resolve(args[0] || '');
 const opt = (k) => { const i = args.indexOf(k); return i < 0 ? null : args[i + 1]; };
 const shots = opt('--shots');
 const jobs = +(opt('--jobs') || 4);
+const only = opt('--only') ? opt('--only').split(',').filter(Boolean) : null;
 if (!args[0] || !fs.existsSync(path.join(root, 'index.html'))) {
   console.error('usage: node tools/site-check/check.js <site-dir> [--shots <dir>] [--jobs N]');
   process.exit(2);
@@ -98,7 +103,9 @@ async function open(ctx, base, rel) {
   // Never leave the host: a ▶ 影片 link or any other off-site navigation is answered empty.
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.fulfill({ status: 204, body: '' }));
 
-  const pages = fs.readdirSync(root).filter((f) => f.endsWith('.html')).sort();
+  const all = fs.readdirSync(root).filter((f) => f.endsWith('.html')).sort();
+  for (const p of only || []) if (!all.includes(p)) { console.error(`--only names a page the site does not have: ${p}`); process.exit(2); }
+  const pages = only ? all.filter((p) => only.includes(p)) : all;
   const ids = new Map();      // page -> Set of ids
   const replays = new Map();  // replay page -> Set of "m<pos>r<round>" labels
   const cases = new Map();    // route / demo page -> Set of case keys its scp-data holds
@@ -244,7 +251,7 @@ async function open(ctx, base, rel) {
         n++;
       }
     }
-    if (!n) fail('site', 'no 中盤 page links a replay position');
+    if (!n && !only) fail('site', 'no 中盤 page links a replay position');
     console.log(`opened ${n} case links from ${tech.length} pages`);
   }
 

@@ -19,9 +19,9 @@
  },
  "inputs": {
   "pipeline/openers/cutcopy-technique.json": "baa922715bf9150a0ab6775fe35fe71a",
-  "analysis/cutcopy-facts.json": "630b7af380c2c1436cfe402099be5c5d",
-  "analysis/cutcopy-selfplay.json": "4da123b8430eb67029005ede0bc33db9",
-  "analysis/cutcopy-own.json": "1e13b16ea3ea6614c222b83465793fa3",
+  "analysis/cutcopy-facts.json": "f699f6c985852dd4fd2a989984e7873d",
+  "analysis/cutcopy-selfplay.json": "117b04e5f8a6ea638b5ba66b6dabb84e",
+  "analysis/cutcopy-own.json": "48f2582bb49ddda4bd292a7e99aeab8f",
   "sessions/2026-10-20/sim/replay-facts.json": "4505c50f34a94541c2c0ee0c30f6c9f4",
   "sessions/2026-11-01/sim/replay-facts.json": "2957aa454c78787ee02e47ba557c71b7"
  },
@@ -29,7 +29,7 @@
   "pipeline/sim/cutcopy-drills.ts": "d2c854aaf63c588d60698c591bd95efc",
   "pipeline/sim/emit-cutcopy-drills.ts": "2098ccb241d6ce4fa36fdfbe90c9ce0b",
   "pipeline/cutcopy_practice_engine.js": "193f0a99162b65ab948e392af368e1a9",
-  "pipeline/sim/technique-facts.ts": "2e80fa0e35e7f8ba51d8148d62ef65c8",
+  "pipeline/sim/technique-facts.ts": "2ab336f3a28d5443c20833d0356ef0e5",
   "pipeline/sim/emit-replay.ts": "2acf99b059380595cc3fa14df268e8bb"
  },
  "sessions": [

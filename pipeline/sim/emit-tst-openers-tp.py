@@ -7,7 +7,7 @@ The counter is `pipeline/sim/tst2bag-tp-rs` (binary `tst2bag-tp`; a sibling of `
 hold, `held == "T"`; names h<i>, listed after every placed board). Both kinds are counted by the same method and ranked together. The ranking counts, for each board, the 5040^2 dealt orders of bags 1 and 2 that
 finish on ANY of the 246 shapes (127 transcribed + 119 mirrors) holding that board, and the bag-3 Perfect Clear chance
 of the leftover (`p5`, out of 5040). Everything below is offline (about 1.5 h on 4 cores) and never runs in CI;
-`tst-openers-tp.test.ts` re-runs a pinned cheap subset and checks the artefact's invariants.
+`tst-openers-tp-checks.ts` (run through `tst-openers-tp-*.test.ts`) re-runs a pinned cheap subset and checks the artefact's invariants.
 
   B=pipeline/sim/tst2bag-tp-rs/target/release/tst2bag-tp ; E=pipeline/sim/emit-tst-openers-tp.py ; W=/tmp/tp3
 
@@ -915,11 +915,18 @@ def validate_families(art):
     assert fams["complete"] is True
     bs = {b["name"]: b for b in art["boards"] + x["boards"]}
     order = {n: i for i, n in enumerate(bs)}
+    jmemo = {}
+
+    def jt(v, bk):   # each board's joint at a budget, once: the sandwiches below ask for it per family it sits in
+        r = jmemo.get((v, bk))
+        if r is None:
+            r = jmemo[(v, bk)] = joint(bs[v]["cum"][bk], bs[v]["classes"])
+        return r
     for f in fams["list"]:
         assert len(f["variants"]) >= 2 and f["variants"] == sorted(f["variants"], key=order.get)
         assert f["variants"][0] in order and order[f["variants"][0]] < len(art["boards"]), "a family with no kept variant"
         for bk in BKEYS:
-            js = [joint(bs[v]["cum"][bk], bs[v]["classes"]) for v in f["variants"]]
+            js = [jt(v, bk) for v in f["variants"]]
             bl = [built_of(bs[v]["cum"][bk]) for v in f["variants"]]
             jf, bf = Fraction(f["num"][bk][1], N2 * B), Fraction(f["num"][bk][0], N2)
             assert max(js) <= jf <= min(1, sum(js)), f"{f['variants']} {bk}: joint sandwich"
@@ -928,7 +935,7 @@ def validate_families(art):
             # `both`: the variants and their mirror boards; a superset of each hand's options, so at least either hand's joint
             bv = f["both"]["variants"]
             jb = Fraction(f["both"]["num"][bk][1], N2 * B)
-            js2 = [joint(bs[v]["cum"][bk], bs[v]["classes"]) for v in bv]
+            js2 = [jt(v, bk) for v in bv]
             hands = [jf] + ([Fraction(fams["list"][f["mirror"]]["num"][bk][1], N2 * B)] if f["mirror"] is not None else [])
             assert max(hands) <= jb <= min(1, sum(js2)), f"{bv} {bk}: both sandwich"
             assert sum(f["both"]["pick"][bk]) <= B
@@ -936,7 +943,7 @@ def validate_families(art):
         a, m = (bs[n] for n in p["boards"])
         assert a["mirror"] == m["name"] and m["mirror"] == a["name"]
         for bk in BKEYS:
-            ja, jm = joint(a["cum"][bk], a["classes"]), joint(m["cum"][bk], m["classes"])
+            ja, jm = jt(a["name"], bk), jt(m["name"], bk)
             jp = Fraction(p["num"][bk][1], N2 * B)
             assert max(ja, jm) <= jp <= min(1, ja + jm), f"{p['boards']} {bk}: pair sandwich"
             assert sum(p["pick"][bk]) <= B
@@ -1229,14 +1236,22 @@ def b1_build(art, jsonl):
             "vectors": {n: base64.b64encode(zlib.compress(v.encode(), 9)).decode() for n, v in sorted(vec.items())}}
 
 
+_B1V = {}
+
+
 def b1_vectors(b1):
-    """{board: bytes of B cost codes 0..INFEAS} (stdlib only: CI installs no numpy)."""
+    """{board: bytes of B cost codes 0..INFEAS} (stdlib only: CI installs no numpy). Decoded once per b1 object (held, so
+    its id cannot be reused); each call gets its own dict, since callers update it, sharing the immutable bytes."""
+    hit = _B1V.get(id(b1))
+    if hit is not None:
+        return dict(hit[0])
     out = {}
     for n, z in b1["vectors"].items():
         v = zlib.decompress(base64.b64decode(z)).decode()
         assert len(v) == B
         out[n] = decode_costs(v)
-    return out
+    _B1V[id(b1)] = (out, b1)
+    return dict(out)
 
 
 _COSTS = bytes.maketrans(b".0123456789", bytes([INFEAS] + list(range(10))))
@@ -1339,6 +1354,34 @@ def layouts_of(bs, nkept):
     return out
 
 
+def column_counts(vs):
+    """collections.Counter(zip(*vs)) over equal-length byte strings of codes 0..INFEAS, counted at C speed: each vector is
+    spread into 64-bit lanes (one slice assignment), the lanes are summed as one big integer in base INFEAS + 1 (no lane
+    carries, since (INFEAS + 1) ** len(vs) < 2 ** 64), and the lanes are counted through a memoryview. Same keys, same counts
+    and the same first-occurrence order as the Counter it replaces; more vectors than a lane holds fall back to it."""
+    base = INFEAS + 1
+    if len(vs) == 0 or base ** len(vs) >= 1 << 64:
+        return collections.Counter(zip(*vs))
+    n = len(vs[0])
+    lo = 0 if sys.byteorder == "little" else 7
+    acc, m = 0, 1
+    for v in vs:
+        assert len(v) == n
+        buf = bytearray(8 * n)
+        buf[lo::8] = v
+        acc += int.from_bytes(buf, sys.byteorder) * m
+        m *= base
+    lanes = collections.Counter(memoryview(acc.to_bytes(8 * n, sys.byteorder)).cast("Q"))
+    out = {}
+    for key, w in lanes.items():
+        cols = []
+        for _ in vs:
+            key, d = divmod(key, base)
+            cols.append(d)
+        out[tuple(cols)] = w
+    return out
+
+
 def families_of(art, b1, x=None):
     """The families object recomputed from the boards, the b1 vectors and (schema /5) the extra boards with their own vectors:
     per layout its variants' figures under the policy, and `both`, the same policy over the variants and their mirror boards
@@ -1360,9 +1403,7 @@ def families_of(art, b1, x=None):
         for bk in BKEYS:       # a one-board family reproduces the board's own figures: the policy identity
             J, Bt = tabs[b["name"]][bk]
             v = vec[b["name"]]
-            cnt = [0] * (INFEAS + 1)
-            for c in v:
-                cnt[c] += 1
+            cnt = [v.count(c) for c in range(INFEAS + 1)]
             assert sum(cnt[s] * Bt[s] for s in range(INFEAS + 1)) == b["cum"][bk][-1], f"{b['name']} {bk}: built identity"
             assert sum(cnt[s] * J[s] for s in range(INFEAS + 1)) == joint(b["cum"][bk], b["classes"]) * N2 * B, \
                 f"{b['name']} {bk}: pc3 identity"
@@ -1371,8 +1412,7 @@ def families_of(art, b1, x=None):
         """Per budget, each first-bag order picks the available variant with the largest J*8192 + built (ties to the
         earlier one); an order no variant can build adds nothing. Stdlib only: CI installs no numpy."""
         num, pick = {}, {}
-        vs = [vec[n] for n in nm]
-        cnt = collections.Counter(zip(*vs))  # identical first-bag-order columns pick identically
+        cnt = column_counts([vec[n] for n in nm])  # identical first-bag-order columns pick identically
         for bk in BKEYS:
             lim = INFEAS - 1 if bk == "inf" else int(bk)
             keys = [[(tabs[n][bk][0][s] * 8192 + tabs[n][bk][1][s]) if s <= lim else -1 for s in range(INFEAS + 1)]
@@ -1684,21 +1724,33 @@ def sets_crate_md5():
     return h.hexdigest()
 
 
+_EDGE = []
+
+
 def edge_excluded():
-    """(rule, sorted names) of the pooled boards the learn-these-boards search leaves out: any live class ends on a TST
+    """Memoised: it loads the page's inputs, and the sets check asks for it more than once. (rule, sorted names) of the pooled boards the learn-these-boards search leaves out: any live class ends on a TST
     against the wall (the page's own edge_cspin, so the page and the search agree on the set)."""
-    sys.path.insert(0, str(ROOT))
-    from pipeline import tst_openers_tp_page as P
-    art, cat = P.load_inputs(tag=TAG)
-    return P.EDGE_RULE, sorted(b["name"] for b in art["boards"] + art["xboards"] if P.edge_cspin(cat, b))
+    if not _EDGE:
+        sys.path.insert(0, str(ROOT))
+        from pipeline import tst_openers_tp_page as P
+        art, cat = P.load_inputs(tag=TAG)
+        _EDGE.append((P.EDGE_RULE, sorted(b["name"] for b in art["boards"] + art["xboards"] if P.edge_cspin(cat, b))))
+    return _EDGE[0]
+
+
+_TABLES = {}
 
 
 def board_tables(art, b1, pt=None, exclude=()):
-    """{name: {bk: (J[0..10], Bt[0..10])}} and {name: b1 vector (numpy uint8, INFEAS for '.')}. `pt` {name: per-class p vector}
+    """Memoised per (art, b1, pt, exclude) object, because the sets check builds the same tables for its input lines and its
+    numpy recount; callers only read them. {name: {bk: (J[0..10], Bt[0..10])}} and {name: b1 vector (numpy uint8, INFEAS for '.')}. `pt` {name: per-class p vector}
     swaps the objective (default: each class's p5); a board in `exclude` gets all-zero tables, so no order ever picks it."""
+    exclude = frozenset(exclude)                  # once: an iterator would be spent by the key
+    ck = (id(art), id(b1), id(pt), exclude)
+    if ck in _TABLES:
+        return _TABLES[ck][0]
     vec = b1_vectors(b1)
     zero = {bk: ([0] * (INFEAS + 1), [0] * (INFEAS + 1)) for bk in BKEYS}
-    exclude = set(exclude)
     out = {}
     for b in art["boards"]:
         if b["name"] in exclude:
@@ -1708,6 +1760,7 @@ def board_tables(art, b1, pt=None, exclude=()):
             out[b["name"]] = zero
         else:
             out[b["name"]] = j_tables(b, solve_D(b["cum"], vec[b["name"]]), None if pt is None else pt[b["name"]])
+    _TABLES[ck] = ((out, vec), (art, b1, pt))     # the inputs are held so their ids cannot be reused while cached
     return out, vec
 
 
@@ -1915,9 +1968,14 @@ def sets_check_equal_cmd(args):
     sets_check_pairs(art["boards"], raw)
     bk = args.sets_check_equal
     assert bk in BKEYS, "budget is one of " + " ".join(BKEYS)
-    nat = sets_check_native(raw, lines, bk)
-    tasks, _ = sets_check_obj(art, b1, raw, None)
-    ref = dict(tasks)[bk]()
+    from concurrent.futures import ThreadPoolExecutor
+    # one Rust check (it builds the crate) beside the numpy recount; the altered runs after it, one at a time, so their copies
+    # of the run are not held at the peak (four processes at once ran out of memory)
+    with ThreadPoolExecutor(1) as ex:
+        fnat = ex.submit(sets_check_native, raw, lines, bk)
+        tasks, _ = sets_check_obj(art, b1, raw, None)
+        ref = dict(tasks)[bk]()
+        nat = fnat.result()
     assert nat[bk] == ref, f"native and numpy notes differ at budget {bk}: {nat[bk]!r} vs {ref!r}"
     muts = {}
     m = copy.deepcopy(raw); m["budgets"][bk]["exact"][1]["pc3"] += 1; muts["set value"] = m
@@ -2009,20 +2067,30 @@ def sets_check_obj(art, b1, raw, pt):
                 np.maximum(row, bkey(q), out=row)
             key[c] = row
         # dominance, pointwise: every listed claim, and no non-listed board is dominated
+        ksum = key.sum(1)                                         # each key < 2^38 (J <= 5040^2, shifted 13), times 5040 orders < 2^51: no int64 overflow
         dom = {u: v for u, v in r["dominated"]}
         assert len(dom) == len(r["dominated"])
 
-        def dominated_by(v, u):
-            return bool((key[v] >= key[u]).all()) and (bool((key[v] != key[u]).any()) or v < u)
+        def dominators(u, among):
+            """Every w in `among` (w != u) with key[w] >= key[u] at every order and either key[w] != key[u] somewhere or w < u,
+            ascending. The >= test runs a column block at a time over the survivors of the blocks before it, so a candidate
+            that fails early is never compared again; the answer is the whole-row test's, not a sample's."""
+            c = among[(among != u) & (ksum[among] >= ksum[u])]   # >= everywhere forces a row sum >= u's: a necessary cut
+            ku = key[u]
+            for lo in range(0, B, 128):
+                if not c.size:
+                    return c
+                c = c[(key[c, lo:lo + 128] >= ku[lo:lo + 128]).all(1)]
+            return c[(ksum[c] > ksum[u]) | (c < u)]   # given >= everywhere, a row differs somewhere iff its sum is larger
         reduced = [i for i in range(n) if i not in dom]
         assert len(reduced) == r["reduced"]
+        red_a = np.array(reduced, dtype=np.int64)
         for u, v in dom.items():
-            assert v in reduced and dominated_by(v, u), f"dominance claim {u} <- {v} fails ({bk})"
-            assert not any(dominated_by(w, u) for w in reduced if w < v), f"dominator of {u} is not the earliest ({bk})"
+            d = dominators(u, red_a)
+            assert v in reduced and v in d, f"dominance claim {u} <- {v} fails ({bk})"
+            assert d.min() == v, f"dominator of {u} is not the earliest ({bk})"
         for u in reduced:
-            ge = (key >= key[u]).all(1) & (((key != key[u]).any(1)) | (pos < u))
-            ge[u] = False
-            assert not ge.any(), f"board {u} is dominated but not listed ({bk})"
+            assert not dominators(u, pos).size, f"board {u} is dominated but not listed ({bk})"
         red = np.array(reduced)
 
         def setval(s):

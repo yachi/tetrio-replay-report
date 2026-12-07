@@ -84,8 +84,9 @@
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { loadCases, runCaseOracle, verifiedIndex } from './verified-prefix.ts';
+import { loadCases } from './verified-prefix.ts';
 import { WINDOW_PIECES } from './opener-window.ts';
+import { cachedTechDigest } from './technique-digest.ts';
 import { md5Files, corpus, SESSIONS_ROOT } from './route-facts.ts';
 import type { TechniqueProfile, SpinKind } from './technique-profile.ts';
 
@@ -111,8 +112,6 @@ export interface TechDigest {
   tspins: TSpinLock[];
 }
 
-const rowsOf = (b: any[][] | undefined): string[] =>
-  b ? b.map(r => r.map((x: any) => x == null ? '.' : String(x)).join('')) : Array(H).fill('.'.repeat(W));
 
 /** One session through the oracle, reduced to what the matcher reads. Technique-independent. */
 export function digestSession(session: string, root = SESSIONS_ROOT): TechDigest[] {
@@ -124,32 +123,7 @@ export function digestSession(session: string, root = SESSIONS_ROOT): TechDigest
   for (const c of loadCases(dir)) {
     const match = pos.get(`${c.file}#${c.round}`);
     if (match === undefined) throw new Error(`technique: ${session} ${c.file} r${c.round} has no replay-facts entry`);
-    const r = runCaseOracle(c);
-    const v = verifiedIndex(r, c.truth);
-    const G = new Array(r.locks.length).fill(0);
-    for (const g of r.garbageEvents) if (g.lockIndex < G.length) G[g.lockIndex] += g.amt;
-    const locks: LockLite[] = [];
-    const tspins: TSpinLock[] = [];
-    for (let k = 0; k < r.locks.length; k++) {
-      const lk = r.locks[k]!;
-      const clearedRows = [...(r.records[k]?.clearedRows ?? [])];
-      const before = k > 0 ? rowsOf(r.boards[k - 1] as any) : rowsOf(undefined);
-      const after = r.boards[k] ? rowsOf(r.boards[k] as any) : null;
-      // the row map, verified against the engine's own next board (occupancy, above the garbage)
-      let mapOk = false;
-      if (after) {
-        const g = before.map(s => s.split('').map(x => x !== '.'));
-        for (const q of lk.cells) if (q.row >= 0 && q.row < H && q.col >= 0 && q.col < W) g[q.row]![q.col] = true;
-        const cl = new Set(clearedRows);
-        const kept = g.filter((_, i) => !cl.has(i));
-        while (kept.length < H) kept.unshift(new Array(W).fill(false));
-        const pred = kept.slice(G[k]);
-        mapOk = pred.every((row, i) => row.every((x, cc) => x === (after[i]![cc] !== '.')));
-      }
-      locks.push({ piece: lk.piece, spin: lk.spin, cleared: lk.cleared,
-                   cells: lk.cells.map(q => ({ row: q.row, col: q.col })), clearedRows, garbage: G[k], mapOk });
-      if (lk.piece === 'T' && lk.spin !== 'none' && lk.cleared > 0) tspins.push({ i: k, board: before });
-    }
+    const { v, locks, tspins } = cachedTechDigest(c);
     out.push({ session, file: c.file, round: c.round, match, user: c.user, v, locks, tspins });
   }
   return out;
@@ -265,13 +239,26 @@ export function windowMatch(board: string[], cells: Cell[], P: Prepared,
 /** The `t_overlap` ablation: no anchor. Any placement of the window (as drawn or mirrored) that
  *  matches the board WITH the T in (T cells read as must-be-filled) and holds at least one of the
  *  lock's cells. */
+const BOUNDS = new WeakMap<Prepared, { r0: number; r1: number; c0: number; c1: number }>();
+/** a window's row and column extent, computed once per prepared window */
+function boundsOf(P: Prepared) {
+  let b = BOUNDS.get(P);
+  if (!b) {
+    b = { r0: Infinity, r1: -Infinity, c0: Infinity, c1: -Infinity };
+    for (const x of P.cells) { b.r0 = Math.min(b.r0, x.r); b.r1 = Math.max(b.r1, x.r); b.c0 = Math.min(b.c0, x.c); b.c1 = Math.max(b.c1, x.c); }
+    BOUNDS.set(P, b);
+  }
+  return b;
+}
+
 function overlapMatch(withT: boolean[][], cells: Cell[], Ps: Prepared[]): boolean {
-  const rows = cells.map(q => q.row), cols = cells.map(q => q.col);
+  let r0 = Infinity, r1 = -Infinity, c0 = Infinity, c1 = -Infinity;
+  for (const q of cells) { r0 = Math.min(r0, q.row); r1 = Math.max(r1, q.row); c0 = Math.min(c0, q.col); c1 = Math.max(c1, q.col); }
   for (const P of Ps) {
-    const pr = P.cells.map(x => x.r), pc = P.cells.map(x => x.c);
+    const b = boundsOf(P);
     // only offsets that put at least one lock cell inside the window
-    for (let dr = Math.min(...rows) - Math.max(...pr); dr <= Math.max(...rows) - Math.min(...pr); dr++)
-    for (let dc = Math.min(...cols) - Math.max(...pc); dc <= Math.max(...cols) - Math.min(...pc); dc++) {
+    for (let dr = r0 - b.r1; dr <= r1 - b.r0; dr++)
+    for (let dc = c0 - b.c1; dc <= c1 - b.c0; dc++) {
       let ok = true, holds = false;
       for (const x of P.cells) {
         const R = x.r + dr, C = x.c + dc;
@@ -701,14 +688,24 @@ export function crossRouteLine(r: ReturnType<typeof crossRoute>['by_round'][numb
 
 // ── the artefact ─────────────────────────────────────────────────────────────────────────────────
 
+/** A session's replay md5s, hashed once per process: the replays and replay-facts do not change while a test runs,
+ *  and the mutant tests build one artefact per mutant. */
+const SESSION_MD5 = new Map<string, { session: string; replays_md5: string; replay_facts_md5: string }>();
+function sessionMd5(root: string, s: string) {
+  const key = `${root}\0${s}`;
+  let v = SESSION_MD5.get(key);
+  if (!v) {
+    const dir = `${root}/${s}`; const h = createHash('md5');
+    for (const f of readdirSync(dir).filter(f => f.endsWith('.ttrm')).sort()) h.update(f).update(readFileSync(`${dir}/${f}`));
+    v = { session: s, replays_md5: h.digest('hex'), replay_facts_md5: md5(readFileSync(`${dir}/sim/replay-facts.json`)) };
+    SESSION_MD5.set(key, v);
+  }
+  return v;
+}
+
 export function inputs(P: TechniqueProfile & { crossRoute?: CrossRoute }, sessions: string[], root = SESSIONS_ROOT) {
   return {
-    sessions: sessions.map(s => {
-      const dir = `${root}/${s}`;
-      const h = createHash('md5');
-      for (const f of readdirSync(dir).filter(f => f.endsWith('.ttrm')).sort()) h.update(f).update(readFileSync(`${dir}/${f}`));
-      return { session: s, replays_md5: h.digest('hex'), replay_facts_md5: md5(readFileSync(`${dir}/sim/replay-facts.json`)) };
-    }),
+    sessions: sessions.map(s => ({ ...sessionMd5(root, s) })),
     transcription_md5: md5(readFileSync(P.transcriptionPath)),
     emitter_md5: md5Files(P.hashFiles.classifier),
     ...(P.crossRoute ? { cross_route_md5: md5(readFileSync(P.crossRoute.artefact)) } : {}),

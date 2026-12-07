@@ -28,6 +28,8 @@ and still exits 1 naming the files that differ.
 """
 import argparse
 import json
+import multiprocessing
+from concurrent.futures import ProcessPoolExecutor
 import sys
 from html import escape
 from pathlib import Path
@@ -477,6 +479,19 @@ def only(session):
     return 1 if problems else 0
 
 
+def _tst_no180():
+    """Forked worker: the no-180 TST ranking page (the default `docs/tst-openers.html`) and the two pages that
+    share its memoised loaders, plus the three index cards that read them."""
+    pages = {**tst_openers_tp_page.render_spin("no180", str(REPO)),
+             **tst_learn_page.render_all(str(REPO)), **tst_drill_page.render_all(str(REPO))}
+    return pages, [tst_openers_tp_page.site_card(), tst_learn_page.site_card(), tst_drill_page.site_card()]
+
+
+def _tst_180():
+    """Forked worker: the 180 TST ranking page."""
+    return tst_openers_tp_page.render_spin("180", str(REPO))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true",
@@ -497,6 +512,10 @@ def main(argv=None):
             print("FAIL --only renders a partial site; --check compares a whole one", file=sys.stderr)
             return 2
         return only(args.only)
+    # The TST ranking's two spin pages are most of a render's time (each loads and audits its own artefacts), so
+    # they render in two forked workers while this process renders everything else; collected in page order below.
+    tst_pool = ProcessPoolExecutor(max_workers=2, mp_context=multiprocessing.get_context("fork"))
+    tst_jobs = (tst_pool.submit(_tst_no180), tst_pool.submit(_tst_180))
     drift = []
     # Every page is rendered first and written (or compared) only at the end, once the whole site
     # is known: `site_nav.apply` adds the shared header, which names every page's siblings.
@@ -659,8 +678,12 @@ def main(argv=None):
     # Rust counter and committed as analysis/tst-openers.json): the same render-and-byte-compare, its card
     # right after the SDPC loop's in the 定式路線 group.
     to_inputs = tst_openers_page.load_inputs(str(REPO))
-    to_pages = {**tst_openers_page.render_all(str(REPO), to_inputs), **tst_openers_tp_page.render_all(str(REPO)),
-                **tst_learn_page.render_all(str(REPO)), **tst_drill_page.render_all(str(REPO))}
+    held_pages = tst_openers_page.render_all(str(REPO), to_inputs)
+    (no180_pages, tst_cards), spin180_pages = tst_jobs[0].result(), tst_jobs[1].result()
+    tst_pool.shutdown()
+    no180_name = tst_openers_tp_page.SPIN_PAGES["no180"][0]
+    tp_pages = {n: (no180_pages if n == no180_name else spin180_pages)[n] for n, _ in tst_openers_tp_page.SPIN_PAGES.values()}
+    to_pages = {**held_pages, **tp_pages, **{n: p for n, p in no180_pages.items() if n not in tp_pages}}
     for name, page in to_pages.items():
         pending.append((name, page, f"docs/{name} differs from what the TST opener artefact renders"))
     for stale in sorted(DOCS.glob(f"{tst_openers_page.PREFIX}*.html")):
@@ -670,9 +693,7 @@ def main(argv=None):
             else:
                 stale.unlink()
                 print(f"  removed docs/{stale.name} (the TST opener renderer does not produce it)")
-    openers.append(tst_openers_tp_page.site_card())
-    openers.append(tst_learn_page.site_card())
-    openers.append(tst_drill_page.site_card())
+    openers.extend(tst_cards)
 
     # The six-line PC opener ranking (constructed: every catalogue board of at most six rows, counted
     # by pipeline/sim/pc6-rs on CI and committed as analysis/pc6-openers.json): render, audit, byte-compare.

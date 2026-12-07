@@ -146,7 +146,7 @@ test('everything the cache stands in for imports only modules inside pipeline/si
       walk(to);
     }
   };
-  for (const root of ['verified-prefix.ts', 'oracle-source.ts', 'forecast.ts', 'oracle-cache.ts']) walk(join(SIM, root));
+  for (const root of ['verified-prefix.ts', 'oracle-source.ts', 'forecast.ts', 'oracle-cache.ts', 'technique-digest.ts']) walk(join(SIM, root));
   expect(outside).toEqual([]);
   expect(bare).toEqual([]);
   // the closure really does reach the engine, so an empty walk cannot pass this vacuously
