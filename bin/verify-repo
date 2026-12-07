@@ -963,7 +963,13 @@ def matrix_membership_problems(jobs_by_name):
         if j is None or dim not in j.matrix:
             bad.append(f"{job}: no {dim!r} matrix to check against sessions/")
             continue
-        listed = list(j.matrix[dim])
+        # A matrix value may batch several entries, space-separated (both matrices run
+        # three sessions per leg), so membership is over the tokens, and a token named by
+        # two values would run twice.
+        listed = [t for v in j.matrix[dim] for t in str(v).split()]
+        for t in sorted({t for t in listed if listed.count(t) > 1}):
+            bad.append(f"{j.file}: the {job!r} matrix names {t!r} in more than one value, "
+                       f"so it would run twice")
         want = [to_entry(d) for d in on_disk]
         for w, d in zip(want, on_disk):
             if w not in listed:
@@ -1027,6 +1033,12 @@ def session_of(value):
     return m.group(1) if m else None
 
 
+def sessions_of(value):
+    """Every session date a matrix value names: a value may batch several entries,
+    space-separated, and each token maps through `session_of`."""
+    return [d for d in (session_of(t) for t in str(value).split()) if d]
+
+
 def matrix_combos(entry, job, args):
     """(run, left out) for one matrix job.  With --session, only the entries for those
     dates run, and every other entry is returned so the summary can name it: a narrowed
@@ -1034,7 +1046,7 @@ def matrix_combos(entry, job, args):
     vals = list(job.matrix[entry.matrix])
     if not args.session:
         return vals, []
-    keep = [v for v in vals if session_of(v) in args.session]
+    keep = [v for v in vals if set(sessions_of(v)) & set(args.session)]
     return keep, [v for v in vals if v not in keep]
 
 
@@ -1292,16 +1304,26 @@ def _corrupt(kind, texts):
         # turned that into a red build instead of a selftest quietly proving nothing.
         # Dropping ANY session entry is the corruption under test; which one is irrelevant,
         # because the completeness check rejects a matrix naming fewer sessions than disk.
-        t[v] = re.sub(r"\n *- sessions/\d{4}-\d{2}-\d{2}/report\b", "", t[v], count=1)
+        # Since the matrix batches several artefacts per value (space-separated), the
+        # corruption drops one TOKEN from a value, not a whole list entry.
+        t[v] = re.sub(r"(\n\s*- '[^'\n]*) sessions/\d{4}-\d{2}-\d{2}/report\b", r"\1", t[v], count=1)
     elif kind == "a session dropped from the pipeline matrix":
         # `,\s*` and not `, `: the matrix is a YAML flow sequence that wraps when it grows, so
         # the last entry sits on its own line as often as not. Pinned to a literal space, this
         # corruption silently stopped corrupting when 2026-09-11 pushed the list onto a third
         # line — and a mutation that changes nothing is a selftest that proves nothing. The
         # assertion in `_corrupt` is what turned that into a red build rather than a quiet pass.
-        t[v] = re.sub(r",\s*'\d{4}-\d{2}-\d{2}'\]", "]", t[v], count=1)
+        # Each value is now a batch of space-separated dates, so the corruption drops the
+        # last date of the first batch with more than one.
+        # Anchored on a list entry (`- '<dates>'`): a bare ` <date>'` also matches a
+        # possessive in a comment ("2026-07-24's"), which mutated nothing that mattered.
+        t[v] = re.sub(r"(\n\s*- '\d{4}-\d{2}-\d{2}(?: \d{4}-\d{2}-\d{2})*) \d{4}-\d{2}-\d{2}'",
+                      r"\1'", t[v], count=1)
     elif kind == "a matrix names a session that is not on disk":
-        t[v] = re.sub(r"('\d{4}-\d{2}-\d{2}')\]", r"\1, '1999-01-01']", t[v], count=1)
+        # The matrix is a block list of quoted batches; append a date to the pipeline's
+        # first batch; any batch will do.
+        t[v] = re.sub(r"(\n\s*- '\d{4}-\d{2}-\d{2}(?: \d{4}-\d{2}-\d{2})*)'", r"\1 1999-01-01'",
+                      t[v], count=1)
     elif kind == "job added to CI":
         t[v] = t[v] + "\n  brand-new-job:\n    runs-on: ubuntu-24.04\n    steps:\n" \
                       "      - name: Do a thing\n        run: echo hi\n"
@@ -1491,16 +1513,17 @@ def selftest():
     for job, (dim, to_entry, _) in MATRIX_ON_DISK.items():
         j = next(x for x in jobs if x.name == job)
         vals = j.matrix[dim]
-        orphans = [v for v in vals if session_of(v) is None]
+        orphans = [t for v in vals for t in str(v).split() if session_of(t) is None]
         if orphans:
             print(f"CONTROL FAILED — {job} entries no --session can select: {orphans}",
                   file=sys.stderr)
             return 1
-        for d in sorted({session_of(v) for v in vals}):
+        for d in sorted({x for v in vals for x in sessions_of(v)}):
             a = _A()
             a.session = [d]
             keep, left = matrix_combos(PLAN[job], j, a)
-            if sorted(keep + left) != sorted(vals) or to_entry(d) not in keep:
+            if sorted(keep + left) != sorted(vals) or \
+                    to_entry(d) not in [t for v in keep for t in str(v).split()]:
                 print(f"CONTROL FAILED — --session {d} does not partition {job}: {keep}",
                       file=sys.stderr)
                 return 1
@@ -1569,7 +1592,7 @@ def main():
     ap.add_argument("--weekly", action="store_true", help="add the schedule-only jobs and steps")
     ap.add_argument("--sessions", action="store_true", help="add the two per-session matrices")
     ap.add_argument("--session", action="append", metavar="DATE",
-                    help="run both matrices for this session only (repeatable); the "
+                    help="run the matrix legs holding this session (a leg batches up to three; repeatable); the "
                          "summary names every matrix entry left out")
     ap.add_argument("--only", action="append", metavar="JOB",
                     help="run only these jobs, whatever their tier (repeatable)")
@@ -1605,7 +1628,7 @@ def main():
         for d in args.session:
             for job, (dim, _, _) in MATRIX_ON_DISK.items():
                 j = by_name.get(job)
-                if j is None or not any(session_of(v) == d for v in j.matrix.get(dim, [])):
+                if j is None or not any(d in sessions_of(v) for v in j.matrix.get(dim, [])):
                     problems.append(f"--session {d}: the {job!r} matrix has no entry for it")
     if problems:
         print("bin/verify-repo no longer stands in for CI:", file=sys.stderr)

@@ -35,8 +35,9 @@ PY = sys.executable or "python3"
 # (name, argv, fix).  Each argv is a CHECK mode that writes nothing.  {d} is the date.
 GATES = [
     ("workflow matrices", [PY, "bin/verify-repo", "--check"],
-     "add `sessions/{d}/report` to the `verify` matrix and '{d}' to the `pipeline` matrix in "
-     ".github/workflows/verify.yml, then `python3 bin/verify-repo --check`"),
+     "append `sessions/{d}/report` to the last `verify` matrix entry and {d} to the last "
+     "`pipeline` matrix entry in .github/workflows/verify.yml (each entry is a space-separated "
+     "batch; start a new entry past three), then `python3 bin/verify-repo --check`"),
     ("preregistrations", [PY, "-m", "pipeline.check_preregistrations"],
      "classify {d} (exploratory, banked or tested) in pipeline/preregistrations.json"),
     ("leave-one-out", [PY, "-m", "pipeline.check_loo", "--check-prose"],

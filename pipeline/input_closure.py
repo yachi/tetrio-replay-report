@@ -261,9 +261,11 @@ class Closure:
         return h.hexdigest()
 
 
-def session_dir(value):
-    m = re.search(r"(\d{4}-\d{2}-\d{2})", value or "")
-    return f"sessions/{m.group(1)}/" if m else None
+def session_dirs(value):
+    """Every session directory a matrix value names. A value may batch several sessions,
+    space-separated (verify.yml's two matrices run three per leg), so a `{session}` root
+    expands to one root per date, in the order the value lists them."""
+    return [f"sessions/{d}/" for d in re.findall(r"(\d{4}-\d{2}-\d{2})", value or "")]
 
 
 def job_texts(job, matrix_dim, matrix_val, workflows):
@@ -332,17 +334,25 @@ def closure(job, entry, interpolate, matrix_dim=None, matrix_val=None, tree=None
     files, unresolved, seeds = set(), [], set()
     files.update(tree.under("bin/"))
     seeds.update(tree.under("bin/"))
-    sess = session_dir(matrix_val)
-    for root in getattr(entry, "roots", ()) or ():
-        if "{session}" in root:
-            if not sess:
-                unresolved.append(("(roots)", root, "no session in the matrix value"))
+    sesss = session_dirs(matrix_val)
+    for root0 in getattr(entry, "roots", ()) or ():
+        if "{session}" in root0:
+            if not sesss:
+                unresolved.append(("(roots)", root0, "no session in the matrix value"))
                 continue
-            root = root.replace("{session}", sess)
-        hit = tree.under(root)
-        if not hit:
-            unresolved.append(("(roots)", root, "root names no tracked file"))
-        files.update(hit)
+            roots = [root0.replace("{session}", s) for s in sesss]
+        else:
+            roots = [root0]
+        for root in roots:
+            hit = tree.under(root)
+            if not hit:
+                unresolved.append(("(roots)", root, "root names no tracked file"))
+            files.update(hit)
+            # A per-session root's scripts are entry points too (hand_claims*.py import
+            # pipeline/claims/idioms.py). A literal `sessions/<date>/report` in a run block
+            # used to seed them through _PATHISH; batched legs spell it `sessions/$S/report`.
+            if "{session}" in root0:
+                seeds.update(h for h in hit if h.endswith((".py", ".sh")))
     uses_ts = False
     scanned_sh = set()
     # (step, text, working directory, the directory of the script the text came from — a
