@@ -778,7 +778,25 @@ fn run(l: &str, pm: &[Vec<u8>], rc: &mut Reach) -> String {
     format!("{{\"name\":{:?},\"b1\":\"{}\",\"b1f\":\"{}\"{},\"secs\":{:.1}}}", name, v0, v1, res, t0.elapsed().as_secs_f64())
 }
 
+/// CSPIN_UB=1: the most attack any 8-line C-Spin PC route can send under the room rules, ignoring geometry:
+/// clears summing to 8 lines, at most 3 T's (20 locks from 7-bags), a full TST and a later full TSD, the last clear a PC.
+fn cspin_ub(left: i32, ts: i32, ph: u8, b2b: i32, combo: i32, path: &mut Vec<String>, best: &mut (i32, String), acc: i32) {
+    if left == 0 { if ph == 2 && acc > best.0 { *best = (acc, path.join(" ")); } return; }
+    if combo >= 0 { path.push("gap".into()); cspin_ub(left, ts, ph, b2b, -1, path, best, acc); path.pop(); }
+    for lines in 1..=left.min(4) {
+        for spin in 0..=2u8 {
+            if spin > 0 && (ts == 0 || lines > 3) { continue; }
+            if spin == 1 && lines > 2 { continue; }
+            let nph = if spin == 2 && ((ph == 0 && lines == 3) || (ph == 1 && lines == 2)) { ph + 1 } else { ph };
+            let (a, nb, nc) = lock_attack(b2b, combo, lines, spin, lines == left);
+            path.push(format!("{}{}={}", lines, ["", "m", "T"][spin as usize], a));
+            cspin_ub(left - lines, ts - (spin > 0) as i32, nph, nb, nc, path, best, acc + a);
+            path.pop();
+        }
+    }
+}
 fn main() {
+    if std::env::var("CSPIN_UB").is_ok() { let mut b = (i32::MIN, String::new()); cspin_ub(8, 3, 0, -1, -1, &mut vec![], &mut b, 0); println!("{} {}", b.0, b.1); return; }
     if let Some(n) = std::env::var("CHAIN").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", chain_mc(n)); return; }
     let lines: Vec<String> = std::io::stdin().lock().lines().map(|l| l.unwrap()).filter(|l| !l.is_empty()).collect();
     let nt: usize = std::env::var("JOBS").ok().and_then(|s| s.parse().ok()).unwrap_or(4);
@@ -859,9 +877,13 @@ fn witness(ctx: &mut Ctx, memo: &mut Flat, start: Key, seq: &[u8; 14]) -> String
 // (20) locks. Value = total attack of the best chain; stopping on an empty board is worth 0 more; a frame left
 // unfinished is worth nothing (the chain must end empty). Clairvoyant over the dealt 28 pieces: an upper bound.
 const CDEAD: i32 = -10_000;
+/// START="r0/r1/..." (bottom row first, '.' empty, any other char filled; column 0 = bit 0)
+fn start_board() -> Option<Vec<u16>> {
+    std::env::var("START").ok().map(|s| s.split('/').map(|r| { assert_eq!(r.len(), 10); r.bytes().enumerate().fold(0u16, |a, (x, c)| if c == b'.' { a } else { a | 1 << x }) }).collect())
+}
 fn chain_locks() -> usize { std::env::var("CHAIN_LOCKS").ok().and_then(|s| s.parse().ok()).unwrap_or(20) }
 impl Ctx {
-    fn place_c(&mut self, rows: &[u16], h: i32, p: u8, b2b: i32, combo: i32, nhold: u8, nf: u8, out: &mut Set) {
+    fn place_c(&mut self, rows: &[u16], h: i32, p: u8, b2b: i32, combo: i32, nhold: u8, nf: u8, ph: u8, out: &mut Set) {
         let pk = K[(p - 1) as usize];
         let list = placements(self.gen, rows, pk, h);
         for cells in list.iter() {
@@ -872,7 +894,11 @@ impl Ctx {
             if !empty && !cols_ok(&self.tmp, nh) { continue; }
             let spin = if lines > 0 && pk == b'T' { self.sc.spin_of(rows, cells) } else { 0 };
             let (a, nb, nc) = lock_attack(b2b, combo, lines, spin, empty);
-            let k = if empty { key(&[], 0, nhold, nf, nb, nc) } else { key(&self.tmp, nh, nhold, nf, nb, nc) };
+            // CSPIN=1: phase (bits 98-99) 0 -> 1 on a full TST, 1 -> 2 on a later full TSD (looser than C-Spin)
+            let nph = if cspin() && spin == 2 && ((ph == 0 && lines == 3) || (ph == 1 && lines == 2)) { ph + 1 } else { ph };
+            let k = (if empty { key(&[], 0, nhold, nf, nb, nc) } else { key(&self.tmp, nh, nhold, nf, nb, nc) }) | (nph as u128) << 98;
+            if nph != ph && std::env::var("DBGPH").is_ok() { eprintln!("PH {}->{} lines {} rows {:?}", ph, nph, lines, rows); }
+            if pk == b'T' && lines >= 2 && std::env::var("DBGT").is_ok() { eprintln!("T lines {} spin {} ph {}", lines, spin, ph); }
             let e = out.entry(k).or_insert(i32::MIN);
             if a > *e { *e = a; }
         }
@@ -880,14 +906,16 @@ impl Ctx {
     fn chain_kids(&mut self, k: Key, c: u8) -> Vec<(Key, i32)> {
         let mut nx: Set = HashMap::default();
         let (rows, h, hold, f, b2b, combo) = unkey(k);
-        self.place_c(&rows, h, c, b2b, combo, hold, 0, &mut nx);
+        let ph = (k >> 98 & 3) as u8;
+        self.place_c(&rows, h, c, b2b, combo, hold, 0, ph, &mut nx);
         if f == 0 {
-            if hold == NONE { nx.entry(key(&rows, h, c, 1, b2b, combo)).or_insert(0); }
-            else { self.place_c(&rows, h, hold, b2b, combo, c, 0, &mut nx); }
+            if hold == NONE { nx.entry(key(&rows, h, c, 1, b2b, combo) | (ph as u128) << 98).or_insert(0); }
+            else { self.place_c(&rows, h, hold, b2b, combo, c, 0, ph, &mut nx); }
         }
         nx.into_iter().collect()
     }
 }
+fn cspin() -> bool { static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("CSPIN").map(|v| v == "1").unwrap_or(false)) }
 fn with_h(k: Key, h: i32) -> Key { (k & !(15u128 << 80)) | (h as u128) << 80 }
 fn chain(ctx: &mut Ctx, memo: &mut HashMap<(Key, u8), i16, FxBuild>, k: Key, seq: &[u8], depth: usize, hs: &[i32]) -> i32 {
     let h = (k >> 80 & 15) as i32;
@@ -895,8 +923,15 @@ fn chain(ctx: &mut Ctx, memo: &mut HashMap<(Key, u8), i16, FxBuild>, k: Key, seq
     let locks = depth - (hold != NONE) as usize;
     let rem = chain_locks().saturating_sub(locks);
     if let Some(&v) = memo.get(&(k, depth as u8)) { return v as i32; }
+    let ph = (k >> 98 & 3) as usize;
+    if cspin() && ph < 2 {
+        // sound prune: the T's still to come (dealt inside the lock budget, or held) must cover the missing spins
+        let end = (depth + rem + 1).min(seq.len());
+        let ts = seq[depth.min(end)..end].iter().filter(|&&c| K[(c - 1) as usize] == b'T').count() + (hold != NONE && K[(hold - 1) as usize] == b'T') as usize;
+        if ts < 2 - ph { memo.insert((k, depth as u8), CDEAD as i16); return CDEAD; }
+    }
     let v = if h == 0 {
-        let mut best = 0;
+        let mut best = if cspin() && ph < 2 { CDEAD } else { 0 };
         for &nh in hs { if (10 * nh as usize) <= 4 * rem { let v = chain(ctx, memo, with_h(k, nh), seq, depth, hs); best = best.max(v); } }
         best
     } else {
@@ -934,6 +969,104 @@ fn chain_route(ctx: &mut Ctx, memo: &mut HashMap<(Key, u8), i16, FxBuild>, mut k
     }
     s
 }
+// ───────── CHAIN B&B (BB=1): threshold search with a sound attack upper bound (Neon r13) ─────────
+// UB(state) = 10·P_max + DP, where P_max bounds the Perfect Clears left and the DP maximises lock_attack over
+// (locks left, lines left, T's left, I's left, b2b, combo): a T-spin needs a T, a quad an I, a plain clear any piece,
+// and the lines are bounded by cells, L = (filled + 4·locks)/10. Every relaxation only raises the bound, so a branch
+// whose bound is under the threshold cannot reach it.
+struct CUb { v: Vec<i16>, lmax: usize }
+impl CUb {
+    fn new(rmax: usize) -> CUb { let lmax = (80 + 4 * rmax) / 10 + 1; CUb { v: vec![-1; (rmax + 1) * (lmax + 1) * 36 * 22 * 22], lmax } }
+    fn f(&mut self, r: usize, l: usize, t: usize, i: usize, b: i32, c: i32) -> i32 {
+        if r == 0 { return 0; }
+        let (bi, ci) = ((b + 1).min(21) as usize, (c + 1).min(21) as usize);
+        let ix = ((((r * (self.lmax + 1) + l) * 6 + t) * 6 + i) * 22 + bi) * 22 + ci;
+        if self.v[ix] >= 0 { return self.v[ix] as i32; }
+        let mut best = self.f(r - 1, l, t, i, b, -1);
+        for x in 1..=l.min(3) as i32 {
+            let (a, nb, nc) = lock_attack(b, c, x, 0, false); best = best.max(a + self.f(r - 1, l - x as usize, t, i, nb, nc));
+            if t > 0 {
+                let (a, nb, nc) = lock_attack(b, c, x, 2, false); best = best.max(a + self.f(r - 1, l - x as usize, t - 1, i, nb, nc));
+                if x <= 2 { let (a, nb, nc) = lock_attack(b, c, x, 1, false); best = best.max(a + self.f(r - 1, l - x as usize, t - 1, i, nb, nc)); }
+            }
+        }
+        if i > 0 && l >= 4 { let (a, nb, nc) = lock_attack(b, c, 4, 0, false); best = best.max(a + self.f(r - 1, l - 4, t, i - 1, nb, nc)); }
+        self.v[ix] = best as i16; best
+    }
+    fn bound(&mut self, k: Key, seq: &[u8], depth: usize, hs: &[i32]) -> i32 {
+        let h = (k >> 80 & 15) as usize;
+        let hold = (k >> 84 & 7) as u8;
+        let rem = chain_locks().saturating_sub(depth - (hold != NONE) as usize);
+        let filled = (k & ((1u128 << 80) - 1)).count_ones() as usize;
+        let end = (depth + rem + 1).min(seq.len());
+        let cnt = |p: u8| seq[depth.min(end)..end].iter().filter(|&&c| K[(c - 1) as usize] == p).count() + (hold != NONE && K[(hold - 1) as usize] == p) as usize;
+        let (t, i) = (cnt(b'T').min(5), cnt(b'I').min(5));
+        let minlen = hs.iter().map(|&x| (10 * x as usize + 3) / 4).min().unwrap();
+        let j1 = if h > 0 { (10 * h).saturating_sub(filled) / 4 } else { minlen };
+        let pmax = if j1 <= rem { 1 + (rem - j1) / minlen } else { 0 };
+        let l = ((filled + 4 * rem) / 10).min(self.lmax);
+        10 * pmax as i32 + self.f(rem, l, t, i, (k >> 88 & 31) as i32 - 1, (k >> 93 & 31) as i32 - 1)
+    }
+}
+type BMemo = HashMap<(Key, u8), (i16, i16), FxBuild>;
+/// Some(v) with v >= need achievable from here (v is an achieved total), or None if nothing >= need is.
+fn csolve(ctx: &mut Ctx, ub: &mut CUb, memo: &mut BMemo, k: Key, seq: &[u8], depth: usize, hs: &[i32], need: i32) -> Option<i32> {
+    let h = (k >> 80 & 15) as i32;
+    let hold = (k >> 84 & 7) as u8;
+    let rem = chain_locks().saturating_sub(depth - (hold != NONE) as usize);
+    let ph = (k >> 98 & 3) as usize;
+    let mk = (k, depth as u8);
+    let (lo, hi) = match memo.get(&mk) { Some(&e) => e, None => {
+        let mut hi = ub.bound(k, seq, depth, hs);
+        if cspin() && ph < 2 {
+            let end = (depth + rem + 1).min(seq.len());
+            let ts = seq[depth.min(end)..end].iter().filter(|&&c| K[(c - 1) as usize] == b'T').count() + (hold != NONE && K[(hold - 1) as usize] == b'T') as usize;
+            if ts < 2 - ph { hi = CDEAD; }
+        }
+        if h > 0 { let filled = (k & ((1u128 << 80) - 1)).count_ones() as usize; if (10 * h as usize - filled) / 4 > rem || depth >= seq.len() { hi = CDEAD; } }
+        (CDEAD as i16, hi.min(i16::MAX as i32) as i16)
+    }};
+    if lo as i32 >= need { return Some(lo as i32); }
+    if (hi as i32) < need { memo.insert(mk, (lo, hi)); return None; }
+    let mut found = None;
+    if h == 0 {
+        if !(cspin() && ph < 2) && need <= 0 { found = Some(0); }
+        else { for &nh in hs { if (10 * nh as usize) <= 4 * rem { if let Some(v) = csolve(ctx, ub, memo, with_h(k, nh), seq, depth, hs, need) { found = Some(v); break; } } } }
+    } else {
+        let mut kids: Vec<(i32, Key, i32)> = ctx.chain_kids(k, seq[depth]).into_iter().map(|(ck, a)| (a + ub.bound(ck, seq, depth + 1, hs), ck, a)).filter(|e| e.0 >= need).collect();
+        kids.sort_unstable_by(|x, y| y.0.cmp(&x.0));
+        for (_, ck, a) in kids { if let Some(w) = csolve(ctx, ub, memo, ck, seq, depth + 1, hs, need - a) { found = Some(a + w); break; } }
+    }
+    let e = match found { Some(v) => ((lo as i32).max(v) as i16, hi), None => (lo, (need - 1).min(hi as i32) as i16) };
+    memo.insert(mk, e);
+    found
+}
+fn bb_best(ctx: &mut Ctx, ub: &mut CUb, memo: &mut BMemo, start: Key, seq: &[u8], hs: &[i32]) -> i32 {
+    let mut best = CDEAD;
+    let mut need = if cspin() { 1 } else { 0 };
+    let t0 = now();
+    while let Some(v) = csolve(ctx, ub, memo, start, seq, 0, hs, need) { best = v; need = v + 1; if std::env::var("BBV").is_ok() { eprintln!("  pass ok v={} states={} {:.1}s", v, memo.len(), now() - t0); } }
+    best
+}
+fn bb_route(ctx: &mut Ctx, ub: &mut CUb, memo: &mut BMemo, mut k: Key, seq: &[u8], mut depth: usize, hs: &[i32], mut v: i32) -> String {
+    let mut s = String::new();
+    loop {
+        let h = (k >> 80 & 15) as i32;
+        let ph = (k >> 98 & 3) as usize;
+        if h == 0 {
+            if v == 0 && !(cspin() && ph < 2) { break; }
+            let nh = *hs.iter().find(|&&nh| csolve(ctx, ub, memo, with_h(k, nh), seq, depth, hs, v).is_some()).unwrap();
+            s += &format!("[{}]", nh); k = with_h(k, nh); continue;
+        }
+        let c = seq[depth];
+        let (ck, a) = ctx.chain_kids(k, c).into_iter().find(|&(ck, a)| csolve(ctx, ub, memo, ck, seq, depth + 1, hs, v - a).is_some()).unwrap();
+        let ch = ck >> 80 & 15 == 0 && ck & ((1u128 << 80) - 1) == 0;
+        let held = ck >> 87 & 1 == 1;
+        s += &format!("{}{}{} ", K[(c - 1) as usize] as char, if held { "h" } else { "" }, if a > 0 { format!("+{}{}", a, if ch { "*" } else { "" }) } else { String::new() });
+        k = ck; depth += 1; v -= a;
+    }
+    s
+}
 fn chain_mc(n: usize) -> String {
     let pm = perms();
     let hs: Vec<i32> = std::env::var("H_SET").unwrap_or("2,4".into()).split(',').map(|x| x.parse().unwrap()).collect();
@@ -942,21 +1075,55 @@ fn chain_mc(n: usize) -> String {
     let mut ctx = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
     let mut hist: std::collections::BTreeMap<i32, u32> = Default::default();
     let skip: usize = std::env::var("MC_SKIP").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
+    let mut dead = 0u32;
     let t0 = now();
     for di in 0..n {
         let mut seq = Vec::with_capacity(28);
         for _ in 0..4 { let a = (rnd() % 5040) as usize; for i in 0..7 { seq.push(K.iter().position(|&k| k == pm[a][i]).unwrap() as u8 + 1); } }
         if di < skip { continue; }
-        let mut memo: HashMap<(Key, u8), i16, FxBuild> = HashMap::default();
         let t = now();
+        if let Some(st) = start_board() {
+            // template-constrained (START): bag 1 already stands as the template board, as drawn (hand 0) and mirrored
+            // (hand 1); bags 2+ are this deal's; every frame in START_H is tried from that board
+            let sh: Vec<i32> = std::env::var("START_H").unwrap_or("6,8".into()).split(',').map(|x| x.parse().unwrap()).collect();
+            let mut out = Vec::new();
+            let mut best = CDEAD;
+            for hand in 0..2 {
+                let rows: Vec<u16> = st.iter().map(|&r| if hand == 0 { r } else { (0..10).fold(0u16, |a, x| a | (((r >> x) & 1) << (9 - x))) }).collect();
+                let mut memo: HashMap<(Key, u8), i16, FxBuild> = HashMap::default();
+                let mut hb = CDEAD; let mut hr = String::from("none");
+                for &nh in &sh {
+                    if (nh as usize) < rows.len() { continue; }
+                    let k0 = key(&rows, nh, NONE, 0, -1, -1);
+                    let v = chain(&mut ctx, &mut memo, k0, &seq, 7, &hs);
+                    if v > hb { hb = v; hr = format!("[{}]{}", nh, chain_route(&mut ctx, &mut memo, k0, &seq, 7, &hs)); }
+                }
+                best = best.max(hb);
+                out.push(format!("hand{} {} {}", hand, hb, hr));
+            }
+            if best > CDEAD { *hist.entry(best).or_insert(0) += 1; } else { dead += 1; }
+            eprintln!("DEAL {} {} atk {} {:.1}s  {}", di, seq.iter().map(|&c| K[(c - 1) as usize] as char).collect::<String>(), best, now() - t, out.join(" | "));
+            continue;
+        }
         let start = key(&[], 0, NONE, 0, -1, -1);
-        let v = chain(&mut ctx, &mut memo, start, &seq, 0, &hs);
-        *hist.entry(v).or_insert(0) += 1;
-        let route = chain_route(&mut ctx, &mut memo, start, &seq, 0, &hs);
-        eprintln!("DEAL {} {} atk {} states {} {:.1}s  {}", di, seq.iter().map(|&c| K[(c - 1) as usize] as char).collect::<String>(), v, memo.len(), now() - t, route);
+        let (v, states, route) = if std::env::var("BB").map(|x| x == "1").unwrap_or(false) {
+            let mut ub = CUb::new(chain_locks());
+            let mut memo: BMemo = HashMap::default();
+            let v = bb_best(&mut ctx, &mut ub, &mut memo, start, &seq, &hs);
+            let route = if v > CDEAD { bb_route(&mut ctx, &mut ub, &mut memo, start, &seq, 0, &hs, v) } else { "none".into() };
+            (v, memo.len(), route)
+        } else {
+            let mut memo: HashMap<(Key, u8), i16, FxBuild> = HashMap::default();
+            let v = chain(&mut ctx, &mut memo, start, &seq, 0, &hs);
+            let route = if v > CDEAD { chain_route(&mut ctx, &mut memo, start, &seq, 0, &hs) } else { "none".into() };
+            (v, memo.len(), route)
+        };
+        if v > CDEAD { *hist.entry(v).or_insert(0) += 1; } else { dead += 1; }
+        eprintln!("DEAL {} {} atk {} states {} {:.1}s  {}", di, seq.iter().map(|&c| K[(c - 1) as usize] as char).collect::<String>(), v, states, now() - t, route);
     }
     let m = (n - skip.min(n)) as f64;
-    let e: f64 = hist.iter().map(|(&k, &c)| k as f64 * c as f64).sum::<f64>() / m;
+    // E over the deals that have a route; dead = deals with none (a C-Spin route needs two T's, a PC needs an end)
+    let e: f64 = hist.iter().map(|(&k, &c)| k as f64 * c as f64).sum::<f64>() / (m - dead as f64).max(1.0);
     let ge = |t: i32| hist.iter().filter(|(&k, _)| k >= t).map(|(_, &c)| c).sum::<u32>();
-    format!("{{\"h_set\":{:?},\"locks\":{},\"n\":{},\"E\":{:.3},\"ge24\":{},\"ge29\":{},\"hist\":{:?},\"t\":{:.1}}}", hs, chain_locks(), m, e, ge(24), ge(29), hist, now() - t0)
+    format!("{{\"h_set\":{:?},\"locks\":{},\"n\":{},\"E\":{:.3},\"ge24\":{},\"ge29\":{},\"dead\":{},\"hist\":{:?},\"t\":{:.1}}}", hs, chain_locks(), m, e, ge(24), ge(29), dead, hist, now() - t0)
 }

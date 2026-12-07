@@ -1,0 +1,61 @@
+name: pc8-cspin
+
+# A ONE-OFF run: C-Spin PC (harddrop "C-Spin Perfect Clear", TOJ Core, its two drawn bag-1 boards) scored clairvoyantly on
+# the SAME 100 deals (default MC_SEED, deals 0-99) as pc8-chain's chained 4-line PCs, so the two ceilings compare deal for
+# deal (yachi, 2026-12-07: 「搵攻擊勁過 cspin then pc 嘅 opening」). pipeline/sim/pc8-rs with START=<bag-1 board> (as drawn and
+# mirrored), START_H=8, H_SET=8, CSPIN=1: the most attack in the first 20 locks over routes holding a full TST, a later full TSD
+# and an 8-line PC. Bag 1 is FIXED to the template (not built from the deal), so this is a ceiling given the template stood.
+# NOT a gate: dispatch only; nothing reads its output until a person commits a reviewed result.
+
+on:
+  # TEMP: push trigger so the branch can run it before the workflow exists on main; drop before merge.
+  push:
+    branches: [claude/project-thread-fufr8q]
+    paths: [.github/workflows/pc8-cspin.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pc8-cspin-shard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Build the solver
+        run: cargo build --release --locked --manifest-path pipeline/sim/pc8-rs/Cargo.toml
+
+      - name: Solve this job's deals
+        run: |
+          mkdir -p out
+          B=pipeline/sim/pc8-rs/target/release/pc8
+          # TOJ Core bag 1, S placement 1 (A) and 2 (B), bottom row first, as harddrop draws them
+          A='LL.TOOIIII/L.TTOOZZS./L..T.ZZSS./J......S../J........./JJ........'
+          C='LL.TOOIIII/L.TTOOZZ../L..TJZZ.../..JJJS..../....SS..../....S.....'
+          for t in A C; do for d in $(seq 0 99); do echo "$t:$d"; done; done | awk -v j=${{ matrix.job }} '(NR-1) % 20 == j' > out/mine.txt
+          run() {
+            IFS=: read -r t deal <<< "$1"
+            e="out/err.$t.$deal"
+            rc=0
+            CHAIN=$((deal + 1)) MC_SKIP=$deal CSPIN=1 START="${!t}" START_H=8 H_SET=8 timeout 2h prlimit --as=5000000000 $B > /dev/null 2> "$e" || rc=$?
+            line="$t $(grep '^DEAL' "$e" || { [ $rc = 124 ] && echo TIMEOUT $deal; } || echo "FAIL$rc $deal")"
+            echo "$line" >> out/result.txt; echo "RESULT $line"
+          }
+          export -f run; export B A C
+          xargs -a out/mine.txt -P 3 -I{} bash -c 'run {}'
+          sort -V out/result.txt | tee out/result-${{ matrix.job }}.txt
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc8-cspin-${{ matrix.job }}
+          path: out/result*.txt
+          retention-days: 7
