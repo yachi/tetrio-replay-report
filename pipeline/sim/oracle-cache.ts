@@ -373,13 +373,11 @@ async function warm(argv: string[]): Promise<void> {
 
 async function warmOne(dir: string): Promise<void> {
   const vp = await import('./verified-prefix.ts');
-  const tf = await import('./technique-digest.ts');
   const t0 = performance.now();
   // the forecast call sites run forecastMetric only on a round with a verified prefix
   for (const c of vp.loadCases(dir)) {
     const r = vp.runCaseOracle(c);
     if (vp.verifiedIndex(r, c.truth) >= 0) cachedForecastMetric(r);
-    tf.cachedTechDigest(c);
   }
   console.log(`[oracle-cache] ${dir}: ${stats.hits} hit, ${stats.misses} miss in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
 }
