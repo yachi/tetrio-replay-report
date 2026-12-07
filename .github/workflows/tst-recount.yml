@@ -405,6 +405,9 @@ jobs:
           done
           if [ -d rc-state/analysis ]; then cp rc-state/analysis/* analysis/; fi
           mkdir -p "$W"; cp -r rc-state/tst-recount-work/. "$W"/
+      - name: Build tst-tsd from this checkout
+        # a run resumed at shard-E reuses an older prep's rc-bin; the counter it runs must be this commit's
+        run: cargo build --release --locked --manifest-path pipeline/sim/tst-tsd-rs/Cargo.toml
       - name: Count
         run: pipeline/sim/tst-recount.sh shard E ${{ matrix.shard }} $NSHARDS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2

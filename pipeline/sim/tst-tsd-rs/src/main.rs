@@ -7,8 +7,14 @@
 //!
 //! Input lines on stdin: `rows|left`, rows = comma-joined residue rows (bit x of row y, bottom first), left = the leftover
 //! class (empty string for none). Per line, over all 5040 bag-3 orders (start state = tst2bag-tp's `pc_rate`):
-//!   p5   plain PC count (check(.., 5, 2_000_000)), the number the artefact's classes carry (skip: NOBASE=1)
+//!   p5   plain PC count, the number the artefact's classes carry (skip: NOBASE=1): the same DFS started with the
+//!        `tsd` bit already set, so it is pc-solver's search (frames up to 5, 2M nodes per frame)
 //!   pt3  TSD+PC count, frames up to 5, 2M nodes per frame
+//! The 5040 orders run as 7 tasks per line (one per last piece). Inside a task one memo is shared by every order:
+//! its key holds the remaining dealt suffix instead of the position in the order, so orders with the same suffix share
+//! subproblems, and a `None` that came from running out of pieces is remembered as Short. `MODE=old` reproduces the
+//! previous computation (pc-solver `check` for p5, a fresh memo per order); both modes gave identical output on the
+//! sampled lines (2026-12-07, scratch check), and the new one used about 2.7x less CPU on the heaviest line.
 //!   (a bag-4 count, pt4, is deliberately not computed: the pilot's sampled version is dropped)
 //! Every plan found is replayed (hold rule, placements, clears, empty at the end, a TSD lock via a fresh reach query);
 //! `bad_plans` must be 0. Env: JOBS (threads, 4). Output has no timings (they go to stderr), so a run is deterministic up to line order.
@@ -56,7 +62,11 @@ fn rows_key(rows: &[u16]) -> u128 {
 #[inline]
 fn pcode(p: u8) -> u128 { PIECES.iter().position(|&q| q == p).map(|i| i as u128 + 1).unwrap_or(0) }
 
-struct Ctx<'a> { seq: &'a [u8], memo: &'a mut Memo, nodes: i64, short: bool, buf: Vec<Vec<u16>>, rc: &'a mut ReachCache }
+/// Memo shared across every order of one task: the key carries the remaining dealt suffix (not `ptr`), so two orders
+/// with the same suffix share a subproblem. `shorts` remembers keys whose `None` came from running out of pieces.
+#[derive(Default)]
+struct SMemo { m: Memo, shorts: std::collections::HashSet<u128, FxBuild> }
+struct Ctx<'a> { seq: &'a [u8], memo: &'a mut SMemo, nodes: i64, short: bool, buf: Vec<Vec<u16>>, rc: &'a mut ReachCache }
 
 impl Ctx<'_> {
     #[inline]
@@ -75,9 +85,22 @@ impl Ctx<'_> {
         // no T left to spin with: a plain failure (sound: the T is the only piece that can fire the spin)
         if !tsd && !self.t_left(cur, hold, ptr) { return Ok(None); }
         assert!(rows.len() <= MAX_ROWS && h <= 15);
-        let key = rows_key(rows) | (h as u128) << 84 | pcode(cur) << 88 | pcode(hold) << 91 | ((ptr as u64 as u128) & 0xFFFF_FFFF) << 94
+        let mut suf: u128 = 0;
+        for &q in self.seq.get(ptr.max(0) as usize..).unwrap_or(&[]) { suf = suf << 3 | pcode(q); }
+        assert!(suf < 1 << 32, "suffix too long for the key");
+        let key = rows_key(rows) | (h as u128) << 84 | pcode(cur) << 88 | pcode(hold) << 91 | suf << 94
             | (tsd as u128) << 126;
-        if let Some(m) = self.memo.m.get(&key) { return Ok(m.as_ref().map(|p| p.to_vec())); }
+        if let Some(m) = self.memo.m.m.get(&key) {
+            if m.is_none() && self.memo.shorts.contains(&key) { self.short = true; }
+            return Ok(m.as_ref().map(|p| p.to_vec()));
+        }
+        let prev_short = self.short; self.short = false;
+        let r = self.rec_body(rows, h, cur, hold, ptr, tsd, depth, key);
+        let sub_short = self.short; self.short = prev_short || sub_short;
+        if let Ok(None) = r { if sub_short { self.memo.shorts.insert(key); } }
+        r
+    }
+    fn rec_body(&mut self, rows: &[u16], h: i32, cur: u8, hold: u8, ptr: i64, tsd: bool, depth: usize, key: u128) -> Result<Option<Vec<Pl>>, Budget> {
         self.nodes -= 1;
         if self.nodes < 0 { return Err(Budget); }
         let mut opts: [(u8, u8, u8, i64, bool); 2] = [(NONE, NONE, NONE, 0, false); 2];
@@ -102,7 +125,7 @@ impl Ctx<'_> {
                     self.buf[depth] = a;
                     if !ntsd { continue; }
                     let r = vec![me];
-                    self.memo.m.insert(key, Some(r.clone().into_boxed_slice()));
+                    self.memo.m.m.insert(key, Some(r.clone().into_boxed_slice()));
                     return Ok(Some(r));
                 }
                 if nc == NONE { self.short = true; self.buf[depth] = a; continue; }
@@ -111,26 +134,26 @@ impl Ctx<'_> {
                 if let Some(sub) = sub? {
                     let mut r = Vec::with_capacity(sub.len() + 1);
                     r.push(me); r.extend_from_slice(&sub);
-                    self.memo.m.insert(key, Some(r.clone().into_boxed_slice()));
+                    self.memo.m.m.insert(key, Some(r.clone().into_boxed_slice()));
                     return Ok(Some(r));
                 }
             }
         }
-        self.memo.m.insert(key, None);
+        self.memo.m.m.insert(key, None);
         Ok(None)
     }
 }
 
-fn solve(rows: &[u16], h: i32, cur: u8, hold: u8, seq: &[u8], memo: &mut Memo, nodes: i64, rc: &mut ReachCache) -> Result<Verdict, Budget> {
+fn solve(rows: &[u16], h: i32, cur: u8, hold: u8, seq: &[u8], memo: &mut SMemo, nodes: i64, rc: &mut ReachCache, tsd0: bool) -> Result<Verdict, Budget> {
     let mut cx = Ctx { seq, memo, nodes, short: false, buf: Vec::new(), rc };
-    let r = cx.rec(rows, h, cur, hold, 0, false, 0)?;
+    let r = cx.rec(rows, h, cur, hold, 0, tsd0, 0)?;
     Ok(match r { Some(plan) => Verdict::Ok { h, plan }, None => if cx.short { Verdict::Short } else { Verdict::False } })
 }
 /// pc-miss.ts `check` with the TSD requirement.
-fn check_tsd(rows: &[u16], cur: u8, hold: u8, seq: &[u8], memo: &mut Memo, max_h: i32, nodes: i64, rc: &mut ReachCache) -> Verdict {
+fn check_tsd(rows: &[u16], cur: u8, hold: u8, seq: &[u8], memo: &mut SMemo, max_h: i32, nodes: i64, rc: &mut ReachCache, tsd0: bool) -> Verdict {
     let mut unknown = false;
     for h in frames(rows, max_h) {
-        match solve(rows, h, cur, hold, seq, memo, nodes, rc) {
+        match solve(rows, h, cur, hold, seq, memo, nodes, rc, tsd0) {
             Err(Budget) => unknown = true,
             Ok(Verdict::Ok { h, plan }) => return Verdict::Ok { h, plan },
             Ok(Verdict::Short) => unknown = true,
@@ -180,52 +203,73 @@ fn perms() -> Vec<Vec<u8>> {
     r(&mut vec![], &mut b"IOTSZJL".to_vec(), &mut out); out
 }
 
-fn run(l: &str, ps: &[Vec<u8>], base: bool, rc: &mut ReachCache) -> String {
+/// One task: the orders of `ps` (one last-piece group) of line `l`. Returns (p5, p5u, pt3, pt3u, bad).
+/// MODE=old reproduces the shipped computation (pc-solver check for p5, a fresh memo per order).
+fn task(l: &str, ps: &[Vec<u8>], base: bool, rc: &mut ReachCache) -> [u32; 5] {
     let mut it = l.split('|');
     let rows: Vec<u16> = it.next().unwrap().split(',').filter(|s| !s.is_empty()).map(|s| s.parse().unwrap()).collect();
     let left: Vec<u8> = it.next().unwrap_or("").bytes().collect();
-    // parity: bags 1+2 are 14 pieces; the TST clears 3 rows of 10; L pieces are left over
     assert_eq!(filled(&rows), 26 - 4 * left.len() as i32, "residue parity for {l}");
-    let t0 = std::time::Instant::now();
-    let mut p5 = 0; let mut p5u = 0;
+    let old = std::env::var("MODE").map(|v| v == "old").unwrap_or(false);
+    let mut o = [0u32; 5];
     if base {
+        let mut sm = SMemo::default();
         for b in ps {
             let (c, h, s) = start(&left, b);
-            match check(&rows, c, h, &s, 0, &mut Memo::default(), 5, 2_000_000, if no180() { Gen::EngineNo180 } else { Gen::Engine }) { Verdict::Ok { .. } => p5 += 1, Verdict::Short => p5u += 1, Verdict::False => {} }
+            let v = if old { check(&rows, c, h, &s, 0, &mut Memo::default(), 5, 2_000_000, if no180() { Gen::EngineNo180 } else { Gen::Engine }) }
+                    else { check_tsd(&rows, c, h, &s, &mut sm, 5, 2_000_000, rc, true) };
+            match v { Verdict::Ok { .. } => o[0] += 1, Verdict::Short => o[1] += 1, Verdict::False => {} }
         }
     }
-    let (mut pt3, mut pt3u, mut bad) = (0, 0, 0);
+    let mut sm = SMemo::default();
     for b in ps {
         let (c, h, s) = start(&left, b);
-        match check_tsd(&rows, c, h, &s, &mut Memo::default(), 5, 2_000_000, rc) {
-            Verdict::Ok { h: hh, plan } => { pt3 += 1; if !replay(&rows, hh, c, h, &s, &plan, rc) { bad += 1; } }
-            Verdict::Short => pt3u += 1,
+        if old { sm = SMemo::default(); }
+        match check_tsd(&rows, c, h, &s, &mut sm, 5, 2_000_000, rc, false) {
+            Verdict::Ok { h: hh, plan } => { o[2] += 1; if !replay(&rows, hh, c, h, &s, &plan, rc) { o[4] += 1; } }
+            Verdict::Short => o[3] += 1,
             Verdict::False => {}
         }
     }
-    eprintln!("{l}: {:.2}s", t0.elapsed().as_secs_f64());
-    format!("{{\"line\":{:?},\"p5\":{},\"p5u\":{},\"pt3\":{},\"pt3u\":{},\"bad_plans\":{}}}", l, p5, p5u, pt3, pt3u, bad)
+    o
 }
 
 fn main() {
     let nt: usize = std::env::var("JOBS").ok().and_then(|s| s.parse().ok()).unwrap_or(4);
     let base = std::env::var("NOBASE").is_err();
     let lines: Arc<Vec<String>> = Arc::new(std::io::stdin().lock().lines().map(|l| l.unwrap()).filter(|l| !l.is_empty()).collect());
-    let ps = Arc::new(perms()); let next = Arc::new(AtomicUsize::new(0));
+    // 7 tasks per line, one per LAST piece of the bag-3 order: two orders sharing a suffix share their last piece,
+    // so no memo sharing is lost by the split.
+    let all = perms();
+    let groups: Arc<Vec<Vec<Vec<u8>>>> = Arc::new(b"IOTSZJL".iter().map(|&p| all.iter().filter(|o| o[6] == p).cloned().collect()).collect());
+    let next = Arc::new(AtomicUsize::new(0));
+    let ntask = lines.len() * 7;
     let (tx, rx) = std::sync::mpsc::channel();
     for _ in 0..nt {
-        let (ps, lines, next, tx) = (ps.clone(), lines.clone(), next.clone(), tx.clone());
+        let (groups, lines, next, tx) = (groups.clone(), lines.clone(), next.clone(), tx.clone());
         std::thread::spawn(move || {
             let mut rc = ReachCache::default();
             loop {
-                let i = next.fetch_add(1, Ordering::SeqCst); if i >= lines.len() { break; }
-                tx.send(run(&lines[i], &ps, base, &mut rc)).unwrap();
+                let i = next.fetch_add(1, Ordering::SeqCst); if i >= ntask { break; }
+                let t0 = std::time::Instant::now();
+                let o = task(&lines[i / 7], &groups[i % 7], base, &mut rc);
+                tx.send((i / 7, o, t0.elapsed().as_secs_f64())).unwrap();
             }
         });
     }
     drop(tx);
+    let mut acc: Vec<([u32; 5], usize, f64)> = vec![([0; 5], 0, 0.0); lines.len()];
     let so = std::io::stdout(); let mut so = so.lock();
-    for s in rx { writeln!(so, "{}", s).unwrap(); so.flush().unwrap(); }
+    for (li, o, secs) in rx {
+        let a = &mut acc[li];
+        for k in 0..5 { a.0[k] += o[k]; } a.1 += 1; a.2 += secs;
+        if a.1 == 7 {
+            let l = &lines[li]; let o = a.0;
+            eprintln!("{l}: {:.2}s", a.2);
+            writeln!(so, "{{\"line\":{:?},\"p5\":{},\"p5u\":{},\"pt3\":{},\"pt3u\":{},\"bad_plans\":{}}}", l, o[0], o[1], o[2], o[3], o[4]).unwrap();
+            so.flush().unwrap();
+        }
+    }
 }
 
 /// `NO180=1`: no 180 rotation anywhere (bag-1/bag-2 builds and the PC check).
