@@ -48,13 +48,14 @@ jobs:
               | awk 'BEGIN{srand(7)}{print rand()"\t"$0}' | sort -k1,1 | cut -f2; fi \
             | awk -v j=${{ matrix.job }} '(NR-1) % 20 == j' > out/mine.txt
           run() {
-            IFS=: read -r t s a b <<< "$1"
+            IFS=: read -r t s a b sd <<< "$1"
+            sd=${sd:-$SEED}
             line=$(awk -F'\t' -v t="$t" '$1==t{print $3}' "$BOARDS")
-            e="out/err.$t.$a"; rc=0
-            NOATK=1 BLIND=$b MC_SKIP=$a SHUF_FROM=$s MC_SEED=$SEED ROUNDS=200 MAX14=32 HELD=100 START_F=0 START_LINE="$line" \
+            e="out/err.$t.$a.$sd"; rc=0
+            NOATK=1 BLIND=$b MC_SKIP=$a SHUF_FROM=$s MC_SEED=$sd ROUNDS=200 MAX14=32 HELD=100 START_F=0 START_LINE="$line" \
               timeout 270m prlimit --as=3000000000 $B > /dev/null 2> "$e" || rc=$?
-            sed "s/^/$t /" "$e" | grep "^$t deal" >> out/result.txt
-            [ $rc = 0 ] || { echo "$t FAIL$rc chunk $s from $a" >> out/result.txt; tail -3 "$e" | sed "s/^/$t ERR /" >> out/result.txt; }
+            sed "s/^/$t /;s/$/ seed=$sd/" "$e" | grep "^$t deal" >> out/result.txt
+            [ $rc = 0 ] || { echo "$t FAIL$rc chunk $s from $a seed=$sd" >> out/result.txt; tail -3 "$e" | sed "s/^/$t ERR /" >> out/result.txt; }
             echo "DONE $t $s $a rc=$rc deals=$(grep -c '^deal' "$e")"
           }
           export -f run
