@@ -11,7 +11,7 @@ on:
   # TEMP: push trigger so the branch can run it before the workflow exists on main; drop before merge.
   push:
     branches: [claude/project-thread-fufr8q]
-    paths: [.github/workflows/pc8-blind.yml]
+    paths: [.github/workflows/pc8-blind.yml, pipeline/sim/pc8-rs/blind-tasks.txt]
   workflow_dispatch:
 
 permissions:
@@ -36,19 +36,21 @@ jobs:
         run: |
           mkdir -p out
           export B=pipeline/sim/pc8-rs/target/release/pc8
-          # three 50-deal chunks per board; tasks spread round-robin after a fixed shuffle
-          cut -f1 pipeline/sim/pc8-rs/blind-boards.tsv | while read -r t; do for s in 0 50 100; do echo "$t:$s"; done; done \
-            | awk 'BEGIN{srand(7)}{print rand()"\t"$0}' | sort -k1,1 | cut -f2 \
+          # tasks "board:chunk:from:to". blind-tasks.txt, when present, is a re-run list (deals from..to of chunk s,
+          # SHUF_FROM=s reproduces the chunk's deals exactly); otherwise three 50-deal chunks per board.
+          if [ -s pipeline/sim/pc8-rs/blind-tasks.txt ]; then cat pipeline/sim/pc8-rs/blind-tasks.txt; else
+            cut -f1 pipeline/sim/pc8-rs/blind-boards.tsv | while read -r t; do for s in 0 50 100; do echo "$t:$s:$s:$((s+50))"; done; done \
+              | awk 'BEGIN{srand(7)}{print rand()"\t"$0}' | sort -k1,1 | cut -f2; fi \
             | awk -v j=${{ matrix.job }} '(NR-1) % 20 == j' > out/mine.txt
           run() {
-            IFS=: read -r t s <<< "$1"
+            IFS=: read -r t s a b <<< "$1"
             line=$(awk -F'\t' -v t="$t" '$1==t{print $3}' pipeline/sim/pc8-rs/blind-boards.tsv)
-            e="out/err.$t.$s"; rc=0
-            NOATK=1 BLIND=$((s + 50)) MC_SKIP=$s MC_SEED=12345 ROUNDS=200 MAX14=32 HELD=100 START_F=0 START_LINE="$line" \
-              timeout 100m prlimit --as=3000000000 $B > /dev/null 2> "$e" || rc=$?
+            e="out/err.$t.$a"; rc=0
+            NOATK=1 BLIND=$b MC_SKIP=$a SHUF_FROM=$s MC_SEED=12345 ROUNDS=200 MAX14=32 HELD=100 START_F=0 START_LINE="$line" \
+              timeout 270m prlimit --as=3000000000 $B > /dev/null 2> "$e" || rc=$?
             sed "s/^/$t /" "$e" | grep "^$t deal" >> out/result.txt
-            [ $rc = 0 ] || echo "$t FAIL$rc chunk $s" >> out/result.txt
-            echo "DONE $t $s rc=$rc deals=$(grep -c '^deal' "$e")"
+            [ $rc = 0 ] || { echo "$t FAIL$rc chunk $s from $a" >> out/result.txt; tail -3 "$e" | sed "s/^/$t ERR /" >> out/result.txt; }
+            echo "DONE $t $s $a rc=$rc deals=$(grep -c '^deal' "$e")"
           }
           export -f run
           xargs -a out/mine.txt -P 4 -I{} bash -c 'run {}'

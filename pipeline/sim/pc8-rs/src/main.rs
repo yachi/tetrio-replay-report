@@ -273,6 +273,8 @@ impl Flat {
         self.n = 0;
     }
     fn len(&self) -> usize { self.n }
+    /// one more insert would trip the 7/8 load guard
+    fn full(&self) -> bool { self.n + 2 > self.cap - self.cap / 8 }
     #[inline] fn tag(k: &(Key, u8)) -> u128 { (k.0 & ((1u128 << 100) - 1)) | (k.1 as u128) << 100 }
     #[inline] fn slot(&self, tag: u128) -> usize {
         let x = (tag as u64) ^ ((tag >> 64) as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
@@ -285,8 +287,9 @@ impl Flat {
     fn insert(&mut self, k: (Key, u8), v: i8) {
         assert!(k.0 >> 100 == 0, "key uses bits >= 100");
         let tag = Self::tag(&k); let mut i = self.slot(tag);
-        if self.n + 1 > self.cap - self.cap / 8 { panic!("flat memo full: raise MC_BUDGET sizing"); }
-        loop { let e = self.t[i]; if e == 0 { self.n += 1; if let Some(l) = &mut self.log { l.push(i as u32); } break; } if e & ((1u128 << 108) - 1) == tag { break; } i += 1; if i == self.cap { i = 0; } }
+        let full = self.n + 1 > self.cap - self.cap / 8;
+        // a full table drops NEW entries (sound: only caching is lost; callers see full() and answer unknown)
+        loop { let e = self.t[i]; if e == 0 { if full { return; } self.n += 1; if let Some(l) = &mut self.log { l.push(i as u32); } break; } if e & ((1u128 << 108) - 1) == tag { break; } i += 1; if i == self.cap { i = 0; } }
         self.t[i] = tag | (v as u8 as u128) << 108 | 1u128 << 127;
     }
     fn dead(&self) -> impl Iterator<Item = (Key, u8)> + '_ {
@@ -310,7 +313,8 @@ fn seq_solve(ctx: &mut Ctx, memo: &mut Flat, k: Key, seq: &[u8; 14], depth: usiz
             if memo.get(&(k & !(3u128 << 98) | (c2 as u128) << 98, depth as u8)) == Some(-1) { return -1; }
         }
     }
-    if memo.len() >= budget() { return -2; }
+    // a full table answers 'unknown' (-2) instead of panicking: only runs that used to panic change
+    if memo.len() >= budget() || memo.full() { return -2; }
     let mut best = -1i8;
     let mut ks = ctx.kids(k, seq[depth]);
     if first && tspin() > 0 { ks.sort_by_key(|&(ck, _)| (std::cmp::Reverse(if ck == SUCC { 3 } else { ck >> 98 & 3 }), low_score(ck))); }
@@ -1355,6 +1359,8 @@ fn blind_mc(n: usize) -> String {
     let mut x: u64 = seed0;
     let mut rnd = move || { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x };
     let skip = env("MC_SKIP", 0);
+    // SHUF_FROM=s: a sub-chunk starting past s reproduces the deals of a run started at MC_SKIP=s (only the TRAIN shuffle is skipped)
+    let shuf_from = env("SHUF_FROM", skip);
     let mut ctx = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
     let mut memo = Flat::logged();
     let (start, _) = online_start();
@@ -1371,7 +1377,7 @@ fn blind_mc(n: usize) -> String {
         while idx.len() < ntr + nho { let a = (rnd() % 5040) as usize; if !idx.contains(&a) { idx.push(a); } }
         { let mut z: u64 = seed0 ^ (di as u64 + 1).wrapping_mul(0xD1B54A32D192ED03) | 1;
           while idx.len() < ntr + nho + nva { z ^= z << 13; z ^= z >> 7; z ^= z << 17; let a = (z % 5040) as usize; if !idx.contains(&a) { idx.push(a); } } }
-        if di < skip { continue; }
+        if di < skip { if di >= shuf_from { for i in (1..ntr).rev() { let _ = rnd() % (i as u64 + 1); } } continue; }
         let t = now();
         let mk = |b3: &[u8]| -> [u8; 14] { let mut s = [0u8; 14]; s[..7].copy_from_slice(&b2); s[7..].copy_from_slice(b3); s };
         let tr: Vec<[u8; 14]> = idx[..ntr].iter().map(|&a| mk(&code(&pm[a]))).collect();
