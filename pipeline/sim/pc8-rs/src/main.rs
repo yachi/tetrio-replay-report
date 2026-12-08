@@ -810,9 +810,11 @@ fn cspin_ub(left: i32, ts: i32, ph: u8, b2b: i32, combo: i32, path: &mut Vec<Str
     }
 }
 fn main() {
+    if std::env::var("ENUM1").is_ok() { enum_bag1(); return; }
     if std::env::var("CSPIN_UB").is_ok() { let mut b = (i32::MIN, String::new()); cspin_ub(8, 3, 0, -1, -1, &mut vec![], &mut b, 0); println!("{} {}", b.0, b.1); return; }
     if let Some(n) = std::env::var("CHAIN").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", chain_mc(n)); return; }
     if let Some(n) = std::env::var("BLIND").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", blind_mc(n)); return; }
+    if let Some(n) = std::env::var("UKX").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", uk_exact(n)); return; }
     if let Some(n) = std::env::var("ONLINE").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", online_mc(n)); return; }
     let lines: Vec<String> = std::io::stdin().lock().lines().map(|l| l.unwrap()).filter(|l| !l.is_empty()).collect();
     let nt: usize = std::env::var("JOBS").ok().and_then(|s| s.parse().ok()).unwrap_or(4);
@@ -1429,4 +1431,143 @@ fn blind_mc(n: usize) -> String {
     }
     out.push_str(&format!("summary deals {} mean_rate {:.4} t={:.1}", sumn, if sumn > 0 { sum / sumn as f64 } else { 0.0 }, now() - t0));
     out
+}
+
+/// UKX=N: per deal the same bag-2 order as BLIND (same MC_SEED, TRAIN, HELD: the RNG is consumed identically), then the
+/// EXACT best committed state: every state s7 reachable after bag 2, each scored on all 5040 bag-3 orders by `solve`
+/// (one memo shared across s7). max_s7 P(PC | s7) is the value BLIND's candidate search estimates from below.
+fn uk_exact(n: usize) -> String {
+    assert!(noatk(), "UKX needs NOATK=1");
+    let pm = perms();
+    let env = |k: &str, d: usize| std::env::var(k).ok().and_then(|s| s.parse::<usize>().ok()).unwrap_or(d);
+    let (ntr, nho) = (env("TRAIN", 64), env("HELD", 200));
+    let seed0: u64 = std::env::var("MC_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(12345);
+    let mut x: u64 = seed0;
+    let mut rnd = move || { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x };
+    let skip = env("MC_SKIP", 0);
+    let mut ctx = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
+    let mut memo = Memo { m: HashMap::default(), bytes: 0, nodes: 0 };
+    let mut flat = Flat::logged();
+    let (start, _) = online_start();
+    let code = |p: &Vec<u8>| -> Vec<u8> { p.iter().map(|&c| K.iter().position(|&k| k == c).unwrap() as u8 + 1).collect() };
+    let name = |s: &[u8]| -> String { s.iter().map(|&c| K[(c - 1) as usize] as char).collect() };
+    let (mut sum, mut sumn, mut out) = (0f64, 0usize, String::new());
+    let mut used2: Vec<usize> = Vec::new();
+    let t0 = now();
+    for di in 0..n {
+        let a2 = loop { let a = (rnd() % 5040) as usize; if !used2.contains(&a) { used2.push(a); break a; } };
+        let b2 = code(&pm[a2]);
+        let mut idx: Vec<usize> = Vec::new();
+        while idx.len() < ntr + nho { let a = (rnd() % 5040) as usize; if !idx.contains(&a) { idx.push(a); } }
+        for i in (1..ntr).rev() { let _ = rnd() % (i as u64 + 1); }
+        if di < skip { continue; }
+        let t = now();
+        let mut fr: Vec<Key> = vec![start];
+        let mut b2pc = false;
+        for d in 0..7 {
+            let mut nx: std::collections::HashSet<Key> = Default::default();
+            for &k in &fr { for (ck, _) in ctx.kids(k, b2[d]) { if ck == SUCC { b2pc = true; } else { nx.insert(ck); } } }
+            fr = nx.into_iter().collect();
+        }
+        let line = if b2pc { sum += 1.0; sumn += 1; format!("deal {} b2={} b2pc 1 t={:.1}", di, name(&b2), now() - t) } else {
+            let n0 = memo.nodes;
+            let mut best = 0usize; let mut nz = 0usize;
+            eprintln!("deal {} s7 {} reach_t={:.1}", di, fr.len(), now() - t);
+            let uk = env("UK_K", 0);
+            if uk > 0 {
+                // stage A (Neon): order-outer, K bag-3 orders stratified by first piece, one Flat memo per order
+                let mut y: u64 = seed0 ^ (di as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+                let mut r2 = move || { y ^= y << 13; y ^= y >> 7; y ^= y << 17; y };
+                let mut qs: Vec<usize> = Vec::new();
+                while qs.len() < uk { let f = qs.len() % 7; let a = (r2() % 720) as usize + f * 720; if !qs.contains(&a) { qs.push(a); } }
+                let mut cnt = vec![0u8; fr.len()];
+                let mut unk = 0usize;
+                for (qi, &q) in qs.iter().enumerate() {
+                    flat.clear();
+                    let mut seq = [0u8; 14]; seq[..7].copy_from_slice(&b2); seq[7..].copy_from_slice(&code(&pm[q]));
+                    let mut pass = 0usize;
+                    for (i, &k) in fr.iter().enumerate() {
+                        if (cnt[i] as usize) + 2 < qi { continue; } // drop s that already failed >2 more than... (keep near-perfect only)
+                        let r = seq_solve(&mut ctx, &mut flat, k, &seq, 7, true);
+                        if r == -2 { unk += 1; }
+                        if r >= 0 { cnt[i] += 1; pass += 1; }
+                    }
+                    eprintln!("  order {} first {} pass {} t={:.1}", qi, K[(code(&pm[q])[0] - 1) as usize] as char, pass, now() - t);
+                }
+                let mut ord: Vec<usize> = (0..fr.len()).collect();
+                ord.sort_by_key(|&i| std::cmp::Reverse(cnt[i]));
+                let m = env("UK_M", 64).min(ord.len());
+                let topk = cnt[ord[0]];
+                for &i in &ord[..m] {
+                    let v = solve(&mut ctx, &mut memo, fr[i], 7, 0);
+                    let c = v.iter().filter(|&&a| a >= 0).count();
+                    if c > best { best = c; }
+                }
+                sum += best as f64 / 5040.0; sumn += 1;
+                let line = format!("deal {} b2={} uka {}/5040 topK {}/{} s7 {} unk {} t={:.1}", di, name(&b2), best, topk, uk, fr.len(), unk, now() - t);
+                eprintln!("{}", line); out.push_str(&line); out.push('\n');
+                continue;
+            }
+            for (i, &k) in fr.iter().enumerate() {
+                if i % 50 == 0 { eprintln!("  {} / {} best {} nodes {} mb {} t={:.1}", i, fr.len(), best, memo.nodes - n0, memo.bytes >> 20, now() - t); }
+                let v = solve(&mut ctx, &mut memo, k, 7, 0);
+                let c = v.iter().filter(|&&a| a >= 0).count();
+                if c > 0 { nz += 1; } if c > best { best = c; }
+            }
+            sum += best as f64 / 5040.0; sumn += 1;
+            format!("deal {} b2={} ukx {}/5040 s7 {} live {} nodes {} memo_mb {} t={:.1}", di, name(&b2), best, fr.len(), nz, memo.nodes - n0, memo.bytes >> 20, now() - t)
+        };
+        eprintln!("{}", line);
+        out.push_str(&line); out.push('\n');
+    }
+    out.push_str(&format!("summary deals {} mean_ukx {:.4} t={:.1}", sumn, if sumn > 0 { sum / sumn as f64 } else { 0.0 }, now() - t0));
+    out
+}
+
+/// ENUM1: every no-180 bag-1 board (each of IJLOSZT placed at most once, in any order), no line clear, all cells below
+/// row 8, cols_ok over 8 rows at every step. Prints per layer the number of (occupancy, kinds) states, and at the end the
+/// distinct occupancies of the 6-piece (one held) and 7-piece boards, and the distinct coloured boards.
+fn enum_bag1() {
+    use std::collections::HashSet;
+    let need_cols = std::env::var("ENUM_NOCOLS").is_err();
+    let nohole = std::env::var("ENUM_NOHOLE").is_ok();
+    let occ_only = std::env::var("ENUM_OCC").is_ok();
+    // state: coloured board as 8 rows x 10 cols of kind index+1 (4 bits) packed in [u64;5]; plus kinds mask
+    type Col = [u8; 80];
+    let mut layer: HashMap<(u128, u8), Vec<Col>, FxBuild> = HashMap::default();
+    layer.insert((0u128, 0u8), vec![[0u8; 80]]);
+    for k in 1..=7 {
+        let mut next: HashMap<(u128, u8), HashSet<Col>, FxBuild> = HashMap::default();
+        for ((occ, mask), cols) in layer.iter() {
+            let mut rows = [0u16; 8];
+            for y in 0..8 { rows[y] = ((occ >> (10 * y)) & 0x3ff) as u16; }
+            let h = (0..8).rev().find(|&y| rows[y] != 0).map(|y| y as i32 + 1).unwrap_or(0);
+            for (ki, &pk) in K.iter().enumerate() {
+                if mask >> ki & 1 == 1 { continue; }
+                for pl in placements(Gen::EngineNo180, &rows[..h as usize], pk, 8).iter() {
+                    if pl.iter().any(|&c| c >= 80) { continue; }
+                    let mut no = *occ; for &c in pl { no |= 1u128 << c; }
+                    let mut nr = [0u16; 8]; let mut full = false;
+                    for y in 0..8 { nr[y] = ((no >> (10 * y)) & 0x3ff) as u16; if nr[y] == 0x3ff { full = true; } }
+                    if full { continue; }
+                    if need_cols && !cols_ok(&nr, 8) { continue; }
+                    if nohole { let mut bad = false; for y in 1..8 { if nr[y] & !nr[y - 1] & 0x3ff != 0 { bad = true; } } if bad { continue; } }
+                    if occ_only { next.entry((no, mask | 1 << ki)).or_default(); continue; }
+                    let e = next.entry((no, mask | 1 << ki)).or_default();
+                    for c in cols { let mut c2 = *c; for &x in pl { c2[x as usize] = ki as u8 + 1; } e.insert(c2); }
+                }
+            }
+        }
+        let ncol: usize = next.values().map(|v| v.len()).sum();
+        let nocc: HashSet<u128> = next.keys().map(|k| k.0).collect();
+        eprintln!("layer {}: states {} occupancies {} coloured {}", k, next.len(), nocc.len(), ncol);
+        layer = next.into_iter().map(|(k, v)| (k, v.into_iter().collect())).collect();
+        if occ_only { continue; }
+        if k == 6 {
+            let mut f = std::fs::File::create("/tmp/pc8/enum6.txt").unwrap();
+            for ((occ, mask), cols) in layer.iter() { for c in cols { writeln!(f, "{:x} {:x} {}", occ, mask, c.iter().map(|&v| (b'.' + 0) .max(if v==0 {b'.'} else {K[v as usize - 1]}) as char).collect::<String>()).unwrap(); } }
+        }
+    }
+    let mut f = std::fs::File::create("/tmp/pc8/enum7.txt").unwrap();
+    for ((occ, mask), cols) in layer.iter() { for c in cols { writeln!(f, "{:x} {:x} {}", occ, mask, c.iter().map(|&v| if v==0 {'.'} else {K[v as usize - 1] as char}).collect::<String>()).unwrap(); } }
 }
