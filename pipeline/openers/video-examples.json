@@ -2818,6 +2818,106 @@
    ]
   },
   {
+   "id": "Y161.0",
+   "side": "Y",
+   "t": 161.0,
+   "lines": 2,
+   "cleared": [
+    12,
+    13
+   ],
+   "t_cells": [
+    [
+     12,
+     6
+    ],
+    [
+     12,
+     7
+    ],
+    [
+     12,
+     8
+    ],
+    [
+     13,
+     7
+    ]
+   ],
+   "rows": [
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..I.....LL",
+    "OOISZZTTTL",
+    "OOISSZZTSL",
+    "LJI.S...SS",
+    "LLLJOO.SSZ",
+    "LLLJOO.JZZ",
+    "LJJJOO.JZT",
+    "TTIJST.LLL",
+    "TTJJSS.LSS"
+   ]
+  },
+  {
+   "id": "Y175.17",
+   "side": "Y",
+   "t": 175.17,
+   "lines": 2,
+   "cleared": [
+    12,
+    13
+   ],
+   "t_cells": [
+    [
+     12,
+     3
+    ],
+    [
+     12,
+     4
+    ],
+    [
+     12,
+     5
+    ],
+    [
+     13,
+     4
+    ]
+   ],
+   "rows": [
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    ".L........",
+    ".L........",
+    "ILLZ.....J",
+    "IIZZ.....J",
+    "IIZTTTOOJJ",
+    "IIOOTZOOLL",
+    "SSJOOJ.ZZI",
+    "SSJOOJ.ZJI",
+    "SSSOOI.LLL",
+    "ILLLTT.ZJJ",
+    "ZZZOOS.LLL",
+    "IILOOT.OOJ"
+   ]
+  },
+  {
    "id": "Y278.73",
    "side": "Y",
    "t": 278.73,
@@ -6568,6 +6668,130 @@
    ],
    "reasons": [],
    "verdict": "qualifies"
+  },
+  {
+   "board": "Y161.0",
+   "page": "stmbcave",
+   "variant": "stmbcave",
+   "mirrored": true,
+   "whole_board": "basic.build",
+   "key_cells": [
+    [
+     12,
+     5
+    ],
+    [
+     12,
+     4
+    ]
+   ],
+   "reasons": [],
+   "verdict": "qualifies"
+  },
+  {
+   "board": "Y175.17",
+   "page": "kaidan",
+   "variant": "kaidan",
+   "mirrored": false,
+   "whole_board": "basic.spin",
+   "key_cells": [
+    [
+     11,
+     2
+    ],
+    [
+     11,
+     3
+    ],
+    [
+     12,
+     6
+    ],
+    [
+     13,
+     5
+    ],
+    [
+     13,
+     6
+    ],
+    [
+     14,
+     5
+    ]
+   ],
+   "one_piece": [
+    {
+     "name": "z",
+     "cells": [
+      [
+       12,
+       6
+      ],
+      [
+       13,
+       5
+      ],
+      [
+       13,
+       6
+      ],
+      [
+       14,
+       5
+      ]
+     ]
+    }
+   ],
+   "reasons": [
+    "fragment"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "board": "Y175.17",
+   "page": "shachikutrain",
+   "variant": "shachikutrain",
+   "mirrored": false,
+   "whole_board": "w4.build",
+   "key_cells": [
+    [
+     12,
+     6
+    ],
+    [
+     12,
+     7
+    ],
+    [
+     13,
+     5
+    ],
+    [
+     13,
+     6
+    ],
+    [
+     13,
+     7
+    ],
+    [
+     14,
+     4
+    ],
+    [
+     14,
+     5
+    ],
+    [
+     14,
+     7
+    ]
+   ],
+   "reasons": [
+    "fragment"
+   ],
+   "verdict": "rejected"
   },
   {
    "board": "Y278.73",
