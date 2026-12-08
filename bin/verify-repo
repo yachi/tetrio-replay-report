@@ -604,6 +604,13 @@ PLAN = {
     # pc8-cspin.yml: the one-off C-Spin PC (TOJ template bag 1) deal runs on pc8-chain's deals, dispatch only.
     "pc8-cspin-shard": Entry(WEEKLY, matrix="job", never_skip="a one-off dispatch run, never on schedule",
                              unless=("github-actions", "pc8 C-Spin shards; CI dispatch only")),
+    # pc8-online.yml: the one-off online-policy vs C-Spin deal runs, a shard matrix, dispatch only.
+    "pc8-online-shard": Entry(WEEKLY, matrix="job", never_skip="a one-off dispatch run, never on schedule",
+                              skips={"Collect": "sorts the shard's results; CI dispatch only"},
+                              unless=("github-actions", "pc8 online shards; CI dispatch only")),
+    # pc8-cspin-retry.yml: the one-off rerun of the C-Spin deals that hit the 5 GB cap, one per runner, dispatch only.
+    "retry": Entry(WEEKLY, matrix="task", never_skip="a one-off dispatch run, never on schedule",
+                   unless=("github-actions", "pc8 C-Spin retry; CI dispatch only")),
     # verify.yml's Pages deploy: every step is a `uses:`, so there is nothing here to run, and
     # it runs only on a push to main in CI. Planned so its `needs:` list is checked (see
     # `deploy_problems`), excused so the summary says it did not run instead of printing ok.

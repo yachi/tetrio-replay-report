@@ -1,0 +1,55 @@
+name: pc8-cspin-retry
+
+# A ONE-OFF rerun (yachi, 2026-12-08: 「再跑 with physical limit，36局因為爆記憶體或者超時冇分數」): the 36 deals whose
+# C-Spin template ceiling (pc8-cspin / pc8-online runs) aborted at the 5 GB cap (FAIL134), both templates A and C.
+# One search per job, so it gets the whole runner: about 15 GB of the 16 GB, up to ~5.6 h.
+# NOT a gate: dispatch only; nothing reads its output until a person commits a reviewed result.
+
+on:
+  # TEMP: push trigger so the branch can run it before the workflow exists on main; drop before merge.
+  push:
+    branches: [claude/project-thread-fufr8q]
+    paths: [.github/workflows/pc8-cspin-retry.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  retry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        task: ["A:69", "C:69", "A:75", "C:75", "A:81", "C:81", "A:93", "C:93", "A:105", "C:105", "A:113", "C:113", "A:117", "C:117", "A:121", "C:121", "A:126", "C:126", "A:131", "C:131", "A:136", "C:136", "A:158", "C:158", "A:164", "C:164", "A:177", "C:177", "A:190", "C:190", "A:194", "C:194", "A:195", "C:195", "A:199", "C:199", "A:201", "C:201", "A:213", "C:213", "A:214", "C:214", "A:217", "C:217", "A:226", "C:226", "A:227", "C:227", "A:229", "C:229", "A:231", "C:231", "A:241", "C:241", "A:251", "C:251", "A:256", "C:256", "A:262", "C:262", "A:272", "C:272", "A:277", "C:277", "A:280", "C:280", "A:283", "C:283", "A:285", "C:285", "A:299", "C:299"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Build the solver
+        run: cargo build --release --locked --manifest-path pipeline/sim/pc8-rs/Cargo.toml
+
+      - name: C-Spin template ceiling
+        run: |
+          mkdir -p out; free -m
+          B=pipeline/sim/pc8-rs/target/release/pc8
+          A='LL.TOOIIII/L.TTOOZZS./L..T.ZZSS./J......S../J........./JJ........'
+          C='LL.TOOIIII/L.TTOOZZ../L..TJZZ.../..JJJS..../....SS..../....S.....'
+          IFS=: read -r t deal <<< '${{ matrix.task }}'; e=out/err.txt; rc=0
+          # memory: the whole runner less ~1 GB for the OS
+          TIMEV=$(command -v /usr/bin/time >/dev/null && echo '/usr/bin/time -v')
+          lim=$(( ($(awk '/MemTotal/{print $2}' /proc/meminfo) - 1000000) * 1024 ))
+          CHAIN=$((deal + 1)) MC_SKIP=$deal CSPIN=1 START="${!t}" START_H=8 H_SET=8 timeout 330m prlimit --as=$lim \
+            $TIMEV $B > /dev/null 2> "$e" || rc=$?
+          grep -E 'Maximum resident|Elapsed' "$e" || true
+          line="$t $(grep '^DEAL' "$e" || { [ $rc = 124 ] && echo TIMEOUT $deal; } || echo "FAIL$rc $deal")"
+          echo "$line" | tee out/result-$t-$deal.txt
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc8-cspin-retry-${{ strategy.job-index }}
+          path: out/
+          retention-days: 7

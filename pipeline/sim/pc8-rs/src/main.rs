@@ -1210,6 +1210,7 @@ fn online_mc(n: usize) -> String {
         let (mut depth, mut score, mut pcs) = (0usize, 0i32, 0u32);
         let mut route = String::new();
         let mut stop = "locks";
+        let mut owit: Vec<String> = Vec::new();
         loop {
             let hold = (k >> 84 & 7) as u8;
             let locks = depth - (hold != NONE) as usize;
@@ -1274,11 +1275,13 @@ fn online_mc(n: usize) -> String {
                 let ch = ck >> 80 & 15 == 0;
                 if ch { pcs += 1; }
                 let held = ck >> 87 & 1 == 1;
+                if std::env::var("CHAIN_WIT").is_ok() { owit.push(chain_wit_step(&mut ctx, k, seq[depth], ck, a, depth)); }
                 route += &format!("{}{}{} ", K[(seq[depth] - 1) as usize] as char, if held { "h" } else { "" }, if a > 0 { format!("+{}{}", a, if ch { "*" } else { "" }) } else { String::new() });
                 score += a;
             }
             k = ck; depth = d;
         }
+        if std::env::var("CHAIN_WIT").is_ok() { eprintln!("OWIT {} [{}]", di, owit.join(",")); }
         *hist.entry(score).or_insert(0) += 1;
         if pcs >= 1 { pc1 += 1; } if pcs >= 2 { pc2 += 1; }
         eprintln!("DEAL {} {} atk {} pcs {} stop {} {:.1}s  {}", di, seq.iter().map(|&c| K[(c - 1) as usize] as char).collect::<String>(), score, pcs, stop, now() - t, route);
