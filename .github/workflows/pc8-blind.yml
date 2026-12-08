@@ -32,21 +32,26 @@ jobs:
       - name: Build the solver
         run: cargo build --release --locked --manifest-path pipeline/sim/pc8-rs/Cargo.toml
 
-      - name: Blind P(PC), hand 0
+      - name: Blind P(PC)
         run: |
           mkdir -p out
           export B=pipeline/sim/pc8-rs/target/release/pc8
+          # stage 2: blind-tasks.txt may start with "# SEED=<n> BOARDS=<tsv>" (fresh seed; mirrored boards = hand 1)
+          export SEED=12345 BOARDS=pipeline/sim/pc8-rs/blind-boards.tsv
+          h=$(head -1 pipeline/sim/pc8-rs/blind-tasks.txt 2>/dev/null || true)
+          case "$h" in "# "*) for kv in ${h#\# }; do export "$kv"; done;; esac
+          echo "SEED=$SEED BOARDS=$BOARDS"
           # tasks "board:chunk:from:to". blind-tasks.txt, when present, is a re-run list (deals from..to of chunk s,
           # SHUF_FROM=s reproduces the chunk's deals exactly); otherwise three 50-deal chunks per board.
-          if [ -s pipeline/sim/pc8-rs/blind-tasks.txt ]; then cat pipeline/sim/pc8-rs/blind-tasks.txt; else
+          if [ -s pipeline/sim/pc8-rs/blind-tasks.txt ]; then grep -v '^#' pipeline/sim/pc8-rs/blind-tasks.txt; else
             cut -f1 pipeline/sim/pc8-rs/blind-boards.tsv | while read -r t; do for s in 0 50 100; do echo "$t:$s:$s:$((s+50))"; done; done \
               | awk 'BEGIN{srand(7)}{print rand()"\t"$0}' | sort -k1,1 | cut -f2; fi \
             | awk -v j=${{ matrix.job }} '(NR-1) % 20 == j' > out/mine.txt
           run() {
             IFS=: read -r t s a b <<< "$1"
-            line=$(awk -F'\t' -v t="$t" '$1==t{print $3}' pipeline/sim/pc8-rs/blind-boards.tsv)
+            line=$(awk -F'\t' -v t="$t" '$1==t{print $3}' "$BOARDS")
             e="out/err.$t.$a"; rc=0
-            NOATK=1 BLIND=$b MC_SKIP=$a SHUF_FROM=$s MC_SEED=12345 ROUNDS=200 MAX14=32 HELD=100 START_F=0 START_LINE="$line" \
+            NOATK=1 BLIND=$b MC_SKIP=$a SHUF_FROM=$s MC_SEED=$SEED ROUNDS=200 MAX14=32 HELD=100 START_F=0 START_LINE="$line" \
               timeout 270m prlimit --as=3000000000 $B > /dev/null 2> "$e" || rc=$?
             sed "s/^/$t /" "$e" | grep "^$t deal" >> out/result.txt
             [ $rc = 0 ] || { echo "$t FAIL$rc chunk $s from $a" >> out/result.txt; tail -3 "$e" | sed "s/^/$t ERR /" >> out/result.txt; }
