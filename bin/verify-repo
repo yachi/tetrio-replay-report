@@ -608,6 +608,10 @@ PLAN = {
     "pc8-online-shard": Entry(WEEKLY, matrix="job", never_skip="a one-off dispatch run, never on schedule",
                               skips={"Collect": "sorts the shard's results; CI dispatch only"},
                               unless=("github-actions", "pc8 online shards; CI dispatch only")),
+    # pc8-blind.yml: the one-off blind (non-clairvoyant) P(PC) runs over the 8-line opener boards, dispatch only.
+    "pc8-blind-shard": Entry(WEEKLY, matrix="job", never_skip="a one-off dispatch run, never on schedule",
+                             skips={"Collect": "sorts the shard's results; CI dispatch only"},
+                             unless=("github-actions", "pc8 blind shards; CI dispatch only")),
     # pc8-cspin-retry.yml: the one-off rerun of the C-Spin deals that hit the 5 GB cap, one per runner, dispatch only.
     "retry": Entry(WEEKLY, matrix="task", never_skip="a one-off dispatch run, never on schedule",
                    unless=("github-actions", "pc8 C-Spin retry; CI dispatch only")),

@@ -254,14 +254,24 @@ fn solve(ctx: &mut Ctx, memo: &mut Memo, k: Key, depth: usize, b3: u8) -> Vec8 {
 
 /// compact memo for seq_solve: open addressing, one u128 per slot (Neon r10: ~49 B/entry in HashMap -> 16 B).
 /// slot = key bits 0..99 | depth << 100 | (value as u8) << 108 | 1 << 127. Sized once from MC_BUDGET, reused per deal.
-struct Flat { t: Vec<u128>, n: usize, cap: usize }
+struct Flat { t: Vec<u128>, n: usize, cap: usize, log: Option<Vec<u32>> }
 impl Flat {
     fn new() -> Flat {
         let want = budget().min(1usize << 40);
         let slots = if want >= 1usize << 40 { 1usize << 24 } else { (want + want / 4 + 1024).max(1 << 16) };
-        Flat { t: vec![0u128; slots], n: 0, cap: slots }
+        Flat { t: vec![0u128; slots], n: 0, cap: slots, log: None }
     }
-    fn clear(&mut self) { if self.n > 0 { self.t.fill(0); self.n = 0; } }
+    /// BLIND: many small solves per deal; log inserted slots so clear() touches only those.
+    fn logged() -> Flat { let mut f = Flat::new(); assert!(f.cap < 1 << 32); f.log = Some(Vec::new()); f }
+    fn clear(&mut self) {
+        if self.n == 0 { return; }
+        match &mut self.log {
+            Some(l) if l.len() < self.cap / 8 => { for &i in l.iter() { self.t[i as usize] = 0; } l.clear(); }
+            Some(l) => { self.t.fill(0); l.clear(); }
+            None => self.t.fill(0),
+        }
+        self.n = 0;
+    }
     fn len(&self) -> usize { self.n }
     #[inline] fn tag(k: &(Key, u8)) -> u128 { (k.0 & ((1u128 << 100) - 1)) | (k.1 as u128) << 100 }
     #[inline] fn slot(&self, tag: u128) -> usize {
@@ -276,7 +286,7 @@ impl Flat {
         assert!(k.0 >> 100 == 0, "key uses bits >= 100");
         let tag = Self::tag(&k); let mut i = self.slot(tag);
         if self.n + 1 > self.cap - self.cap / 8 { panic!("flat memo full: raise MC_BUDGET sizing"); }
-        loop { let e = self.t[i]; if e == 0 { self.n += 1; break; } if e & ((1u128 << 108) - 1) == tag { break; } i += 1; if i == self.cap { i = 0; } }
+        loop { let e = self.t[i]; if e == 0 { self.n += 1; if let Some(l) = &mut self.log { l.push(i as u32); } break; } if e & ((1u128 << 108) - 1) == tag { break; } i += 1; if i == self.cap { i = 0; } }
         self.t[i] = tag | (v as u8 as u128) << 108 | 1u128 << 127;
     }
     fn dead(&self) -> impl Iterator<Item = (Key, u8)> + '_ {
@@ -798,6 +808,7 @@ fn cspin_ub(left: i32, ts: i32, ph: u8, b2b: i32, combo: i32, path: &mut Vec<Str
 fn main() {
     if std::env::var("CSPIN_UB").is_ok() { let mut b = (i32::MIN, String::new()); cspin_ub(8, 3, 0, -1, -1, &mut vec![], &mut b, 0); println!("{} {}", b.0, b.1); return; }
     if let Some(n) = std::env::var("CHAIN").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", chain_mc(n)); return; }
+    if let Some(n) = std::env::var("BLIND").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", blind_mc(n)); return; }
     if let Some(n) = std::env::var("ONLINE").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", online_mc(n)); return; }
     let lines: Vec<String> = std::io::stdin().lock().lines().map(|l| l.unwrap()).filter(|l| !l.is_empty()).collect();
     let nt: usize = std::env::var("JOBS").ok().and_then(|s| s.parse().ok()).unwrap_or(4);
@@ -1165,6 +1176,9 @@ fn chain_mc(n: usize) -> String {
 // ending on its Perfect Clear (+1 if B2B is live then), 0 if the sample cannot finish it inside the lock budget. On an
 // empty board the frame is chosen from H_SET the same way. If every move is dead in every sample the deal stops and
 // scores what was sent so far. Score = attack over the first CHAIN_LOCKS locks. Same deals as CHAIN (same MC_SEED).
+/// ONLINE_PC=1: seg answers only "can this sample still finish the frame's Perfect Clear" (0 yes, CDEAD no), with the
+/// first witness ending the search, and the policy ranks moves by that count first, attack second.
+fn online_pc() -> bool { static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("ONLINE_PC").is_ok()) }
 fn seg(ctx: &mut Ctx, memo: &mut HashMap<(Key, u8), i16, FxBuild>, k: Key, seq: &[u8], depth: usize) -> i32 {
     let h = (k >> 80 & 15) as i32;
     if h == 0 { let b2b = (k >> 88 & 31) as i32 - 1; return if b2b >= 0 { 1 } else { 0 }; }
@@ -1178,12 +1192,27 @@ fn seg(ctx: &mut Ctx, memo: &mut HashMap<(Key, u8), i16, FxBuild>, k: Key, seq: 
         let mut best = CDEAD;
         for (ck, a) in ctx.chain_kids(k, seq[depth]) {
             let w = seg(ctx, memo, ck, seq, depth + 1);
-            if w > CDEAD && a + w > best { best = a + w; }
+            if w > CDEAD && a + w > best { best = a + w; if online_pc() { best = 0; break; } }
         }
         best
     };
     memo.insert((k, depth as u8), v as i16);
     v
+}
+/// START_LINE=<cands.tsv line> (+ START_F=0|1): the online deal starts on that bag-1 board inside an 8-row frame, the
+/// missing kind (a 6-piece board) in the hold, at depth 7 (bag 1 consumed; its order does not matter to play from here).
+/// Without it, from an empty board. FIRST_PC=1 stops a deal at its first Perfect Clear.
+fn online_start() -> (Key, usize) {
+    let Ok(l) = std::env::var("START_LINE") else { return (key(&[], 0, NONE, 0, -1, -1), 0) };
+    let rest = l.split_once('#').expect("name#pieces").1.split('\t').next().unwrap();
+    let ps = pieces(rest);
+    assert!(ps.len() == 6 || ps.len() == 7);
+    let mut rows = vec![0u16; 8];
+    for p in &ps { for &c in &p.1 { rows[(c / 10) as usize] |= 1 << (c % 10); } }
+    while rows.last() == Some(&0) { rows.pop(); }
+    let hold = if ps.len() == 6 { (K.iter().position(|&k| !ps.iter().any(|p| p.0 == k)).unwrap() + 1) as u8 } else { NONE };
+    let f: u8 = std::env::var("START_F").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
+    (key(&rows, 8, hold, f, -1, -1), 7)
 }
 fn online_mc(n: usize) -> String {
     let pm = perms();
@@ -1206,8 +1235,8 @@ fn online_mc(n: usize) -> String {
         if di < skip { continue; }
         if std::env::var("ONLY").ok().map_or(false, |o| !o.split(',').any(|x| x.parse::<usize>().ok() == Some(di))) { continue; }
         let t = now();
-        let mut k = key(&[], 0, NONE, 0, -1, -1);
-        let (mut depth, mut score, mut pcs) = (0usize, 0i32, 0u32);
+        let (mut k, mut depth) = online_start();
+        let (mut score, mut pcs) = (0i32, 0u32);
         let mut route = String::new();
         let mut stop = "locks";
         let mut owit: Vec<String> = Vec::new();
@@ -1254,7 +1283,23 @@ fn online_mc(n: usize) -> String {
                     let (samples, cands) = (&samples, &cands);
                     sc.spawn(move || {
                         let mut tt = vec![0i64; cands.len()]; let mut aa = vec![0u32; cands.len()];
+                        let mut flat = if online_pc() { Some(Flat::new()) } else { None };
                         for (sq, m) in samples.iter().skip(ti).step_by(nt) {
+                            if let Some(fl) = flat.as_mut() {
+                                // ONLINE_PC: the pruned first-hit solver over this sample's bags 2-3; b2b/combo dropped from
+                                // the key (they change attack, never whether a PC exists), so more states share the memo
+                                fl.clear();
+                                let mut arr = [0u8; 14]; arr.copy_from_slice(&sq[7..21]);
+                                for (i, &(ck, _, d)) in cands.iter().enumerate() {
+                                    let (rows, h2, hold2, f2, _, _) = unkey(ck);
+                                    let ok = if h2 == 0 { true } else if d >= 21 { false } else {
+                                        let sk = key(&rows, h2, hold2, f2, -1, -1) | (ck & (3u128 << 98));
+                                        seq_solve(c, fl, sk, &arr, d - 7, true) >= 0
+                                    };
+                                    if ok { aa[i] += *m as u32; }
+                                }
+                                continue;
+                            }
                             let mut memo: HashMap<(Key, u8), i16, FxBuild> = HashMap::default();
                             for (i, &(ck, _, d)) in cands.iter().enumerate() {
                                 let w = seg(c, &mut memo, ck, sq, d);
@@ -1267,17 +1312,20 @@ fn online_mc(n: usize) -> String {
                 hs.into_iter().map(|h| h.join().unwrap()).collect()
             });
             for (tt, aa) in parts { for i in 0..cands.len() { tot[i] += tt[i]; alive[i] += aa[i]; } }
-            let bi = (0..cands.len()).max_by_key(|&i| (cands[i].1 as i64 * npimc as i64 + tot[i], alive[i], std::cmp::Reverse(i))).unwrap();
+            let bi = (0..cands.len()).max_by_key(|&i| if online_pc() { (alive[i] as i64, cands[i].1 as i64, std::cmp::Reverse(i)) } else { (cands[i].1 as i64 * npimc as i64 + tot[i], alive[i] as i64, std::cmp::Reverse(i)) }).unwrap();
+            if std::env::var("OSTEP").is_ok() { eprintln!("  step d {} cands {} groups {} alive {} {:.1}s", depth, cands.len(), samples.len(), alive[bi], now() - t); }
             if alive[bi] == 0 { stop = "dead"; break; }
             let (ck, a, d) = cands[bi];
             if h == 0 { route += &format!("[{}]", (ck >> 80 & 15)); }
             else {
                 let ch = ck >> 80 & 15 == 0;
                 if ch { pcs += 1; }
+                let first_stop = ch && std::env::var("FIRST_PC").is_ok();
                 let held = ck >> 87 & 1 == 1;
                 if std::env::var("CHAIN_WIT").is_ok() { owit.push(chain_wit_step(&mut ctx, k, seq[depth], ck, a, depth)); }
                 route += &format!("{}{}{} ", K[(seq[depth] - 1) as usize] as char, if held { "h" } else { "" }, if a > 0 { format!("+{}{}", a, if ch { "*" } else { "" }) } else { String::new() });
                 score += a;
+                if first_stop { k = ck; stop = "pc"; break; }
             }
             k = ck; depth = d;
         }
@@ -1290,4 +1338,89 @@ fn online_mc(n: usize) -> String {
     let e: f64 = hist.iter().map(|(&k, &c)| k as f64 * c as f64).sum::<f64>() / m.max(1.0);
     let ge = |t: i32| hist.iter().filter(|(&k, _)| k >= t).map(|(_, &c)| c).sum::<u32>();
     format!("{{\"mode\":\"online\",\"pimc_n\":{},\"preview\":{},\"h_set\":{:?},\"locks\":{},\"n\":{},\"E\":{:.3},\"pc1\":{},\"pc2\":{},\"ge24\":{},\"ge25\":{},\"hist\":{:?},\"t\":{:.1}}}", npimc, prev, hs, chain_locks(), m, e, pc1, pc2, ge(24), ge(25), hist, now() - t0)
+}
+
+/// BLIND=N (Neon r15; NOATK, START_LINE/START_F as ONLINE): per deal a bag-2 order B2; the player commits to the state
+/// after bag 2 (s7) knowing B2 only, then plays bag 3 knowing it. Candidate s7s are harvested by counterexample: solve
+/// depth 14 on B2 + a training bag-3 order no candidate covers yet, take the solution's s7. The candidate covering most
+/// of TRAIN training orders is scored on HELD held-out orders (depth-7 solves): a sound, non-clairvoyant lower bound on
+/// P(8-line PC in bag 3 | B2) for the best fixed s7. MC_BUDGET caps every solve; unknown counts are printed.
+fn blind_mc(n: usize) -> String {
+    assert!(noatk(), "BLIND needs NOATK=1");
+    let pm = perms();
+    let env = |k: &str, d: usize| std::env::var(k).ok().and_then(|s| s.parse::<usize>().ok()).unwrap_or(d);
+    let (ntr, nho, rounds, max14) = (env("TRAIN", 64), env("HELD", 200), env("ROUNDS", 6), env("MAX14", 12));
+    assert!(ntr <= 64);
+    let seed0: u64 = std::env::var("MC_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(12345);
+    let mut x: u64 = seed0;
+    let mut rnd = move || { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x };
+    let skip = env("MC_SKIP", 0);
+    let mut ctx = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
+    let mut memo = Flat::logged();
+    let (start, _) = online_start();
+    let code = |p: &Vec<u8>| -> Vec<u8> { p.iter().map(|&c| K.iter().position(|&k| k == c).unwrap() as u8 + 1).collect() };
+    let name = |s: &[u8]| -> String { s.iter().map(|&c| K[(c - 1) as usize] as char).collect() };
+    let nva = env("VAL", 0);
+    let (mut sum, mut sumn, mut out) = (0f64, 0usize, String::new());
+    let mut used2: Vec<usize> = Vec::new();
+    let t0 = now();
+    for di in 0..n {
+        let a2 = loop { let a = (rnd() % 5040) as usize; if !used2.contains(&a) { used2.push(a); break a; } };
+        let b2 = code(&pm[a2]);
+        let mut idx: Vec<usize> = Vec::new();
+        while idx.len() < ntr + nho { let a = (rnd() % 5040) as usize; if !idx.contains(&a) { idx.push(a); } }
+        { let mut z: u64 = seed0 ^ (di as u64 + 1).wrapping_mul(0xD1B54A32D192ED03) | 1;
+          while idx.len() < ntr + nho + nva { z ^= z << 13; z ^= z >> 7; z ^= z << 17; let a = (z % 5040) as usize; if !idx.contains(&a) { idx.push(a); } } }
+        if di < skip { continue; }
+        let t = now();
+        let mk = |b3: &[u8]| -> [u8; 14] { let mut s = [0u8; 14]; s[..7].copy_from_slice(&b2); s[7..].copy_from_slice(b3); s };
+        let tr: Vec<[u8; 14]> = idx[..ntr].iter().map(|&a| mk(&code(&pm[a]))).collect();
+        let va: Vec<[u8; 14]> = idx[ntr + nho..].iter().map(|&a| mk(&code(&pm[a]))).collect();
+        let ho: Vec<[u8; 14]> = idx[ntr..ntr + nho].iter().map(|&a| mk(&code(&pm[a]))).collect();
+        let (mut cands, mut cover): (Vec<Key>, Vec<u64>) = (vec![], vec![]);
+        let (mut infeas, mut unk, mut n14, mut nr, mut b2pc, mut unk7) = (0u64, 0u64, 0usize, 0usize, false, 0usize);
+        let mut order: Vec<usize> = (0..ntr).collect();
+        for i in (1..ntr).rev() { let j = (rnd() % (i as u64 + 1)) as usize; order.swap(i, j); }
+        // score one s7 on a list of orders: bitset of PCs (+ unknown count)
+        let score = |ctx: &mut Ctx, memo: &mut Flat, s7: Key, qs: &[[u8; 14]], unk7: &mut usize| -> Vec<bool> {
+            qs.iter().map(|q| { memo.clear(); let r = seq_solve(ctx, memo, s7, q, 7, true); if r == -2 { *unk7 += 1; } r >= 0 }).collect()
+        };
+        'harvest: while nr < rounds && n14 < max14 && !b2pc {
+            let covered = cover.iter().fold(0u64, |a, &c| a | c);
+            let Some(&q) = order.iter().find(|&&q| covered >> q & 1 == 0 && (infeas | unk) >> q & 1 == 0) else { break };
+            memo.clear(); n14 += 1;
+            let r = seq_solve(&mut ctx, &mut memo, start, &tr[q], 0, true);
+            if r == -1 { infeas |= 1 << q; continue; }
+            if r == -2 { unk |= 1 << q; continue; }
+            // walk the solution down to depth 7
+            let mut k = start;
+            for d in 0..7 {
+                let nk = ctx.kids(k, tr[q][d]).into_iter().map(|c| c.0).find(|&ck| ck == SUCC || memo.get(&(ck, d as u8 + 1)).map_or(false, |v| v >= 0));
+                match nk { Some(SUCC) => { b2pc = true; break 'harvest; } Some(ck) => k = ck, None => panic!("BLIND: lost the solution at depth {}", d) }
+            }
+            nr += 1;
+            if cands.contains(&k) { panic!("BLIND: candidate repeats but did not cover"); }
+            let bits = score(&mut ctx, &mut memo, k, &tr, &mut unk7);
+            assert!(bits[q], "BLIND: s7 does not solve its own order");
+            cands.push(k); cover.push(bits.iter().enumerate().fold(0u64, |a, (i, &b)| a | (b as u64) << i));
+        }
+        let line = if b2pc {
+            format!("deal {} b2={} b2pc 1 t={:.1}", di, name(&b2), now() - t)
+        } else if cands.is_empty() {
+            format!("deal {} b2={} rate 0/{} cands 0 infeas {} unk {} n14 {} t={:.1}", di, name(&b2), nho, infeas.count_ones(), unk.count_ones(), n14, now() - t)
+        } else {
+            let vs: Vec<usize> = if nva > 0 { cands.iter().map(|&c| score(&mut ctx, &mut memo, c, &va, &mut unk7).iter().filter(|&&b| b).count()).collect() } else { vec![0; cands.len()] };
+            let bi = (0..cands.len()).max_by_key(|&i| (vs[i], cover[i].count_ones(), std::cmp::Reverse(i))).unwrap();
+            let hits = score(&mut ctx, &mut memo, cands[bi], &ho, &mut unk7).iter().filter(|&&b| b).count();
+            let unionc = cover.iter().fold(0u64, |a, &c| a | c).count_ones();
+            sum += hits as f64 / nho as f64; sumn += 1;
+            format!("deal {} b2={} rate {}/{} train {}/{} union {} cands {} rounds {} infeas {} unk {} unk7 {} n14 {} val {}/{} t={:.1}",
+                di, name(&b2), hits, nho, cover[bi].count_ones(), ntr, unionc, cands.len(), nr, infeas.count_ones(), unk.count_ones(), unk7, n14, vs[bi], nva, now() - t)
+        };
+        if b2pc { sum += 1.0; sumn += 1; }
+        eprintln!("{}", line);
+        out.push_str(&line); out.push('\n');
+    }
+    out.push_str(&format!("summary deals {} mean_rate {:.4} t={:.1}", sumn, if sumn > 0 { sum / sumn as f64 } else { 0.0 }, now() - t0));
+    out
 }
