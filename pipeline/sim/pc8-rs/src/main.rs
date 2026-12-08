@@ -195,8 +195,8 @@ impl Ctx {
             if !empty && !(if env_flag(&COLS, "WALLS") { walls_ok(&self.tmp, nh) } else { cols_ok(&self.tmp, nh) }) { continue; }
             let (tot, k) = if noatk() {
                 // TSPIN=1: a PC counts only if the route holds a full T-spin clearing >= 2 lines (bit 98 carries it)
-                let ts = if tspin() > 0 { (tsf + (lines >= 2 && pk == b'T' && self.sc.spin_of(rows, cells) == 2) as u8).min(tspin()) } else { 0 };
-                if empty && ts < tspin() { continue; }
+                let ts = if ts_on() { ts_step(tsf, lines, pk == b'T' && lines >= 2 && self.sc.spin_of(rows, cells) == 2) } else { 0 };
+                if empty && !ts_done(ts) { continue; }
                 (atk, if empty { SUCC } else { key(&self.tmp, nh, nhold, nf, -1, -1) | (ts as u128) << 98 })
             } else {
                 let spin = if lines > 0 && pk == b'T' { self.sc.spin_of(rows, cells) } else { 0 };
@@ -302,7 +302,26 @@ fn seq_solve(ctx: &mut Ctx, memo: &mut Flat, k: Key, seq: &[u8; 14], depth: usiz
     if depth == 14 { return -1; }
     if let Some(v) = memo.get(&(k, depth as u8)) { return v; }
     // TSPIN: sound prune - no T-spin yet and no T left to play (none dealt ahead, none held), or under 2 lines left
-    if (k >> 98 & 3) < tspin() as u128 && !env_flag(&NOPRUNE, "TSPIN_NOPRUNE") {
+    if ttd() && !ts_done((k >> 98 & 3) as u8) && !env_flag(&NOPRUNE, "TSPIN_NOPRUNE") {
+        // TTD: bit 0 = a full TST seen, bit 1 = a full TSD seen; both needed before the PC (any order)
+        let m = (k >> 98 & 3) as u8;
+        let need_tst = m & 1 == 0; let need_tsd = m & 2 == 0;
+        let tk = (K.iter().position(|&c| c == b'T').unwrap() + 1) as u8;
+        // only the pieces still to be placed before the PC count: pn = (10h - filled)/4 placements, drawn from the
+        // held piece plus the next pn dealt pieces (one of those pn+1 stays unplaced). TTD_LOOSE=1 restores the old bound.
+        let hh = (k >> 80 & 15) as u32; let filled = (k & ((1u128 << 80) - 1)).count_ones();
+        let pn = if std::env::var("TTD_LOOSE").is_ok() || 10 * hh < filled { 14 } else { ((10 * hh - filled) / 4) as usize };
+        let end = (depth + pn).min(14);
+        let ts_left = ((k >> 84 & 7) as u8 == tk) as u32 + seq[depth..end].iter().filter(|&&p| p == tk).count() as u32;
+        // lines only go down, and each missing spin clears its own lines inside the 8-line frame
+        let lines_need = 3 * need_tst as u128 + 2 * need_tsd as u128;
+        if (k >> 80 & 15) < lines_need || ts_left < need_tst as u32 + need_tsd as u32 { return -1; }
+        // dominance: the same state with a superset mask has a superset of successes
+        for m2 in [1u8, 2, 3] {
+            if m2 != m && m2 & m == m && memo.get(&(k & !(3u128 << 98) | (m2 as u128) << 98, depth as u8)) == Some(-1) { return -1; }
+        }
+    }
+    if !ttd() && (k >> 98 & 3) < tspin() as u128 && !env_flag(&NOPRUNE, "TSPIN_NOPRUNE") {
         let c = (k >> 98 & 3) as u8; let rem = (tspin() - c) as u128;
         let tk = (K.iter().position(|&c| c == b'T').unwrap() + 1) as u8;
         let ts_left = ((k >> 84 & 7) as u8 == tk) as u128 + seq[depth..].iter().filter(|&&p| p == tk).count() as u128;
@@ -317,14 +336,14 @@ fn seq_solve(ctx: &mut Ctx, memo: &mut Flat, k: Key, seq: &[u8; 14], depth: usiz
     if memo.len() >= budget() || memo.full() { return -2; }
     let mut best = -1i8;
     let mut ks = ctx.kids(k, seq[depth]);
-    if first && tspin() > 0 { ks.sort_by_key(|&(ck, _)| (std::cmp::Reverse(if ck == SUCC { 3 } else { ck >> 98 & 3 }), low_score(ck))); }
+    if first && ts_on() { ks.sort_by_key(|&(ck, _)| (std::cmp::Reverse(if ck == SUCC { 3 } else { ((ck >> 98 & 3) as u32).count_ones() as u128 }), low_score(ck))); }
     else if first && order_on() { ks.sort_by_key(|&(ck, _)| low_score(ck)); }
     for (ck, a) in ks {
         let sub = seq_solve(ctx, memo, ck, seq, depth + 1, first);
         if sub == -2 { if best < 0 { best = -2; } continue; }
         if sub >= 0 { let v = (sub as i32 + a).min(127) as i8; if v > best { best = v; if first { break; } } }
     }
-    if best != -2 && !(tspin() > 0 && depth >= 12) { memo.insert((k, depth as u8), best); }
+    if best != -2 && !(ts_on() && depth >= 12) { memo.insert((k, depth as u8), best); }
     best
 }
 
@@ -463,6 +482,52 @@ fn dfs_need(ctx: &mut Ctx, ub: &mut Ub, memo: &mut HashMap<(Key, u8), i16, FxBui
     *e = (*e).min(v as i16);
     None
 }
+/// the remaining bag suffix seq[depth..] as one integer (3 bits a piece, length in bits 48..): dfs_need2's memo key,
+/// valid across deals and orders because a state's future attack depends only on the pieces still to come.
+fn sfx(seq: &[u8; 14], depth: usize) -> u64 { let mut v = 0u64; for &p in &seq[depth..] { v = v << 3 | p as u64; } v | ((14 - depth) as u64) << 48 }
+/// dfs_need with the memo keyed by (state, remaining suffix) instead of (state, depth), so one memo serves every query.
+fn dfs_need2(ctx: &mut Ctx, ub: &mut Ub, memo: &mut HashMap<(Key, u64), i16, FxBuild>, k: Key, seq: &[u8; 14], depth: usize, need: i32, nodes: &mut u64) -> Option<i32> {
+    if k == SUCC { return if need <= 0 { Some(0) } else { None }; }
+    if depth == 14 { return None; }
+    if DEAD.with(|d| d.borrow().contains(&(k, depth as u8))) { return None; }
+    let mut cap = ub.of(k, seq, depth) as i32;
+    if let Some(&m) = memo.get(&(k, sfx(seq, depth))) { cap = cap.min(m as i32); }
+    if cap < need { return None; }
+    if memo.len() >= budget() || *nodes >= LIM.with(|c| c.get()) { return Some(-1000); }
+    *nodes += 1;
+    let mut ks = ctx.kids(k, seq[depth]);
+    if order_on() {
+        if need <= 10 { ks.sort_by_key(|&(ck, _)| low_score(ck)); }
+        else if let Ok(o) = std::env::var("ORD") {
+            let mut v: Vec<(u8, i32, u64, Key, i32)> = ks.into_iter().map(|(ck, a)| {
+                let close = if need - a <= 10 { 0 } else { 1 };
+                match o.as_str() { "1" => (close, -a, low_score(ck), ck, a), "2" => (0, 0, low_score(ck), ck, a), _ => (close, 0, low_score(ck), ck, a) }
+            }).collect();
+            v.sort(); ks = v.into_iter().map(|(_, _, _, ck, a)| (ck, a)).collect();
+        }
+        else { let mut v: Vec<(i32, Key, i32)> = ks.into_iter().map(|(ck, a)| (-(a + if ck == SUCC { 0 } else { ub.of(ck, seq, depth + 1) as i32 }), ck, a)).collect(); v.sort(); ks = v.into_iter().map(|(_, ck, a)| (ck, a)).collect(); }
+    }
+    let mut best = -1i32;
+    for (ck, a) in ks {
+        if let Some(w) = dfs_need2(ctx, ub, memo, ck, seq, depth + 1, need - a, nodes) {
+            if w == -1000 { return Some(-1000); }
+            return Some(w + a);
+        }
+        // the child's proven bound on its future attack (-1 = no PC)
+        let cb = if ck == SUCC { 0 } else {
+            let mut v = ub.of(ck, seq, depth + 1) as i32;
+            if let Some(&m) = memo.get(&(ck, sfx(seq, depth + 1))) { v = v.min(m as i32); }
+            v
+        };
+        if cb >= 0 { best = best.max(cb + a); }
+    }
+    // every child failed: future attack < need; any PC earns >= 10, so a bound under 10 means no PC
+    let mut v = best.min(need - 1);
+    if v < 10 { v = -1; }
+    let e = memo.entry((k, sfx(seq, depth))).or_insert(i16::MAX);
+    *e = (*e).min(v as i16);
+    None
+}
 /// exact best attack of a fixed deal by rising thresholds: -1 = no PC, -2 = budget hit (then lo = proven lower bound).
 fn exact_max(ctx: &mut Ctx, ub: &mut Ub, start: Key, seq: &[u8; 14], nodes: &mut u64) -> (i32, i32) {
     let mut memo: HashMap<(Key, u8), i16, FxBuild> = HashMap::default();
@@ -520,6 +585,26 @@ fn tiers(ctx: &mut Ctx, ub: &mut Ub, start: Key, seq: &[u8; 14], taus: &[i32], p
 
 fn order_on() -> bool { static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("NOORDER").is_err()) }
 /// move ordering only (never a prune): prefer children whose low rows are fuller.
+fn spin_score(k: Key, a: i32) -> i64 {
+    // Neon r21 beam rank (heuristic only; soundness comes from exact scoring): attack + T-slot potential + row readiness.
+    let rows: Vec<u16> = (0..8).map(|y| (k >> (10 * y) & 0x3ff) as u16).collect();
+    let f = |x: i32, y: i32| -> bool { x < 0 || x > 9 || y < 0 || (y < 8 && rows[y as usize] >> x & 1 == 1) };
+    const SH: [[(i32, i32); 4]; 4] = [[(-1,0),(0,0),(1,0),(0,1)], [(-1,0),(0,0),(1,0),(0,-1)], [(0,1),(0,0),(0,-1),(-1,0)], [(0,1),(0,0),(0,-1),(1,0)]];
+    let mut tp = 0i64;
+    for cy in 0..8 { for cx in 0..10 { for sh in SH.iter() {
+        if sh.iter().any(|&(dx, dy)| f(cx + dx, cy + dy) || cy + dy >= 8) { continue; }
+        let corners = [(-1,-1),(1,-1),(-1,1),(1,1)].iter().filter(|&&(dx, dy)| f(cx + dx, cy + dy)).count();
+        if corners < 3 { continue; }
+        let mut ys: Vec<i32> = sh.iter().map(|&(_, dy)| cy + dy).collect(); ys.sort(); ys.dedup();
+        let mut c = 0; let mut fs = 0i64;
+        for &y in &ys { let mut r = rows[y as usize]; for &(dx, dy) in sh.iter() { if cy + dy == y { r |= 1 << (cx + dx); } } fs += (rows[y as usize].count_ones()) as i64; if r == 0x3ff { c += 1; } }
+        let v = if c >= 3 { 80 } else if c == 2 { 50 } else { 3 * fs / 2 };
+        tp = tp.max(v);
+    } } }
+    let r: i64 = rows.iter().map(|&x| { let p = x.count_ones() as i64 - 6; if p > 0 { p * p } else { 0 } }).sum();
+    let am = a.min(10) as i64;
+    2 * (6 * am) + (120 - 12 * am).min(3 * tp / 2) + (12 * r) / 5
+}
 fn low_score(k: Key) -> u64 {
     if k == SUCC { return 0; }
     let (rows, h, ..) = unkey(k);
@@ -647,6 +732,14 @@ fn walls_ok(rows: &[u16], h: i32) -> bool {
         }
     }
     true
+}
+/// TTD=1: a PC counts only if the route holds a full TST and a full TSD (any order). Bits 98-99 are then a mask.
+fn ttd() -> bool { static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("TTD").map(|v| v == "1").unwrap_or(false)) }
+fn ts_on() -> bool { ttd() || tspin() > 0 }
+fn ts_done(t: u8) -> bool { if ttd() { t == 3 } else { t >= tspin() } }
+fn ts_step(t: u8, lines: i32, full_t: bool) -> u8 {
+    if ttd() { t | (full_t && lines == 3) as u8 | ((full_t && lines == 2) as u8) << 1 }
+    else { (t + (full_t && lines >= 2) as u8).min(tspin()) }
 }
 fn tspin() -> u8 { static V: std::sync::OnceLock<u8> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("TSPIN").ok().map(|v| v.parse::<u8>().unwrap_or(1).clamp(1, 3)).unwrap_or(0)) }
 fn noatk() -> bool { static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("NOATK").is_ok()) }
@@ -871,8 +964,8 @@ fn witness(ctx: &mut Ctx, memo: &mut Flat, start: Key, seq: &[u8; 14]) -> String
                     if empty && nh > 0 { continue; }
                     if !empty && !cols_ok(&ctx.tmp, nh) { continue; }
                     let sp = if pk == b'T' && lines > 0 { ctx.sc.spin_of(&rows, &cells) } else { 0 };
-                    let ts = (tsf + (lines >= 2 && pk == b'T' && sp == 2) as u8).min(tspin());
-                    if empty { if ts < tspin() { continue; } (SUCC, lines, sp) }
+                    let ts = ts_step(tsf, lines, lines >= 2 && pk == b'T' && sp == 2);
+                    if empty { if !ts_done(ts) { continue; } (SUCC, lines, sp) }
                     else { (key(&ctx.tmp.clone(), nh, nhold, 0, -1, -1) | (ts as u128) << 98, lines, sp) }
                 }
             };
@@ -882,7 +975,7 @@ fn witness(ctx: &mut Ctx, memo: &mut Flat, start: Key, seq: &[u8; 14]) -> String
         let (ck, p, vh, cells, lines, spin) = chosen.expect("witness: no child keeps the yes");
         out.push(format!("{{\"d\":{},\"dealt\":\"{}\",\"piece\":\"{}\",\"hold_used\":{},\"cells\":{},\"rows\":{:?},\"h\":{},\"lines\":{},\"spin\":{},\"tspins\":{}}}",
             depth, K[(c - 1) as usize] as char, K[(p - 1) as usize] as char, vh,
-            match cells { Some(c) => format!("{:?}", c), None => "null".into() }, rows, h, lines, spin, if ck == SUCC { tspin() as u128 } else { ck >> 98 & 3 }));
+            match cells { Some(c) => format!("{:?}", c), None => "null".into() }, rows, h, lines, spin, if ck == SUCC { if ttd() { 3 } else { tspin() as u128 } } else { ck >> 98 & 3 }));
         if ck == SUCC { break; }
         k = ck;
     }
@@ -1352,9 +1445,12 @@ fn online_mc(n: usize) -> String {
 /// of TRAIN training orders is scored on HELD held-out orders (depth-7 solves): a sound, non-clairvoyant lower bound on
 /// P(8-line PC in bag 3 | B2) for the best fixed s7. MC_BUDGET caps every solve; unknown counts are printed.
 fn blind_mc(n: usize) -> String {
-    assert!(noatk(), "BLIND needs NOATK=1");
     let pm = perms();
     let env = |k: &str, d: usize| std::env::var(k).ok().and_then(|s| s.parse::<usize>().ok()).unwrap_or(d);
+    // ATK=a: a route counts only if the attack up to and including the PC is >= a (needs NOATK unset: keys carry b2b/combo)
+    let atk = env("ATK", 0) as i32;
+    assert!(if atk > 0 { !noatk() } else { noatk() }, "BLIND needs NOATK=1, or ATK>0 without NOATK");
+    let mut ub = Ub { m: HashMap::default(), q: HashMap::default(), qs: [0; 14] };
     let (ntr, nho, rounds, max14) = (env("TRAIN", 64), env("HELD", 200), env("ROUNDS", 6), env("MAX14", 12));
     assert!(ntr <= 64);
     let seed0: u64 = std::env::var("MC_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(12345);
@@ -1366,6 +1462,8 @@ fn blind_mc(n: usize) -> String {
     let mut ctx = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
     let mut memo = Flat::logged();
     let (start, _) = online_start();
+    // one (state, suffix)-keyed memo for every ATK query of the run (cleared only when near the budget)
+    let sm: std::cell::RefCell<HashMap<(Key, u64), i16, FxBuild>> = std::cell::RefCell::new(HashMap::default());
     let code = |p: &Vec<u8>| -> Vec<u8> { p.iter().map(|&c| K.iter().position(|&k| k == c).unwrap() as u8 + 1).collect() };
     let name = |s: &[u8]| -> String { s.iter().map(|&c| K[(c - 1) as usize] as char).collect() };
     let nva = env("VAL", 0);
@@ -1390,36 +1488,131 @@ fn blind_mc(n: usize) -> String {
         let mut order: Vec<usize> = (0..ntr).collect();
         for i in (1..ntr).rev() { let j = (rnd() % (i as u64 + 1)) as usize; order.swap(i, j); }
         // score one s7 on a list of orders: bitset of PCs (+ unknown count)
-        let score = |ctx: &mut Ctx, memo: &mut Flat, s7: Key, qs: &[[u8; 14]], unk7: &mut usize| -> Vec<bool> {
-            qs.iter().map(|q| { memo.clear(); let r = seq_solve(ctx, memo, s7, q, 7, true); if r == -2 { *unk7 += 1; } r >= 0 }).collect()
+        let mut a7s: Vec<i32> = vec![];
+        let score = |ctx: &mut Ctx, memo: &mut Flat, ub: &mut Ub, s7: Key, a7: i32, qs: &[[u8; 14]], unk7: &mut usize| -> Vec<bool> {
+            qs.iter().map(|q| {
+                if atk > 0 {
+                    let mut nodes = 0u64; let hm = &mut *sm.borrow_mut(); if hm.len() >= budget() * 9 / 10 { hm.clear(); }
+                    let tq = now(); let r = dfs_need2(ctx, ub, hm, s7, q, 7, atk - a7, &mut nodes);
+                    if std::env::var("QT").is_ok() { eprintln!("q7 need {} a7 {} -> {:?} nodes {} t {:.3}", atk - a7, a7, r, nodes, now() - tq); }
+                    match r { Some(-1000) => { *unk7 += 1; false } Some(_) => true, None => false }
+                } else { memo.clear(); let r = seq_solve(ctx, memo, s7, q, 7, true); if r == -2 { *unk7 += 1; } r >= 0 }
+            }).collect()
         };
-        'harvest: while nr < rounds && n14 < max14 && !b2pc {
+        if std::env::var("LAYER").is_ok() {
+            let tq = now(); let mut lay: HashMap<Key, i32, FxBuild> = HashMap::default(); lay.insert(start, 0);
+            for d in 0..7 { let mut nx: HashMap<Key, i32, FxBuild> = HashMap::default();
+                for (&k, &a) in &lay { if k == SUCC { continue; } for (ck, ca) in ctx.kids(k, b2[d]) { let e = nx.entry(ck).or_insert(-1); *e = (*e).max(a + ca); } }
+                eprintln!("layer {} size {} t {:.2}", d + 1, nx.len(), now() - tq); lay = nx; }
+        }
+        // BEAM=w (ATK mode, Neon r20): beam over bag 2 (dedup by state, max attack), then an exact depth-7 funnel on TRAIN
+        // orders picks the candidates. Any generator is sound: candidates are still scored exactly on HELD orders.
+        let beam = env("BEAM", 0);
+        let diag = std::env::var("DIAG").is_ok();
+        let mut bfull: Vec<HashMap<Key, (usize, usize, usize), FxBuild>> = Vec::new();
+        if atk > 0 && beam > 0 {
+            let (k7, cap1, keep2, ntr2) = (env("K7", 400), env("CAP1", 50_000) as u64, env("KEEP2", 50), env("TR2", 8).min(ntr));
+            let tq = now();
+            let pick = |m: HashMap<Key, i32, FxBuild>, w: usize| -> Vec<(Key, i32)> {
+                let mut v: Vec<(Key, i32)> = m.into_iter().collect();
+                if v.len() <= w { return v; }
+                let mut s: std::collections::HashSet<Key> = Default::default(); let mut o = Vec::with_capacity(w);
+                let sw = env("SPINW", 50) * w / 100;
+                v.sort_by_key(|&(k, a)| (-spin_score(k, a), low_score(k), k));
+                for &(k, a) in v.iter().take(sw) { s.insert(k); o.push((k, a)); }
+                v.sort_by_key(|&(k, a)| (-a, low_score(k), k));
+                for &(k, a) in v.iter() { if o.len() >= sw + (w - sw) / 2 { break; } if s.insert(k) { o.push((k, a)); } }
+                v.sort_by_key(|&(k, a)| (low_score(k), -a, k));
+                for &(k, a) in v.iter() { if o.len() >= w { break; } if s.insert(k) { o.push((k, a)); } }
+                o
+            };
+            let mut lay: Vec<(Key, i32)> = vec![(start, 0)];
+            for d in 0..7 {
+                let mut nx: HashMap<Key, i32, FxBuild> = HashMap::default();
+                for &(k, a) in &lay { for (ck, ca) in ctx.kids(k, b2[d]) { if ck == SUCC { continue; } let e = nx.entry(ck).or_insert(-1); *e = (*e).max(a + ca); } }
+                let full = nx.len();
+                let keep: std::collections::HashSet<Key> = if diag { pick(nx.clone(), if d == 6 { k7 } else { beam }).into_iter().map(|x| x.0).collect() } else { Default::default() };
+                if diag { let mut v: Vec<(Key, i32)> = nx.iter().map(|(&k, &a)| (k, a)).collect(); v.sort_by_key(|&(k, a)| (-a, low_score(k), k)); let mut ra: HashMap<Key, usize, FxBuild> = HashMap::default(); for (i, x) in v.iter().enumerate() { ra.insert(x.0, i); } let mut rs: HashMap<Key, usize, FxBuild> = HashMap::default(); { let mut w2 = v.clone(); w2.sort_by_key(|&(k, a)| (-spin_score(k, a), low_score(k), k)); for (i, x) in w2.iter().enumerate() { rs.insert(x.0, i); } } v.sort_by_key(|&(k, a)| (low_score(k), -a, k)); let mut m: HashMap<Key, (usize, usize, usize), FxBuild> = HashMap::default(); for (i, x) in v.iter().enumerate() { m.insert(x.0, (ra[&x.0], i, rs[&x.0])); } let _ = &keep; bfull.push(m); }
+                lay = pick(nx, if d == 6 { k7 } else { beam });
+                if std::env::var("QT").is_ok() { eprintln!("beam d{} full {} kept {} t {:.2}", d + 1, full, lay.len(), now() - tq); }
+            }
+            // stage 2: two TRAIN orders, node cap per query
+            let mut sc2: Vec<(usize, i32, usize)> = Vec::new();
+            for (i, &(k, a)) in lay.iter().enumerate() {
+                let mut c = 0usize;
+                for &q in order.iter().take(2) {
+                    let mut nodes = 0u64; let hm = &mut *sm.borrow_mut(); if hm.len() >= budget() * 9 / 10 { hm.clear(); }
+                    LIM.with(|l| l.set(cap1));
+                    if let Some(w) = dfs_need2(&mut ctx, &mut ub, hm, k, &tr[q], 7, atk - a, &mut nodes) { if w != -1000 { c += 1; } }
+                    LIM.with(|l| l.set(u64::MAX));
+                }
+                sc2.push((c, a, i));
+            }
+            sc2.sort_by_key(|&(c, a, i)| (std::cmp::Reverse(c), std::cmp::Reverse(a), i));
+            if std::env::var("QT").is_ok() { eprintln!("stage2 pool {} top {:?} t {:.2}", lay.len(), &sc2[..sc2.len().min(8)], now() - tq); }
+            // stage 3: exact on ntr2 TRAIN orders, keep the top max14
+            let qs: Vec<[u8; 14]> = order.iter().take(ntr2).map(|&q| tr[q]).collect();
+            let mut sc3: Vec<(usize, u64, i32, Key)> = Vec::new();
+            for &(_, a, i) in sc2.iter().take(keep2) {
+                let k = lay[i].0;
+                let bits = score(&mut ctx, &mut memo, &mut ub, k, a, &qs, &mut unk7);
+                let b = bits.iter().enumerate().fold(0u64, |acc, (j, &x)| acc | (x as u64) << j);
+                sc3.push((b.count_ones() as usize, b, a, k));
+            }
+            sc3.sort_by_key(|&(c, _, a, k)| (std::cmp::Reverse(c), std::cmp::Reverse(a), k));
+            for &(_, b, a, k) in sc3.iter().take(max14) { if b != 0 { cands.push(k); a7s.push(a); cover.push(b); } }
+            nr = cands.len();
+            if std::env::var("QT").is_ok() { eprintln!("stage3 top {:?} t {:.2}", sc3.iter().take(8).map(|x| (x.0, x.2)).collect::<Vec<_>>(), now() - tq); }
+        }
+        'harvest: while (atk == 0 || env("BEAM", 0) == 0 || diag) && nr < rounds && n14 < max14 && !b2pc {
             let covered = cover.iter().fold(0u64, |a, &c| a | c);
             let Some(&q) = order.iter().find(|&&q| covered >> q & 1 == 0 && (infeas | unk) >> q & 1 == 0) else { break };
             memo.clear(); n14 += 1;
+            let mut k = start; let mut a7 = 0i32;
+            if atk > 0 {
+                let mut nodes = 0u64; let mut hmb = sm.borrow_mut(); let hm = &mut *hmb; if hm.len() >= budget() * 9 / 10 { hm.clear(); }
+                let tq = now(); let r0 = dfs_need2(&mut ctx, &mut ub, hm, start, &tr[q], 0, atk, &mut nodes);
+                if std::env::var("QT").is_ok() { eprintln!("h14 q {} -> {:?} nodes {} memo {} t {:.3}", q, r0, nodes, hm.len(), now() - tq); }
+                match r0 {
+                    None => { infeas |= 1 << q; continue; }
+                    Some(-1000) => { unk |= 1 << q; continue; }
+                    Some(_) => {}
+                }
+                // walk a witness down to depth 7 (the memo only holds proven upper bounds, so re-query per child)
+                let mut lost = false;
+                for d in 0..7 {
+                    let mut nk = None;
+                    for (ck, a) in ctx.kids(k, tr[q][d]) {
+                        let mut nodes = 0u64;
+                        if let Some(w) = dfs_need2(&mut ctx, &mut ub, hm, ck, &tr[q], d + 1, atk - a7 - a, &mut nodes) { if w != -1000 { nk = Some((ck, a)); break; } }
+                    }
+                    match nk { Some((SUCC, _)) => { b2pc = true; break 'harvest; } Some((ck, a)) => { k = ck; a7 += a; if diag && d < bfull.len() { let (rw, hh, ho, ..) = unkey(ck); let bs: Vec<String> = (0..(hh as usize).min(rw.len())).rev().map(|y| (0..10).map(|x| if rw[y] >> x & 1 == 1 { '#' } else { '.' }).collect()).collect(); eprintln!("diag q {} d{} a {} hold {} rank {:?} of {} board {}", q, d + 1, a7, ho, bfull[d].get(&ck), bfull[d].len(), bs.join("/")); } } None => { lost = true; break; } }
+                }
+                if lost { unk |= 1 << q; continue; }
+            } else {
             let r = seq_solve(&mut ctx, &mut memo, start, &tr[q], 0, true);
             if r == -1 { infeas |= 1 << q; continue; }
             if r == -2 { unk |= 1 << q; continue; }
             // walk the solution down to depth 7
-            let mut k = start;
             for d in 0..7 {
                 let nk = ctx.kids(k, tr[q][d]).into_iter().map(|c| c.0).find(|&ck| ck == SUCC || memo.get(&(ck, d as u8 + 1)).map_or(false, |v| v >= 0));
                 match nk { Some(SUCC) => { b2pc = true; break 'harvest; } Some(ck) => k = ck, None => panic!("BLIND: lost the solution at depth {}", d) }
             }
+            }
             nr += 1;
             if cands.contains(&k) { panic!("BLIND: candidate repeats but did not cover"); }
-            let bits = score(&mut ctx, &mut memo, k, &tr, &mut unk7);
+            let bits = score(&mut ctx, &mut memo, &mut ub, k, a7, &tr, &mut unk7);
             assert!(bits[q], "BLIND: s7 does not solve its own order");
-            cands.push(k); cover.push(bits.iter().enumerate().fold(0u64, |a, (i, &b)| a | (b as u64) << i));
+            cands.push(k); a7s.push(a7); cover.push(bits.iter().enumerate().fold(0u64, |a, (i, &b)| a | (b as u64) << i));
         }
         let line = if b2pc {
             format!("deal {} b2={} b2pc 1 t={:.1}", di, name(&b2), now() - t)
         } else if cands.is_empty() {
             format!("deal {} b2={} rate 0/{} cands 0 infeas {} unk {} n14 {} t={:.1}", di, name(&b2), nho, infeas.count_ones(), unk.count_ones(), n14, now() - t)
         } else {
-            let vs: Vec<usize> = if nva > 0 { cands.iter().map(|&c| score(&mut ctx, &mut memo, c, &va, &mut unk7).iter().filter(|&&b| b).count()).collect() } else { vec![0; cands.len()] };
+            let vs: Vec<usize> = if nva > 0 { cands.iter().map(|&c| { let ai = a7s[cands.iter().position(|&x| x == c).unwrap()]; score(&mut ctx, &mut memo, &mut ub, c, ai, &va, &mut unk7) }.iter().filter(|&&b| b).count()).collect() } else { vec![0; cands.len()] };
             let bi = (0..cands.len()).max_by_key(|&i| (vs[i], cover[i].count_ones(), std::cmp::Reverse(i))).unwrap();
-            let hits = score(&mut ctx, &mut memo, cands[bi], &ho, &mut unk7).iter().filter(|&&b| b).count();
+            let hits = score(&mut ctx, &mut memo, &mut ub, cands[bi], a7s[bi], &ho, &mut unk7).iter().filter(|&&b| b).count();
             let unionc = cover.iter().fold(0u64, |a, &c| a | c).count_ones();
             sum += hits as f64 / nho as f64; sumn += 1;
             format!("deal {} b2={} rate {}/{} train {}/{} union {} cands {} rounds {} infeas {} unk {} unk7 {} n14 {} val {}/{} t={:.1}",
