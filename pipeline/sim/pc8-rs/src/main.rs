@@ -27,6 +27,8 @@ impl std::hash::Hasher for Mx {
 }
 type FxBuild = std::hash::BuildHasherDefault<Mx>;
 mod fastgen;
+mod plprof { use std::sync::atomic::AtomicU64; pub static CALLS: AtomicU64 = AtomicU64::new(0); pub static OH: AtomicU64 = AtomicU64::new(0); pub static HIT: AtomicU64 = AtomicU64::new(0); pub static NS: AtomicU64 = AtomicU64::new(0);
+ pub fn dump() { use std::sync::atomic::Ordering::Relaxed; if std::env::var("PLPROF").is_ok() { eprintln!("PLPROF calls={} overhang={} hits={} gen2_ms={}", CALLS.load(Relaxed), OH.load(Relaxed), HIT.load(Relaxed), NS.load(Relaxed)/1_000_000); } } }
 
 
 fn env_flag(v: &'static std::sync::OnceLock<bool>, name: &str) -> bool { *v.get_or_init(|| std::env::var(name).is_ok()) }
@@ -42,11 +44,18 @@ fn placements(gen: Gen, rows: &[u16], pk: u8, h: i32) -> std::rc::Rc<[[u8; 4]]> 
     let mut rk: u128 = rows.len() as u128;
     for (i, &m) in rows.iter().enumerate() { rk |= (m as u128 & 0x3ff) << (4 + 10 * i); }
     let key = (rk, pk, h);
-    if let Some(v) = CACHE.with(|c| c.borrow().get(&key).cloned()) { return v; }
+    static PROF: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let prof = env_flag(&PROF, "PLPROF");
+    if prof { let mut above = 0u16; let mut oh = false; for &m in rows.iter().rev() { if !m & above & 0x3ff != 0 { oh = true; } above |= m; }
+        let c = plprof::CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed); if c & ((1u64<<23)-1) == 0 { plprof::dump(); } if oh { plprof::OH.fetch_add(1, std::sync::atomic::Ordering::Relaxed); } }
+    static NOC: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); let noc = !env_flag(&NOC, "PLCACHE");
+    if !noc { if let Some(v) = CACHE.with(|c| c.borrow().get(&key).cloned()) { if prof { plprof::HIT.fetch_add(1, std::sync::atomic::Ordering::Relaxed); } return v; } }
+    let t0 = if prof { Some(std::time::Instant::now()) } else { None };
     let v: std::rc::Rc<[[u8; 4]]> = fastgen::gen2(rows, pk, h).into();
+    if let Some(t0) = t0 { plprof::NS.fetch_add(t0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed); }
     if env_flag(&CHECK2, "GEN2_CHECK") { assert!(&*fastgen::gen(rows, pk, h) == &*v, "gen2 differs rows={:?} p={} h={}", rows, pk, h); }
     if env_flag(&CHECK, "FASTGEN_CHECK") { assert!(&*pc_solver_rs::solver::placements(gen, rows, pk, h) == &*v, "fastgen differs rows={:?} p={} h={}", rows, pk as char, h); }
-    CACHE.with(|c| { let mut c = c.borrow_mut(); if c.len() > 2_000_000 { c.clear(); } c.insert(key, v.clone()); });
+    if !noc { CACHE.with(|c| { let mut c = c.borrow_mut(); if c.len() > 2_000_000 { c.clear(); } c.insert(key, v.clone()); }); }
     v
 }
 
@@ -149,6 +158,22 @@ struct SpinCache { m: HashMap<u128, Vec<([u16; 4], u8)>, FxBuild> }
 fn pack(rows: &[u16]) -> u128 { rows.iter().enumerate().fold(0u128, |a, (y, &r)| a | ((r & 0x3ff) as u128) << (10 * y)) }
 impl SpinCache {
     fn spin_of(&mut self, rows: &[u16], cells: &[u8; 4]) -> u8 {
+        // sound pre-filter: detect_spin needs >= 3 of the T centre's 4 diagonal cells occupied
+        // (walls and floor count), so fewer than 3 means spin 0 whatever path reached it
+        static NOPF: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        if !env_flag(&NOPF, "NOSPINPF") {
+            let mut ctr = None;
+            for &a in cells.iter() {
+                let (ax, ay) = ((a % 10) as i32, (a / 10) as i32);
+                let n = cells.iter().filter(|&&b| { let (bx, by) = ((b % 10) as i32, (b / 10) as i32); (bx - ax).abs() + (by - ay).abs() == 1 }).count();
+                if n == 3 { ctr = Some((ax, ay)); }
+            }
+            if let Some((cx, cy)) = ctr {
+                let occ = |x: i32, y: i32| x < 0 || x > 9 || y < 0 || (y < rows.len() as i32 && rows[y as usize] >> x & 1 == 1);
+                let c = [(-1, -1), (1, -1), (1, 1), (-1, 1)].iter().filter(|&&(dx, dy)| occ(cx + dx, cy + dy)).count();
+                if c < 3 { return 0; }
+            }
+        }
         let key = pack(rows);
         if self.m.len() > 200_000 { self.m.clear(); }
         let f = self.m.entry(key).or_insert_with(|| {
@@ -496,15 +521,25 @@ fn dfs_need(ctx: &mut Ctx, ub: &mut Ub, memo: &mut HashMap<(Key, u8), i16, FxBui
 /// valid across deals and orders because a state's future attack depends only on the pieces still to come.
 fn sfx(seq: &[u8; 14], depth: usize) -> u64 { let mut v = 0u64; for &p in &seq[depth..] { v = v << 3 | p as u64; } v | ((14 - depth) as u64) << 48 }
 /// dfs_need with the memo keyed by (state, remaining suffix) instead of (state, depth), so one memo serves every query.
+/// PCNT=1 prune counters per depth: 0 enter, 1 dead, 2 ican, 3 ub/memo cut, 4 expanded, 5 failed (memo write)
+static PCN: [std::sync::atomic::AtomicU64; 6 * 15] = [const { std::sync::atomic::AtomicU64::new(0) }; 6 * 15];
+#[inline] fn pc_inc(kind: usize, depth: usize) { if envc("PCNT") { PCN[kind * 15 + depth].fetch_add(1, std::sync::atomic::Ordering::Relaxed); } }
+fn pc_dump() { if !envc("PCNT") { return; } for d in 0..15 { let v: Vec<u64> = (0..6).map(|k| PCN[k * 15 + d].load(std::sync::atomic::Ordering::Relaxed)).collect(); if v[0] > 0 { eprintln!("pcnt d{:2} enter {} dead {} ican {} cut {} exp {} fail {}", d, v[0], v[1], v[2], v[3], v[4], v[5]); } } }
+thread_local! { static MEMOD: std::cell::Cell<usize> = std::cell::Cell::new(std::env::var("MEMOD").ok().and_then(|v| v.parse().ok()).unwrap_or(99)); }
+thread_local! { static WIT: std::cell::RefCell<(bool, Vec<(usize, Key, i32)>)> = std::cell::RefCell::new((false, Vec::new())); }
 fn dfs_need2(ctx: &mut Ctx, ub: &mut Ub, memo: &mut HashMap<(Key, u64), i16, FxBuild>, k: Key, seq: &[u8; 14], depth: usize, need: i32, nodes: &mut u64) -> Option<i32> {
     if k == SUCC { return if need <= 0 { Some(0) } else { None }; }
     if depth == 14 { return None; }
-    if DEAD.with(|d| d.borrow().contains(&(k, depth as u8))) { return None; }
+    pc_inc(0, depth);
+    if DEAD.with(|d| d.borrow().contains(&(k, depth as u8))) { pc_inc(1, depth); return None; }
+    if !envc("NOICAN") && i_short(k, seq, depth) { pc_inc(2, depth); return None; }
+    if !envc("NOPAR") && par_short(k, seq, depth) { pc_inc(1, depth); return None; }
     let mut cap = ub.of(k, seq, depth) as i32;
     if let Some(&m) = memo.get(&(k, sfx(seq, depth))) { cap = cap.min(m as i32); }
-    if cap < need { return None; }
+    if cap < need { pc_inc(3, depth); return None; }
     if memo.len() >= budget() || *nodes >= LIM.with(|c| c.get()) { return Some(-1000); }
     *nodes += 1;
+    pc_inc(4, depth);
     let mut ks = ctx.kids(k, seq[depth]);
     if order_on() {
         if need <= 10 { ks.sort_by_key(|&(ck, _)| low_score(ck)); }
@@ -521,6 +556,7 @@ fn dfs_need2(ctx: &mut Ctx, ub: &mut Ub, memo: &mut HashMap<(Key, u64), i16, FxB
     for (ck, a) in ks {
         if let Some(w) = dfs_need2(ctx, ub, memo, ck, seq, depth + 1, need - a, nodes) {
             if w == -1000 { return Some(-1000); }
+            WIT.with(|v| { let mut v = v.borrow_mut(); if v.0 { v.1.push((depth, ck, a)); } });
             return Some(w + a);
         }
         // the child's proven bound on its future attack (-1 = no PC)
@@ -534,8 +570,8 @@ fn dfs_need2(ctx: &mut Ctx, ub: &mut Ub, memo: &mut HashMap<(Key, u64), i16, FxB
     // every child failed: future attack < need; any PC earns >= 10, so a bound under 10 means no PC
     let mut v = best.min(need - 1);
     if v < 10 { v = -1; }
-    let e = memo.entry((k, sfx(seq, depth))).or_insert(i16::MAX);
-    *e = (*e).min(v as i16);
+    if depth < MEMOD.with(|c| c.get()) { let e = memo.entry((k, sfx(seq, depth))).or_insert(i16::MAX); *e = (*e).min(v as i16); }
+    pc_inc(5, depth);
     None
 }
 /// exact best attack of a fixed deal by rising thresholds: -1 = no PC, -2 = budget hit (then lo = proven lower bound).
@@ -579,9 +615,20 @@ thread_local! { static LIM: std::cell::Cell<u64> = std::cell::Cell::new(u64::MAX
 thread_local! { static DL: std::cell::Cell<(f64, u32)> = std::cell::Cell::new((f64::INFINITY, 0)); }
 fn envc(name: &'static str) -> bool {
     use std::sync::OnceLock;
-    static C: OnceLock<std::collections::HashMap<&'static str, bool>> = OnceLock::new();
-    let m = C.get_or_init(|| ["TTD_LOOSE","QUB","COLCAP","ORD","PER","BLOW"].iter().map(|&k| (k, std::env::var(k).is_ok())).collect());
-    *m.get(name).unwrap_or(&false) || (!m.contains_key(name) && std::env::var(name).is_ok())
+    macro_rules! flag { ($k:literal) => {{ static B: OnceLock<bool> = OnceLock::new(); *B.get_or_init(|| std::env::var($k).is_ok()) }} }
+    match name {
+        "TTD_LOOSE" => flag!("TTD_LOOSE"),
+        // QUB (queue-aware bound) is on by default in ATK mode since 2026-12-09 (same answers; measured 6% faster on t436, no change on t7); NOQUB=1 turns it off
+        "PCNT" => { static B: OnceLock<bool> = OnceLock::new(); *B.get_or_init(|| std::env::var("PCNT").is_ok()) }
+        "NOPAR" => { static B: OnceLock<bool> = OnceLock::new(); *B.get_or_init(|| std::env::var("NOPAR").is_ok()) }
+        "NOICAN" => { static B: OnceLock<bool> = OnceLock::new(); *B.get_or_init(|| std::env::var("NOICAN").is_ok()) }
+        "QUB" => { static B: OnceLock<bool> = OnceLock::new(); *B.get_or_init(|| std::env::var("QUB").is_ok() || (std::env::var("ATK").is_ok() && std::env::var("NOQUB").is_err())) }
+        "COLCAP" => flag!("COLCAP"),
+        "ORD" => flag!("ORD"),
+        "PER" => flag!("PER"),
+        "BLOW" => flag!("BLOW"),
+        _ => std::env::var(name).is_ok(),
+    }
 }
 fn ord_env() -> Option<&'static str> { static V: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new(); V.get_or_init(|| std::env::var("ORD").ok()).as_deref() }
 fn order_secs() -> f64 { static V: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("ORDER_SECS").ok().and_then(|v| v.parse().ok()).unwrap_or(f64::INFINITY)) }
@@ -740,6 +787,41 @@ fn cols_ok(rows: &[u16], h: i32) -> bool {
     let mut s = 0;
     for c in 0..10 { s += cnt[c]; if c == 9 || link >> c & 1 == 0 { if s % 4 != 0 { return false; } s = 0; } }
     true
+}
+/// Neon r27 #2 (sound): if no row has both c and c+1 empty, no future piece crosses that boundary (every tetromino
+/// spanning two adjacent columns has a row holding both) and clears only delete rows, so a width-1 region is filled
+/// by vertical I's only: its empty cells / 4 I's must still be dealt (remaining deal + hold).
+/// column parity (sound, Neon r27 #3): a placement changes (filled even-col cells − filled odd-col cells) by 0
+/// (O, S, Z, flat I, flat T), ±2 (J, L, upright T) or ±4 (upright I); a cleared row holds 5 of each so changes nothing.
+/// A PC ends at 0, so |D| must not exceed 4·#I + 2·#(T,J,L) over the pieces still to come (remaining deal + hold).
+fn par_short(k: Key, seq: &[u8; 14], depth: usize) -> bool {
+    let (rows, h, hold, _f, _b, _c) = unkey(k);
+    let mut d = 0i32;
+    for y in 0..h as usize {
+        let r = rows.get(y).copied().unwrap_or(0) & 0x3ff;
+        d += (r & 0x155).count_ones() as i32 - (r & 0x2aa).count_ones() as i32;
+    }
+    let cap = |p: u8| match p { 1 => 4, 3 | 6 | 7 => 2, _ => 0 };
+    let have: i32 = seq[depth..].iter().map(|&p| cap(p)).sum::<i32>() + cap(hold);
+    d.abs() > have
+}
+fn i_short(k: Key, seq: &[u8; 14], depth: usize) -> bool {
+    let (rows, h, hold, _f, _b, _c) = unkey(k);
+    let mut link: u16 = 0; let mut cnt = [0i32; 10];
+    for y in 0..h as usize {
+        let e = !rows.get(y).copied().unwrap_or(0) & 0x3ff;
+        link |= e & (e >> 1);
+        let mut m = e; while m != 0 { cnt[m.trailing_zeros() as usize] += 1; m &= m - 1; }
+    }
+    let mut need = 0;
+    for c in 0..10 {
+        let left_cut = c == 0 || link >> (c - 1) & 1 == 0;
+        let right_cut = c == 9 || link >> c & 1 == 0;
+        if left_cut && right_cut { need += cnt[c] / 4; }
+    }
+    if need == 0 { return false; }
+    let have = seq[depth..].iter().filter(|&&p| p == 1).count() as i32 + (hold == 1) as i32;
+    need > have
 }
 fn walls_ok(rows: &[u16], h: i32) -> bool {
     let mut full = 0x3ffu16;
@@ -955,7 +1037,7 @@ fn main() {
     if std::env::var("ENUM1").is_ok() { enum_bag1(); return; }
     if std::env::var("CSPIN_UB").is_ok() { let mut b = (i32::MIN, String::new()); cspin_ub(8, 3, 0, -1, -1, &mut vec![], &mut b, 0); println!("{} {}", b.0, b.1); return; }
     if let Some(n) = std::env::var("CHAIN").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", chain_mc(n)); return; }
-    if let Some(n) = std::env::var("BLIND").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", blind_mc(n)); return; }
+    if let Some(n) = std::env::var("BLIND").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", blind_mc(n)); plprof::dump(); return; }
     if let Some(n) = std::env::var("UKX").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", uk_exact(n)); return; }
     if let Some(n) = std::env::var("ONLINE").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", online_mc(n)); return; }
     let lines: Vec<String> = std::io::stdin().lock().lines().map(|l| l.unwrap()).filter(|l| !l.is_empty()).collect();
@@ -1620,7 +1702,7 @@ fn blind_mc(n: usize) -> String {
             let mut k = start; let mut a7 = 0i32;
             if atk > 0 {
                 let mut nodes = 0u64; let mut hmb = sm.borrow_mut(); let hm = &mut *hmb; if hm.len() >= budget() * 9 / 10 { hm.clear(); }
-                let tq = now(); let r0 = dfs_need2(&mut ctx, &mut ub, hm, start, &tr[q], 0, atk, &mut nodes);
+                let tq = now(); let wit = std::env::var("NOWIT").is_err(); WIT.with(|v| { let mut v = v.borrow_mut(); v.0 = wit; v.1.clear(); }); let r0 = dfs_need2(&mut ctx, &mut ub, hm, start, &tr[q], 0, atk, &mut nodes); let path: Vec<(usize, Key, i32)> = WIT.with(|v| { let mut v = v.borrow_mut(); v.0 = false; let mut p = std::mem::take(&mut v.1); p.reverse(); p });
                 if std::env::var("QT").is_ok() { eprintln!("h14 q {} -> {:?} nodes {} memo {} t {:.3}", q, r0, nodes, hm.len(), now() - tq); }
                 match r0 {
                     None => { infeas |= 1 << q; continue; }
@@ -1629,6 +1711,10 @@ fn blind_mc(n: usize) -> String {
                 }
                 // walk a witness down to depth 7 (the memo only holds proven upper bounds, so re-query per child)
                 let mut lost = false;
+                if wit && path.len() >= 1 && path.iter().enumerate().all(|(i, e)| e.0 == i) {
+                    for &(d, ck, a) in path.iter().take(7) { let _ = d; if ck == SUCC { b2pc = true; break 'harvest; } k = ck; a7 += a; }
+                    if path.len() < 7 { lost = true; }
+                } else {
                 for d in 0..7 {
                     let mut nk = None;
                     for (ck, a) in ctx.kids(k, tr[q][d]) {
@@ -1636,6 +1722,7 @@ fn blind_mc(n: usize) -> String {
                         if let Some(w) = dfs_need2(&mut ctx, &mut ub, hm, ck, &tr[q], d + 1, atk - a7 - a, &mut nodes) { if w != -1000 { nk = Some((ck, a)); break; } }
                     }
                     match nk { Some((SUCC, _)) => { b2pc = true; break 'harvest; } Some((ck, a)) => { k = ck; a7 += a; if diag && d < bfull.len() { let (rw, hh, ho, ..) = unkey(ck); let bs: Vec<String> = (0..(hh as usize).min(rw.len())).rev().map(|y| (0..10).map(|x| if rw[y] >> x & 1 == 1 { '#' } else { '.' }).collect()).collect(); eprintln!("diag q {} d{} a {} hold {} rank {:?} of {} board {}", q, d + 1, a7, ho, bfull[d].get(&ck), bfull[d].len(), bs.join("/")); } } None => { lost = true; break; } }
+                }
                 }
                 if lost { unk |= 1 << q; continue; }
             } else {
@@ -1668,6 +1755,7 @@ fn blind_mc(n: usize) -> String {
             format!("deal {} b2={} rate {}/{} train {}/{} union {} cands {} rounds {} infeas {} unk {} unk7 {} unkh {} n14 {} val {}/{} t={:.1}",
                 di, name(&b2), hits, nho, cover[bi].count_ones(), ntr, unionc, cands.len(), nr, infeas.count_ones(), unk.count_ones(), unk7, unk7 - u0, n14, vs[bi], nva, now() - t)
         };
+        pc_dump();
         if b2pc { sum += 1.0; sumn += 1; }
         eprintln!("{}", line);
         out.push_str(&line); out.push('\n');

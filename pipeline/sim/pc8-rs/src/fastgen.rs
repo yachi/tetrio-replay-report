@@ -193,13 +193,14 @@ pub fn gen2(rows: &[u16], p: u8, h: i32) -> Vec<[u8; 4]> {
     // wb[y]: occupied columns at bit (col + XO), walls set; rows below 0 are full
     let mut wb = [0u32; NR + 8];
     let wall: u32 = !(0x3ffu32 << XO);
-    for y in 0..NR + 8 {
-        let yy = y as i32 - 4; // wb index = y + 4
-        wb[y] = if yy < 0 { u32::MAX } else if (yy as usize) < rows.len() && yy < ROWS { wall | ((rows[yy as usize] as u32 & 0x3ff) << XO) } else { wall };
-    }
     let top = (h.max(rows.len() as i32)).max(0);
     let hi = (top + 6 + 3).min(ROWS); // rows fy < hi are processed; above them every legal state is seeded
     let lim = (hi + 3).min(ROWS); // a kick reaches at most 2 rows up, so free/seeds past this are never read
+    // only wb[0 .. lim+4) is read (free reads wb[fy - by + 4] with fy < lim)
+    for y in 0..((lim as usize) + 4).min(NR + 8) {
+        let yy = y as i32 - 4; // wb index = y + 4
+        wb[y] = if yy < 0 { u32::MAX } else if (yy as usize) < rows.len() && yy < ROWS { wall | ((rows[yy as usize] as u32 & 0x3ff) << XO) } else { wall };
+    }
     // free[r][fy]: legal x (bit x + XO)
     let mut free = [[0u32; NR]; 4];
     for r in 0..4 {
