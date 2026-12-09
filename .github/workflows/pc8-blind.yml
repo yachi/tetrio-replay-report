@@ -1,5 +1,6 @@
 name: pc8-blind
 
+# Stage TTD D6 (2026-12-09, Neon adaptive plan): one deal per task, TTASK=15m, deals {0,10,1,11,2,12} not yet done.
 # Stage TTD screen (2026-12-08, yachi chose >=20 attack): MODEVARS=TTD=1,NOATK=1, 810 boards x 20 deals, see blind-tasks.txt header.
 # A ONE-OFF run (yachi, 2026-12-08: 「8行PC 其實都係想搵定式去1 巡 2 巡 PC」), stage 1 of the 8-line opener ranking.
 # pipeline/sim/pc8-rs BLIND=N (Neon r15/r16): per deal a bag-2 order B2 is dealt; the player commits, knowing B2 but not
@@ -42,7 +43,7 @@ jobs:
           export SEED=12345 BOARDS=pipeline/sim/pc8-rs/blind-boards.tsv MODEVARS=NOATK=1 MAX14=32 HELD=100 PLIM=3000000000
           h=$(head -1 pipeline/sim/pc8-rs/blind-tasks.txt 2>/dev/null || true)
           case "$h" in "# "*) for kv in ${h#\# }; do export "$kv"; done;; esac
-          echo "SEED=$SEED BOARDS=$BOARDS MODEVARS=$MODEVARS MAX14=$MAX14 HELD=$HELD MC_BUDGET=${MC_BUDGET:-} PLIM=$PLIM"
+          echo "SEED=$SEED BOARDS=$BOARDS MODEVARS=$MODEVARS MAX14=$MAX14 HELD=$HELD MC_BUDGET=${MC_BUDGET:-} PLIM=$PLIM TTASK=${TTASK:-270m} DEADLINE_MIN=${DEADLINE_MIN:-325}"
           # tasks "board:chunk:from:to". blind-tasks.txt, when present, is a re-run list (deals from..to of chunk s,
           # SHUF_FROM=s reproduces the chunk's deals exactly); otherwise three 50-deal chunks per board.
           if [ -s pipeline/sim/pc8-rs/blind-tasks.txt ]; then grep -v '^#' pipeline/sim/pc8-rs/blind-tasks.txt; else
@@ -51,15 +52,18 @@ jobs:
             | awk -v j=${{ matrix.job }} '(NR-1) % 20 == j' > out/mine.txt
           run() {
             IFS=: read -r t s a b sd <<< "$1"
+            # graceful stop: launch nothing after DEADLINE so every finished deal is uploaded; SKIP lines are rerun later
+            [ "$(date +%s)" -lt "$DEADLINE" ] || { echo "$t SKIP chunk $s from $a to $b seed=${sd:-$SEED}" >> out/result.txt; return; }
             sd=${sd:-$SEED}
             line=$(awk -F'\t' -v t="$t" '$1==t{print $3}' "$BOARDS")
             e="out/err.$t.$a.$sd"; rc=0
             env ${MODEVARS//,/ } BLIND=$b MC_SKIP=$a SHUF_FROM=$s MC_SEED=$sd ROUNDS=200 MAX14=$MAX14 HELD=$HELD START_F=0 START_LINE="$line" \
-              timeout ${TTASK:-270m} prlimit --as=$PLIM $B > /dev/null 2> "$e" || rc=$?
+              timeout -k 10s ${TTASK:-270m} prlimit --as=$PLIM $B > /dev/null 2> "$e" || rc=$?
             sed "s/^/$t /;s/$/ seed=$sd/" "$e" | grep "^$t deal" >> out/result.txt
             [ $rc = 0 ] || { echo "$t FAIL$rc chunk $s from $a seed=$sd" >> out/result.txt; tail -3 "$e" | sed "s/^/$t ERR /" >> out/result.txt; }
             echo "DONE $t $s $a rc=$rc deals=$(grep -c '^deal' "$e")"
           }
+          export DEADLINE=$(( $(date +%s) + ${DEADLINE_MIN:-325} * 60 ))
           export -f run
           xargs -a out/mine.txt -P 4 -I{} bash -c 'run {}'
 
