@@ -537,7 +537,7 @@ fn dfs_need2(ctx: &mut Ctx, ub: &mut Ub, memo: &mut HashMap<(Key, u64), i16, FxB
     let mut cap = ub.of(k, seq, depth) as i32;
     if let Some(&m) = memo.get(&(k, sfx(seq, depth))) { cap = cap.min(m as i32); }
     if cap < need { pc_inc(3, depth); return None; }
-    if memo.len() >= budget() || *nodes >= LIM.with(|c| c.get()) { return Some(-1000); }
+    if *nodes >= LIM.with(|c| c.get()) || (envc("MEMOFULLUNK") && memo.len() >= budget()) || past_deadline() { return Some(-1000); }
     *nodes += 1;
     pc_inc(4, depth);
     let mut ks = ctx.kids(k, seq[depth]);
@@ -570,6 +570,8 @@ fn dfs_need2(ctx: &mut Ctx, ub: &mut Ub, memo: &mut HashMap<(Key, u64), i16, FxB
     // every child failed: future attack < need; any PC earns >= 10, so a bound under 10 means no PC
     let mut v = best.min(need - 1);
     if v < 10 { v = -1; }
+    // lossy table: a full memo is emptied (every entry is only an upper bound, so dropping any is sound)
+    if memo.len() >= budget() { memo.clear(); }
     if depth < MEMOD.with(|c| c.get()) { let e = memo.entry((k, sfx(seq, depth))).or_insert(i16::MAX); *e = (*e).min(v as i16); }
     pc_inc(5, depth);
     None
@@ -1624,7 +1626,7 @@ fn blind_mc(n: usize) -> String {
             qs.iter().map(|q| {
                 if atk > 0 {
                     let mut nodes = 0u64; let hm = &mut *sm.borrow_mut(); if hm.len() >= budget() * 9 / 10 { hm.clear(); }
-                    let tq = now(); let r = dfs_need2(ctx, ub, hm, s7, q, 7, atk - a7, &mut nodes);
+                    arm_deadline(); let tq = now(); let r = dfs_need2(ctx, ub, hm, s7, q, 7, atk - a7, &mut nodes);
                     if std::env::var("QT").is_ok() { eprintln!("q7 need {} a7 {} -> {:?} nodes {} t {:.3}", atk - a7, a7, r, nodes, now() - tq); }
                     match r { Some(-1000) => { *unk7 += 1; false } Some(_) => true, None => false }
                 } else { memo.clear(); arm_deadline(); let r = seq_solve(ctx, memo, s7, q, 7, true); if r == -2 { *unk7 += 1; } r >= 0 }
@@ -1673,7 +1675,7 @@ fn blind_mc(n: usize) -> String {
                 let mut c = 0usize;
                 for &q in order.iter().take(2) {
                     let mut nodes = 0u64; let hm = &mut *sm.borrow_mut(); if hm.len() >= budget() * 9 / 10 { hm.clear(); }
-                    LIM.with(|l| l.set(cap1));
+                    arm_deadline(); LIM.with(|l| l.set(cap1));
                     if let Some(w) = dfs_need2(&mut ctx, &mut ub, hm, k, &tr[q], 7, atk - a, &mut nodes) { if w != -1000 { c += 1; } }
                     LIM.with(|l| l.set(u64::MAX));
                 }
@@ -1702,7 +1704,7 @@ fn blind_mc(n: usize) -> String {
             let mut k = start; let mut a7 = 0i32;
             if atk > 0 {
                 let mut nodes = 0u64; let mut hmb = sm.borrow_mut(); let hm = &mut *hmb; if hm.len() >= budget() * 9 / 10 { hm.clear(); }
-                let tq = now(); let wit = std::env::var("NOWIT").is_err(); WIT.with(|v| { let mut v = v.borrow_mut(); v.0 = wit; v.1.clear(); }); let r0 = dfs_need2(&mut ctx, &mut ub, hm, start, &tr[q], 0, atk, &mut nodes); let path: Vec<(usize, Key, i32)> = WIT.with(|v| { let mut v = v.borrow_mut(); v.0 = false; let mut p = std::mem::take(&mut v.1); p.reverse(); p });
+                arm_deadline(); let tq = now(); let wit = std::env::var("NOWIT").is_err(); WIT.with(|v| { let mut v = v.borrow_mut(); v.0 = wit; v.1.clear(); }); let r0 = dfs_need2(&mut ctx, &mut ub, hm, start, &tr[q], 0, atk, &mut nodes); let path: Vec<(usize, Key, i32)> = WIT.with(|v| { let mut v = v.borrow_mut(); v.0 = false; let mut p = std::mem::take(&mut v.1); p.reverse(); p });
                 if std::env::var("QT").is_ok() { eprintln!("h14 q {} -> {:?} nodes {} memo {} t {:.3}", q, r0, nodes, hm.len(), now() - tq); }
                 match r0 {
                     None => { infeas |= 1 << q; continue; }
