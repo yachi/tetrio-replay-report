@@ -333,7 +333,7 @@ fn seq_solve(ctx: &mut Ctx, memo: &mut Flat, k: Key, seq: &[u8; 14], depth: usiz
         }
     }
     // a full table answers 'unknown' (-2) instead of panicking: only runs that used to panic change
-    if memo.len() >= budget() || memo.full() { return -2; }
+    if memo.len() >= budget() || memo.full() || past_deadline() { return -2; }
     let mut best = -1i8;
     let mut ks = ctx.kids(k, seq[depth]);
     if first && ts_on() { ks.sort_by_key(|&(ck, _)| (std::cmp::Reverse(if ck == SUCC { 3 } else { ((ck >> 98 & 3) as u32).count_ones() as u128 }), low_score(ck))); }
@@ -565,6 +565,11 @@ fn beam_witness(ctx: &mut Ctx, ub: &mut Ub, start: Key, seq: &[u8; 14], w: usize
 }
 thread_local! { static DEAD: std::cell::RefCell<std::collections::HashSet<(Key, u8), FxBuild>> = Default::default(); }
 thread_local! { static LIM: std::cell::Cell<u64> = std::cell::Cell::new(u64::MAX); }
+// ORDER_SECS: per-solve wall-clock cap; past it seq_solve answers 'unknown' (-2), which callers treat as a failure (sound LB)
+thread_local! { static DL: std::cell::Cell<(f64, u32)> = std::cell::Cell::new((f64::INFINITY, 0)); }
+fn order_secs() -> f64 { static V: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("ORDER_SECS").ok().and_then(|v| v.parse().ok()).unwrap_or(f64::INFINITY)) }
+fn arm_deadline() { let s = order_secs(); DL.with(|c| c.set((if s.is_finite() { now() + s } else { f64::INFINITY }, 0))); }
+fn past_deadline() -> bool { DL.with(|c| { let (d, n) = c.get(); if d < 0.0 { return true; } if !d.is_finite() { return false; } let n = n.wrapping_add(1); if n & 1023 == 0 && now() > d { c.set((-1.0, n)); return true; } c.set((d, n)); false }) }
 /// tiered queries on one deal: per tau, 1 = proven attack >= tau, 0 = proven < tau, 2 = undecided (node budget).
 fn tiers(ctx: &mut Ctx, ub: &mut Ub, start: Key, seq: &[u8; 14], taus: &[i32], per: u64, nodes: &mut u64) -> (Vec<u8>, i32) {
     let mut memo: HashMap<(Key, u8), i16, FxBuild> = HashMap::default();
@@ -1496,7 +1501,7 @@ fn blind_mc(n: usize) -> String {
                     let tq = now(); let r = dfs_need2(ctx, ub, hm, s7, q, 7, atk - a7, &mut nodes);
                     if std::env::var("QT").is_ok() { eprintln!("q7 need {} a7 {} -> {:?} nodes {} t {:.3}", atk - a7, a7, r, nodes, now() - tq); }
                     match r { Some(-1000) => { *unk7 += 1; false } Some(_) => true, None => false }
-                } else { memo.clear(); let r = seq_solve(ctx, memo, s7, q, 7, true); if r == -2 { *unk7 += 1; } r >= 0 }
+                } else { memo.clear(); arm_deadline(); let r = seq_solve(ctx, memo, s7, q, 7, true); if r == -2 { *unk7 += 1; } r >= 0 }
             }).collect()
         };
         if std::env::var("LAYER").is_ok() {
@@ -1590,7 +1595,7 @@ fn blind_mc(n: usize) -> String {
                 }
                 if lost { unk |= 1 << q; continue; }
             } else {
-            let r = seq_solve(&mut ctx, &mut memo, start, &tr[q], 0, true);
+            arm_deadline(); let r = seq_solve(&mut ctx, &mut memo, start, &tr[q], 0, true);
             if r == -1 { infeas |= 1 << q; continue; }
             if r == -2 { unk |= 1 << q; continue; }
             // walk the solution down to depth 7
@@ -1612,11 +1617,11 @@ fn blind_mc(n: usize) -> String {
         } else {
             let vs: Vec<usize> = if nva > 0 { cands.iter().map(|&c| { let ai = a7s[cands.iter().position(|&x| x == c).unwrap()]; score(&mut ctx, &mut memo, &mut ub, c, ai, &va, &mut unk7) }.iter().filter(|&&b| b).count()).collect() } else { vec![0; cands.len()] };
             let bi = (0..cands.len()).max_by_key(|&i| (vs[i], cover[i].count_ones(), std::cmp::Reverse(i))).unwrap();
-            let hits = score(&mut ctx, &mut memo, &mut ub, cands[bi], a7s[bi], &ho, &mut unk7).iter().filter(|&&b| b).count();
+            let u0 = unk7; let hits = score(&mut ctx, &mut memo, &mut ub, cands[bi], a7s[bi], &ho, &mut unk7).iter().filter(|&&b| b).count();
             let unionc = cover.iter().fold(0u64, |a, &c| a | c).count_ones();
             sum += hits as f64 / nho as f64; sumn += 1;
-            format!("deal {} b2={} rate {}/{} train {}/{} union {} cands {} rounds {} infeas {} unk {} unk7 {} n14 {} val {}/{} t={:.1}",
-                di, name(&b2), hits, nho, cover[bi].count_ones(), ntr, unionc, cands.len(), nr, infeas.count_ones(), unk.count_ones(), unk7, n14, vs[bi], nva, now() - t)
+            format!("deal {} b2={} rate {}/{} train {}/{} union {} cands {} rounds {} infeas {} unk {} unk7 {} unkh {} n14 {} val {}/{} t={:.1}",
+                di, name(&b2), hits, nho, cover[bi].count_ones(), ntr, unionc, cands.len(), nr, infeas.count_ones(), unk.count_ones(), unk7, unk7 - u0, n14, vs[bi], nva, now() - t)
         };
         if b2pc { sum += 1.0; sumn += 1; }
         eprintln!("{}", line);
