@@ -2818,6 +2818,106 @@
    ]
   },
   {
+   "id": "Y161.0",
+   "side": "Y",
+   "t": 161.0,
+   "lines": 2,
+   "cleared": [
+    12,
+    13
+   ],
+   "t_cells": [
+    [
+     12,
+     6
+    ],
+    [
+     12,
+     7
+    ],
+    [
+     12,
+     8
+    ],
+    [
+     13,
+     7
+    ]
+   ],
+   "rows": [
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..I.....LL",
+    "OOISZZTTTL",
+    "OOISSZZTSL",
+    "LJI.S...SS",
+    "LLLJOO.SSZ",
+    "LLLJOO.JZZ",
+    "LJJJOO.JZT",
+    "TTIJST.LLL",
+    "TTJJSS.LSS"
+   ]
+  },
+  {
+   "id": "Y175.17",
+   "side": "Y",
+   "t": 175.17,
+   "lines": 2,
+   "cleared": [
+    12,
+    13
+   ],
+   "t_cells": [
+    [
+     12,
+     3
+    ],
+    [
+     12,
+     4
+    ],
+    [
+     12,
+     5
+    ],
+    [
+     13,
+     4
+    ]
+   ],
+   "rows": [
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    ".L........",
+    ".L........",
+    "ILLZ.....J",
+    "IIZZ.....J",
+    "IIZTTTOOJJ",
+    "IIOOTZOOLL",
+    "SSJOOJ.ZZI",
+    "SSJOOJ.ZJI",
+    "SSSOOI.LLL",
+    "ILLLTT.ZJJ",
+    "ZZZOOS.LLL",
+    "IILOOT.OOJ"
+   ]
+  },
+  {
    "id": "Y278.73",
    "side": "Y",
    "t": 278.73,
@@ -2865,6 +2965,106 @@
     "LJJLL.ZLLI",
     "IJSSS.OOTI",
     "JJLOO.ZLZZ"
+   ]
+  },
+  {
+   "id": "Y309.5",
+   "side": "Y",
+   "t": 309.5,
+   "lines": 2,
+   "cleared": [
+    11,
+    12
+   ],
+   "t_cells": [
+    [
+     11,
+     5
+    ],
+    [
+     11,
+     6
+    ],
+    [
+     11,
+     7
+    ],
+    [
+     12,
+     6
+    ]
+   ],
+   "rows": [
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "I.........",
+    "I.S.......",
+    "I.SS......",
+    "IZZS.....I",
+    "OOZZ...OOI",
+    "OOZZ...OOI",
+    "JJJZZ..ZZI",
+    "JSJJJTTTZZ",
+    "JSSLLLTLLL",
+    "OOSL...LJI",
+    "JJJLLS.ZZI",
+    "LLSTTT.ZZJ",
+    "OOTTTT.TZZ",
+    "JSSSSL.TOO",
+    "JJJLLL.LLL",
+    "SZZJJJ.LOO"
+   ]
+  },
+  {
+   "id": "Y316.53",
+   "side": "Y",
+   "t": 316.53,
+   "lines": 2,
+   "cleared": [
+    10,
+    11
+   ],
+   "t_cells": [
+    [
+     10,
+     6
+    ],
+    [
+     10,
+     7
+    ],
+    [
+     10,
+     8
+    ],
+    [
+     11,
+     7
+    ]
+   ],
+   "rows": [
+    "..........",
+    "..........",
+    "..........",
+    "I.........",
+    "I.........",
+    "I.........",
+    "I.........",
+    "I.........",
+    "IOOZZ...S.",
+    "IOOJZZ..SS",
+    "IOOJJJTTTS",
+    "SOOZLLLTLL",
+    "SSZZL...LL",
+    "ISSZZ..JOO",
+    "ZTSSL.LJOO",
+    "LTTSL.JJOO",
+    "OOLZZ.JZZI",
+    "OOLZT.JZZI",
+    "IZZST.LZSI",
+    "IJJSS.LLSS"
    ]
   },
   {
@@ -3068,6 +3268,56 @@
    ]
   },
   {
+   "id": "Y525.63",
+   "side": "Y",
+   "t": 525.63,
+   "lines": 2,
+   "cleared": [
+    9,
+    10
+   ],
+   "t_cells": [
+    [
+     9,
+     5
+    ],
+    [
+     9,
+     6
+    ],
+    [
+     9,
+     7
+    ],
+    [
+     10,
+     6
+    ]
+   ],
+   "rows": [
+    "..........",
+    "..........",
+    ".........I",
+    ".........I",
+    "........ZI",
+    ".......ZZI",
+    ".......ZSS",
+    ".......SSL",
+    "..LS...LLL",
+    "LLLSSTTTOO",
+    "IOOLSJTTJI",
+    "ILLL...JJI",
+    "SSSOO..ZTT",
+    "SSSOO...TT",
+    "ISTTTI.JZL",
+    "TZZTSI.LLL",
+    "TTZZSS.IOO",
+    "TSSZZS.IOO",
+    "SSLJZZ.IOO",
+    "LLLJJJ.IOO"
+   ]
+  },
+  {
    "id": "Y602.33",
    "side": "Y",
    "t": 602.33,
@@ -3161,6 +3411,56 @@
     "IZZTIIIIOO",
     "IOOTTLLLOO",
     "IOOT.L.SLL",
+    "ILLL...SSL",
+    "ILOO...ZSL",
+    "IIOO..ZZSS",
+    "IIJJ..ZSSI"
+   ]
+  },
+  {
+   "id": "Y616.2",
+   "side": "Y",
+   "t": 616.2,
+   "lines": 2,
+   "cleared": [
+    14,
+    15
+   ],
+   "t_cells": [
+    [
+     14,
+     3
+    ],
+    [
+     14,
+     4
+    ],
+    [
+     14,
+     5
+    ],
+    [
+     15,
+     4
+    ]
+   ],
+   "rows": [
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "LLL.....JJ",
+    "LSSZ....JJ",
+    "SSZZ...ZJJ",
+    "ZZZTTTZZJJ",
+    "IOOTTLZSLL",
     "ILLL...SSL",
     "ILOO...ZSL",
     "IIOO..ZZSS",
@@ -3304,6 +3604,56 @@
     "JJZTZZJJJI",
     "JZZTTZZLJI",
     "JZLT.LLL.I",
+    "LLLZ...OOI",
+    "OOZZ...OOI",
+    "IZZJL..ZJJ",
+    "LJSSS..OOL",
+    "LJJJS...OO",
+    "ITTSSZ.JOO",
+    "IZSSZZ.JJJ",
+    "ZZSSZT.LLL",
+    "ZSSZTT.LOO",
+    "OOZZTT.JOO",
+    "OOZTTI.JJJ"
+   ]
+  },
+  {
+   "id": "Y675.23",
+   "side": "Y",
+   "t": 675.23,
+   "lines": 2,
+   "cleared": [
+    7,
+    8
+   ],
+   "t_cells": [
+    [
+     7,
+     3
+    ],
+    [
+     7,
+     4
+    ],
+    [
+     7,
+     5
+    ],
+    [
+     8,
+     4
+    ]
+   ],
+   "rows": [
+    "..........",
+    "..........",
+    "........SS",
+    ".......SSL",
+    "..OO...LLL",
+    ".ZOO...OOI",
+    "ZZSS...OOI",
+    "ZSSTTTJJJI",
+    "JZLTTLLLJI",
     "LLLZ...OOI",
     "OOZZ...OOI",
     "IZZJL..ZJJ",
@@ -3465,6 +3815,56 @@
     "ILLOO.JJJJ",
     "IJJOO.JJJJ",
     "IZLOO.ZZSS"
+   ]
+  },
+  {
+   "id": "Y858.63",
+   "side": "Y",
+   "t": 858.63,
+   "lines": 2,
+   "cleared": [
+    9,
+    10
+   ],
+   "t_cells": [
+    [
+     9,
+     5
+    ],
+    [
+     9,
+     6
+    ],
+    [
+     9,
+     7
+    ],
+    [
+     10,
+     6
+    ]
+   ],
+   "rows": [
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    "OO.SS..JJJ",
+    "OOSSL..ZZJ",
+    "OOLLLTTTZZ",
+    "OOSSJJTLLI",
+    "SSSZJ...LI",
+    "SSZZJL.TLI",
+    "SSZLLL.TTI",
+    "JJJZZI.TZZ",
+    "LLLOOI.TZI",
+    "LOOOOI.TJI",
+    "LZZOOI.JJI",
+    "OOZZJI.LZI",
+    "ISSSSI.JJI"
    ]
   },
   {
@@ -6570,6 +6970,130 @@
    "verdict": "qualifies"
   },
   {
+   "board": "Y161.0",
+   "page": "stmbcave",
+   "variant": "stmbcave",
+   "mirrored": true,
+   "whole_board": "basic.build",
+   "key_cells": [
+    [
+     12,
+     5
+    ],
+    [
+     12,
+     4
+    ]
+   ],
+   "reasons": [],
+   "verdict": "qualifies"
+  },
+  {
+   "board": "Y175.17",
+   "page": "kaidan",
+   "variant": "kaidan",
+   "mirrored": false,
+   "whole_board": "basic.spin",
+   "key_cells": [
+    [
+     11,
+     2
+    ],
+    [
+     11,
+     3
+    ],
+    [
+     12,
+     6
+    ],
+    [
+     13,
+     5
+    ],
+    [
+     13,
+     6
+    ],
+    [
+     14,
+     5
+    ]
+   ],
+   "one_piece": [
+    {
+     "name": "z",
+     "cells": [
+      [
+       12,
+       6
+      ],
+      [
+       13,
+       5
+      ],
+      [
+       13,
+       6
+      ],
+      [
+       14,
+       5
+      ]
+     ]
+    }
+   ],
+   "reasons": [
+    "fragment"
+   ],
+   "verdict": "rejected"
+  },
+  {
+   "board": "Y175.17",
+   "page": "shachikutrain",
+   "variant": "shachikutrain",
+   "mirrored": false,
+   "whole_board": "w4.build",
+   "key_cells": [
+    [
+     12,
+     6
+    ],
+    [
+     12,
+     7
+    ],
+    [
+     13,
+     5
+    ],
+    [
+     13,
+     6
+    ],
+    [
+     13,
+     7
+    ],
+    [
+     14,
+     4
+    ],
+    [
+     14,
+     5
+    ],
+    [
+     14,
+     7
+    ]
+   ],
+   "reasons": [
+    "fragment"
+   ],
+   "verdict": "rejected"
+  },
+  {
    "board": "Y278.73",
    "page": "stmbcave",
    "variant": "stmbcave",
@@ -6583,6 +7107,44 @@
     [
      13,
      7
+    ]
+   ],
+   "reasons": [],
+   "verdict": "qualifies"
+  },
+  {
+   "board": "Y309.5",
+   "page": "stmbcave",
+   "variant": "stmbcave",
+   "mirrored": true,
+   "whole_board": "basic.build",
+   "key_cells": [
+    [
+     11,
+     4
+    ],
+    [
+     11,
+     3
+    ]
+   ],
+   "reasons": [],
+   "verdict": "qualifies"
+  },
+  {
+   "board": "Y316.53",
+   "page": "stmbcave",
+   "variant": "stmbcave",
+   "mirrored": true,
+   "whole_board": "basic.build",
+   "key_cells": [
+    [
+     10,
+     5
+    ],
+    [
+     10,
+     4
     ]
    ],
    "reasons": [],
@@ -6665,6 +7227,25 @@
    "verdict": "qualifies"
   },
   {
+   "board": "Y525.63",
+   "page": "stmbcave",
+   "variant": "stmbcave",
+   "mirrored": true,
+   "whole_board": "basic.build",
+   "key_cells": [
+    [
+     9,
+     4
+    ],
+    [
+     9,
+     3
+    ]
+   ],
+   "reasons": [],
+   "verdict": "qualifies"
+  },
+  {
    "board": "Y602.33",
    "page": "stsd",
    "variant": "stsd",
@@ -6697,6 +7278,25 @@
     [
      11,
      2
+    ]
+   ],
+   "reasons": [],
+   "verdict": "qualifies"
+  },
+  {
+   "board": "Y616.2",
+   "page": "stmbcave",
+   "variant": "stmbcave",
+   "mirrored": false,
+   "whole_board": "basic.build",
+   "key_cells": [
+    [
+     14,
+     6
+    ],
+    [
+     14,
+     7
     ]
    ],
    "reasons": [],
@@ -6796,6 +7396,25 @@
     [
      4,
      2
+    ]
+   ],
+   "reasons": [],
+   "verdict": "qualifies"
+  },
+  {
+   "board": "Y675.23",
+   "page": "stmbcave",
+   "variant": "stmbcave",
+   "mirrored": false,
+   "whole_board": "basic.build",
+   "key_cells": [
+    [
+     7,
+     6
+    ],
+    [
+     7,
+     7
     ]
    ],
    "reasons": [],
@@ -7014,6 +7633,25 @@
       ]
      ]
     }
+   ],
+   "reasons": [],
+   "verdict": "qualifies"
+  },
+  {
+   "board": "Y858.63",
+   "page": "doubledagger",
+   "variant": "doubledagger",
+   "mirrored": true,
+   "whole_board": "basic.spin",
+   "key_cells": [
+    [
+     8,
+     8
+    ],
+    [
+     8,
+     7
+    ]
    ],
    "reasons": [],
    "verdict": "qualifies"

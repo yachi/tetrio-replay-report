@@ -6565,6 +6565,14 @@ verified full T-spin by the same regions (2026-10-25, scratch only) found no rep
 draws: plain TSD slots, the donations, a ダブルダガー-like pair of slots, 欄干 and covered-well TSDs. The 建議 tagged items that cited STMB Cave and
 ダブルダガー counts were rewritten against the new cells on the same pass, and the ones whose count went to zero deleted.
 
+**STMB Cave and ダブルダガー read the row above the T more loosely (since 2026-12-09, yachi's choice on a decision card,
+after Neon suggested it on the cFcBAIvuQjU video near-misses).** For those two pages only (`OPEN_ABOVE` in
+`technique-wholeshape.ts`), a drawing's region drops the cells in the row directly above the T, outside the T's
+columns, that the drawing leaves EMPTY: the stack there is free. Filled cells in that row (the roof) are still
+required, and every other row is read as before. Every technique artefact moved in its hash lines; only those two
+pages' qualifying hits moved, and the 建議 tagged items citing them were rewritten against the new cells. Counts are
+the tests' (`technique-qualify.test.ts`), never this file's.
+
 ## DPC 頁 — what the first T-spin after a Perfect Clear was built on
 
 The setups are とんぼ_テトリス初心者講座's video 「【テトリス初心者講座】超火力！TDパフェ後のDPCテンプレ解説」

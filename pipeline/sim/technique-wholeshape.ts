@@ -18,6 +18,12 @@
  *
  * The drawings are the variant's own board, and every `agreement` / `drawings` entry naming a node of the same
  * transcription; drawings from other sites that the transcription holds only by reference are not read here.
+ *
+ * One relaxation, for the techniques in `OPEN_ABOVE` only (yachi, 2026-12-09, 「放寬兩個」 on the before/after demo,
+ * Neon agreeing): in the row directly above the T, a cell outside the T's own columns that the drawing draws EMPTY is
+ * not required. STMB Cave and ダブルダガー draw a flat T dropped into a two-wide chute; the cells beside the chute in
+ * that row fall onto the outer wall once the TSD clears, so a stack standing there is the same setup. Filled cells in
+ * that row (the roof) and the cells over the T's own columns are still required.
  */
 import type { Cell } from './technique-facts.ts';
 import { loadTranscription } from './technique-facts.ts';
@@ -62,8 +68,19 @@ export function drawingRegion(rows: string[], t: [number, number][], emptyLetter
   return out;
 }
 
+/** Techniques whose row above the T is required only where drawn filled or over the T's columns (see the header). */
+export const OPEN_ABOVE = new Set(['stmbcave', 'doubledagger']);
+
+/** `region` less the empty cells of the row above the T outside the T's columns. */
+export function openAbove(region: RegionCell[], t: [number, number][]): RegionCell[] {
+  const ttop = Math.min(...t.map(([r]) => r));
+  const tcols = new Set(t.map(([, c]) => c));
+  return region.filter(x => !(x.r === ttop - 1 && !tcols.has(x.c) && !x.filled));
+}
+
 /** Every drawing of each variant, with its region. */
 export function wholeShapes(tr: any): Map<string, WholeShape[]> {
+  const relax = OPEN_ABOVE.has(tr.technique);
   const nodes = new Map<string, any>(tr.nodes.map((n: any) => [n.id, n]));
   const empt: string = tr.empty_letters ?? '';
   const out = new Map<string, WholeShape[]>();
@@ -77,7 +94,8 @@ export function wholeShapes(tr: any): Map<string, WholeShape[]> {
       const k = `${d.board}|${JSON.stringify(d.t_cells)}`;
       if (dup.has(k)) continue;
       dup.add(k);
-      list.push({ board: d.board, width: n.rows[0].length, t: d.t_cells, region: drawingRegion(n.rows, d.t_cells, empt) });
+      list.push({ board: d.board, width: n.rows[0].length, t: d.t_cells, region: relax ? openAbove(drawingRegion(n.rows, d.t_cells, empt), d.t_cells)
+        : drawingRegion(n.rows, d.t_cells, empt) });
     }
     if (!list.length) throw new Error(`whole shape: variant ${v.id} has no drawing in its transcription`);
     out.set(v.id, list);
@@ -118,7 +136,8 @@ export function wholeShapeMatch(board: string[], cells: Cell[], shapes: WholeSha
 
 export const WHOLE_SHAPE_RULE = 'not_whole_shape: none of the source page\'s own drawings of the variant (its board and '
   + 'its agreement drawings) stands around the T cell for cell by occupancy, in either hand — each drawing read as the '
-  + 'T, every enclosed hole touching it or within three rows under it, and a one-cell margin (technique-wholeshape.ts)';
+  + 'T, every enclosed hole touching it or within three rows under it, and a one-cell margin; for STMB Cave and '
+  + 'ダブルダガー an empty cell of the row above the T outside its columns is not required (technique-wholeshape.ts)';
 
 /** Wrap a profile's `qualify.check` with the whole-shape rule. */
 export function withWholeShape(transcriptionPath: string,
