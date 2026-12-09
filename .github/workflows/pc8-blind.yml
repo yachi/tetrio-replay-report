@@ -52,13 +52,14 @@ jobs:
             | awk -v j=${{ matrix.job }} '(NR-1) % 20 == j' > out/mine.txt
           run() {
             IFS=: read -r t s a b sd os <<< "$1"  # os = optional per-task ORDER_SECS (timeout 4*os+5 min)
+            if [ -n "$os" ]; then to=$((4*os+300))s; else to=${TTASK:-270m}; fi
             # graceful stop: launch nothing after DEADLINE so every finished deal is uploaded; SKIP lines are rerun later
             [ "$(date +%s)" -lt "$DEADLINE" ] || { echo "$t SKIP chunk $s from $a to $b seed=${sd:-$SEED}" >> out/result.txt; return; }
             sd=${sd:-$SEED}
             line=$(awk -F'\t' -v t="$t" '$1==t{print $3}' "$BOARDS")
             e="out/err.$t.$a.$sd"; rc=0
             env ${MODEVARS//,/ } ${os:+ORDER_SECS=$os} BLIND=$b MC_SKIP=$a SHUF_FROM=$s MC_SEED=$sd ROUNDS=200 MAX14=$MAX14 HELD=$HELD START_F=0 START_LINE="$line" \
-              timeout -k 10s ${os:+$((4*os+300))s}${os:-${TTASK:-270m}} prlimit --as=$PLIM $B > /dev/null 2> "$e" || rc=$?
+              timeout -k 10s "$to" prlimit --as=$PLIM $B > /dev/null 2> "$e" || rc=$?
             sed "s/^/$t /;s/$/ seed=$sd/" "$e" | grep "^$t deal" >> out/result.txt
             [ $rc = 0 ] || { echo "$t FAIL$rc chunk $s from $a seed=$sd" >> out/result.txt; tail -3 "$e" | sed "s/^/$t ERR /" >> out/result.txt; }
             echo "DONE $t $s $a rc=$rc deals=$(grep -c '^deal' "$e")"
