@@ -211,8 +211,8 @@ pub fn gen2(rows: &[u16], p: u8, h: i32) -> Vec<[u8; 4]> {
             let mut blk = 0u32;
             for by in 0..ro.ndy {
                 let row = wb[(fy - by as i32 + 4) as usize];
-                let mut m = ro.rm[by]; let mut bx = 0;
-                while m != 0 { if m & 1 != 0 { blk |= row >> bx; } m >>= 1; bx += 1; }
+                let mut m = ro.rm[by];
+                while m != 0 { blk |= row >> m.trailing_zeros(); m &= m - 1; }
             }
             free[r][fy as usize] = !blk & XM;
             if fy - ro.maxby >= rows.len() as i32 { efree = !blk & XM; }
