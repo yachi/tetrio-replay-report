@@ -161,7 +161,7 @@
    }
   ],
   "transcription_md5": "a612990ea8f724c57f00881ee198e8be",
-  "emitter_md5": "fcdd0b4aefd066b1c953d18a3bc744d8"
+  "emitter_md5": "0eebc98819b000c3d5beeafa1c24e942"
  },
  "sessions": [
   "2026-07-22",
@@ -589,7 +589,7 @@
    "in_opener: the TST locks inside the opener window (0-based lock <= WINDOW_PIECES); this is a mid-game page, so an opener C-Spin never counts (yachi: 「開局唔洗計啦，叫得中盤」)",
    "dpc: the board is empty after one of the 14 locks before the T, the T itself, or one of the 14 after it (the DPC setup)",
    "ownership_unverified: a lock before the T has a row map the digest could not verify, so its pieces cannot be told apart",
-   "not_whole_shape: none of the source page's own drawings of the variant (its board and its agreement drawings) stands around the T cell for cell by occupancy, in either hand — each drawing read as the T, every enclosed hole touching it or within three rows under it, and a one-cell margin (technique-wholeshape.ts)",
+   "not_whole_shape: none of the source page's own drawings of the variant (its board and its agreement drawings) stands around the T cell for cell by occupancy, in either hand — each drawing read as the T, every enclosed hole touching it or within three rows under it, and a one-cell margin; for STMB Cave and ダブルダガー an empty cell of the row above the T outside its columns is not required (technique-wholeshape.ts)",
    "qualifies iff none applies; the shape stood at every hit either way"
   ],
   "by_player": {

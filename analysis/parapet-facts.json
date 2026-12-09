@@ -161,7 +161,7 @@
    }
   ],
   "transcription_md5": "8ac6d5bad59842d47bf2a531abfcf78a",
-  "emitter_md5": "69ba414a97b97d61e48ad96aa94b6e7f"
+  "emitter_md5": "3e85f78632dd83888eff3197045df94b"
  },
  "sessions": [
   "2026-07-22",
@@ -665,7 +665,7 @@
    "l_not_one_piece: the four cells the page draws as its L are not one piece (the page: 「%Lを1列ずらして立てて置き」)",
    "dpc: the board is empty after one of the 14 locks before the T, the T itself, or one of the 14 after it (the DPC setup)",
    "ownership_unverified: a lock before the T has a row map the digest could not verify, so its pieces cannot be told apart",
-   "not_whole_shape: none of the source page's own drawings of the variant (its board and its agreement drawings) stands around the T cell for cell by occupancy, in either hand — each drawing read as the T, every enclosed hole touching it or within three rows under it, and a one-cell margin (technique-wholeshape.ts)",
+   "not_whole_shape: none of the source page's own drawings of the variant (its board and its agreement drawings) stands around the T cell for cell by occupancy, in either hand — each drawing read as the T, every enclosed hole touching it or within three rows under it, and a one-cell margin; for STMB Cave and ダブルダガー an empty cell of the row above the T outside its columns is not required (technique-wholeshape.ts)",
    "qualifies iff none applies; the shape stood at every hit either way"
   ],
   "by_player": {
