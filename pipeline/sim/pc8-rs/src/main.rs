@@ -1037,6 +1037,11 @@ fn cspin_ub(left: i32, ts: i32, ph: u8, b2b: i32, combo: i32, path: &mut Vec<Str
 }
 fn main() {
     if std::env::var("ENUM1").is_ok() { enum_bag1(); return; }
+    if std::env::var("STAGE0").is_ok() { stage0(); return; }
+    if std::env::var("RCIN").is_ok() { rcscore(); return; }
+    if std::env::var("S1IN").is_ok() { s1score(); return; }
+    if std::env::var("S2IN").is_ok() { s2score(); return; }
+    if let Some(n) = std::env::var("DISCOVER").ok().and_then(|s| s.parse::<usize>().ok()) { discover(n); return; }
     if std::env::var("CSPIN_UB").is_ok() { let mut b = (i32::MIN, String::new()); cspin_ub(8, 3, 0, -1, -1, &mut vec![], &mut b, 0); println!("{} {}", b.0, b.1); return; }
     if let Some(n) = std::env::var("CHAIN").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", chain_mc(n)); return; }
     if let Some(n) = std::env::var("BLIND").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", blind_mc(n)); plprof::dump(); return; }
@@ -1903,4 +1908,356 @@ fn enum_bag1() {
     }
     let mut f = std::fs::File::create("/tmp/pc8/enum7.txt").unwrap();
     for ((occ, mask), cols) in layer.iter() { for c in cols { writeln!(f, "{:x} {:x} {}", occ, mask, c.iter().map(|&v| if v==0 {'.'} else {K[v as usize - 1] as char}).collect::<String>()).unwrap(); } }
+}
+
+/// DISCOVER=N (Neon r36, yachi 2026-12-10: the method must find C-Spin by itself): N random deals (bag1+bag2+bag3,
+/// seed MC_SEED, deals MC_SKIP..N). Per deal: every bag-1 end state from an empty board (hold, overhangs allowed),
+/// filtered by covered <= COV and height <= HMAX, then a node-capped query (DLIM nodes, ORDER_SECS) for an 8-line PC
+/// with total attack >= TAU (TETR.IO S1 table) given the deal's bags 2-3. Prints one line per (deal, bag-1 occupancy,
+/// mirror-min): `D deal canon hold7 best_atk` for feasible, plus a per-deal summary `S deal states kept feas unk secs`.
+/// A query that hits its cap counts as unknown, never feasible (no false positives).
+fn discover(n: usize) {
+    let env = |k: &str, d: usize| std::env::var(k).ok().and_then(|s| s.parse::<usize>().ok()).unwrap_or(d);
+    let tau = env("TAU", 23) as i32;
+    let (cov_max, hmax, dlim, skip) = (env("COV", 3), env("HMAX", 7), env("DLIM", 20000) as u64, env("MC_SKIP", 0));
+    let pm = perms();
+    let code = |p: &Vec<u8>| -> Vec<u8> { p.iter().map(|&c| K.iter().position(|&k| k == c).unwrap() as u8 + 1).collect() };
+    let seed0: u64 = std::env::var("MC_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(12345);
+    let mut x: u64 = seed0;
+    let mut rnd = move || { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x };
+    let mut ctx = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
+    let mut ub = Ub { m: HashMap::default(), q: HashMap::default(), qs: [0; 14] };
+    let mut hm: HashMap<(Key, u64), i16, FxBuild> = HashMap::default();
+    let start = key(&[], 8, NONE, 0, -1, -1);
+    let rev = |r: u16| -> u16 { let mut o = 0; for c in 0..10 { if r >> c & 1 == 1 { o |= 1 << (9 - c); } } o };
+    LIM.with(|c| c.set(dlim));
+    for di in 0..n {
+        let (a1, a2, a3) = ((rnd() % 5040) as usize, (rnd() % 5040) as usize, (rnd() % 5040) as usize);
+        if di < skip { continue; }
+        let t = now();
+        let b1 = code(&pm[a1]);
+        let mut seq = [0u8; 14]; seq[..7].copy_from_slice(&code(&pm[a2])); seq[7..].copy_from_slice(&code(&pm[a3]));
+        let mut lay: HashMap<Key, i32, FxBuild> = HashMap::default(); lay.insert(start, 0);
+        for d in 0..7 {
+            let mut nx: HashMap<Key, i32, FxBuild> = HashMap::default();
+            for (&k, &a) in &lay { if k == SUCC { continue; } for (ck, ca) in ctx.kids(k, b1[d]) { if ck == SUCC { continue; }
+                let (rows, ..) = unkey(ck);
+                if rows.len() > hmax { continue; }
+                let mut cov = 0; let mut above = 0u16;
+                for y in (0..rows.len()).rev() { cov += (above & !rows[y] & 0x3ff).count_ones() as usize; above |= rows[y]; }
+                if cov > cov_max { continue; }
+                let e = nx.entry(ck).or_insert(i32::MIN); *e = (*e).max(a + ca); } }
+            eprintln!("deal {} layer {} states {}", di, d + 1, nx.len());
+            lay = nx;
+        }
+        let nstates = lay.len();
+        // filter, group by canonical occupancy
+        let mut groups: std::collections::BTreeMap<(Vec<u16>, u8), Vec<(Key, i32)>> = Default::default();
+        for (&k, &a) in &lay {
+            let (rows, _, hold, _, _, _) = unkey(k);
+            if rows.len() > hmax { continue; }
+            let mut cov = 0; let mut above = 0u16;
+            for y in (0..rows.len()).rev() { cov += (above & !rows[y] & 0x3ff).count_ones() as usize; above |= rows[y]; }
+            if cov > cov_max { continue; }
+            let mut r8 = rows.clone(); r8.resize(8, 0);
+            let m: Vec<u16> = r8.iter().map(|&r| rev(r)).collect();
+            let canon = if m < r8 { m } else { r8 };
+            groups.entry((canon, (hold == NONE) as u8)).or_default().push((k, a));
+        }
+        let kept: usize = groups.values().map(|v| v.len()).sum();
+        let (mut nfeas, mut nunk) = (0usize, 0usize);
+        for ((canon, is7), v) in groups.iter_mut() {
+            v.sort_by_key(|&(k, a)| (-a, k));
+            let mut best = -1; let mut unk = false;
+            for &(k, a) in v.iter() {
+                let need = (best + 1).max(tau) - a;
+                if a + 36 < (best + 1).max(tau) { continue; }
+                if hm.len() >= budget() * 9 / 10 { hm.clear(); }
+                let mut nodes = 0u64; arm_deadline();
+                match dfs_need2(&mut ctx, &mut ub, &mut hm, k, &seq, 0, need, &mut nodes) {
+                    Some(-1000) => unk = true,
+                    Some(w) => best = best.max(a + w),
+                    None => {}
+                }
+                if best >= 0 && std::env::var("DFIRST").is_ok() { break; }
+            }
+            if best >= 0 { nfeas += 1; let hx: Vec<String> = canon.iter().map(|r| format!("{:03x}", r)).collect(); println!("D {} {} {} {}", di, hx.join(""), is7, best); }
+            else if unk { nunk += 1; }
+        }
+        println!("S {} {} {} {} {} {} {:.1}", di, nstates, kept, groups.len(), nfeas, nunk, now() - t);
+        use std::io::Write; std::io::stdout().flush().ok();
+    }
+}
+
+/// STAGE0=1 (Neon r37): deal-independent bag-1 enumeration. Every board from an empty field built by placing each of
+/// IJLOSZT exactly once (any order, no hold, no 180, overhangs allowed), no line clear, height <= HMAX, covered empty
+/// cells <= COVI at every step and <= COV at the end, cols_ok. Dedupe by (occupancy, kinds placed); final boards are
+/// mirror-canonicalised. CHECK=hex,... reports whether given occupancies (checks only, never inputs) were generated.
+/// Writes the canonical final occupancies to S0OUT (hex, one per line).
+fn covered(rows: &[u16]) -> usize { let mut c = 0; let mut above = 0u16; for y in (0..rows.len()).rev() { c += (above & !rows[y] & 0x3ff).count_ones() as usize; above |= rows[y]; } c }
+fn occ_rows(occ: u128) -> Vec<u16> { let mut r: Vec<u16> = (0..8).map(|y| ((occ >> (10 * y)) & 0x3ff) as u16).collect(); while r.last() == Some(&0) { r.pop(); } r }
+fn mirror_occ(occ: u128) -> u128 { let mut o = 0u128; for c in 0..80 { if occ >> c & 1 == 1 { let (x, y) = (c % 10, c / 10); o |= 1u128 << (y * 10 + 9 - x); } } o }
+fn stage0() {
+    use std::collections::HashSet;
+    let env = |k: &str, d: usize| std::env::var(k).ok().and_then(|s| s.parse::<usize>().ok()).unwrap_or(d);
+    let (cov, covi, hmax) = (env("COV", 3), env("COVI", 8), env("HMAX", 7));
+    let t = now();
+    let mut layer: HashSet<(u128, u8), FxBuild> = HashSet::default();
+    layer.insert((0, 0));
+    for k in 1..=7 {
+        let mut next: HashSet<(u128, u8), FxBuild> = HashSet::default();
+        for &(occ, mask) in layer.iter() {
+            let rows = occ_rows(occ);
+            for (ki, &pk) in K.iter().enumerate() {
+                if mask >> ki & 1 == 1 { continue; }
+                for pl in placements(Gen::EngineNo180, &rows, pk, 8).iter() {
+                    if pl.iter().any(|&c| c as usize >= 10 * hmax) { continue; }
+                    let mut no = occ; for &c in pl { no |= 1u128 << c; }
+                    let nr = occ_rows(no);
+                    if nr.iter().any(|&r| r & 0x3ff == 0x3ff) { continue; }
+                    if covered(&nr) > if k == 7 { cov } else { covi } { continue; }
+                    if !cols_ok(&nr, 8) { continue; }
+                    next.insert((no, mask | 1 << ki));
+                }
+            }
+        }
+        eprintln!("layer {} states {} ({:.0}s)", k, next.len(), now() - t);
+        layer = next;
+    }
+    let fin: HashSet<u128, FxBuild> = layer.iter().map(|&(o, _)| o.min(mirror_occ(o))).collect();
+    eprintln!("final boards {} canonical {}", layer.len(), fin.len());
+    if let Ok(cs) = std::env::var("CHECK") { for h in cs.split(',') { let o = u128::from_str_radix(h, 16).unwrap(); eprintln!("check {} generated={}", h, fin.contains(&o.min(mirror_occ(o)))); } }
+    if let Ok(p) = std::env::var("S0OUT") { let mut f = std::io::BufWriter::new(std::fs::File::create(p).unwrap()); let mut v: Vec<u128> = fin.into_iter().collect(); v.sort(); for o in v { writeln!(f, "{:x}", o).unwrap(); } }
+}
+
+// ───────── RC-Attack (Neon r37): relaxed-completion T-spin chain score of a bag-1 board ─────────
+const T_OFF: [[(i32, i32); 4]; 4] = [
+    [(-1, 0), (0, 0), (1, 0), (0, 1)], [(-1, 0), (0, 0), (1, 0), (0, -1)],
+    [(0, -1), (0, 0), (0, 1), (1, 0)], [(0, -1), (0, 0), (0, 1), (-1, 0)],
+];
+fn rc_attack(sc: &mut SpinCache, occ: u128, b2b: i32, lines_left: i32, depth: u32) -> i32 {
+    if depth == 0 || lines_left <= 0 || occ == 0 { return 0; }
+    let filled = |o: u128, x: i32, y: i32| x < 0 || x > 9 || y < 0 || (y < 8 && o >> (10 * y + x) & 1 == 1);
+    let mut best = 0;
+    // apply: fill rows `rows_mask` completely, then delete them; returns new occ
+    let clear = |o: u128, rmask: u32| -> u128 {
+        let mut out = 0u128; let mut ny = 0;
+        for y in 0..8 { if rmask >> y & 1 == 1 { continue; } out |= ((o >> (10 * y)) & 0x3ff) << (10 * ny); ny += 1; }
+        out
+    };
+    for r in 0..4 { for cy in 0..8i32 { for cx in 0..10i32 {
+        let cells: Vec<(i32, i32)> = T_OFF[r].iter().map(|&(dx, dy)| (cx + dx, cy + dy)).collect();
+        if cells.iter().any(|&(x, y)| x < 0 || x > 9 || y < 0 || y > 7 || filled(occ, x, y)) { continue; }
+        let mut rmask = 0u32; for &(_, y) in &cells { rmask |= 1 << y; }
+        let nl = rmask.count_ones() as i32;
+        if nl > lines_left { continue; }
+        let tbits: u128 = cells.iter().fold(0, |a, &(x, y)| a | 1u128 << (10 * y + x));
+        let mut rowbits = 0u128; for y in 0..8 { if rmask >> y & 1 == 1 { rowbits |= 0x3ffu128 << (10 * y); } }
+        let base = (occ | rowbits) & !tbits;
+        // cheap: need >= 3 corners possibly after roof fill (diagonals inside frame are fillable unless in T rows' T cells)
+        let diag = [(-1, -1), (1, -1), (1, 1), (-1, 1)];
+        let mut roof = 0u128;
+        for &(dx, dy) in &diag { let (x, y) = (cx + dx, cy + dy); if x >= 0 && x <= 9 && y >= 0 && y <= 7 && !filled(base, x, y) { roof |= 1u128 << (10 * y + x); } }
+        let ca: Vec<u8> = cells.iter().map(|&(x, y)| (10 * y + x) as u8).collect();
+        let ca = [ca[0], ca[1], ca[2], ca[3]];
+        for (k, extra) in [0u128, roof].iter().enumerate() {
+            if k == 1 && roof == 0 { break; }
+            let b = base | extra;
+            let rows = occ_rows(b);
+            let mut rr = rows.clone(); while rr.len() < 8 { rr.push(0); }
+            if sc.spin_of(&rr, &ca) != 2 { continue; }
+            let after = clear(b | tbits, rmask);
+            let (a, nb2b, _) = lock_attack(b2b, -1, nl, 2, after == 0);
+            let tot = a + rc_attack(sc, after, nb2b, lines_left - nl, depth - 1);
+            if tot > best { best = tot; }
+            break;
+        }
+    } } }
+    // I quads: vertical I in column x, rows y..y+3 empty and open above
+    for x in 0..10i32 { for y in 0..5i32 {
+        if (y..8).any(|yy| filled(occ, x, yy)) { continue; }
+        if y > 0 && !filled(occ, x, y - 1) { continue; }
+        if lines_left < 4 { continue; }
+        let rmask = 0xfu32 << y;
+        let mut rowbits = 0u128; for yy in y..y + 4 { rowbits |= 0x3ffu128 << (10 * yy); }
+        let after = clear(occ | rowbits, rmask);
+        let (a, nb2b, _) = lock_attack(b2b, -1, 4, 0, after == 0);
+        let tot = a + rc_attack(sc, after, nb2b, lines_left - 4, depth - 1);
+        if tot > best { best = tot; }
+    } }
+    best
+}
+fn rcscore() {
+    let env = |k: &str, d: usize| std::env::var(k).ok().and_then(|s| s.parse::<usize>().ok()).unwrap_or(d);
+    let (limit, depth, smin, nth) = (env("LIMIT", usize::MAX), env("DEPTH", 3) as u32, env("SMIN", 11) as i32, env("THREADS", 4));
+    let p = std::env::var("RCIN").unwrap();
+    let t = now();
+    let boards: Vec<u128> = std::io::BufReader::new(std::fs::File::open(p).unwrap()).lines().take(limit).map(|l| u128::from_str_radix(&l.unwrap(), 16).unwrap()).collect();
+    eprintln!("read {} boards ({:.0}s)", boards.len(), now() - t);
+    if let Ok(cs) = std::env::var("CHECK") { for h in cs.split(',') { let o = u128::from_str_radix(h, 16).unwrap(); let mut sc = SpinCache::default();
+        eprintln!("check {} rc={} rc_mirror={}", h, rc_attack(&mut sc, o, -1, 8, depth), rc_attack(&mut sc, mirror_occ(o), -1, 8, depth)); } }
+    let boards = Arc::new(boards); let next = Arc::new(AtomicUsize::new(0));
+    let out = Arc::new(Mutex::new((vec![0usize; 64], Vec::<(i32, u128)>::new())));
+    let hs: Vec<_> = (0..nth).map(|_| { let (b, n, o) = (boards.clone(), next.clone(), out.clone()); std::thread::spawn(move || {
+        let mut sc = SpinCache::default(); let mut hist = vec![0usize; 64]; let mut keep = Vec::new();
+        loop { let i = n.fetch_add(4096, Ordering::Relaxed); if i >= b.len() { break; }
+            for &o in &b[i..(i + 4096).min(b.len())] { let s = rc_attack(&mut sc, o, -1, 8, depth); hist[s.clamp(0, 63) as usize] += 1; if s >= smin { keep.push((s, o)); } }
+            if i % (4096 * 256) == 0 { eprintln!("  {} / {} ({:.0}s)", i, b.len(), now() - t); } }
+        let mut g = o.lock().unwrap(); for k in 0..64 { g.0[k] += hist[k]; } g.1.extend(keep); }) }).collect();
+    for h in hs { h.join().unwrap(); }
+    let g = out.lock().unwrap();
+    eprintln!("done ({:.0}s)", now() - t);
+    for k in 0..64 { if g.0[k] > 0 { eprintln!("rc {:2}: {}", k, g.0[k]); } }
+    if let Ok(p) = std::env::var("RCOUT") { let mut v = g.1.clone(); v.sort_by(|a, b| b.cmp(a)); let mut f = std::io::BufWriter::new(std::fs::File::create(p).unwrap()); for (s, o) in v { writeln!(f, "{} {:x}", s, o).unwrap(); } }
+}
+
+// ---- S1: cheap geometric two-spin score (Neon r38), no reachability search ----
+// rows[y] bit x = cell (x,y), y=0 bottom. Template kinds: 0 TST nub east, 1 TST nub west, 2 TSD nub down.
+#[derive(Clone, Copy)]
+struct Tpl { t: [u16; 8], rows: u8, kind: u8, r: i32, c: i32 }
+fn s1_templates() -> Vec<Tpl> {
+    let mut v = Vec::new();
+    for kind in 0..3u8 { for r in 0..8i32 { for c in 0..10i32 {
+        let cells: Vec<(i32, i32)> = match kind {
+            0 => vec![(r - 1, c), (r, c), (r + 1, c), (r, c + 1)],
+            1 => vec![(r - 1, c), (r, c), (r + 1, c), (r, c - 1)],
+            _ => vec![(r, c - 1), (r, c), (r, c + 1), (r - 1, c)],
+        };
+        if cells.iter().any(|&(y, x)| y < 0 || y > 7 || x < 0 || x > 9) { continue; }
+        let mut t = [0u16; 8]; for &(y, x) in &cells { t[y as usize] |= 1 << x; }
+        let rows: u8 = if kind < 2 { 0b111 << (r - 1) } else { 0b11 << (r - 1) };
+        v.push(Tpl { t, rows, kind, r, c }); } } }
+    v
+}
+#[inline] fn s1_get(rw: &[u16; 8], y: i32, x: i32) -> bool { y < 0 || x < 0 || x > 9 || (y <= 7 && rw[y as usize] >> x & 1 == 1) }
+// returns (fill, geo, coveredfill) or None
+#[inline] fn s1_eval(rw: &[u16; 8], p: &Tpl) -> Option<(i32, i32, i32)> {
+    let mut fill = 0; let mut covf = 0;
+    for y in 0..8 { if rw[y] & p.t[y] != 0 { return None; } }
+    let mut above = 0u16; let mut abovemask = [0u16; 8];
+    for y in (0..8).rev() { abovemask[y] = above; above |= rw[y]; }
+    for y in 0..8 { if p.rows >> y & 1 == 1 { let f = 0x3ff & !rw[y] & !p.t[y]; fill += f.count_ones() as i32; covf += (f & abovemask[y]).count_ones() as i32; } }
+    if fill > 16 { return None; }
+    let (r, c) = (p.r, p.c);
+    let mut geo = 0;
+    for &(dy, dx) in &[(-1, -1), (-1, 1), (1, -1), (1, 1)] { if s1_get(rw, r + dy, c + dx) { geo += 4; } }
+    match p.kind {
+        0 | 1 => { let d = if p.kind == 0 { 1 } else { -1 };
+            if !(s1_get(rw, r - 1, c + d) || s1_get(rw, r + 1, c + d)) { return None; }
+            if s1_get(rw, r - 1, c + d) && s1_get(rw, r + 1, c + d) { geo += 6; }
+            if !s1_get(rw, r - 2, c) { geo -= 8; } }
+        _ => { if s1_get(rw, r - 1, c - 1) && s1_get(rw, r - 1, c + 1) { geo += 6; }
+            if !s1_get(rw, r - 2, c) { geo -= 8; } }
+    }
+    Some((fill, geo, covf))
+}
+#[inline] fn s1_collapse(rw: &[u16; 8], rows: u8) -> [u16; 8] { let mut o = [0u16; 8]; let mut k = 0; for y in 0..8 { if rows >> y & 1 == 0 { o[k] = rw[y]; k += 1; } } o }
+fn s1_score(tp: &[Tpl], occ: u128) -> i32 {
+    let mut rw = [0u16; 8]; for y in 0..8 { rw[y] = ((occ >> (10 * y)) & 0x3ff) as u16; }
+    let cf = std::env::var("S1COV").ok().and_then(|s| s.parse::<i32>().ok()).unwrap_or(6);
+    let mut c1: Vec<(i32, usize, i32, i32, i32)> = Vec::new();
+    for (i, p) in tp.iter().enumerate() { if let Some((f, g, cv)) = s1_eval(&rw, p) { let a = if p.kind < 2 { 6 } else { 4 }; c1.push((12 * a - 4 * f + g - cf * cv, i, f, g, cv)); } }
+    c1.sort_by(|a, b| b.0.cmp(&a.0)); c1.truncate(4);
+    let mut best = i32::MIN;
+    for &(_, i, f1, g1, cv1) in &c1 { let p1 = &tp[i]; let r2 = s1_collapse(&rw, p1.rows); let a1 = if p1.kind < 2 { 6 } else { 4 };
+        for p2 in tp { if let Some((f2, g2, cv2)) = s1_eval(&r2, p2) { let a2 = if p2.kind < 2 { 7 } else { 5 };
+            let r3 = s1_collapse(&r2, p2.rows); let res: Vec<u16> = r3.to_vec();
+            let pop: i32 = r3.iter().map(|x| x.count_ones() as i32).sum();
+            let s = 12 * (a1 + a2) - 4 * (f1 + f2) + g1 + g2 - cf * (cv1 + cv2) - 10 * covered(&res) as i32 - 2 * pop;
+            if s > best { best = s; } } } }
+    best
+}
+fn s1score() {
+    let env = |k: &str, d: usize| std::env::var(k).ok().and_then(|s| s.parse::<usize>().ok()).unwrap_or(d);
+    let (limit, nth, keepn) = (env("LIMIT", usize::MAX), env("THREADS", 4), env("KEEP", 1_000_000));
+    let tp = Arc::new(s1_templates());
+    let t = now();
+    let boards: Vec<u128> = std::io::BufReader::new(std::fs::File::open(std::env::var("S1IN").unwrap()).unwrap()).lines().take(limit).map(|l| u128::from_str_radix(&l.unwrap(), 16).unwrap()).collect();
+    eprintln!("read {} boards, {} templates ({:.0}s)", boards.len(), tp.len(), now() - t);
+    let probes: Vec<u128> = std::env::var("CHECK").map(|cs| cs.split(',').map(|h| u128::from_str_radix(h, 16).unwrap()).collect()).unwrap_or_default();
+    let boards = Arc::new(boards); let next = Arc::new(AtomicUsize::new(0));
+    let out = Arc::new(Mutex::new(Vec::<(i32, u128)>::new()));
+    let hs: Vec<_> = (0..nth).map(|_| { let (b, n, o, tp) = (boards.clone(), next.clone(), out.clone(), tp.clone()); std::thread::spawn(move || {
+        let mut v = Vec::with_capacity(b.len() / 4 + 1);
+        loop { let i = n.fetch_add(65536, Ordering::Relaxed); if i >= b.len() { break; }
+            for &occ in &b[i..(i + 65536).min(b.len())] { let s = s1_score(&tp, occ).max(s1_score(&tp, mirror_occ(occ))); v.push((s, occ)); }
+            if i % (65536 * 64) == 0 { eprintln!("  {} / {} ({:.0}s)", i, b.len(), now() - t); } }
+        o.lock().unwrap().extend(v); }) }).collect();
+    for h in hs { h.join().unwrap(); }
+    let mut v = out.lock().unwrap().clone();
+    v.sort_by(|a, b| b.cmp(a));
+    eprintln!("scored {} ({:.0}s); top score {}", v.len(), now() - t, v.first().map(|x| x.0).unwrap_or(0));
+    for pr in &probes { let s = s1_score(&tp, *pr).max(s1_score(&tp, mirror_occ(*pr)));
+        let canon = (*pr).min(mirror_occ(*pr)); let better = v.iter().filter(|x| x.0 > s).count(); let tie = v.iter().filter(|x| x.0 == s).count();
+        eprintln!("probe {:x} s1={} rank={} (ties {}) in_set={}", pr, s, better + 1, tie, v.iter().any(|x| x.1 == canon)); }
+    if let Ok(p) = std::env::var("S1OUT") { let mut f = std::io::BufWriter::new(std::fs::File::create(p).unwrap()); for (s, o) in v.iter().take(keepn) { writeln!(f, "{} {:x}", s, o).unwrap(); } }
+}
+/// S2 (Neon r39): beam over K fixed real deals (CRN), per-deal max attack (PC total if any PC found), board and its mirror.
+fn s2_deals(k: usize, seed: u64) -> Vec<[u8; 14]> {
+    let pm = perms(); let mut x = seed;
+    let mut rnd = || { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x };
+    (0..k).map(|_| { let (a, b) = ((rnd() % 5040) as usize, (rnd() % 5040) as usize); let mut s = [0u8; 14];
+        for i in 0..7 { s[i] = K.iter().position(|&c| c == pm[a][i]).unwrap() as u8 + 1; s[7 + i] = K.iter().position(|&c| c == pm[b][i]).unwrap() as u8 + 1; } s }).collect()
+}
+/// returns (pc total or -1, best non-pc attack)
+fn s2_one(ctx: &mut Ctx, memo: &mut Flat, occ: u128, seq: &[u8; 14], bw: usize, finh: i32, finn: usize) -> (i32, i32) {
+    let rows: Vec<u16> = (0..8).map(|y| (occ >> (10 * y) & 0x3ff) as u16).collect();
+    let mut cur: Vec<(Key, i32)> = vec![(key(&rows, 8, NONE, 0, -1, -1), 0)];
+    let (mut pc, mut np) = (-1i32, 0i32);
+    memo.clear();
+    if std::env::var("S2EXACT").is_ok() { let r = seq_solve(ctx, memo, cur[0].0, seq, 0, false) as i32; return (if r >= 0 { r } else { -1 }, 0); }
+    for d in 0..14 {
+        let mut nx: HashMap<Key, i32, FxBuild> = HashMap::default();
+        for &(k, a) in &cur { for (ck, la) in ctx.kids(k, seq[d]) {
+            let t = a + la;
+            if ck == SUCC { pc = pc.max(t); continue; }
+            let e = nx.entry(ck).or_insert(i32::MIN); if t > *e { *e = t; } } }
+        let mut v: Vec<(i64, Key, i32)> = nx.into_iter().map(|(k, a)| (20 * a as i64 + spin_score(k, 0), k, a)).collect();
+        v.sort_unstable_by(|a, b| b.0.cmp(&a.0)); v.truncate(bw);
+        for x in &v { np = np.max(x.2); }
+        if finn > 0 && d + 1 >= 6 && d + 1 < 14 {
+            let mut n = 0;
+            for x in &v { if (x.1 >> 80 & 15) as i32 <= finh { let r = seq_solve(ctx, memo, x.1, seq, d + 1, false) as i32; if r >= 0 { pc = pc.max(x.2 + r); } n += 1; if n >= finn { break; } } }
+        }
+        cur = v.into_iter().map(|x| (x.1, x.2)).collect();
+        if cur.is_empty() { break; }
+    }
+    (pc, np)
+}
+fn s2score() {
+    let env = |k: &str, d: usize| std::env::var(k).ok().and_then(|s| s.parse::<usize>().ok()).unwrap_or(d);
+    let (limit, nth, kd, bw, finh, finn) = (env("LIMIT", usize::MAX), env("THREADS", 4), env("K2", 6), env("B2", 24), env("FINH", 4) as i32, env("FINN", 8));
+    let seed = env("MC_SEED", 20261210) as u64;
+    let deals = Arc::new(s2_deals(kd, seed));
+    let t = now();
+    let mut boards: Vec<u128> = std::io::BufReader::new(std::fs::File::open(std::env::var("S2IN").unwrap()).unwrap()).lines().take(limit)
+        .map(|l| { let l = l.unwrap(); let h = l.split_whitespace().last().unwrap().to_string(); u128::from_str_radix(&h, 16).unwrap() }).collect();
+    let probes: Vec<u128> = std::env::var("CHECK").map(|cs| cs.split(',').map(|h| u128::from_str_radix(h, 16).unwrap()).collect()).unwrap_or_default();
+    for p in &probes { let c = (*p).min(mirror_occ(*p)); if !boards.iter().any(|&b| b.min(mirror_occ(b)) == c) { boards.push(*p); } }
+    eprintln!("read {} boards, K={} B={} FINH={} FINN={} ({:.0}s)", boards.len(), kd, bw, finh, finn, now() - t);
+    let boards = Arc::new(boards); let next = Arc::new(AtomicUsize::new(0));
+    let out = Arc::new(Mutex::new(Vec::<(i64, u128, i32, i32)>::new()));
+    let hs: Vec<_> = (0..nth).map(|_| { let (b, n, o, dl) = (boards.clone(), next.clone(), out.clone(), deals.clone()); std::thread::spawn(move || {
+        let mut ctx = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
+        let mut memo = Flat::logged();
+        let mut v = Vec::new();
+        loop { let i = n.fetch_add(16, Ordering::Relaxed); if i >= b.len() { break; }
+            for &occ in &b[i..(i + 16).min(b.len())] {
+                let (mut sum, mut pcs, mut pcsum) = (0i64, 0i32, 0i32);
+                for s in dl.iter() {
+                    let (p1, n1) = s2_one(&mut ctx, &mut memo, occ, s, bw, finh, finn);
+                    let (p2, n2) = s2_one(&mut ctx, &mut memo, mirror_occ(occ), s, bw, finh, finn);
+                    let p = p1.max(p2); let np = n1.max(n2);
+                    if p >= 0 { pcs += 1; pcsum += p; sum += p as i64; } else { sum += np as i64; } }
+                v.push((sum, occ, pcs, pcsum)); }
+            if i % 4096 == 0 { eprintln!("  {} / {} ({:.0}s)", i, b.len(), now() - t); } }
+        o.lock().unwrap().extend(v); }) }).collect();
+    for h in hs { h.join().unwrap(); }
+    let mut v = out.lock().unwrap().clone();
+    v.sort_by(|a, b| b.cmp(a));
+    eprintln!("scored {} ({:.0}s); top {:?}", v.len(), now() - t, v.iter().take(5).map(|x| (x.0, format!("{:x}", x.1), x.2)).collect::<Vec<_>>());
+    for pr in &probes { let c = (*pr).min(mirror_occ(*pr));
+        if let Some(e) = v.iter().find(|x| x.1.min(mirror_occ(x.1)) == c) { let better = v.iter().filter(|x| x.0 > e.0).count();
+            eprintln!("probe {:x} s2={} mean={:.2} pc={}/{} pcmean={:.2} rank={}", pr, e.0, e.0 as f64 / kd as f64, e.2, kd, if e.2 > 0 { e.3 as f64 / e.2 as f64 } else { 0.0 }, better + 1); } }
+    if let Ok(p) = std::env::var("S2OUT") { let mut f = std::io::BufWriter::new(std::fs::File::create(p).unwrap()); for x in &v { writeln!(f, "{} {:x} {} {}", x.0, x.1, x.2, x.3).unwrap(); } }
 }
