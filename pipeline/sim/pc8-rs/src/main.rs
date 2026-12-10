@@ -2235,6 +2235,46 @@ fn s2_one(ctx: &mut Ctx, memo: &mut Flat, occ: u128, seq: &[u8; 14], bw: usize, 
     }
     (pc, np)
 }
+/// FREE (Neon r42 fix): free-play beam, 8-row frame kept, no PC-tiling prune, a PC empties the board and play goes on.
+fn free_kids(ctx: &mut Ctx, k: Key, c: u8) -> Vec<(Key, i32)> {
+    let mut out: Set = HashMap::default();
+    let (rows, _h, hold, f, b2b, combo) = unkey(k);
+    let mut go = |ctx: &mut Ctx, p: u8, nhold: u8, out: &mut Set| {
+        let pk = K[(p - 1) as usize];
+        let list = placements(ctx.gen, &rows, pk, 8);
+        for cells in list.iter() {
+            let nh = apply(&rows, cells, 8, &mut ctx.tmp);
+            let lines = 8 - nh;
+            let empty = ctx.tmp.is_empty();
+            let spin = if lines > 0 && pk == b'T' { ctx.sc.spin_of(&rows, cells) } else { 0 };
+            let (a, nb, nc) = lock_attack(b2b, combo, lines, spin, empty);
+            let ck = key(&ctx.tmp, 8, nhold, 0, nb, nc);
+            let e = out.entry(ck).or_insert(i32::MIN); if a > *e { *e = a; }
+        }
+    };
+    go(ctx, c, hold, &mut out);
+    if f == 0 {
+        if hold == NONE { out.entry(key(&rows, 8, c, 1, b2b, combo)).or_insert(0); }
+        else { go(ctx, hold, c, &mut out); }
+    }
+    out.into_iter().collect()
+}
+fn s2_free(ctx: &mut Ctx, occ: u128, seq: &[u8; 14], bw: usize) -> i32 {
+    let rows: Vec<u16> = (0..8).map(|y| (occ >> (10 * y) & 0x3ff) as u16).collect();
+    let mut cur: Vec<(Key, i32)> = vec![(key(&rows, 8, NONE, 0, -1, -1), 0)];
+    let mut best = 0i32;
+    for d in 0..14 {
+        let mut nx: HashMap<Key, i32, FxBuild> = HashMap::default();
+        for &(k, a) in &cur { for (ck, la) in free_kids(ctx, k, seq[d]) {
+            let t = a + la; let e = nx.entry(ck).or_insert(i32::MIN); if t > *e { *e = t; } } }
+        let mut v: Vec<(i64, Key, i32)> = nx.into_iter().map(|(k, a)| (20 * a as i64 + spin_score(k, 0), k, a)).collect();
+        v.sort_unstable_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1))); v.truncate(bw);
+        for x in &v { best = best.max(x.2); }
+        cur = v.into_iter().map(|x| (x.1, x.2)).collect();
+        if cur.is_empty() { break; }
+    }
+    best
+}
 fn s2score() {
     let env = |k: &str, d: usize| std::env::var(k).ok().and_then(|s| s.parse::<usize>().ok()).unwrap_or(d);
     let (limit, nth, kd, bw, finh, finn) = (env("LIMIT", usize::MAX), env("THREADS", 4), env("K2", 6), env("B2", 24), env("FINH", 4) as i32, env("FINN", 8));
@@ -2249,6 +2289,7 @@ fn s2score() {
     let boards = Arc::new(boards); let next = Arc::new(AtomicUsize::new(0));
     let out = Arc::new(Mutex::new(Vec::<(i64, u128, i32, i32, String)>::new()));
     let per = std::env::var("S2PER").is_ok();
+    let fbw = env("FREE", 0);
     let hs: Vec<_> = (0..nth).map(|_| { let (b, n, o, dl) = (boards.clone(), next.clone(), out.clone(), deals.clone()); std::thread::spawn(move || {
         let mut ctx = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
         let mut memo = Flat::logged();
@@ -2259,8 +2300,9 @@ fn s2score() {
                 for s in dl.iter() {
                     let (p1, n1) = s2_one(&mut ctx, &mut memo, occ, s, bw, finh, finn);
                     let (p2, n2) = s2_one(&mut ctx, &mut memo, mirror_occ(occ), s, bw, finh, finn);
-                    let p = p1.max(p2); let np = n1.max(n2);
-                    let a = if p >= 0 { pcs += 1; pcsum += p; p } else { np }; sum += a as i64;
+                    let p = p1.max(p2); let mut np = n1.max(n2);
+                    if fbw > 0 { np = np.max(s2_free(&mut ctx, occ, s, fbw)).max(s2_free(&mut ctx, mirror_occ(occ), s, fbw)); }
+                    let a = if p >= 0 { pcs += 1; pcsum += p; if fbw > 0 { p.max(np) } else { p } } else { np }; sum += a as i64;
                     if per { pd.push(if p >= 0 { format!("{}p", a) } else { a.to_string() }); } }
                 v.push((sum, occ, pcs, pcsum, pd.join(","))); }
             if i % 4096 == 0 { eprintln!("  {} / {} ({:.0}s)", i, b.len(), now() - t); } }
