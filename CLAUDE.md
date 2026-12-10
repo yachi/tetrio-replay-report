@@ -6906,6 +6906,16 @@ count, no claim id or ✓. The audit re-derives every ending, the held piece and
 180 asked of the engine by the page's own script (the engine's own placement search uses one, so its text is stripped first);
 `--selftest` plants nine corruptions. Solving every card's every ending by key presses is a manual Playwright run, not a gate.
 
+**ネッシー砲頁 (`docs/tst-openers-nessie.html`, since 2026-12-10, yachi: 「Create a page for nice cannon? Like other 定式路線」).**
+`pipeline/tst_nessie_page.py` + `tst_nessie_prose.json`, rendered in the TST block of `bin/build-docs` as a 定式路線 card. One
+board, the no-180 pair t556 (S held) / t571 (Z held), named in `pipeline/openers/bag1-local-names.json`; the page reads it by
+its regenerated name `t556`, so a re-emit that renames boards breaks the build loudly (`build_data` refuses a board that is not the
+S-held one whose mirror is t571). It draws bag 1, the no-180 decision list (`analysis/tst-openers-tp-orders-no180.json`
+`plans`), every live ending with its tiling and numbered build (`-builds-no180`) and its worked bag-3 PCs (`-pc-examples-no180`).
+The audit walks all 5040 bag-2 orders through the plan and requires each step's count, the unbuildable count and the total,
+replays every PC, and refuses badges and markup sinks; `--selftest` plants nine corruptions (a CI step). Constructed, in no
+count; no corpus figures in v1.
+
 ## 影片實戰例子 — boards read off one match video, drawn beside the source drawings
 
 `pipeline/openers/video-examples.json` (schema `video-examples/2`) holds boards read off YouTube videos, listed in
