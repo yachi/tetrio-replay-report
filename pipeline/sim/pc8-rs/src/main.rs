@@ -2301,7 +2301,7 @@ fn s2score() {
                     let (p1, n1) = s2_one(&mut ctx, &mut memo, occ, s, bw, finh, finn);
                     let (p2, n2) = s2_one(&mut ctx, &mut memo, mirror_occ(occ), s, bw, finh, finn);
                     let p = p1.max(p2); let mut np = n1.max(n2);
-                    if fbw > 0 { np = np.max(s2_free(&mut ctx, occ, s, fbw)).max(s2_free(&mut ctx, mirror_occ(occ), s, fbw)); }
+                    if fbw > 0 && p < 0 { np = np.max(s2_free(&mut ctx, occ, s, fbw)).max(s2_free(&mut ctx, mirror_occ(occ), s, fbw)); }
                     let a = if p >= 0 { pcs += 1; pcsum += p; if fbw > 0 { p.max(np) } else { p } } else { np }; sum += a as i64;
                     if per { pd.push(if p >= 0 { format!("{}p", a) } else { a.to_string() }); } }
                 v.push((sum, occ, pcs, pcsum, pd.join(","))); }
