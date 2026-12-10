@@ -51,17 +51,19 @@ jobs:
               | awk 'BEGIN{srand(7)}{print rand()"\t"$0}' | sort -k1,1 | cut -f2; fi \
             | awk -v j=${{ matrix.job }} '(NR-1) % 20 == j' > out/mine.txt
           run() {
-            IFS=: read -r t s a b sd os <<< "$1"  # os = optional per-task ORDER_SECS (timeout 4*os+5 min)
+            IFS=: read -r t s a b sd os at <<< "$1"  # os = optional per-task ORDER_SECS (timeout 4*os+5 min); at = optional per-task ATK
             if [ -n "$os" ]; then to=$((4*os+300))s; else to=${TTASK:-270m}; fi
+            # with a per-task ATK the worst case is one capped solve per harvest and per held order
+            [ -n "$at" ] && [ -n "$os" ] && to=$(((MAX14+HELD)*os+300))s
             # graceful stop: launch nothing after DEADLINE so every finished deal is uploaded; SKIP lines are rerun later
             [ "$(date +%s)" -lt "$DEADLINE" ] || { echo "$t SKIP chunk $s from $a to $b seed=${sd:-$SEED}" >> out/result.txt; return; }
             sd=${sd:-$SEED}
             line=$(awk -F'\t' -v t="$t" '$1==t{print $3}' "$BOARDS")
-            e="out/err.$t.$a.$sd"; rc=0
-            env ${MODEVARS//,/ } ${os:+ORDER_SECS=$os} BLIND=$b MC_SKIP=$a SHUF_FROM=$s MC_SEED=$sd ROUNDS=200 MAX14=$MAX14 HELD=$HELD START_F=0 START_LINE="$line" \
+            e="out/err.$t.$a.$sd${at:+.$at}"; rc=0
+            env ${MODEVARS//,/ } ${os:+ORDER_SECS=$os} ${at:+ATK=$at} BLIND=$b MC_SKIP=$a SHUF_FROM=$s MC_SEED=$sd ROUNDS=200 MAX14=$MAX14 HELD=$HELD START_F=0 START_LINE="$line" \
               timeout -k 10s "$to" prlimit --as=$PLIM $B > /dev/null 2> "$e" || rc=$?
-            sed "s/^/$t /;s/$/ seed=$sd/" "$e" | grep "^$t deal" >> out/result.txt
-            [ $rc = 0 ] || { echo "$t FAIL$rc chunk $s from $a seed=$sd" >> out/result.txt; tail -3 "$e" | sed "s/^/$t ERR /" >> out/result.txt; }
+            sed "s/^/$t /;s/$/ seed=$sd${at:+ atk=$at}/" "$e" | grep "^$t deal" >> out/result.txt
+            [ $rc = 0 ] || { echo "$t FAIL$rc chunk $s from $a seed=$sd${at:+ atk=$at}" >> out/result.txt; tail -3 "$e" | sed "s/^/$t ERR /" >> out/result.txt; }
             echo "DONE $t $s $a rc=$rc deals=$(grep -c '^deal' "$e")"
           }
           export DEADLINE=$(( $(date +%s) + ${DEADLINE_MIN:-325} * 60 ))
