@@ -763,7 +763,8 @@ def bag1_library(repo=REPO):
 
 def _bag1_library(repo):
     """[(name, source, by_letter, normalised drawing, kind)] of every named opener's bag-1 board, as drawn and mirrored:
-    route pages, harddrop's fields and the six harddrop pages in `bag1-harddrop-names.json` by letter, Ivan's catalogue by occupancy only. A 24-cell drawing holding a T is a
+    route pages, harddrop's fields, the six harddrop pages in `bag1-harddrop-names.json` and the project's own names in
+    `bag1-local-names.json` by letter, Ivan's catalogue by occupancy only. A 24-cell drawing holding a T is a
     `placed` board (the T is one of the six pieces); a 24-cell drawing with NO T, and a 28-cell drawing less its T cells,
     is a `held` board (the six pieces IJLOSZ, the T in hold). A held entry is matched only to held boards."""
     lib = []
@@ -808,6 +809,12 @@ def _bag1_library(repo):
         # harddrop pages no other source transcribes, each a pinned revision (see the file's `read`)
         if not add(bd["name"], "harddrop", True, _b1_cells(bd["rows"])):
             raise ValueError(f"bag1-harddrop-names.json: {bd['name']} is not a 24- or 28-cell bag-1 board")
+    with open(os.path.join(repo, "pipeline", "openers", "bag1-local-names.json"), encoding="utf-8") as f:
+        ln = json.load(f)
+    for bd in ln["boards"]:
+        # names this project chose for first bags no outside source names (see the file's `why`)
+        if not add(bd["name"], "local", True, _b1_cells(bd["rows"])):
+            raise ValueError(f"bag1-local-names.json: {bd['name']} is not a 24- or 28-cell bag-1 board")
     with open(os.path.join(repo, "pipeline", "openers", "opener-fields.json"), encoding="utf-8") as f:
         o = json.load(f)
     for pg in o["pages"]:
