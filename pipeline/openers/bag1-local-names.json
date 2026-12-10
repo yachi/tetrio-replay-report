@@ -1,0 +1,18 @@
+{
+ "schema": "bag1-local-names/1",
+ "why": "Names this project gave to first bags the TST-openers page ranks that no outside source names. Each was chosen by yachi; the drawing is the board as the page shows it, and its mirror is added by the page code like every other library entry.",
+ "read": "rows top to bottom, a letter per filled cell, '.' empty. Nothing outside this repo backs these names.",
+ "boards": [
+  {
+   "name": "ネッシー砲",
+   "chosen": "yachi 2026-12-10 (the no-180 page's t556, held S; its mirror t571 holds Z)",
+   "picture": "the I is the neck, the low J is the lake, the T, L, O and Z are the humps",
+   "rows": [
+    "I......OO.",
+    "I....TLOO.",
+    "IJ..TTLZZ.",
+    "IJJJ.TLLZZ"
+   ]
+  }
+ ]
+}
