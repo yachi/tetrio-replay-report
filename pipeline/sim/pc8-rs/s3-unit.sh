@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# One Stage-3 unit (see .github/workflows/pc8-s3.yml). Usage: THREADS=n s3-unit.sh <unit>. Writes out/u<unit>.txt.
+set -euo pipefail
+u=$1; d=pipeline/sim/pc8-rs
+set -a; source $d/s3-task.env; set +a
+mkdir -p out
+if [ "$SPLIT" = boards ]; then
+  awk -v u=$u -v n=$NSH '(NR-1) % n == u' $d/s3-boards.txt > out/in-$u.txt; seed=$SEED
+else
+  cp $d/s3-boards.txt out/in-$u.txt; seed=$((SEED + u))
+fi
+echo "unit $u: $(wc -l < out/in-$u.txt) boards, seed $seed, K2=$K2 B2=$B2 FINN=$FINN FINH=$FINH THREADS=$THREADS"
+S2IN=out/in-$u.txt S2PER=1 CHECK=40300f0793f7fb K2=$K2 B2=$B2 FINN=$FINN FINH=$FINH MC_SEED=$seed MC_BUDGET=2000000 \
+  THREADS=$THREADS S2OUT=out/u$u.txt $d/target/release/pc8 2> out/log-$u.txt
+tail -3 out/log-$u.txt
+rm -f out/in-$u.txt

@@ -1,0 +1,132 @@
+name: pc8-s3
+
+# Blind 8-line PC opener discovery, stage S3 (2026-12-10): the S2 top boards plus C-Spin (CHECK probe) on fresh
+# deals, per-deal attacks (S2PER) so the analysis is a paired comparison against C-Spin on the same deals.
+# Config: pipeline/sim/pc8-rs/s3-task.env. Work is cut into NSH equal units with the SAME solver config everywhere.
+# Units >= GHN go to the MacBook self-hosted runner (THREADS=10) first; the fill job waits POLL_MIN minutes after
+# the GitHub units, reruns on GitHub every unit with no artifact (the Mac may sleep), and merges. NOT a gate.
+
+on:
+  # TEMP: push trigger so the branch can run it before the workflow exists on main; drop before merge.
+  push:
+    branches: [claude/project-thread-fufr8q]
+    paths: [.github/workflows/pc8-s3.yml, pipeline/sim/pc8-rs/s3-task.env]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    outputs:
+      gh: ${{ steps.m.outputs.gh }}
+      mac: ${{ steps.m.outputs.mac }}
+      stage: ${{ steps.m.outputs.stage }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - id: m
+        run: |
+          set -a; source pipeline/sim/pc8-rs/s3-task.env; set +a
+          echo "gh=$(python3 -c "import json;print(json.dumps(list(range($GHN))))")" >> "$GITHUB_OUTPUT"
+          echo "mac=$(python3 -c "import json;print(json.dumps(list(range($GHN,$NSH))))")" >> "$GITHUB_OUTPUT"
+          echo "stage=$STAGE" >> "$GITHUB_OUTPUT"
+
+  gh-unit:
+    needs: setup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: ${{ fromJSON(needs.setup.outputs.gh) }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - name: Build the solver
+        run: cargo build --release --locked --manifest-path pipeline/sim/pc8-rs/Cargo.toml
+      - name: Run unit
+        run: THREADS=4 bash pipeline/sim/pc8-rs/s3-unit.sh ${{ matrix.unit }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc8-s3-u${{ matrix.unit }}
+          path: out/
+          retention-days: 7
+
+  mac-unit:
+    needs: setup
+    if: needs.setup.outputs.mac != '[]'
+    runs-on: [self-hosted, macbook]
+    continue-on-error: true
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        unit: ${{ fromJSON(needs.setup.outputs.mac) }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - name: Build the solver
+        run: |
+          [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+          cargo build --release --locked --manifest-path pipeline/sim/pc8-rs/Cargo.toml
+      - name: Run unit
+        run: THREADS=10 bash pipeline/sim/pc8-rs/s3-unit.sh ${{ matrix.unit }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc8-s3-u${{ matrix.unit }}
+          path: out/
+          retention-days: 7
+
+  fill:
+    needs: [setup, gh-unit]
+    if: always() && needs.setup.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - name: Wait for MacBook units, then find missing units
+        id: miss
+        run: |
+          set -a; source pipeline/sim/pc8-rs/s3-task.env; set +a
+          have() { gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?per_page=100" \
+                     --jq '.artifacts[].name' | sort -u; }
+          end=$(( $(date +%s) + POLL_MIN * 60 ))
+          while :; do
+            missing=""; names=$(have)
+            for u in $(seq 0 $((NSH - 1))); do grep -qx "pc8-s3-u$u" <<<"$names" || missing="$missing $u"; done
+            echo "$(date -u +%H:%M:%S) missing:${missing:- none}"
+            [ -z "$missing" ] && break
+            [ "$(date +%s)" -ge "$end" ] && break
+            sleep 60
+          done
+          echo "missing=$missing" >> "$GITHUB_OUTPUT"
+      - name: Build the solver
+        if: steps.miss.outputs.missing != ''
+        run: cargo build --release --locked --manifest-path pipeline/sim/pc8-rs/Cargo.toml
+      - name: Rerun missing units on GitHub
+        if: steps.miss.outputs.missing != ''
+        run: |
+          for u in ${{ steps.miss.outputs.missing }}; do THREADS=4 bash pipeline/sim/pc8-rs/s3-unit.sh "$u"; done
+      - name: Download finished units
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          pattern: pc8-s3-u*
+          path: got
+          merge-multiple: true
+      - name: Merge
+        run: |
+          set -a; source pipeline/sim/pc8-rs/s3-task.env; set +a
+          mkdir -p merged; cp out/u*.txt got/ 2>/dev/null || true
+          for u in $(seq 0 $((NSH - 1))); do
+            f=got/u$u.txt; [ -s "$f" ] || { echo "unit $u has no output"; exit 1; }
+            awk -v u=$u '{print "u" u, $0}' "$f"
+          done > merged/s3-$STAGE.txt
+          wc -l merged/s3-$STAGE.txt; ls got
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc8-s3-merged
+          path: merged/
+          retention-days: 14
