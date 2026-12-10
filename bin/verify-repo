@@ -516,6 +516,10 @@ PLAN = {
     "wikitext-sources": Entry(WEEKLY, never_skip="a live fetch of harddrop's pinned revisions; it "
                                                  "runs on schedule and dispatch only, where nothing "
                                                  "is skipped"),
+    # mac-runner-test.yml: a smoke test of yachi's MacBook self-hosted runner (an ephemeral OrbStack VM). It runs
+    # only on that runner, on a push to the branch adding it or on dispatch, and checks the machine, not the repo.
+    "mac-runner-smoke": Entry(WEEKLY, never_skip="a runner smoke test, push to its own branch or dispatch only",
+                              unless=("github-actions", "needs the self-hosted macbook runner; CI only")),
     # tst-enum.yml: a ONE-OFF exhaustive enumeration of the TST finishes, about 37 four-core runner-hours, run in
     # CI by dispatch only and read by nobody until a reviewed catalogue is committed from it. It has no local
     # equivalent worth running, so it runs nowhere but CI and the summary names it as unrun everywhere else.
