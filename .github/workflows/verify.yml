@@ -1546,6 +1546,12 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: python3 -m pipeline.replay_page --selftest
 
+      # The ネッシー砲 route page (docs/tst-openers-nessie.html) is rendered by build-docs with its
+      # audit; --selftest plants one corruption per rule and requires each to be caught.
+      - name: Check the ネッシー砲 page audit catches its corruptions
+        if: env.INPUTS_UNCHANGED != '1'
+        run: python3 -m pipeline.tst_nessie_page --selftest
+
       # The replay pages' opener / technique labels are re-checked against each page's own
       # decode as build-docs renders them. --selftest plants a wrong lock, a wrong hand and a
       # stale artefact and requires each to be refused, so that check is shown to fire.

@@ -57,7 +57,7 @@ def _root(session):
 
 sys.path.insert(0, str(REPO))
 from pipeline import docs_gate, forecast_pooled, replay_page, replay_section, route_page  # noqa: E402
-from pipeline import cspin_miss_page, cutcopy_practice_page, dpc_page, forecast_page, pc_miss_page, sdpc_loop_page, tst_openers_page, tst_openers_tp_page, tst_learn_page, tst_drill_page, pc6_page, replay_labels, replay_links, secondpc_page, section_anchors, site_nav, technique_page, video_links  # noqa: E402
+from pipeline import cspin_miss_page, cutcopy_practice_page, dpc_page, forecast_page, pc_miss_page, sdpc_loop_page, tst_openers_page, tst_openers_tp_page, tst_learn_page, tst_drill_page, tst_nessie_page, pc6_page, replay_labels, replay_links, secondpc_page, section_anchors, site_nav, technique_page, video_links  # noqa: E402
 from pipeline.sites import INDEX_ROUTE_SITES, TECHNIQUE_SITES  # noqa: E402
 
 # (session dir, artefact subdir, output name, label, blurb)
@@ -483,8 +483,8 @@ def _tst_no180():
     """Forked worker: the no-180 TST ranking page (the default `docs/tst-openers.html`) and the two pages that
     share its memoised loaders, plus the three index cards that read them."""
     pages = {**tst_openers_tp_page.render_spin("no180", str(REPO)),
-             **tst_learn_page.render_all(str(REPO)), **tst_drill_page.render_all(str(REPO))}
-    return pages, [tst_openers_tp_page.site_card(), tst_learn_page.site_card(), tst_drill_page.site_card()]
+             **tst_learn_page.render_all(str(REPO)), **tst_drill_page.render_all(str(REPO)), **tst_nessie_page.render_all(str(REPO))}
+    return pages, [tst_openers_tp_page.site_card(), tst_learn_page.site_card(), tst_drill_page.site_card(), tst_nessie_page.site_card()]
 
 
 def _tst_180():
