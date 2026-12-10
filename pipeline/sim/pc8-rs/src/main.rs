@@ -2199,6 +2199,15 @@ fn s2_deals(k: usize, seed: u64) -> Vec<[u8; 14]> {
     (0..k).map(|_| { let (a, b) = ((rnd() % 5040) as usize, (rnd() % 5040) as usize); let mut s = [0u8; 14];
         for i in 0..7 { s[i] = K.iter().position(|&c| c == pm[a][i]).unwrap() as u8 + 1; s[7 + i] = K.iter().position(|&c| c == pm[b][i]).unwrap() as u8 + 1; } s }).collect()
 }
+fn finsel() -> bool { static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *V.get_or_init(|| std::env::var("FINSEL").is_ok()) }
+/// Neon r40 finisher pick: 10*holes + 3*bumpiness over the 8 low rows (heuristic order only).
+fn fin_pen(k: Key) -> i64 {
+    let mut hts = [0i64; 10]; let mut holes = 0i64;
+    for x in 0..10 { let mut top = -1i64; for y in 0..8 { if k >> (10 * y + x) & 1 == 1 { top = y as i64; } } hts[x] = top + 1;
+        for y in 0..(top.max(0) as usize) { if k >> (10 * y + x) & 1 == 0 { holes += 1; } } }
+    let bump: i64 = (0..9).map(|x| (hts[x] - hts[x + 1]).abs()).sum();
+    10 * holes + 3 * bump
+}
 /// returns (pc total or -1, best non-pc attack)
 fn s2_one(ctx: &mut Ctx, memo: &mut Flat, occ: u128, seq: &[u8; 14], bw: usize, finh: i32, finn: usize) -> (i32, i32) {
     let rows: Vec<u16> = (0..8).map(|y| (occ >> (10 * y) & 0x3ff) as u16).collect();
@@ -2217,7 +2226,9 @@ fn s2_one(ctx: &mut Ctx, memo: &mut Flat, occ: u128, seq: &[u8; 14], bw: usize, 
         for x in &v { np = np.max(x.2); }
         if finn > 0 && d + 1 >= 6 && d + 1 < 14 {
             let mut n = 0;
-            for x in &v { if (x.1 >> 80 & 15) as i32 <= finh { let r = seq_solve(ctx, memo, x.1, seq, d + 1, false) as i32; if r >= 0 { pc = pc.max(x.2 + r); } n += 1; if n >= finn { break; } } }
+            let mut fv: Vec<&(i64, Key, i32)> = v.iter().collect();
+            if finsel() { fv.sort_by_key(|x| (-(20 * x.2 as i64 - fin_pen(x.1)), x.1)); }
+            for x in fv { if (x.1 >> 80 & 15) as i32 <= finh { let r = seq_solve(ctx, memo, x.1, seq, d + 1, false) as i32; if r >= 0 { pc = pc.max(x.2 + r); } n += 1; if n >= finn { break; } } }
         }
         cur = v.into_iter().map(|x| (x.1, x.2)).collect();
         if cur.is_empty() { break; }
