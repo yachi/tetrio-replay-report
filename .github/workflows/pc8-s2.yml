@@ -4,6 +4,8 @@ name: pc8-s2
 # pipeline/sim/pc8-rs S2IN: every board of s2-pool.txt.gz (the S1 top 1M of 42,250,595 enumerated bag-1 boards,
 # hex only) is scored on K2 random bag-2+3 deals (MC_SEED), each deal and the mirror by a beam of width B2 with
 # exact finishers (FINN, FINH); score = sum over deals of the best PC attack, else the best non-PC attack.
+# Ceiling pass (2026-12-10 18:26, yachi chose it): S2PER=1 per-deal attack, new seed, ranked offline by
+# paired E[max(A-20,0)] vs C-Spin (the mean ranking favoured PC-heavy boards with a 22 ceiling).
 # Season 1 attack table, no 180. C-Spin 40300f0793f7fb is a CHECK probe only. NOT a gate.
 
 on:
@@ -23,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+        job: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
@@ -34,9 +36,9 @@ jobs:
       - name: Score S2
         run: |
           mkdir -p out
-          zcat pipeline/sim/pc8-rs/s2-pool.txt.gz | awk -v j=${{ matrix.job }} '(NR-1) % 20 == j' > out/mine.txt
+          zcat pipeline/sim/pc8-rs/s2-pool.txt.gz | awk -v j=${{ matrix.job }} '(NR-1) % 24 == j' > out/mine.txt
           wc -l out/mine.txt
-          S2IN=out/mine.txt CHECK=40300f0793f7fb K2=4 B2=400 FINN=4 FINH=5 MC_SEED=20261210 MC_BUDGET=2000000 THREADS=4 \
+          S2PER=1 S2IN=out/mine.txt CHECK=40300f0793f7fb K2=4 B2=400 FINN=4 FINH=5 MC_SEED=20261500 MC_BUDGET=2000000 THREADS=4 \
             S2OUT=out/s2-${{ matrix.job }}.txt pipeline/sim/pc8-rs/target/release/pc8 2> out/log-${{ matrix.job }}.txt
           tail -3 out/log-${{ matrix.job }}.txt
 
