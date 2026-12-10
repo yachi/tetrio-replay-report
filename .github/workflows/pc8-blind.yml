@@ -1,6 +1,6 @@
 name: pc8-blind
 
-# Stage 2a2 (2026-12-09): same t4/t477 deals, ORDER_SECS 300, with a lossy memo (a full memo is cleared, no longer an unknown; Neon r31).
+# Stage 2b (2026-12-10): fresh seed 20261210, tcC/tcCm/t6/t7m/t7 x 300 deals, HELD=4, ORDER_SECS 300 (Neon r30).
 # Stage TTD screen (2026-12-08, yachi chose >=20 attack): MODEVARS=TTD=1,NOATK=1, 810 boards x 20 deals, see blind-tasks.txt header.
 # A ONE-OFF run (yachi, 2026-12-08: 「8行PC 其實都係想搵定式去1 巡 2 巡 PC」), stage 1 of the 8-line opener ranking.
 # pipeline/sim/pc8-rs BLIND=N (Neon r15/r16): per deal a bag-2 order B2 is dealt; the player commits, knowing B2 but not
