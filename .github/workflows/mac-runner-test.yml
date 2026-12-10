@@ -1,0 +1,39 @@
+name: mac-runner-test
+
+# A smoke test for yachi's MacBook self-hosted runner (labels self-hosted, Linux, ARM64,
+# macbook, orbstack): an ephemeral OrbStack Ubuntu 24.04 arm64 VM cloned per job and
+# deleted after it. It prints the machine and the toolchain and runs nothing of the repo.
+#
+# It runs only on a push to the branch that adds it (when this file changes) and on
+# dispatch: never on pull_request, because the repo is public and a fork PR must never
+# reach a machine in someone's home. Every other job stays on GitHub-hosted runners.
+
+on:
+  push:
+    branches: [claude/project-thread-fo4fge]
+    paths: [.github/workflows/mac-runner-test.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac-runner-smoke:
+    runs-on: [self-hosted, macbook]
+    timeout-minutes: 10
+    steps:
+      - name: Show the machine and toolchain
+        run: |
+          set -eu
+          uname -a
+          cat /etc/os-release | head -2
+          echo "cpus: $(nproc)"
+          free -h | head -2
+          df -h / | tail -1
+          python3 --version
+          python3 -c 'import numpy; print("numpy", numpy.__version__)'
+          go version
+          R --version | head -1
+          cargo --version
+          node --version
+          hostname
