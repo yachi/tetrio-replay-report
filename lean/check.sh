@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The Lean gate for the route-order proofs: T1, T2, T4 (kernel-checked) and T3 (native_decide).
+# The Lean gate for the route-order proofs: T1, T2, T4 (kernel-checked) and T3 (native_decide),
+# and for the 8-line PC attack bound (Tetris/: the Season 1 table and the 7-bag/hold bound of 32).
 #
 #   1. gen_data.py transcribes analysis/sdpcspin-orders.json into RouteOrders/Generated/ (gitignored)
 #   2. lake build — T1/T2/T4 proofs, T3's 4 theorems per node (count and bitset, both modes), the
@@ -42,6 +43,9 @@ for hole in 's''orry' 'ad''mit'; do   # spelled apart so this script does not ma
   fi
 done
 echo "  none"
+
+echo "== 4b. Tetris attack table: the Lean table (built in step 2) against f64 ln_1p and exact intervals"
+python3 Tetris/check_attack.py
 
 echo "== 5. per-node counts under each mutant (Discriminate.lean asserts on these)"
 lake exe measure
