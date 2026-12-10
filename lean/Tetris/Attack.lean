@@ -40,8 +40,8 @@ def base : Nat → Nat → Nat
 def clears : List (Nat × Nat) :=
   [(0, 1), (0, 2), (0, 3), (0, 4), (2, 1), (2, 2), (2, 3), (1, 1), (1, 2), (1, 3)]
 
-def b2bLn (b : Nat) : Rat × Rat := lnBounds ((5 + 4 * b : Nat) / 5)
-def comboLn (c : Nat) : Rat × Rat := lnBounds ((4 + 5 * c : Nat) / 4)
+def b2bLn (b : Nat) : Rat × Rat := lnBounds (((5 + 4 * b : Nat) : Rat) / 5)
+def comboLn (c : Nat) : Rat × Rat := lnBounds (((4 + 5 * c : Nat) : Rat) / 4)
 
 /-- g with every ln read at one end of its interval (`hi = false` lower, `true` upper). -/
 def gAt (hi : Bool) (b2b combo lines spin : Nat) : Rat := Id.run do

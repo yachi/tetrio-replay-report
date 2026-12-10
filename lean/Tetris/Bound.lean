@@ -88,6 +88,8 @@ def layer (bag midPC : Bool) (p : Nat) (next : Array Int) : Array Int := Id.run 
                 if c2 == 0 && p + 1 < 20 && !midPC then continue
                 let combo' := combo + 1
                 let b2b' := if s > 0 || l ≥ 4 then b2b + 1 else -1
+                -- attTab covers b2b, combo in 0..8; past that `get` is NEG anyway
+                if combo' > 8 || b2b' > 8 then continue
                 let a : Int := attL b2b'.toNat combo'.toNat l s + (if c2 == 0 then 10 else 0)
                 let v := get next t h2 (L + l) b2b' combo'
                 if v > NEG then best := max best (a + v)
