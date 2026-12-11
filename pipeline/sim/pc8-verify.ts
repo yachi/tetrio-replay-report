@@ -3,7 +3,9 @@
 // own attack (`rawGarbage`, before cancellation) equals the Rust claim lock by lock.
 // Usage: bun pipeline/sim/pc8-verify.ts <file with PATH lines> [--date YYYY-MM-DD]
 import { readFileSync } from 'node:fs';
-import { newEngine, reach, applyCells, emptyGrid, cloneGrid, inputsOf, type Grid } from './route-demos.ts';
+import { newEngine, reach, applyCells, emptyGrid, cloneGrid, inputsOf, DEMO_OPTIONS, type Grid } from './route-demos.ts';
+import { createEngine } from './vendor/teto/create-engine.mjs';
+import { TL_DEFAULTS } from './oracle-source.ts';
 import { instrumentEngine } from './emit-replay.ts';
 
 const args = process.argv.slice(2);
@@ -11,6 +13,12 @@ const di = args.indexOf('--date');
 const date = di >= 0 ? args[di + 1]! : '2024-06-01';
 const file = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--date')!;
 const routes = { source: { fetched: date } };
+// Season 1 attack (pc8-rs `lock_attack`): B2B CHAINING on. TL_DEFAULTS leaves `b2bchaining` unset (falsy),
+// which is the later surge-era rule and under-counts a b2b level >= 2 (found 2026-12-11: TSD, TSS, quad PC
+// with combo 1 is 17 chained, 16 unchained). `--no-chain` restores the old behaviour.
+const chain = !args.includes('--no-chain');
+const playEngine = () => createEngine({ ...TL_DEFAULTS, ...DEMO_OPTIONS, b2bchaining: chain }, 'demo',
+  [{ gameid: 'demo', userid: 'demo', username: 'demo' }], new Date(`${date}T00:00:00Z`)) as any;
 const SPIN_WANT: Record<number, string | null> = { 0: null, 1: 'mini', 2: 'normal' };
 
 function gridOf(rows: number[]): Grid {
@@ -47,7 +55,7 @@ for (const line of readFileSync(file, 'utf8').split('\n')) {
   }
   if (want.length !== placements.length) continue;
   // play it for real on a fresh engine from the start board
-  const eng = newEngine(routes);
+  const eng = playEngine();
   eng.board.state = start.map(r => r.map(c => (c ? { mino: 'gb', connections: 0 } : null)));
   const seq = P.seq as string;
   eng.queue.splice(0, eng.queue.length, ...[...seq.slice(1)].map(c => c.toLowerCase()));
