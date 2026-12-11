@@ -46,5 +46,53 @@
   "index_card": {
     "kicker": "定式路線",
     "blurb": "S hold 住、T 先擺嘅 TST 開局：派牌規則、四個收尾同第三巡 PC。"
+  },
+  "intl": {
+    "en": {
+      "nav": "English",
+      "h": "Nessie Cannon (ネッシー砲) — in English",
+      "quar": [
+        "This page is a constructed demonstration computed from this site's TST opener ranking. It is not a record of real games and is in no statistic.",
+        "Every figure assumes no 180 rotation. Bag-2 counts are taken over all 5040 orders the second bag can be dealt in."
+      ],
+      "setup": "Bag 1: place the six pieces as numbered in the first diagram below, T included, and keep {k} in hold. The mirror ({m}) holds {k2}, with J and L swapped.",
+      "summary": "Following the rule below, {b} of the 5040 bag-2 orders ({pb}) build a T-Spin Triple ending, and the bag-3 Perfect Clear chance over every bag-2 and bag-3 order is {pc}.",
+      "rule": "Bag 2: read the rules from the top; build the ending of the first one that matches the order the pieces are dealt.",
+      "before": "{a} before {b}",
+      "and": " and ",
+      "or": " or ",
+      "step_first": "If ",
+      "step_else": "Else if ",
+      "step_rest": "Any other order",
+      "step_none": "The remaining {n} orders build no ending",
+      "of_orders": "{n} orders",
+      "end_name": "Ending {i}",
+      "end_line": "{name}: bag-3 PC chance {p}; the rule sends {n} bag-2 orders to it.",
+      "end_unused": "{name}: bag-3 PC chance {p}. The rule never picks it: every order that builds it also builds another ending, and no short order rule picks those orders out.",
+      "more": "The diagrams below (in Cantonese) show each ending's shape, the build order and a worked bag-3 Perfect Clear."
+    },
+    "ja": {
+      "nav": "日本語",
+      "h": "ネッシー砲 — 日本語の説明",
+      "quar": [
+        "このページは当サイトのTST開幕ランキングのデータから計算したデモです。実戦の記録ではなく、どの統計にも含まれません。",
+        "数字はすべて180回転なしの場合です。2巡目の数は、2巡目のツモ順5040通りから数えています。"
+      ],
+      "setup": "1巡目：下の最初の図の番号順に6個を置き（Tも置きます）、{k}をホールドします。ミラー（{m}）は{k2}をホールドし、JとLが入れ替わります。",
+      "summary": "下のルールに従うと、2巡目5040通りのうち{b}通り（{pb}）でTSTの形が完成し、2・3巡目の全ツモ順でのパフェ率は{pc}です。",
+      "rule": "2巡目：上から順に見て、ツモ順に最初に当てはまる行の形を組みます。",
+      "before": "{a}が{b}より先",
+      "and": "かつ",
+      "or": "または",
+      "step_first": "",
+      "step_else": "それ以外で",
+      "step_rest": "その他のツモ順",
+      "step_none": "残り{n}通りはどの形も組めません",
+      "of_orders": "{n}通り",
+      "end_name": "形{i}",
+      "end_line": "{name}：3巡目パフェ率{p}、ルールが選ぶ2巡目ツモ順{n}通り。",
+      "end_unused": "{name}：3巡目パフェ率{p}。この形を組めるツモ順はどれも他の形も組め、短いルールで切り分けられないため、ルールでは選ばれません。",
+      "more": "下の図（広東語）に、各形の完成形、組み順、3巡目パフェの例があります。"
+    }
   }
 }
