@@ -2299,7 +2299,8 @@ fn s2score() {
     let env = |k: &str, d: usize| std::env::var(k).ok().and_then(|s| s.parse::<usize>().ok()).unwrap_or(d);
     let (limit, nth, kd, bw, finh, finn) = (env("LIMIT", usize::MAX), env("THREADS", 4), env("K2", 6), env("B2", 24), env("FINH", 4) as i32, env("FINN", 8));
     let seed = env("MC_SEED", 20261210) as u64;
-    let deals = Arc::new(s2_deals(kd, seed));
+    // SEQS=<14 letters>,... replaces the random deals with fixed ones (diagnostics).
+    let deals = Arc::new(match std::env::var("SEQS") { Ok(v) => v.split(',').map(|q| { let mut s = [0u8; 14]; for (i, c) in q.bytes().take(14).enumerate() { s[i] = K.iter().position(|&k| k == c).expect("piece") as u8 + 1; } s }).collect(), Err(_) => s2_deals(kd, seed) });
     let t = now();
     // A board token is `hex` or `hex:P` (P in IOTSZJL = the piece already in hold, e.g. a 6-piece bag-1 board).
     let mut boards: Vec<(u128, u8)> = std::io::BufReader::new(std::fs::File::open(std::env::var("S2IN").unwrap()).unwrap()).lines().take(limit)
