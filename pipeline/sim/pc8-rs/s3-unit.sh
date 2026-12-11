@@ -3,6 +3,8 @@
 set -euo pipefail
 u=$1; d=pipeline/sim/pc8-rs
 set -a; source $d/s3-task.env; set +a
+# Exact S2X solves one board at a time with S2XT threads; board-level THREADS>1 would run several ~3 GB solves at once (OOM).
+if [ "${S2X:-0}" = 1 ]; then THREADS=1; fi
 mkdir -p out
 if [ "$SPLIT" = boards ]; then
   awk -v u=$u -v n=$NSH '(NR-1) % n == u' $d/s3-boards.txt > out/in-$u.txt; seed=$SEED
