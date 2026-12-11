@@ -1,0 +1,175 @@
+# Build a new night's session on CI instead of in a Claude session (yachi, 2026-12-11: 「use ci to do
+# all computation to save claude session tokens」).
+#
+# Trigger: commit the night's replays as sessions/<DATE>/replay-*.ttrm and push to a claude/** branch, or
+# dispatch with `date` (dispatch needs this file on the default branch). The job finds every session
+# directory holding replays but no report/facts.json, runs the mechanical part of adding a session, and
+# commits what it produced back to the same branch:
+#
+#   bin/new-session          extract twice, claims, Dafny, the sim emitters (cold-clear coach included)
+#   bin/add-session-dates    the new date in every full-corpus test list
+#   bin/emit-corpus          every corpus artefact the new night moves
+#   rate_records.R --json    the R artefact (R + jsonlite from apt)
+#   bin/paste-fragments      every marked fragment pasted into the docs
+#
+# and uploads bin/session-todo --corpus and bin/derive-doc-numbers as an artifact, so the hand part
+# (prose, 建議, the hand-measured pins and CLAUDE.md's per-session paragraph) starts from their output
+# instead of from re-running anything locally. Every optional step is continue-on-error and logs to
+# the artifact; the commit carries whatever finished. A push made with GITHUB_TOKEN triggers no
+# workflow, so verify.yml runs on the next human or Claude push to the branch.
+#
+# Hosted runner on purpose: the Dafny release is x64 only, and the MacBook runner is linux-arm64.
+name: new-session
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['sessions/*/replay-*.ttrm']
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'session date (sessions/<date> must hold the replays)'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: new-session-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DAFNY_VERSION: 4.11.0
+  DAFNY_ASSET_OS: ubuntu-22.04
+  DAFNY_SHA256: a46a9ff7cdd720f7955854c78e95df13f4cfe6b80691b05f8654fe19e8267179
+  Z3_VERSION: 4.16.0
+  Z3_SHA256: 7288c49a5bd6dbafd7b0b0d1f65956b91672da24b08f09242919af159be3418e
+  BUN_VERSION: 1.4.2
+
+jobs:
+  new-session:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Checkout, full history (check_preregistrations needs it)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Find the sessions to build
+        run: |
+          set -euo pipefail
+          if [ -n "${{ inputs.date }}" ]; then
+            DATES="${{ inputs.date }}"
+          else
+            DATES=$(for d in sessions/*/; do d=${d%/}; ls "$d"/replay-*.ttrm >/dev/null 2>&1 || continue
+                      [ -e "$d/report/facts.json" ] || basename "$d"; done | sort | tr '\n' ' ')
+          fi
+          for d in $DATES; do
+            echo "$d" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' || { echo "bad date: $d" >&2; exit 1; }
+            ls "sessions/$d"/replay-*.ttrm >/dev/null || { echo "no replays in sessions/$d" >&2; exit 1; }
+          done
+          echo "DATES=$DATES" >> "$GITHUB_ENV"
+          echo "sessions to build: ${DATES:-none}"
+
+      - name: Setup Bun
+        if: env.DATES != ''
+        uses: oven-sh/setup-bun@735343b667d3e6f658f44d0eca948eb6282f2b76  # v2.0.2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install Dafny, z3, R (pinned where verify.yml pins them)
+        if: env.DATES != ''
+        run: |
+          set -euo pipefail
+          URL="https://github.com/dafny-lang/dafny/releases/download/v${DAFNY_VERSION}/dafny-${DAFNY_VERSION}-x64-${DAFNY_ASSET_OS}.zip"
+          curl -fsSL "$URL" -o "$RUNNER_TEMP/dafny.zip"
+          echo "${DAFNY_SHA256}  $RUNNER_TEMP/dafny.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/dafny.zip" -d "$HOME/dafny-dist"
+          echo "$HOME/dafny-dist/dafny" >> "$GITHUB_PATH"
+          URL="https://github.com/Z3Prover/z3/releases/download/z3-${Z3_VERSION}/z3-${Z3_VERSION}-x64-glibc-2.39.zip"
+          curl -fsSL "$URL" -o "$RUNNER_TEMP/z3.zip"
+          echo "${Z3_SHA256}  $RUNNER_TEMP/z3.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/z3.zip" -d "$HOME/z3-dist"
+          mkdir -p "$HOME/bin"
+          cp "$HOME/z3-dist/z3-${Z3_VERSION}-x64-glibc-2.39/bin/z3" "$HOME/bin/z3"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends r-base-core r-cran-jsonlite jq
+          ( cd tools/triangle-oracle && bun install --frozen-lockfile )
+          mkdir -p "$RUNNER_TEMP/logs"
+
+      - name: Build the cold-clear coach (the C-Spin 冇砌 section needs it)
+        if: env.DATES != ''
+        continue-on-error: true
+        run: bin/build-cc-coach 2>&1 | tee "$RUNNER_TEMP/logs/build-cc-coach.log"
+
+      - name: bin/new-session
+        if: env.DATES != ''
+        run: |
+          set -euo pipefail
+          for d in $DATES; do
+            bin/new-session "sessions/$d" "sessions/$d" 2>&1 | tee "$RUNNER_TEMP/logs/new-session-$d.log"
+          done
+
+      - name: bin/add-session-dates
+        if: env.DATES != ''
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          for d in $DATES; do bin/add-session-dates "$d" 2>&1 | tee -a "$RUNNER_TEMP/logs/add-session-dates.log"; done
+
+      - name: bin/emit-corpus
+        if: env.DATES != ''
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          bin/emit-corpus --jobs 4 2>&1 | tee "$RUNNER_TEMP/logs/emit-corpus.log"
+
+      - name: Cross-extract (dual-backed.json) and rate records
+        if: env.DATES != ''
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ( cd tools/triangle-oracle && bun cross-extract.mjs --write ) 2>&1 | tee "$RUNNER_TEMP/logs/cross-extract.log"
+          Rscript analysis/rate_records.R --json analysis/rate-records.json 2>&1 | tee "$RUNNER_TEMP/logs/rate-records.log"
+
+      - name: bin/paste-fragments
+        if: env.DATES != ''
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          bin/paste-fragments 2>&1 | tee "$RUNNER_TEMP/logs/paste-fragments.log"
+
+      - name: What is left by hand (session-todo, derive-doc-numbers)
+        if: env.DATES != ''
+        continue-on-error: true
+        run: |
+          for d in $DATES; do
+            bin/session-todo "sessions/$d" --jobs 4 --corpus > "$RUNNER_TEMP/logs/session-todo-$d.log" 2>&1
+            echo "session-todo $d exit $?" | tee -a "$RUNNER_TEMP/logs/summary.log"
+            bin/derive-doc-numbers "$d" > "$RUNNER_TEMP/logs/derive-doc-numbers-$d.log" 2>&1
+            python3 -m pipeline.check_intense_corpus --render > "$RUNNER_TEMP/logs/intense-corpus-render.log" 2>&1 || true
+          done
+          tail -n 80 "$RUNNER_TEMP"/logs/session-todo-*.log
+
+      - name: Upload logs
+        if: always() && env.DATES != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: new-session-logs
+          path: ${{ runner.temp }}/logs/
+          retention-days: 14
+
+      - name: Commit what was produced back to the branch
+        if: always() && env.DATES != '' && github.ref_type == 'branch'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A sessions analysis pipeline README.md ROADMAP.md CLAUDE.md tools 2>/dev/null || true
+          git reset -q -- 'tools/triangle-oracle/node_modules' 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -q -m "chore(session): CI build of ${DATES% } (new-session.yml)"
+          for i in 1 2 3; do git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0; sleep $((i*10)); git pull --rebase -q origin "$GITHUB_REF_NAME"; done
+          exit 1
