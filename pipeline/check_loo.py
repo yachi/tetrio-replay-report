@@ -680,12 +680,23 @@ PUBLISHED = (
     # 2026-11-27: both regime gaps carry a round-level ANNOTATED entry.
     ("2026-11-27", "app_gap_won", "series"),
     ("2026-11-27", "app_gap_lost", "series"),
+    # 2026-12-11 takes ONE `ANNOTATED` entry, the won-regime gap. Over 55 rounds:
+    #     app_gap_won     +3.3336 pp   m2r7  -> +5.0024  rel 0.501  1.08x the next of 55
+    #     app_gap_lost    +9.9430 pp   m3r11 -> +12.8016 rel 0.287  1.19x
+    ("2026-12-11", "app_gap_won", "series"),
+    ("2026-12-11", "app_gap_lost", "series"),
 )
 
 # The named exception list: every (session, figure) already investigated, with the reason it
 # crosses. Named, not a raised threshold — a sixth case must be looked at, and a case that
 # stops crossing must be taken off the list and out of the prose.
 ANNOTATED = {
+    ("2026-12-11", "app_gap_won"): (
+        "the won-regime gap is +3.3336 pp and m2r7 alone takes it to +5.0024 — WIDER, by "
+        "1.6688, the sign surviving. m2r7 is a round pinglamb won at .5628 attack per piece "
+        "over 215 pieces, 8.0% of his 2702-piece winning-round pool, with less attack per piece "
+        "than yachi in the same round; without that low-efficiency win his winning rounds sit "
+        "further above yachi's. `rel` 0.501, the next round 1.08x below it."),
     ("2026-11-25", "app_gap_won"): (
         "the won-regime gap is +2.7400 pp and m3r2 alone takes it to +0.5659 — NARROWER, by "
         "2.1741, the sign surviving. m3r2 is the night's longest round (about 226 s, 208 lines), "

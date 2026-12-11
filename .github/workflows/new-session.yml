@@ -15,8 +15,8 @@
 #   build_report             every session's report, after the corpus figures above moved
 #
 # A night already listed in verify.yml is built again when sessions/<DATE>/rebuild.txt exists; with
-# report/facts.json present that is the corpus pass only (no bin/new-session), and the commit deletes the
-# marker.
+# report/facts.json present that is the corpus pass only (no bin/new-session; bin/fold-hand-claims runs
+# when the night has a hand_claims*.py, so its Dafny pass is CI's too), and the commit deletes the marker.
 #
 # and uploads bin/session-todo --corpus and bin/derive-doc-numbers as an artifact, so the hand part
 # (prose, 建議, the hand-measured pins and CLAUDE.md's per-session paragraph) starts from their output
@@ -120,7 +120,10 @@ jobs:
           set -euo pipefail
           for d in $DATES; do
             if [ -f "sessions/$d/rebuild.txt" ] && [ -f "sessions/$d/report/facts.json" ]; then
-              echo "sessions/$d: rebuild.txt and facts.json present, corpus pass only"; continue; fi
+              echo "sessions/$d: rebuild.txt and facts.json present, corpus pass only"
+              if ls "sessions/$d/report"/hand_claims*.py >/dev/null 2>&1; then
+                bin/fold-hand-claims "$d" 2>&1 | tee "$RUNNER_TEMP/logs/fold-hand-claims-$d.log"; fi
+              continue; fi
             bin/new-session "sessions/$d" "sessions/$d" 2>&1 | tee "$RUNNER_TEMP/logs/new-session-$d.log"
           done
 
