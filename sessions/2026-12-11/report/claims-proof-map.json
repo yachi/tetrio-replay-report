@@ -572,5 +572,124 @@
   "file": "Claims.dfy",
   "family": "intense_round_vs_split",
   "status": "verified"
+ },
+ {
+  "id": "C001",
+  "lemma": "C001_all_five_matches_were_first_to_seven_pinglamb_won_matches_1_4_and_5_an",
+  "file": "Claims.dfy",
+  "family": "",
+  "status": "verified"
+ },
+ {
+  "id": "C002",
+  "lemma": "C002_pinglamb_s_attack_per_piece_is_the_higher_in_both_regimes_3_33_percent",
+  "file": "Claims.dfy",
+  "family": "",
+  "status": "verified"
+ },
+ {
+  "id": "C003",
+  "lemma": "C003_each_player_s_attack_per_piece_is_higher_in_the_rounds_he_won_than_in",
+  "file": "Claims.dfy",
+  "family": "",
+  "status": "verified"
+ },
+ {
+  "id": "C004",
+  "lemma": "C004_over_the_whole_session_pinglamb_s_attack_per_piece_is_6_45_percent_abo",
+  "file": "Claims.dfy",
+  "family": "",
+  "status": "verified"
+ },
+ {
+  "id": "C005",
+  "lemma": "C005_yachi_placed_548_more_pieces_than_pinglamb_and_landed_125_more_lines_o",
+  "file": "Claims.dfy",
+  "family": "",
+  "status": "verified"
+ },
+ {
+  "id": "C006",
+  "lemma": "C006_eleven_rounds_ended_in_a_topout_seven_yachi_s_four_pinglamb_s",
+  "file": "Claims.dfy",
+  "family": "",
+  "status": "verified"
+ },
+ {
+  "id": "C008",
+  "lemma": "C008_keypresses_per_piece_are_close_yachi_3_563_and_pinglamb_3_572",
+  "file": "Claims.dfy",
+  "family": "",
+  "status": "verified"
+ },
+ {
+  "id": "C009",
+  "lemma": "C009_yachi_s_piece_count_is_10_40_percent_above_pinglamb_s_more_than_3_9_po",
+  "file": "Claims.dfy",
+  "family": "",
+  "status": "verified"
+ },
+ {
+  "id": "C010",
+  "lemma": "C010_pinglamb_won_the_rounds_29_to_26_matches_1_3_went_20_15_to_yachi_and_m",
+  "file": "Claims.dfy",
+  "family": "",
+  "status": "verified"
+ },
+ {
+  "id": "C011",
+  "lemma": "C011_match_1_yachi_led_5_2_lost_four_in_a_row_to_trail_5_6_levelled_at_6_6",
+  "file": "Claims.dfy",
+  "family": "",
+  "status": "verified"
+ },
+ {
+  "id": "C012",
+  "lemma": "C012_match_2_yachi_won_the_first_three_rounds_and_never_trailed_7_3",
+  "file": "Claims.dfy",
+  "family": "",
+  "status": "verified"
+ },
+ {
+  "id": "C013",
+  "lemma": "C013_match_3_yachi_trailed_3_4_and_4_5_and_won_the_last_three_rounds_7_5",
+  "file": "Claims.dfy",
+  "family": "",
+  "status": "verified"
+ },
+ {
+  "id": "C014",
+  "lemma": "C014_match_4_yachi_trailed_2_6_won_three_in_a_row_to_5_6_and_lost_the_last",
+  "file": "Claims.dfy",
+  "family": "",
+  "status": "verified"
+ },
+ {
+  "id": "C015",
+  "lemma": "C015_match_5_pinglamb_won_the_first_six_rounds_7_1",
+  "file": "Claims.dfy",
+  "family": "",
+  "status": "verified"
+ },
+ {
+  "id": "C016",
+  "lemma": "C016_per_match_pinglamb_s_attack_per_piece_is_the_higher_in_every_match_but",
+  "file": "Claims.dfy",
+  "family": "",
+  "status": "verified"
+ },
+ {
+  "id": "C017",
+  "lemma": "C017_the_player_with_more_attack_won_four_of_the_five_matches_the_exception",
+  "file": "Claims.dfy",
+  "family": "",
+  "status": "verified"
+ },
+ {
+  "id": "C018",
+  "lemma": "C018_yachi_cleared_70_more_lines_than_pinglamb_3102_to_3032",
+  "file": "Claims.dfy",
+  "family": "",
+  "status": "verified"
  }
 ]
