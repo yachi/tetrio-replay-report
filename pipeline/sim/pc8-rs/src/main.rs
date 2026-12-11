@@ -2244,70 +2244,116 @@ impl AtkTab {
         let x = self.t[(((b1 * 32 + c1) * 9 + l) * 3 + s as usize) * 2 + e as usize]; (x.0 as i32, x.1 as i32, x.2 as i32)
     }
 }
+/// Per-thread totals of one s2x layer.
+#[derive(Default)]
+struct XStat { ngr: u64, nfill: u64, nedge: u64, tpl: f64, tsp: f64, tfill: f64, nsp: u64, npl: u64, nspc: u64, pc: i32 }
+type XMap = HashMap<Key, i32, FxBuild>;
+fn xshard(k: Key, n: usize) -> usize { if n == 1 { 0 } else { ((((k as u64) ^ ((k >> 64) as u64).rotate_left(29)).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 32) as usize) % n } }
+/// Expands the parents of one group (one board and h) at depth `d` into the shard maps.
+fn s2x_group(ctx: &mut Ctx, tab: &AtkTab, walls: bool, g: Key, par: &[(Key, i32)], pd: u8, maps: &mut [XMap], st: &mut XStat, spin_old: bool, spin_check: bool) {
+    let nsh = maps.len();
+    let mut cache: [Option<Vec<(u128, u8, u8, bool)>>; 8] = Default::default();
+    st.ngr += 1;
+    let h = (g >> 80 & 15) as i32;
+    let mut rows: Vec<u16> = (0..8).map(|y| (g >> (10 * y) & 0x3ff) as u16).collect();
+    while rows.last() == Some(&0) { rows.pop(); }
+    let mut put = |maps: &mut [XMap], ck: Key, t: i32| { let en = maps[xshard(ck, nsh)].entry(ck).or_insert(i32::MIN); if t > *en { *en = t; } };
+    for &(k, a) in par {
+        let hold = (k >> 84 & 7) as u8; let f = (k >> 87 & 1) as u8;
+        let b1 = (k >> 88 & 31) as usize; let c1 = (k >> 93 & 31) as usize;
+        let mut go = |ctx: &mut Ctx, p: u8, nhold: u8, maps: &mut [XMap], st: &mut XStat, cache: &mut [Option<Vec<(u128, u8, u8, bool)>>; 8], put: &mut dyn FnMut(&mut [XMap], Key, i32)| {
+            if cache[p as usize].is_none() { st.nfill += 1; let t0 = std::time::Instant::now();
+                let pk = K[(p - 1) as usize];
+                let tl: Vec<([u8; 4], u8)> = if pk == b'T' && !spin_old { fastgen::gen2_t(&rows, h) } else { placements(ctx.gen, &rows, pk, h).iter().map(|c| (*c, 0u8)).collect() };
+                st.tpl += t0.elapsed().as_secs_f64(); st.npl += tl.len() as u64;
+                let mut v = Vec::with_capacity(tl.len());
+                for (cells, fsp) in tl.iter() {
+                    let nh = apply(&rows, cells, h, &mut ctx.tmp);
+                    let lines = h - nh;
+                    let empty = ctx.tmp.is_empty();
+                    if empty && nh > 0 { continue; }
+                    if !empty && !(if walls { walls_ok(&ctx.tmp, nh) } else { cols_ok(&ctx.tmp, nh) }) { continue; }
+                    let spin = if lines > 0 && pk == b'T' { let t1 = std::time::Instant::now();
+                        let r = if spin_old { ctx.sc.spin_of(&rows, cells) } else { *fsp };
+                        if spin_check { let o = ctx.sc.spin_of(&rows, cells); assert_eq!(o, *fsp, "SPINCHECK rows={:?} h={} cells={:?}", rows, h, cells); st.nspc += 1; }
+                        st.tsp += t1.elapsed().as_secs_f64(); st.nsp += 1; r } else { 0 };
+                    v.push((pack(&ctx.tmp) | (nh as u128) << 80, lines as u8, spin, empty));
+                }
+                cache[p as usize] = Some(v); st.tfill += t0.elapsed().as_secs_f64();
+            }
+            for &(base, l, s, e) in cache[p as usize].as_ref().unwrap().iter() { st.nedge += 1;
+                let (la, nb, nc) = tab.get(b1, c1, l as usize, s, e);
+                let t = a + la;
+                if e { if t > st.pc { st.pc = t; } continue; }
+                put(maps, base | (nhold as u128) << 84 | ((nb + 1).min(31) as u128) << 88 | ((nc + 1).min(31) as u128) << 93, t);
+            }
+        };
+        go(ctx, pd, hold, maps, st, &mut cache, &mut put);
+        if f == 0 {
+            if hold == NONE { put(maps, (k & !((7u128 << 84) | (1u128 << 87))) | (pd as u128) << 84 | 1u128 << 87, a); }
+            else { go(ctx, hold, pd, maps, st, &mut cache, &mut put); }
+        }
+    }
+}
+/// Exact layered DP over the 14 pieces: every state (board, h, hold, f, b2b, combo) keeps its best attack so far.
+/// S2XT=n splits each layer's groups over n threads; each thread writes child states into n hash shards, and shard s
+/// of every thread is merged by thread s, so the result does not depend on n.
 fn s2x(ctx: &mut Ctx, start: Key, seq: &[u8; 14]) -> i32 {
     let tab = AtkTab::new();
     let walls = env_flag(&COLS, "WALLS");
+    let nt: usize = std::env::var("S2XT").ok().and_then(|s| s.parse().ok()).unwrap_or(1).max(1);
+    let spin_old = std::env::var("SPINOLD").is_ok(); let spin_check = std::env::var("SPINCHECK").is_ok();
     let mut cur: Vec<(Key, i32)> = vec![(start, 0)];
     let mut pc = -1i32;
     const BM: u128 = (1u128 << 84) - 1;
     for d in 0..14 {
         cur.sort_unstable_by_key(|x| x.0 & BM);
-        let cap = (cur.len() * 3).min(120_000_000);
-        let mut nx: HashMap<Key, i32, FxBuild> = HashMap::with_capacity_and_hasher(cap, Default::default());
-        let mut i = 0; let (mut ngr, mut nfill, mut nedge) = (0u64, 0u64, 0u64);
-        let (mut tpl, mut tsp, mut tfill, mut nsp, mut npl) = (0f64, 0f64, 0f64, 0u64, 0u64);
-        let spin_old = std::env::var("SPINOLD").is_ok(); let spin_check = std::env::var("SPINCHECK").is_ok(); let mut nspc = 0u64;
-        // per-piece child cache for the current group: (child board|h, lines, spin, empty)
-        let mut cache: [Option<Vec<(u128, u8, u8, bool)>>; 8] = Default::default();
-        while i < cur.len() {
-            let g = cur[i].0 & BM;
-            let mut j = i; while j < cur.len() && cur[j].0 & BM == g { j += 1; }
-            for c in cache.iter_mut() { *c = None; } ngr += 1;
-            let h = (g >> 80 & 15) as i32;
-            let mut rows: Vec<u16> = (0..8).map(|y| (g >> (10 * y) & 0x3ff) as u16).collect();
-            while rows.last() == Some(&0) { rows.pop(); }
-            for &(k, a) in &cur[i..j] {
-                let hold = (k >> 84 & 7) as u8; let f = (k >> 87 & 1) as u8;
-                let b1 = ((k >> 88 & 31) as usize); let c1 = ((k >> 93 & 31) as usize);
-                let mut go = |ctx: &mut Ctx, p: u8, nhold: u8, nx: &mut HashMap<Key, i32, FxBuild>, cache: &mut [Option<Vec<(u128, u8, u8, bool)>>; 8]| {
-                    if cache[p as usize].is_none() { nfill += 1; let t0 = std::time::Instant::now();
-                        let pk = K[(p - 1) as usize];
-                        let tl: Vec<([u8; 4], u8)> = if pk == b'T' && !spin_old { fastgen::gen2_t(&rows, h) } else { placements(ctx.gen, &rows, pk, h).iter().map(|c| (*c, 0u8)).collect() };
-                        tpl += t0.elapsed().as_secs_f64(); npl += tl.len() as u64;
-                        let mut v = Vec::with_capacity(tl.len());
-                        for (cells, fsp) in tl.iter() {
-                            let nh = apply(&rows, cells, h, &mut ctx.tmp);
-                            let lines = h - nh;
-                            let empty = ctx.tmp.is_empty();
-                            if empty && nh > 0 { continue; }
-                            if !empty && !(if walls { walls_ok(&ctx.tmp, nh) } else { cols_ok(&ctx.tmp, nh) }) { continue; }
-                            let spin = if lines > 0 && pk == b'T' { let t1 = std::time::Instant::now();
-                                let r = if spin_old { ctx.sc.spin_of(&rows, cells) } else { *fsp };
-                                if spin_check { let o = ctx.sc.spin_of(&rows, cells); assert_eq!(o, *fsp, "SPINCHECK rows={:?} h={} cells={:?}", rows, h, cells); nspc += 1; }
-                                tsp += t1.elapsed().as_secs_f64(); nsp += 1; r } else { 0 };
-                            v.push((pack(&ctx.tmp) | (nh as u128) << 80, lines as u8, spin, empty));
-                        }
-                        cache[p as usize] = Some(v); tfill += t0.elapsed().as_secs_f64();
-                    }
-                    for &(base, l, s, e) in cache[p as usize].as_ref().unwrap().iter() { nedge += 1;
-                        let (la, nb, nc) = tab.get(b1, c1, l as usize, s, e);
-                        let t = a + la;
-                        if e { if t > pc { pc = t; } continue; }
-                        let ck = base | (nhold as u128) << 84 | ((nb + 1).min(31) as u128) << 88 | ((nc + 1).min(31) as u128) << 93;
-                        let en = nx.entry(ck).or_insert(i32::MIN); if t > *en { *en = t; }
-                    }
-                };
-                go(ctx, seq[d], hold, &mut nx, &mut cache);
-                if f == 0 {
-                    if hold == NONE { let ck = (k & !((7u128 << 84) | (1u128 << 87))) | (seq[d] as u128) << 84 | 1u128 << 87; let en = nx.entry(ck).or_insert(i32::MIN); if a > *en { *en = a; } }
-                    else { go(ctx, hold, seq[d], &mut nx, &mut cache); }
-                }
-            }
-            i = j;
+        let mut bounds: Vec<usize> = Vec::new();
+        let mut i = 0; while i < cur.len() { bounds.push(i); let g = cur[i].0 & BM; while i < cur.len() && cur[i].0 & BM == g { i += 1; } } bounds.push(cur.len());
+        let ng = bounds.len() - 1;
+        let mut tot = XStat { pc: -1, ..Default::default() };
+        let mut shards: Vec<Vec<XMap>>;
+        if nt == 1 {
+            let mut maps = vec![XMap::with_capacity_and_hasher((cur.len() * 3).min(120_000_000), Default::default())];
+            for gi in 0..ng { let (a, b) = (bounds[gi], bounds[gi + 1]); s2x_group(ctx, &tab, walls, cur[a].0 & BM, &cur[a..b], seq[d], &mut maps, &mut tot, spin_old, spin_check); }
+            shards = vec![maps];
+        } else {
+            let next = AtomicUsize::new(0);
+            let chunk = (ng / (nt * 64)).max(1);
+            let (curr, boundsr, tabr, nextr) = (&cur, &bounds, &tab, &next);
+            let res: Vec<(Vec<XMap>, XStat)> = std::thread::scope(|sc| {
+                let hs: Vec<_> = (0..nt).map(|_| sc.spawn(move || {
+                    let mut c = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
+                    let mut maps: Vec<XMap> = (0..nt).map(|_| XMap::default()).collect();
+                    let mut st = XStat { pc: -1, ..Default::default() };
+                    loop { let s = nextr.fetch_add(chunk, Ordering::Relaxed); if s >= ng { break; }
+                        for gi in s..(s + chunk).min(ng) { let (a, b) = (boundsr[gi], boundsr[gi + 1]); s2x_group(&mut c, tabr, walls, curr[a].0 & BM, &curr[a..b], seq[d], &mut maps, &mut st, spin_old, spin_check); } }
+                    (maps, st)
+                })).collect();
+                hs.into_iter().map(|h| h.join().unwrap()).collect()
+            });
+            shards = Vec::new();
+            for (m, st) in res { tot.ngr += st.ngr; tot.nfill += st.nfill; tot.nedge += st.nedge; tot.tpl += st.tpl; tot.tsp += st.tsp; tot.tfill += st.tfill; tot.nsp += st.nsp; tot.npl += st.npl; tot.nspc += st.nspc; tot.pc = tot.pc.max(st.pc); shards.push(m); }
         }
-        if envc("S2LAYER") { eprintln!("x layer d={} parents={} groups={} fills={} edges={} unique={} pc={} t={:.2}s fill={:.2}s gen={:.2}s ({} pl) spin={:.2}s ({}) spinchk={}", d + 1, cur.len(), ngr, nfill, nedge, nx.len(), pc, now() - LT.with(|c| c.get()), tfill, tpl, npl, tsp, nsp, nspc); }
-        cur = Vec::with_capacity(nx.len());
-        cur.extend(nx.into_iter());
+        drop(cur);
+        if tot.pc > pc { pc = tot.pc; }
+        // shard s of every thread -> one vector
+        let nsh = shards[0].len();
+        let mut cols: Vec<Vec<XMap>> = (0..nsh).map(|_| Vec::new()).collect();
+        for m in shards.into_iter() { for (s, x) in m.into_iter().enumerate() { cols[s].push(x); } }
+        let parts: Vec<Vec<(Key, i32)>> = std::thread::scope(|sc| {
+            let hs: Vec<_> = cols.into_iter().map(|mut col| sc.spawn(move || {
+                col.sort_by_key(|m| std::cmp::Reverse(m.len()));
+                let mut it = col.into_iter(); let mut base = it.next().unwrap_or_default();
+                for m in it { for (k, v) in m { let en = base.entry(k).or_insert(i32::MIN); if v > *en { *en = v; } } }
+                base.into_iter().collect::<Vec<_>>()
+            })).collect();
+            hs.into_iter().map(|h| h.join().unwrap()).collect()
+        });
+        let nu: usize = parts.iter().map(|p| p.len()).sum();
+        cur = Vec::with_capacity(nu);
+        for p in parts { cur.extend(p); }
+        if envc("S2LAYER") { eprintln!("x layer d={} parents={} groups={} fills={} edges={} unique={} pc={} t={:.2}s fill={:.2}s gen={:.2}s ({} pl) spin={:.2}s ({}) spinchk={}", d + 1, bounds[ng], tot.ngr, tot.nfill, tot.nedge, nu, pc, now() - LT.with(|c| c.get()), tot.tfill, tot.tpl, tot.npl, tot.tsp, tot.nsp, tot.nspc); }
         if envc("S2DOM") && !cur.is_empty() {
             // sound Pareto filter (lock_attack monotone in b2b and combo, checked by CHECKMONO):
             // within equal (board, h, hold, f), drop a state another state matches or beats on b2b, combo and atk
