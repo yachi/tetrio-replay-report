@@ -1,0 +1,325 @@
+{
+ "schema": "session-video/1",
+ "video": {
+  "id": "SqvyET1DrmQ",
+  "url": "https://www.youtube.com/watch?v=SqvyET1DrmQ",
+  "fetched": "2026-11-06",
+  "format": "not downloaded: aligned from the stream's startDate",
+  "started": "2026-12-11T16:10:16Z",
+  "duration_s": 5277
+ },
+ "report_eligible": false,
+ "alignment": {
+  "kind": "stream_clock",
+  "method": "not frame-snapped: each match's replay ts (its end, UTC) less the stream's startDate, plus 7.25 s, is the end of its last round in the video; each earlier round starts 10.04 s plus its own replay length before the next. Both constants are fitted on 2026-11-05's frame-snapped video.json (pipeline/video_clock.py --selftest)",
+  "max_snap_s": null,
+  "link_lead_s": 1
+ },
+ "matches": [
+  {
+   "position": 1,
+   "file": "replay-2026-12-11-01.ttrm",
+   "rounds": [
+    {
+     "round": 1,
+     "play_start_s": 507.7,
+     "replay_s": 199.798
+    },
+    {
+     "round": 2,
+     "play_start_s": 717.54,
+     "replay_s": 67.717
+    },
+    {
+     "round": 3,
+     "play_start_s": 795.3,
+     "replay_s": 96.533
+    },
+    {
+     "round": 4,
+     "play_start_s": 901.87,
+     "replay_s": 66.217
+    },
+    {
+     "round": 5,
+     "play_start_s": 978.13,
+     "replay_s": 41.365
+    },
+    {
+     "round": 6,
+     "play_start_s": 1029.53,
+     "replay_s": 102.167
+    },
+    {
+     "round": 7,
+     "play_start_s": 1141.74,
+     "replay_s": 58.398
+    },
+    {
+     "round": 8,
+     "play_start_s": 1210.18,
+     "replay_s": 66.787
+    },
+    {
+     "round": 9,
+     "play_start_s": 1287.0,
+     "replay_s": 44.025
+    },
+    {
+     "round": 10,
+     "play_start_s": 1341.07,
+     "replay_s": 40.562
+    },
+    {
+     "round": 11,
+     "play_start_s": 1391.67,
+     "replay_s": 30.698
+    },
+    {
+     "round": 12,
+     "play_start_s": 1432.41,
+     "replay_s": 29.233
+    },
+    {
+     "round": 13,
+     "play_start_s": 1471.68,
+     "replay_s": 94.187
+    }
+   ]
+  },
+  {
+   "position": 2,
+   "file": "replay-2026-12-11-02.ttrm",
+   "rounds": [
+    {
+     "round": 1,
+     "play_start_s": 1682.41,
+     "replay_s": 25.133
+    },
+    {
+     "round": 2,
+     "play_start_s": 1717.59,
+     "replay_s": 23.75
+    },
+    {
+     "round": 3,
+     "play_start_s": 1751.38,
+     "replay_s": 128.767
+    },
+    {
+     "round": 4,
+     "play_start_s": 1890.18,
+     "replay_s": 19.148
+    },
+    {
+     "round": 5,
+     "play_start_s": 1919.37,
+     "replay_s": 38.017
+    },
+    {
+     "round": 6,
+     "play_start_s": 1967.43,
+     "replay_s": 65.79
+    },
+    {
+     "round": 7,
+     "play_start_s": 2043.26,
+     "replay_s": 149.353
+    },
+    {
+     "round": 8,
+     "play_start_s": 2202.65,
+     "replay_s": 62.283
+    },
+    {
+     "round": 9,
+     "play_start_s": 2274.97,
+     "replay_s": 60.59
+    },
+    {
+     "round": 10,
+     "play_start_s": 2345.6,
+     "replay_s": 93.483
+    }
+   ]
+  },
+  {
+   "position": 3,
+   "file": "replay-2026-12-11-03.ttrm",
+   "rounds": [
+    {
+     "round": 1,
+     "play_start_s": 2516.94,
+     "replay_s": 65.917
+    },
+    {
+     "round": 2,
+     "play_start_s": 2592.9,
+     "replay_s": 32.733
+    },
+    {
+     "round": 3,
+     "play_start_s": 2635.67,
+     "replay_s": 15.77
+    },
+    {
+     "round": 4,
+     "play_start_s": 2661.48,
+     "replay_s": 172.917
+    },
+    {
+     "round": 5,
+     "play_start_s": 2844.44,
+     "replay_s": 62.617
+    },
+    {
+     "round": 6,
+     "play_start_s": 2917.1,
+     "replay_s": 54.483
+    },
+    {
+     "round": 7,
+     "play_start_s": 2981.62,
+     "replay_s": 80.84
+    },
+    {
+     "round": 8,
+     "play_start_s": 3072.5,
+     "replay_s": 46.4
+    },
+    {
+     "round": 9,
+     "play_start_s": 3128.94,
+     "replay_s": 81.167
+    },
+    {
+     "round": 10,
+     "play_start_s": 3220.15,
+     "replay_s": 44.267
+    },
+    {
+     "round": 11,
+     "play_start_s": 3274.46,
+     "replay_s": 158.717
+    },
+    {
+     "round": 12,
+     "play_start_s": 3443.21,
+     "replay_s": 35.967
+    }
+   ]
+  },
+  {
+   "position": 4,
+   "file": "replay-2026-12-11-04.ttrm",
+   "rounds": [
+    {
+     "round": 1,
+     "play_start_s": 3606.23,
+     "replay_s": 234.107
+    },
+    {
+     "round": 2,
+     "play_start_s": 3850.38,
+     "replay_s": 41.432
+    },
+    {
+     "round": 3,
+     "play_start_s": 3901.85,
+     "replay_s": 15.15
+    },
+    {
+     "round": 4,
+     "play_start_s": 3927.04,
+     "replay_s": 90.19
+    },
+    {
+     "round": 5,
+     "play_start_s": 4027.27,
+     "replay_s": 99.578
+    },
+    {
+     "round": 6,
+     "play_start_s": 4136.89,
+     "replay_s": 51.853
+    },
+    {
+     "round": 7,
+     "play_start_s": 4198.78,
+     "replay_s": 53.09
+    },
+    {
+     "round": 8,
+     "play_start_s": 4261.91,
+     "replay_s": 91.045
+    },
+    {
+     "round": 9,
+     "play_start_s": 4363.0,
+     "replay_s": 77.617
+    },
+    {
+     "round": 10,
+     "play_start_s": 4450.65,
+     "replay_s": 15.083
+    },
+    {
+     "round": 11,
+     "play_start_s": 4475.78,
+     "replay_s": 263.267
+    },
+    {
+     "round": 12,
+     "play_start_s": 4749.08,
+     "replay_s": 19.448
+    }
+   ]
+  },
+  {
+   "position": 5,
+   "file": "replay-2026-12-11-05.ttrm",
+   "rounds": [
+    {
+     "round": 1,
+     "play_start_s": 4809.25,
+     "replay_s": 15.892
+    },
+    {
+     "round": 2,
+     "play_start_s": 4835.18,
+     "replay_s": 32.732
+    },
+    {
+     "round": 3,
+     "play_start_s": 4877.95,
+     "replay_s": 47.92
+    },
+    {
+     "round": 4,
+     "play_start_s": 4935.91,
+     "replay_s": 17.178
+    },
+    {
+     "round": 5,
+     "play_start_s": 4963.13,
+     "replay_s": 20.678
+    },
+    {
+     "round": 6,
+     "play_start_s": 4993.85,
+     "replay_s": 35.565
+    },
+    {
+     "round": 7,
+     "play_start_s": 5039.45,
+     "replay_s": 163.717
+    },
+    {
+     "round": 8,
+     "play_start_s": 5213.21,
+     "replay_s": 12.567
+    }
+   ]
+  }
+ ]
+}
