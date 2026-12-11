@@ -1,0 +1,576 @@
+[
+ {
+  "id": "G001",
+  "lemma": "G001_pinglamb_won_the_series_3_2",
+  "file": "Claims.dfy",
+  "family": "series_result",
+  "status": "verified"
+ },
+ {
+  "id": "G002",
+  "lemma": "G002_55_rounds_total_pinglamb_won_29_yachi_won_26",
+  "file": "Claims.dfy",
+  "family": "round_totals",
+  "status": "verified"
+ },
+ {
+  "id": "G003",
+  "lemma": "G003_match_1_pinglamb_won_7_6",
+  "file": "Claims.dfy",
+  "family": "per_match_score",
+  "status": "verified"
+ },
+ {
+  "id": "G004",
+  "lemma": "G004_match_2_yachi_won_7_3",
+  "file": "Claims.dfy",
+  "family": "per_match_score",
+  "status": "verified"
+ },
+ {
+  "id": "G005",
+  "lemma": "G005_match_3_yachi_won_7_5",
+  "file": "Claims.dfy",
+  "family": "per_match_score",
+  "status": "verified"
+ },
+ {
+  "id": "G006",
+  "lemma": "G006_match_4_pinglamb_won_7_5",
+  "file": "Claims.dfy",
+  "family": "per_match_score",
+  "status": "verified"
+ },
+ {
+  "id": "G007",
+  "lemma": "G007_match_5_pinglamb_won_7_1",
+  "file": "Claims.dfy",
+  "family": "per_match_score",
+  "status": "verified"
+ },
+ {
+  "id": "G008",
+  "lemma": "G008_1_match_es_went_to_a_deciding_final_round",
+  "file": "Claims.dfy",
+  "family": "deciders",
+  "status": "verified"
+ },
+ {
+  "id": "G009",
+  "lemma": "G009_pinglamb_s_longest_run_is_7_consecutive_rounds_spanning_matches_4_5",
+  "file": "Claims.dfy",
+  "family": "longest_streak",
+  "status": "verified"
+ },
+ {
+  "id": "G010",
+  "lemma": "G010_session_max_apm_x1000_among_the_26_rounds_lasting_60s_or_more_is_83811",
+  "file": "Claims.dfy",
+  "family": "round_max_apm_x1000",
+  "status": "verified"
+ },
+ {
+  "id": "G011",
+  "lemma": "G011_session_max_vs_x1000_among_the_26_rounds_lasting_60s_or_more_is_163229",
+  "file": "Claims.dfy",
+  "family": "round_max_vs_x1000",
+  "status": "verified"
+ },
+ {
+  "id": "G012",
+  "lemma": "G012_session_max_maxspike_is_20_by_pinglamb_at_m5r5",
+  "file": "Claims.dfy",
+  "family": "round_max_maxspike",
+  "status": "verified"
+ },
+ {
+  "id": "G013",
+  "lemma": "G013_session_max_topcombo_is_8_by_yachi_at_m2r6",
+  "file": "Claims.dfy",
+  "family": "round_max_topcombo",
+  "status": "verified"
+ },
+ {
+  "id": "G014",
+  "lemma": "G014_session_max_topbtb_is_11_by_yachi_at_m1r2",
+  "file": "Claims.dfy",
+  "family": "round_max_topbtb",
+  "status": "verified"
+ },
+ {
+  "id": "G015",
+  "lemma": "G015_session_max_tspins_is_22_by_pinglamb_at_m1r1",
+  "file": "Claims.dfy",
+  "family": "round_max_tspins",
+  "status": "verified"
+ },
+ {
+  "id": "G016",
+  "lemma": "G016_session_max_lines_is_249_by_yachi_at_m4r11",
+  "file": "Claims.dfy",
+  "family": "round_max_lines",
+  "status": "verified"
+ },
+ {
+  "id": "G017",
+  "lemma": "G017_longest_round_is_m4r11_at_263218_ms_won_by_yachi",
+  "file": "Claims.dfy",
+  "family": "round_duration_max",
+  "status": "verified"
+ },
+ {
+  "id": "G018",
+  "lemma": "G018_shortest_round_is_m5r8_at_12640_ms_won_by_pinglamb",
+  "file": "Claims.dfy",
+  "family": "round_duration_min",
+  "status": "verified"
+ },
+ {
+  "id": "G019",
+  "lemma": "G019_highest_match_level_apm_is_66_9_by_pinglamb_in_m5",
+  "file": "Claims.dfy",
+  "family": "match_apm_max",
+  "status": "verified"
+ },
+ {
+  "id": "G020",
+  "lemma": "G020_in_all_55_rounds_the_winner_had_the_higher_vs",
+  "file": "Claims.dfy",
+  "family": "vs_decides",
+  "status": "verified"
+ },
+ {
+  "id": "G021",
+  "lemma": "G021_biggest_comeback_m2r7_winner_faced_113_queued_attack_vs_loser_s_85",
+  "file": "Claims.dfy",
+  "family": "biggest_comeback",
+  "status": "verified"
+ },
+ {
+  "id": "G022",
+  "lemma": "G022_yachi_2635_lines_of_attack_queued_2271_materialised_364_cancelled",
+  "file": "Claims.dfy",
+  "family": "cancellation",
+  "status": "verified"
+ },
+ {
+  "id": "G023",
+  "lemma": "G023_pinglamb_2805_lines_of_attack_queued_2453_materialised_352_cancelled",
+  "file": "Claims.dfy",
+  "family": "cancellation",
+  "status": "verified"
+ },
+ {
+  "id": "G024",
+  "lemma": "G024_total_pieces_yachi_5815_pinglamb_5267",
+  "file": "Claims.dfy",
+  "family": "total_pieces",
+  "status": "verified"
+ },
+ {
+  "id": "G025",
+  "lemma": "G025_total_garbage_attack_yachi_3495_pinglamb_3370",
+  "file": "Claims.dfy",
+  "family": "total_garbage_attack",
+  "status": "verified"
+ },
+ {
+  "id": "G026",
+  "lemma": "G026_total_garbage_cleared_pinglamb_1164_yachi_1021",
+  "file": "Claims.dfy",
+  "family": "total_garbage_cleared",
+  "status": "verified"
+ },
+ {
+  "id": "G027",
+  "lemma": "G027_total_finesse_faults_yachi_826_pinglamb_689",
+  "file": "Claims.dfy",
+  "family": "total_finesse_faults",
+  "status": "verified"
+ },
+ {
+  "id": "G028",
+  "lemma": "G028_total_holds_yachi_2364_pinglamb_1970",
+  "file": "Claims.dfy",
+  "family": "total_holds",
+  "status": "verified"
+ },
+ {
+  "id": "G029",
+  "lemma": "G029_total_tspins_pinglamb_323_yachi_294",
+  "file": "Claims.dfy",
+  "family": "total_tspins",
+  "status": "verified"
+ },
+ {
+  "id": "G030",
+  "lemma": "G030_total_quads_yachi_304_pinglamb_223",
+  "file": "Claims.dfy",
+  "family": "clears_quads",
+  "status": "verified"
+ },
+ {
+  "id": "G031",
+  "lemma": "G031_total_tspin_doubles_pinglamb_224_yachi_213",
+  "file": "Claims.dfy",
+  "family": "clears_tspin_doubles",
+  "status": "verified"
+ },
+ {
+  "id": "G032",
+  "lemma": "G032_total_tspin_triples_pinglamb_56_yachi_39",
+  "file": "Claims.dfy",
+  "family": "clears_tspin_triples",
+  "status": "verified"
+ },
+ {
+  "id": "G033",
+  "lemma": "G033_total_allclear_pinglamb_8_yachi_7",
+  "file": "Claims.dfy",
+  "family": "clears_allclear",
+  "status": "verified"
+ },
+ {
+  "id": "G034",
+  "lemma": "G034_kills_pinglamb_29_yachi_26_equal_to_round_wins_by_construction_in_1v1",
+  "file": "Claims.dfy",
+  "family": "kills",
+  "status": "verified"
+ },
+ {
+  "id": "G035",
+  "lemma": "G035_per_round_mean_pps_yachi_1_516_pinglamb_1_385",
+  "file": "Claims.dfy",
+  "family": "avg_pps_x1000",
+  "status": "verified"
+ },
+ {
+  "id": "G036",
+  "lemma": "G036_per_round_mean_apm_pinglamb_54_827_yachi_52_834",
+  "file": "Claims.dfy",
+  "family": "avg_apm_x1000",
+  "status": "verified"
+ },
+ {
+  "id": "G037",
+  "lemma": "G037_garbage_attack_per_piece_pinglamb_yachi",
+  "file": "Claims.dfy",
+  "family": "per_piece_garbage_attack",
+  "status": "verified"
+ },
+ {
+  "id": "G038",
+  "lemma": "G038_finesse_faults_per_piece_yachi_pinglamb",
+  "file": "Claims.dfy",
+  "family": "per_piece_finesse_faults",
+  "status": "verified"
+ },
+ {
+  "id": "G039",
+  "lemma": "G039_finesse_perfect_per_piece_pinglamb_yachi",
+  "file": "Claims.dfy",
+  "family": "per_piece_finesse_perfect",
+  "status": "verified"
+ },
+ {
+  "id": "G040",
+  "lemma": "G040_per_round_pps_variance_yachi_pinglamb",
+  "file": "Claims.dfy",
+  "family": "consistency_pps_x1000",
+  "status": "verified"
+ },
+ {
+  "id": "G041",
+  "lemma": "G041_per_round_apm_variance_pinglamb_yachi",
+  "file": "Claims.dfy",
+  "family": "consistency_apm_x1000",
+  "status": "verified"
+ },
+ {
+  "id": "G042",
+  "lemma": "G042_rounds_under_40s_pinglamb_won_10_yachi_won_8_of_18",
+  "file": "Claims.dfy",
+  "family": "fast_round_record",
+  "status": "verified"
+ },
+ {
+  "id": "G043",
+  "lemma": "G043_yachi_in_rounds_with_apm_65_12_13",
+  "file": "Claims.dfy",
+  "family": "high_apm_record",
+  "status": "verified"
+ },
+ {
+  "id": "G044",
+  "lemma": "G044_pinglamb_in_rounds_with_apm_65_11_13",
+  "file": "Claims.dfy",
+  "family": "high_apm_record",
+  "status": "verified"
+ },
+ {
+  "id": "G045",
+  "lemma": "G045_yachi_bounce_back_after_a_lost_round_13_26",
+  "file": "Claims.dfy",
+  "family": "bounce_back",
+  "status": "verified"
+ },
+ {
+  "id": "G046",
+  "lemma": "G046_pinglamb_bounce_back_after_a_lost_round_13_24",
+  "file": "Claims.dfy",
+  "family": "bounce_back",
+  "status": "verified"
+ },
+ {
+  "id": "G047",
+  "lemma": "G047_yachi_s_match_level_pps_exceeded_pinglamb_s_in_all_5_matches",
+  "file": "Claims.dfy",
+  "family": "match_dominance_pps_x1000",
+  "status": "verified"
+ },
+ {
+  "id": "G048",
+  "lemma": "G048_best_single_round_maxspike_pinglamb_20_vs_yachi_18",
+  "file": "Claims.dfy",
+  "family": "player_ceiling_maxspike",
+  "status": "verified"
+ },
+ {
+  "id": "G049",
+  "lemma": "G049_best_single_round_topbtb_yachi_11_vs_pinglamb_8",
+  "file": "Claims.dfy",
+  "family": "player_ceiling_topbtb",
+  "status": "verified"
+ },
+ {
+  "id": "G050",
+  "lemma": "G050_best_single_round_topcombo_yachi_8_vs_pinglamb_7",
+  "file": "Claims.dfy",
+  "family": "player_ceiling_topcombo",
+  "status": "verified"
+ },
+ {
+  "id": "G051",
+  "lemma": "G051_t_spin_doubles_triples_pinglamb_280_yachi_252_line_clearing_t_spins_on",
+  "file": "Claims.dfy",
+  "family": "tspin_lines",
+  "status": "verified"
+ },
+ {
+  "id": "G052",
+  "lemma": "G052_all_match_scores_in_order_yachi_pinglamb_6_7_7_3_7_5_5_7_1_7",
+  "file": "Claims.dfy",
+  "family": "score_table",
+  "status": "verified"
+ },
+ {
+  "id": "G053",
+  "lemma": "G053_5_rounds_won_while_receiving_more_real_garbage_pinglamb_3_yachi_2",
+  "file": "Claims.dfy",
+  "family": "comeback_rounds",
+  "status": "verified"
+ },
+ {
+  "id": "G054",
+  "lemma": "G054_cleanest_win_m4r10_yachi_conceded_only_0_lines_of_garbage_session_mini",
+  "file": "Claims.dfy",
+  "family": "cleanest_win",
+  "status": "verified"
+ },
+ {
+  "id": "G055",
+  "lemma": "G055_m1_deciding_round_pinglamb_vs_163_2_apm_67_2_vs_yachi_vs_138_0_apm_64",
+  "file": "Claims.dfy",
+  "family": "decider_final_round",
+  "status": "verified"
+ },
+ {
+  "id": "G056",
+  "lemma": "G056_highest_combined_vs_among_rounds_of_60s_or_more_is_m1r13_at_301_2_won",
+  "file": "Claims.dfy",
+  "family": "most_intense_round",
+  "status": "verified"
+ },
+ {
+  "id": "G057",
+  "lemma": "G057_keys_per_piece_yachi_lower_than_pinglamb",
+  "file": "Claims.dfy",
+  "family": "keys_per_piece",
+  "status": "verified"
+ },
+ {
+  "id": "G058",
+  "lemma": "G058_how_rounds_ended_garbagesmash_44_topout_11",
+  "file": "Claims.dfy",
+  "family": "death_reasons",
+  "status": "verified"
+ },
+ {
+  "id": "G059",
+  "lemma": "G059_total_in_game_score_yachi_1100242_pinglamb_1078066",
+  "file": "Claims.dfy",
+  "family": "score_totals",
+  "status": "verified"
+ },
+ {
+  "id": "G060",
+  "lemma": "G060_yachi_sent_2819_lines_49_of_them_from_multipliers_2770_before_multipli",
+  "file": "Claims.dfy",
+  "family": "multiplier_bonus",
+  "status": "verified"
+ },
+ {
+  "id": "G061",
+  "lemma": "G061_pinglamb_sent_2635_lines_51_of_them_from_multipliers_2584_before_multi",
+  "file": "Claims.dfy",
+  "family": "multiplier_bonus",
+  "status": "verified"
+ },
+ {
+  "id": "G062",
+  "lemma": "G062_yachi_s_attack_per_piece_0_669_in_rounds_won_vs_0_531_in_rounds_lost",
+  "file": "Claims.dfy",
+  "family": "rate_split_garbage_attack",
+  "status": "verified"
+ },
+ {
+  "id": "G063",
+  "lemma": "G063_pinglamb_s_attack_per_piece_0_692_in_rounds_won_vs_0_584_in_rounds_los",
+  "file": "Claims.dfy",
+  "family": "rate_split_garbage_attack",
+  "status": "verified"
+ },
+ {
+  "id": "G064",
+  "lemma": "G064_yachi_s_keypresses_per_piece_barely_differs_between_rounds_won_and_los",
+  "file": "Claims.dfy",
+  "family": "rate_flat_inputs",
+  "status": "verified"
+ },
+ {
+  "id": "G065",
+  "lemma": "G065_pinglamb_s_keypresses_per_piece_barely_differs_between_rounds_won_and",
+  "file": "Claims.dfy",
+  "family": "rate_flat_inputs",
+  "status": "verified"
+ },
+ {
+  "id": "G066",
+  "lemma": "G066_yachi_s_garbage_cleared_per_piece_0_187_in_rounds_won_vs_0_163_in_roun",
+  "file": "Claims.dfy",
+  "family": "rate_split_garbage_cleared",
+  "status": "verified"
+ },
+ {
+  "id": "G067",
+  "lemma": "G067_pinglamb_s_garbage_cleared_per_piece_0_236_in_rounds_won_vs_0_205_in_r",
+  "file": "Claims.dfy",
+  "family": "rate_split_garbage_cleared",
+  "status": "verified"
+ },
+ {
+  "id": "G068",
+  "lemma": "G068_both_players_attack_per_piece_is_higher_in_the_rounds_they_won_than_in",
+  "file": "Claims.dfy",
+  "family": "app_decides_rounds",
+  "status": "verified"
+ },
+ {
+  "id": "G069",
+  "lemma": "G069_session_downstack_per_piece_pinglamb_higher_than_yachi",
+  "file": "Claims.dfy",
+  "family": "ds_session",
+  "status": "verified"
+ },
+ {
+  "id": "G070",
+  "lemma": "G070_unqualified_session_peak_apm_x1000_is_112807_by_pinglamb_at_m5r8_a_12s",
+  "file": "Claims.dfy",
+  "family": "round_peak_apm_x1000",
+  "status": "verified"
+ },
+ {
+  "id": "G071",
+  "lemma": "G071_unqualified_session_peak_vs_x1000_is_212349_by_yachi_at_m3r10_a_44s_ro",
+  "file": "Claims.dfy",
+  "family": "round_peak_vs_x1000",
+  "status": "verified"
+ },
+ {
+  "id": "G072",
+  "lemma": "G072_yachi_had_a_perfect_clear_in_7_rounds_and_won_4_of_them_26_round_wins",
+  "file": "Claims.dfy",
+  "family": "pc_rounds",
+  "status": "verified"
+ },
+ {
+  "id": "G073",
+  "lemma": "G073_5_rounds_where_only_yachi_got_a_perfect_clear_yachi_lost_2_of_them",
+  "file": "Claims.dfy",
+  "family": "pc_solo_lost",
+  "status": "verified"
+ },
+ {
+  "id": "G074",
+  "lemma": "G074_pinglamb_had_a_perfect_clear_in_8_rounds_and_won_5_of_them_29_round_wi",
+  "file": "Claims.dfy",
+  "family": "pc_rounds",
+  "status": "verified"
+ },
+ {
+  "id": "G075",
+  "lemma": "G075_6_rounds_where_only_pinglamb_got_a_perfect_clear_pinglamb_lost_2_of_th",
+  "file": "Claims.dfy",
+  "family": "pc_solo_lost",
+  "status": "verified"
+ },
+ {
+  "id": "G076",
+  "lemma": "G076_most_intense_round_m1r13_yachi_apm_x1000_64343_pps_x1000_1614_vs_x1000",
+  "file": "Claims.dfy",
+  "family": "intense_round_profile",
+  "status": "verified"
+ },
+ {
+  "id": "G077",
+  "lemma": "G077_most_intense_round_m1r13_pinglamb_apm_x1000_67212_pps_x1000_1302_vs_x1",
+  "file": "Claims.dfy",
+  "family": "intense_round_profile",
+  "status": "verified"
+ },
+ {
+  "id": "G078",
+  "lemma": "G078_m1r13_winner_pinglamb_trailed_on_1_of_4_attacking_axes_behind_on_1_non",
+  "file": "Claims.dfy",
+  "family": "intense_round_edges",
+  "status": "verified"
+ },
+ {
+  "id": "G079",
+  "lemma": "G079_m1r13_attack_per_piece_pinglamb_0_860_yachi_0_664",
+  "file": "Claims.dfy",
+  "family": "intense_round_attack_rate",
+  "status": "verified"
+ },
+ {
+  "id": "G080",
+  "lemma": "G080_m1r13_downstack_per_piece_pinglamb_0_393_yachi_0_190",
+  "file": "Claims.dfy",
+  "family": "intense_round_downstack_rate",
+  "status": "verified"
+ },
+ {
+  "id": "G081",
+  "lemma": "G081_m1r13_yachi_vs_splits_into_attack_107_2_downstack_30_7_residual_under",
+  "file": "Claims.dfy",
+  "family": "intense_round_vs_split",
+  "status": "verified"
+ },
+ {
+  "id": "G082",
+  "lemma": "G082_m1r13_pinglamb_vs_splits_into_attack_112_0_downstack_51_2_residual_und",
+  "file": "Claims.dfy",
+  "family": "intense_round_vs_split",
+  "status": "verified"
+ }
+]
