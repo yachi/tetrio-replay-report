@@ -1996,6 +1996,8 @@ fn discover(n: usize) {
 /// Writes the canonical final occupancies to S0OUT (hex, one per line).
 fn covered(rows: &[u16]) -> usize { let mut c = 0; let mut above = 0u16; for y in (0..rows.len()).rev() { c += (above & !rows[y] & 0x3ff).count_ones() as usize; above |= rows[y]; } c }
 fn occ_rows(occ: u128) -> Vec<u16> { let mut r: Vec<u16> = (0..8).map(|y| ((occ >> (10 * y)) & 0x3ff) as u16).collect(); while r.last() == Some(&0) { r.pop(); } r }
+/// The hold index of the mirrored piece (J<->L, S<->Z; NONE stays NONE).
+fn mirror_piece(h: u8) -> u8 { if h == NONE { return NONE; } let c = match K[(h - 1) as usize] { b'J' => b'L', b'L' => b'J', b'S' => b'Z', b'Z' => b'S', c => c }; K.iter().position(|&k| k == c).unwrap() as u8 + 1 }
 fn mirror_occ(occ: u128) -> u128 { let mut o = 0u128; for c in 0..80 { if occ >> c & 1 == 1 { let (x, y) = (c % 10, c / 10); o |= 1u128 << (y * 10 + 9 - x); } } o }
 fn stage0() {
     use std::collections::HashSet;
@@ -2209,9 +2211,9 @@ fn fin_pen(k: Key) -> i64 {
     10 * holes + 3 * bump
 }
 /// returns (pc total or -1, best non-pc attack)
-fn s2_one(ctx: &mut Ctx, memo: &mut Flat, occ: u128, seq: &[u8; 14], bw: usize, finh: i32, finn: usize) -> (i32, i32) {
+fn s2_one(ctx: &mut Ctx, memo: &mut Flat, occ: u128, held: u8, seq: &[u8; 14], bw: usize, finh: i32, finn: usize) -> (i32, i32) {
     let rows: Vec<u16> = (0..8).map(|y| (occ >> (10 * y) & 0x3ff) as u16).collect();
-    let mut cur: Vec<(Key, i32)> = vec![(key(&rows, 8, NONE, 0, -1, -1), 0)];
+    let mut cur: Vec<(Key, i32)> = vec![(key(&rows, 8, held, 0, -1, -1), 0)];
     let (mut pc, mut np) = (-1i32, 0i32);
     memo.clear();
     if std::env::var("S2EXACT").is_ok() { let r = seq_solve(ctx, memo, cur[0].0, seq, 0, false) as i32; return (if r >= 0 { r } else { -1 }, 0); }
@@ -2259,9 +2261,9 @@ fn free_kids(ctx: &mut Ctx, k: Key, c: u8) -> Vec<(Key, i32)> {
     }
     out.into_iter().collect()
 }
-fn s2_free(ctx: &mut Ctx, occ: u128, seq: &[u8; 14], bw: usize) -> i32 {
+fn s2_free(ctx: &mut Ctx, occ: u128, held: u8, seq: &[u8; 14], bw: usize) -> i32 {
     let rows: Vec<u16> = (0..8).map(|y| (occ >> (10 * y) & 0x3ff) as u16).collect();
-    let mut cur: Vec<(Key, i32)> = vec![(key(&rows, 8, NONE, 0, -1, -1), 0)];
+    let mut cur: Vec<(Key, i32)> = vec![(key(&rows, 8, held, 0, -1, -1), 0)];
     let mut best = 0i32;
     for d in 0..14 {
         let mut nx: HashMap<Key, i32, FxBuild> = HashMap::default();
@@ -2281,13 +2283,16 @@ fn s2score() {
     let seed = env("MC_SEED", 20261210) as u64;
     let deals = Arc::new(s2_deals(kd, seed));
     let t = now();
-    let mut boards: Vec<u128> = std::io::BufReader::new(std::fs::File::open(std::env::var("S2IN").unwrap()).unwrap()).lines().take(limit)
-        .map(|l| { let l = l.unwrap(); let h = l.split_whitespace().last().unwrap().to_string(); u128::from_str_radix(&h, 16).unwrap() }).collect();
+    // A board token is `hex` or `hex:P` (P in IOTSZJL = the piece already in hold, e.g. a 6-piece bag-1 board).
+    let mut boards: Vec<(u128, u8)> = std::io::BufReader::new(std::fs::File::open(std::env::var("S2IN").unwrap()).unwrap()).lines().take(limit)
+        .map(|l| { let l = l.unwrap(); let t = l.split_whitespace().last().unwrap().to_string();
+            let (h, held) = match t.split_once(':') { Some((h, p)) => (h.to_string(), K.iter().position(|&c| c == p.as_bytes()[0]).expect("held piece") as u8 + 1), None => (t, NONE) };
+            (u128::from_str_radix(&h, 16).unwrap(), held) }).collect();
     let probes: Vec<u128> = std::env::var("CHECK").map(|cs| cs.split(',').map(|h| u128::from_str_radix(h, 16).unwrap()).collect()).unwrap_or_default();
-    for p in &probes { let c = (*p).min(mirror_occ(*p)); if !boards.iter().any(|&b| b.min(mirror_occ(b)) == c) { boards.push(*p); } }
+    for p in &probes { let c = (*p).min(mirror_occ(*p)); if !boards.iter().any(|&(b, h)| h == NONE && b.min(mirror_occ(b)) == c) { boards.push((*p, NONE)); } }
     eprintln!("read {} boards, K={} B={} FINH={} FINN={} ({:.0}s)", boards.len(), kd, bw, finh, finn, now() - t);
     let boards = Arc::new(boards); let next = Arc::new(AtomicUsize::new(0));
-    let out = Arc::new(Mutex::new(Vec::<(i64, u128, i32, i32, String)>::new()));
+    let out = Arc::new(Mutex::new(Vec::<(i64, u128, i32, i32, String, u8)>::new()));
     let per = std::env::var("S2PER").is_ok();
     let fbw = env("FREE", 0);
     let hs: Vec<_> = (0..nth).map(|_| { let (b, n, o, dl) = (boards.clone(), next.clone(), out.clone(), deals.clone()); std::thread::spawn(move || {
@@ -2295,16 +2300,17 @@ fn s2score() {
         let mut memo = Flat::logged();
         let mut v = Vec::new();
         loop { let i = n.fetch_add(16, Ordering::Relaxed); if i >= b.len() { break; }
-            for &occ in &b[i..(i + 16).min(b.len())] {
+            for &(occ, held) in &b[i..(i + 16).min(b.len())] {
+                let mheld = mirror_piece(held);
                 let (mut sum, mut pcs, mut pcsum) = (0i64, 0i32, 0i32); let mut pd: Vec<String> = Vec::new();
                 for s in dl.iter() {
-                    let (p1, n1) = s2_one(&mut ctx, &mut memo, occ, s, bw, finh, finn);
-                    let (p2, n2) = s2_one(&mut ctx, &mut memo, mirror_occ(occ), s, bw, finh, finn);
+                    let (p1, n1) = s2_one(&mut ctx, &mut memo, occ, held, s, bw, finh, finn);
+                    let (p2, n2) = s2_one(&mut ctx, &mut memo, mirror_occ(occ), mheld, s, bw, finh, finn);
                     let p = p1.max(p2); let mut np = n1.max(n2);
-                    if fbw > 0 && p < 0 { np = np.max(s2_free(&mut ctx, occ, s, fbw)).max(s2_free(&mut ctx, mirror_occ(occ), s, fbw)); }
+                    if fbw > 0 && p < 0 { np = np.max(s2_free(&mut ctx, occ, held, s, fbw)).max(s2_free(&mut ctx, mirror_occ(occ), mheld, s, fbw)); }
                     let a = if p >= 0 { pcs += 1; pcsum += p; if fbw > 0 { p.max(np) } else { p } } else { np }; sum += a as i64;
                     if per { pd.push(if p >= 0 { format!("{}p", a) } else { a.to_string() }); } }
-                v.push((sum, occ, pcs, pcsum, pd.join(","))); }
+                v.push((sum, occ, pcs, pcsum, pd.join(","), held)); }
             if i % 4096 == 0 { eprintln!("  {} / {} ({:.0}s)", i, b.len(), now() - t); } }
         o.lock().unwrap().extend(v); }) }).collect();
     for h in hs { h.join().unwrap(); }
@@ -2314,5 +2320,6 @@ fn s2score() {
     for pr in &probes { let c = (*pr).min(mirror_occ(*pr));
         if let Some(e) = v.iter().find(|x| x.1.min(mirror_occ(x.1)) == c) { let better = v.iter().filter(|x| x.0 > e.0).count();
             eprintln!("probe {:x} s2={} mean={:.2} pc={}/{} pcmean={:.2} rank={}", pr, e.0, e.0 as f64 / kd as f64, e.2, kd, if e.2 > 0 { e.3 as f64 / e.2 as f64 } else { 0.0 }, better + 1); } }
-    if let Ok(p) = std::env::var("S2OUT") { let mut f = std::io::BufWriter::new(std::fs::File::create(p).unwrap()); for x in &v { if per { writeln!(f, "{} {:x} {} {} {}", x.0, x.1, x.2, x.3, x.4).unwrap(); } else { writeln!(f, "{} {:x} {} {}", x.0, x.1, x.2, x.3).unwrap(); } } }
+    if let Ok(p) = std::env::var("S2OUT") { let mut f = std::io::BufWriter::new(std::fs::File::create(p).unwrap()); for x in &v { let hx = if x.5 == NONE { format!("{:x}", x.1) } else { format!("{:x}:{}", x.1, K[(x.5 - 1) as usize] as char) };
+            if per { writeln!(f, "{} {} {} {} {}", x.0, hx, x.2, x.3, x.4).unwrap(); } else { writeln!(f, "{} {} {} {}", x.0, hx, x.2, x.3).unwrap(); } } }
 }
