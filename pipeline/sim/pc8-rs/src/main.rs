@@ -2295,6 +2295,62 @@ fn s2x_group(ctx: &mut Ctx, tab: &AtkTab, walls: bool, g: Key, par: &[(Key, i32)
         }
     }
 }
+/// Children of one parent for dealt piece `pd`, exactly as `s2x_group` enumerates them (for S2PATH backtracking).
+/// Each child: (child key, or None for a Perfect Clear; lock attack; piece locked; cells; kind 0 place / 1 swap / 2 hold only; lines; spin).
+fn x_kids(ctx: &mut Ctx, tab: &AtkTab, walls: bool, k: Key, pd: u8, spin_old: bool) -> Vec<(Option<Key>, i32, u8, [u8; 4], u8, u8, u8)> {
+    let h = (k >> 80 & 15) as i32;
+    let mut rows: Vec<u16> = (0..8).map(|y| (k >> (10 * y) & 0x3ff) as u16).collect();
+    while rows.last() == Some(&0) { rows.pop(); }
+    let hold = (k >> 84 & 7) as u8; let f = (k >> 87 & 1) as u8;
+    let b1 = (k >> 88 & 31) as usize; let c1 = (k >> 93 & 31) as usize;
+    let mut out = Vec::new();
+    let mut go = |ctx: &mut Ctx, p: u8, nhold: u8, kind: u8, out: &mut Vec<(Option<Key>, i32, u8, [u8; 4], u8, u8, u8)>| {
+        let pk = K[(p - 1) as usize];
+        let tl: Vec<([u8; 4], u8)> = if pk == b'T' && !spin_old { fastgen::gen2_t(&rows, h) } else { placements(ctx.gen, &rows, pk, h).iter().map(|c| (*c, 0u8)).collect() };
+        for (cells, fsp) in tl.iter() {
+            let nh = apply(&rows, cells, h, &mut ctx.tmp);
+            let lines = h - nh; let empty = ctx.tmp.is_empty();
+            if empty && nh > 0 { continue; }
+            if !empty && !(if walls { walls_ok(&ctx.tmp, nh) } else { cols_ok(&ctx.tmp, nh) }) { continue; }
+            let spin = if lines > 0 && pk == b'T' { if spin_old { ctx.sc.spin_of(&rows, cells) } else { *fsp } } else { 0 };
+            let (la, nb, nc) = tab.get(b1, c1, lines as usize, spin, empty);
+            let ck = if empty { None } else { Some(pack(&ctx.tmp) | (nh as u128) << 80 | (nhold as u128) << 84 | ((nb + 1).min(31) as u128) << 88 | ((nc + 1).min(31) as u128) << 93) };
+            out.push((ck, la, p, *cells, kind, lines as u8, spin));
+        }
+    };
+    go(ctx, pd, hold, 0, &mut out);
+    if f == 0 {
+        if hold == NONE { out.push((Some((k & !((7u128 << 84) | (1u128 << 87))) | (pd as u128) << 84 | 1u128 << 87), 0, pd, [0; 4], 2, 0, 0)); }
+        else { go(ctx, hold, pd, 1, &mut out); }
+    }
+    out
+}
+/// S2PATH: walk back from the best Perfect Clear through the stored layers and print the line as JSON on stderr.
+fn x_path(ctx: &mut Ctx, layers: &[Vec<(Key, i32)>], pcd: &[i32], pc: i32, seq: &[u8; 14], walls: bool, spin_old: bool) {
+    let tab = AtkTab::new();
+    let Some(dstar) = pcd.iter().position(|&x| x == pc) else { eprintln!("PATH none"); return; };
+    let mut steps: Vec<String> = Vec::new();
+    let mut target: Option<(Key, i32)> = None; // None = the PC child
+    for d in (0..=dstar).rev() {
+        let mut found = None;
+        for &(k, a) in &layers[d] {
+            for (ck, la, p, cells, kind, l, s) in x_kids(ctx, &tab, walls, k, seq[d], spin_old) {
+                let ok = match target { None => ck.is_none() && a + la == pc, Some((tk, ta)) => ck == Some(tk) && a + la == ta };
+                if ok { found = Some((k, a, la, p, cells, kind, l, s)); break; }
+            }
+            if found.is_some() { break; }
+        }
+        let (k, a, la, p, cells, kind, l, s) = found.expect("PATH backtrack failed");
+        let rows: Vec<String> = (0..8).map(|y| format!("{}", k >> (10 * y) & 0x3ff)).collect();
+        steps.push(format!("{{\"d\":{},\"dealt\":\"{}\",\"piece\":\"{}\",\"kind\":\"{}\",\"cells\":{:?},\"lines\":{},\"spin\":{},\"atk\":{},\"before\":{},\"rows\":[{}],\"h\":{},\"hold\":{},\"f\":{},\"b2b\":{},\"combo\":{}}}",
+            d, K[(seq[d] - 1) as usize] as char, K[(p - 1) as usize] as char, ["place", "swap", "hold"][kind as usize], cells, l, s, la, a, rows.join(","),
+            k >> 80 & 15, k >> 84 & 7, k >> 87 & 1, (k >> 88 & 31) as i32 - 1, (k >> 93 & 31) as i32 - 1));
+        target = Some((k, a));
+    }
+    steps.reverse();
+    let sq: String = seq.iter().map(|&p| K[(p - 1) as usize] as char).collect();
+    eprintln!("PATH {{\"pc\":{},\"seq\":\"{}\",\"steps\":[{}]}}", pc, sq, steps.join(","));
+}
 /// Exact layered DP over the 14 pieces: every state (board, h, hold, f, b2b, combo) keeps its best attack so far.
 /// S2XT=n splits each layer's groups over n threads; each thread writes child states into n hash shards, and shard s
 /// of every thread is merged by thread s, so the result does not depend on n.
@@ -2305,12 +2361,14 @@ fn s2x(ctx: &mut Ctx, start: Key, seq: &[u8; 14]) -> i32 {
     let spin_old = std::env::var("SPINOLD").is_ok(); let spin_check = std::env::var("SPINCHECK").is_ok();
     let mut cur: Vec<(Key, i32)> = vec![(start, 0)];
     let mut pc = -1i32;
+    let want_path = envc("S2PATH"); let mut layers: Vec<Vec<(Key, i32)>> = Vec::new(); let mut pcd: Vec<i32> = Vec::new();
     const BM: u128 = (1u128 << 84) - 1;
     for d in 0..14 {
         cur.sort_unstable_by_key(|x| x.0 & BM);
         let mut bounds: Vec<usize> = Vec::new();
         let mut i = 0; while i < cur.len() { bounds.push(i); let g = cur[i].0 & BM; while i < cur.len() && cur[i].0 & BM == g { i += 1; } } bounds.push(cur.len());
         let ng = bounds.len() - 1;
+        if want_path { layers.push(cur.clone()); }
         let mut tot = XStat { pc: -1, ..Default::default() };
         let mut shards: Vec<Vec<XMap>>;
         if nt == 1 {
@@ -2337,6 +2395,7 @@ fn s2x(ctx: &mut Ctx, start: Key, seq: &[u8; 14]) -> i32 {
         }
         drop(cur);
         if tot.pc > pc { pc = tot.pc; }
+        pcd.push(tot.pc);
         // shard s of every thread -> one vector
         let nsh = shards[0].len();
         let mut cols: Vec<Vec<XMap>> = (0..nsh).map(|_| Vec::new()).collect();
@@ -2376,6 +2435,7 @@ fn s2x(ctx: &mut Ctx, start: Key, seq: &[u8; 14]) -> i32 {
         }
         if cur.is_empty() { break; }
     }
+    if want_path && pc >= 0 { x_path(ctx, &layers, &pcd, pc, seq, walls, spin_old); }
     pc
 }
 fn check_mono() {
