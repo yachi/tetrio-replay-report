@@ -1,4 +1,4 @@
-"""docs/tst-openers-nessie.html: the ネッシー砲 route page (bag-1 board t556, S held; its mirror t571, Z held).
+"""docs/tst-openers-nessie{,-en,-ja}.html: the ネッシー砲 route page, in Cantonese, English and Japanese (bag-1 board t556, S held; its mirror t571, Z held).
 
 A route page in the 定式路線 group, built from the no-180 TST ranking's own artefacts rather than a web source (no site
 draws this opener; the name is this project's, pipeline/openers/bag1-local-names.json). It shows:
@@ -30,11 +30,15 @@ from pipeline.claims.build_claims import SIMPLIFIED
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROSE_PATH = os.path.join(HERE, "tst_nessie_prose.json")
 PAGE = "tst-openers-nessie.html"
+BASE = "https://yachi.github.io/tetrio-replay-report/"
+# (BCP 47 tag, file, Open Graph locale): one URL per language, every page listing all three as hreflang alternates.
+LANGS = (("zh-HK", PAGE, "zh_HK"), ("en", "tst-openers-nessie-en.html", "en_US"), ("ja", "tst-openers-nessie-ja.html", "ja_JP"))
+X_DEFAULT = "en"
+STANDALONE = frozenset(f for lg, f, _o in LANGS if lg != "zh-HK")  # carry their own nav; bin/build-docs adds no Cantonese header
 DATA_ID = "nessie-data"
 TAG = "-no180"
 BOARD, MIRROR = "t556", "t571"
 BUDGETS = ("0", "1", "2", "inf")
-INTL = ("en", "ja")
 _esc = OP._esc
 
 
@@ -131,7 +135,7 @@ def plan_html(d, P):
         lead = P["step_first"] if n == 0 else P["step_else"]
         rl = P["or"].join(_rule(cj, P) for cj, _c in rs)
         rows.append(f'<li>{_esc(lead)}<b>{_esc(rl)}</b> → <a href="#end{i}">{_esc(P["end_name"].format(i=i))}</a>'
-                    f' <span class="muted">（{_esc(P["of_orders"].format(n=tot))}）</span></li>')
+                    f' <span class="muted">{_esc(P["paren"].format(x=P["of_orders"].format(n=tot)))}</span></li>')
     if d["plan"]["else"]:
         i = d["plan"]["else"][0]
         rows.append(f'<li>{_esc(P["step_rest"])} → <a href="#end{i}">{_esc(P["end_name"].format(i=i))}</a></li>')
@@ -147,10 +151,22 @@ def headline(d):
     return built, _pct(built, T.BAG), _pct(pc, T.BAG * T.BAG)
 
 
-def intl_lines(d, L):
-    """The English or Japanese summary's sentences, in order; `audit` requires each on the page."""
+def lang_prose(P, lang):
+    """One language's strings: the top level for Cantonese (its worked-PC strings are the ranking page's card), the
+    `intl` entry otherwise. Every language must carry the same keys, so a page cannot fall back to another language."""
+    if lang == "zh-HK":
+        L = {k: v for k, v in P.items() if k not in ("intl", "lang_names", "index_card")}
+        L["card"] = T.load_prose()["card"]
+    else:
+        L = dict(P["intl"][lang])
+    return L
+
+
+def summary_lines(d, L):
+    """The summary's sentences, in order; `audit` requires each on the page."""
     built, pb, pc = headline(d)
-    out = [L["setup"].format(k=d["held"], m=d["mirror"], k2={"S": "Z", "Z": "S"}[d["held"]]), L["summary"].format(b=built, pb=pb, pc=pc), L["rule"]]
+    out = [L["setup"].format(k=d["held"], m=d["mirror"], k2={"S": "Z", "Z": "S"}[d["held"]]),
+           L["summary"].format(b=built, pb=pb, pc=pc)]
     for e in d["ends"]:
         n = d["part"].get(str(e["i"]), 0)
         name = L["end_name"].format(i=e["i"])
@@ -159,14 +175,11 @@ def intl_lines(d, L):
     return out
 
 
-def intl_html(d, P, lang):
-    L = P["intl"][lang]
-    ls = intl_lines(d, L)
-    ends = "".join(f"<li>{_esc(x)}</li>" for x in ls[3:])
-    return (f'<section class="intl" lang="{lang}" id="{lang}"><h2>{_esc(L["h"])}</h2>'
-            + "".join(f'<p class="quar">{_esc(q)}</p>' for q in L["quar"])
-            + f'<p>{_esc(ls[0])}</p><p><b>{_esc(ls[1])}</b></p><p>{_esc(ls[2])}</p>{plan_html(d, L)}'
-            f'<ul class="sm">{ends}</ul><p class="muted sm">{_esc(L["more"])}</p></section>')
+def summary_html(d, L):
+    ls = summary_lines(d, L)
+    ends = "".join(f"<li>{_esc(x)}</li>" for x in ls[2:])
+    return (f'<section class="summary" id="summary"><h2>{_esc(L["h_summary"])}</h2>'
+            f'<p>{_esc(ls[0])}</p><p><b>{_esc(ls[1])}</b></p><ul class="sm">{ends}</ul></section>')
 
 
 def end_html(e, d, C, P):
@@ -191,9 +204,39 @@ def end_html(e, d, C, P):
             f'<p class="sm">{_esc(P["built_by"])}{_esc(sd)}</p><p class="sm">{_esc(who)}</p>{pcx}</section>')
 
 
-def render(art, cat, od, bd, pcx, P=None, C=None):
+def _file(lang):
+    return next(f for lg, f, _o in LANGS if lg == lang)
+
+
+def head_meta(lang, L):
+    """The international-SEO head: a self canonical, every language as a reciprocal hreflang alternate (absolute URLs)
+    plus x-default, and Open Graph / Twitter tags in the page's own language."""
+    me = next(x for x in LANGS if x[0] == lang)
+    alt = [f'<link rel="alternate" hreflang="{lg}" href="{BASE}{f}">' for lg, f, _o in LANGS]
+    alt.append(f'<link rel="alternate" hreflang="x-default" href="{BASE}{_file(X_DEFAULT)}">')
+    og = [f'<meta property="og:type" content="article">', f'<meta property="og:title" content="{_esc(L["og_title"])}">',
+          f'<meta property="og:description" content="{_esc(L["desc"])}">', f'<meta property="og:url" content="{BASE}{me[1]}">',
+          f'<meta property="og:locale" content="{me[2]}">']
+    og += [f'<meta property="og:locale:alternate" content="{o}">' for lg, _f, o in LANGS if lg != lang]
+    og.append('<meta name="twitter:card" content="summary">')
+    return [f'<link rel="canonical" href="{BASE}{me[1]}">'] + alt + og
+
+
+def switcher(lang, L, names):
+    """Each language named in itself, with lang and hreflang on its link; the current page is marked, not linked."""
+    out = []
+    for lg, f, _o in LANGS:
+        if lg == lang:
+            out.append(f'<span aria-current="page" lang="{lg}">{_esc(names[lg])}</span>')
+        else:
+            out.append(f'<a href="{f}" hreflang="{lg}" lang="{lg}">{_esc(names[lg])}</a>')
+    return f'<nav class="langs sm" aria-label="{_esc(L["switch"])}">{" · ".join(out)}</nav>'
+
+
+def render(art, cat, od, bd, pcx, P=None, lang="zh-HK"):
     P = P or load_prose()
-    C = C or T.load_prose()["card"]
+    L = lang_prose(P, lang)
+    C = L["card"]
     d = build_data(art, cat, od, bd, pcx)
     b1steps = OP.pcx_svg([], 4, {(c % 10, c // 10): (k, n + 1) for n, (k, cs) in enumerate(d["ends"][0]["order"][:len(d["b1"])]) for c in cs})
     by = T.all_boards(art)
@@ -204,23 +247,26 @@ def render(art, cat, od, bd, pcx, P=None, C=None):
         css += "\n" + f.read().strip("\n")
     blob = json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     name = " / ".join(d["names"])
-    rest = "".join(end_html(e, d, C, P) for e in d["ends"])
+    rest = "".join(end_html(e, d, C, L) for e in d["ends"])
+    back_lang = "" if lang == "zh-HK" else ' hreflang="zh-HK"'
     return "\n".join([
-        '<!doctype html><html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
-        f"<title>{_esc(P['title'])}</title>", f'<meta name="description" content="{_esc(P["desc"])}">',
+        f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+        f"<title>{_esc(L['title'])}</title>", f'<meta name="description" content="{_esc(L["desc"])}">',
+        *head_meta(lang, L),
         "<style>", css, N_CSS.strip("\n"), "</style></head><body><main>",
-        f'<nav class="sm"><a href="index.html">{_esc(P["back"])}</a> · <a href="{T.OVERVIEW}#c{BOARD}">{_esc(P["to_card"])}</a>'
-        + "".join(f' · <a href="#{lg}" lang="{lg}">{_esc(P["intl"][lg]["nav"])}</a>' for lg in INTL) + "</nav>",
-        f'<div class="eyebrow">{_esc(P["eyebrow"])}</div>', f"<h1>{_esc(P['title'])}</h1>",
-        "".join(f'<p class="quar">{s}</p>' for s in P["page_sentences"]),
-        "".join(intl_html(d, P, lg) for lg in INTL),
-        f'<h2>{_esc(P["h_b1"])}</h2>',
-        f'<div class="figs"><figure>{b1steps}<figcaption>{_esc(P["cap_b1"].format(name=name, b=BOARD))}</figcaption></figure>'
-        f'<figure>{mir}<figcaption>{_esc(P["cap_mirror"].format(b=MIRROR))}</figcaption></figure></div>',
-        f'<p>{_esc(P["b1_note"].format(k=d["held"]))}</p>',
-        f'<h2>{_esc(P["h_b2"])}</h2><p>{_esc(P["b2_note"])}</p>', plan_html(d, P),
-        f'<p class="muted sm">{_esc(P["plan_note"])}</p>',
-        f'<h2>{_esc(P["h_ends"])}</h2><p>{_esc(P["ends_note"])}</p>', rest,
+        f'<nav class="sm"><a href="index.html"{back_lang}>{_esc(L["back"])}</a> · '
+        f'<a href="{T.OVERVIEW}#c{BOARD}"{back_lang}>{_esc(L["to_card"])}</a></nav>',
+        switcher(lang, L, P["lang_names"]),
+        f'<div class="eyebrow">{_esc(L["eyebrow"])}</div>', f"<h1>{_esc(L['title'])}</h1>",
+        "".join(f'<p class="quar">{_esc(s)}</p>' for s in L["page_sentences"]),
+        summary_html(d, L),
+        f'<h2>{_esc(L["h_b1"])}</h2>',
+        f'<div class="figs"><figure>{b1steps}<figcaption>{_esc(L["cap_b1"].format(name=name, b=BOARD))}</figcaption></figure>'
+        f'<figure>{mir}<figcaption>{_esc(L["cap_mirror"].format(b=MIRROR))}</figcaption></figure></div>',
+        f'<p>{_esc(L["b1_note"].format(k=d["held"]))}</p>',
+        f'<h2>{_esc(L["h_b2"])}</h2><p>{_esc(L["b2_note"])}</p>', plan_html(d, L),
+        f'<p class="muted sm">{_esc(L["plan_note"])}</p>',
+        f'<h2>{_esc(L["h_ends"])}</h2><p>{_esc(L["ends_note"])}</p>', rest,
         f'<script type="application/json" id="{DATA_ID}">{blob}</script>',
         "</main></body></html>"]) + "\n"
 
@@ -232,14 +278,75 @@ N_CSS = """
 .plan li{margin:.25em 0}
 .end{border-top:1px solid var(--grid);margin-top:1.2em;padding-top:.4em}
 .sm{font-size:.85rem}
-.intl{border:1px solid var(--grid);border-radius:6px;padding:.2em .9em;margin:1em 0}
+.summary{border:1px solid var(--grid);border-radius:6px;padding:.2em .9em;margin:1em 0}
+.langs [aria-current]{font-weight:600}
+:root:lang(ja){--sans:system-ui,-apple-system,"Segoe UI","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
+:root:lang(en){--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans JP",sans-serif}
 """
 
 ISLAND_RE = re.compile(r'<script type="application/json" id="' + DATA_ID + r'">(.*?)</script>', re.S)
+# Cantonese-only characters: none may reach the Japanese page.
+CANTONESE = set("嘅喺咗唔冇啲佢嗰係噉㗎嚟")
+# The only CJK text the English page may carry: the opener's own name and the other languages' self-names.
+EN_ALLOWED_CJK = ("ネッシー砲", "中文（粵語）", "日本語")
+CJK_RE = re.compile(r"[　-ヿ㐀-鿿＀-￯]")
 
 
-def audit(page, art, cat, od, bd, pcx, P=None):
+def _text(page):
+    """Visible text: no style, script or tags."""
+    body = re.sub(r"<(script|style)\b.*?</\1>", "", page, flags=re.S)
+    return re.sub(r"<[^>]+>", " ", body)
+
+
+def audit_head(page, lang, L):
+    bad = []
+    me = next(x for x in LANGS if x[0] == lang)
+    if not page.startswith(f'<!doctype html><html lang="{lang}">'):
+        bad.append(f"{lang}: html lang is not {lang}")
+    alts = dict(re.findall(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">', page))
+    want = {lg: BASE + f for lg, f, _o in LANGS}
+    want["x-default"] = BASE + _file(X_DEFAULT)
+    if alts != want:
+        bad.append(f"{lang}: hreflang alternates are not the reciprocal set with x-default")
+    if re.findall(r'<link rel="canonical" href="([^"]+)">', page) != [BASE + me[1]]:
+        bad.append(f"{lang}: no single self canonical")
+    if f'<meta property="og:locale" content="{me[2]}">' not in page:
+        bad.append(f"{lang}: og:locale is not {me[2]}")
+    if f'<meta property="og:url" content="{BASE}{me[1]}">' not in page:
+        bad.append(f"{lang}: og:url is not the page")
+    if sorted(re.findall(r'og:locale:alternate" content="([^"]+)"', page)) != sorted(o for lg, _f, o in LANGS if lg != lang):
+        bad.append(f"{lang}: og:locale:alternate is not the other two")
+    exact = {"title": f"<title>{_esc(L['title'])}</title>",
+             "desc": f'<meta name="description" content="{_esc(L["desc"])}">',
+             "og_title": f'<meta property="og:title" content="{_esc(L["og_title"])}">'}
+    for k, tag in exact.items():
+        if page.count(tag) != 1:
+            bad.append(f"{lang}: {k} not in its own language")
+    sw = re.search(r'<nav class="langs[^"]*"[^>]*>(.*?)</nav>', page, re.S)
+    if not sw:
+        bad.append(f"{lang}: no language switcher")
+    else:
+        links = dict((h, f) for f, h in re.findall(r'<a href="([^"]+)" hreflang="([^"]+)" lang="\2">', sw.group(1)))
+        if links != {lg: f for lg, f, _o in LANGS if lg != lang} or f'<span aria-current="page" lang="{lang}">' not in sw.group(1):
+            bad.append(f"{lang}: the switcher does not link the other two and mark this page")
+    return bad
+
+
+def audit_lang(page, lang):
+    t = _text(page)
+    if lang == "zh-HK":
+        return ["zh-HK: simplified glyph"] if any(c in SIMPLIFIED for c in t) else []
+    if lang == "ja":
+        return ["ja: Cantonese text on the Japanese page"] if any(c in CANTONESE for c in t) else []
+    for a in EN_ALLOWED_CJK:
+        t = t.replace(a, "")
+    hit = CJK_RE.search(t)
+    return [f"en: CJK text on the English page: {t[max(0, hit.start() - 10):hit.end() + 10]!r}"] if hit else []
+
+
+def audit(page, art, cat, od, bd, pcx, P=None, lang="zh-HK"):
     P = P or load_prose()
+    L = lang_prose(P, lang)
     bad = []
     m = ISLAND_RE.search(page)
     if not m:
@@ -264,34 +371,45 @@ def audit(page, art, cat, od, bd, pcx, P=None):
                 bad.append(f"class {e['i']}: the worked PC does not replay: {rb[0]}")
         if f'id="end{e["i"]}"' not in page:
             bad.append(f"class {e['i']} has no section")
-        if _esc(P["pc_rate"].format(p=_pct(e["p5"], T.BAG))) not in page:
+        if _esc(L["pc_rate"].format(p=_pct(e["p5"], T.BAG))) not in page:
             bad.append(f"class {e['i']}: its PC rate is not printed")
-    for lg in INTL:
-        L = P["intl"][lg]
-        if f'id="{lg}"' not in page:
-            bad.append(f"no {lg} section")
-        for x in L["quar"] + intl_lines(want, L):
-            if _esc(x) not in page:
-                bad.append(f"{lg} sentence missing: {x[:24]}")
+    for x in summary_lines(want, L):
+        if _esc(x) not in page:
+            bad.append(f"{lang} summary sentence missing: {x[:24]}")
     if f'href="{T.OVERVIEW}#c{BOARD}"' not in page:
         bad.append("no link to the ranking card")
-    for s in P["page_sentences"]:
-        if s not in page:
+    for s in L["page_sentences"]:
+        if _esc(s) not in page:
             bad.append(f"quarantine sentence missing: {s[:16]}")
-    body = re.sub(r"<(script|style)\b.*?</\1>", "", page, flags=re.S)
-    if any(c in SIMPLIFIED for c in body):
-        bad.append("simplified glyph")
+    bad += audit_head(page, lang, L) + audit_lang(page, lang)
     if re.search(r"data-claim|✓|innerHTML|outerHTML|insertAdjacentHTML|document\.write", page):
         bad.append("a badge, claim or markup sink")
     return bad
 
 
+def check_keys(P):
+    """Every language carries the same keys, so no string falls back to another language."""
+    zh = set(lang_prose(P, "zh-HK"))
+    for lg in ("en", "ja"):
+        L = lang_prose(P, lg)
+        _need(set(L) == zh, f"{lg} keys differ from zh-HK: {sorted(set(L) ^ zh)}")
+        _need(set(L["card"]) >= {"pcx", "pcx_note", "pcx_left", "pcx_none3", "pcx_b3", "pcx_deal3", "pcx_step_cost",
+                                 "pcx_hold", "pcx_total", "pcx_not_exact"}, f"{lg}: worked-PC strings missing")
+        _need(set(L["bk"]) == set(BUDGETS), f"{lg}: soft-drop budget names")
+    _need(set(P["lang_names"]) == {lg for lg, _f, _o in LANGS}, "lang_names does not name every language")
+
+
 def render_all(repo=T.REPO):
     ins = load_inputs(repo)
-    page = render(*ins)
-    bad = audit(page, *ins)
-    _need(not bad, "; ".join(bad[:5]))
-    return {PAGE: page}
+    P = load_prose()
+    check_keys(P)
+    out = {}
+    for lg, f, _o in LANGS:
+        page = render(*ins, P, lg)
+        bad = audit(page, *ins, P, lg)
+        _need(not bad, "; ".join(bad[:5]))
+        out[f] = page
+    return out
 
 
 def site_card(prose=None):
@@ -303,9 +421,12 @@ def site_card(prose=None):
 def selftest():
     ins = load_inputs()
     P = load_prose()
-    page = render(*ins, P)
-    bad = audit(page, *ins, P)
-    _need(not bad, "clean page fails its audit: " + "; ".join(bad[:3]))
+    check_keys(P)
+    pages = {lg: render(*ins, P, lg) for lg, _f, _o in LANGS}
+    for lg, page in pages.items():
+        bad = audit(page, *ins, P, lg)
+        _need(not bad, f"clean {lg} page fails its audit: " + "; ".join(bad[:3]))
+    page = pages["zh-HK"]
     m = ISLAND_RE.search(page)
     d = json.loads(m.group(1).replace("<\\/", "</"))
 
@@ -325,27 +446,38 @@ def selftest():
     st = od2["no180"]["plans"][BOARD]["steps"]
     st[0], st[1] = st[1], st[0]  # a later step's rule taken first: the counts no longer match its own walk
     rate0 = _esc(P["pc_rate"].format(p=_pct(d["ends"][0]["p5"], T.BAG)))
+    en, ja = pages["en"], pages["ja"]
+    Len, Lja = lang_prose(P, "en"), lang_prose(P, "ja")
+    ja1 = _esc(summary_lines(d, Lja)[1])
     mutants = {
-        "a build moved a cell": with_island(move_cell),
-        "a plan count changed": with_island(plan_count),
-        "the steps reordered in the artefact": page if not audit(page, art, cat, od2, bd, pcx, P) else page + " ",
-        "a PC rate deleted": page.replace(rate0, "", 1),
-        "the ranking link dropped": page.replace(f'href="{T.OVERVIEW}#c{BOARD}"', 'href="#"', 1),
-        "quarantine sentence deleted": page.replace(P["page_sentences"][0], "", 1),
-        "a markup sink": page.replace("</main>", '<i onclick="x.innerHTML=1"></i></main>', 1),
-        "a simplified glyph": page.replace(_esc(P["b2_note"]), _esc(P["b2_note"]) + "这", 1),
-        "a section dropped": page.replace(f'id="end{d["ends"][-1]["i"]}"', 'id="gone"', 1),
-        "an English quarantine sentence deleted": page.replace(_esc(P["intl"]["en"]["quar"][0]), "", 1),
-        "the Japanese headline figure changed": page.replace(_esc(intl_lines(d, P["intl"]["ja"])[1]),
-                                                             _esc(intl_lines(d, P["intl"]["ja"])[1]).replace("%", "0%"), 1),
+        "a build moved a cell": ("zh-HK", with_island(move_cell)),
+        "a plan count changed": ("zh-HK", with_island(plan_count)),
+        "a PC rate deleted": ("zh-HK", page.replace(rate0, "", 1)),
+        "the ranking link dropped": ("zh-HK", page.replace(f'href="{T.OVERVIEW}#c{BOARD}"', 'href="#"', 1)),
+        "quarantine sentence deleted": ("zh-HK", page.replace(P["page_sentences"][0], "", 1)),
+        "a markup sink": ("zh-HK", page.replace("</main>", '<i onclick="x.innerHTML=1"></i></main>', 1)),
+        "a simplified glyph": ("zh-HK", page.replace(_esc(P["b2_note"]), _esc(P["b2_note"]) + "这", 1)),
+        "a section dropped": ("zh-HK", page.replace(f'id="end{d["ends"][-1]["i"]}"', 'id="gone"', 1)),
+        "an English quarantine sentence deleted": ("en", en.replace(_esc(Len["page_sentences"][0]), "", 1)),
+        "the Japanese headline figure changed": ("ja", ja.replace(ja1, ja1.replace("%", "0%"), 1)),
+        "the English page says html lang zh-HK": ("en", en.replace('<html lang="en">', '<html lang="zh-HK">', 1)),
+        "a hreflang alternate dropped": ("ja", re.sub(r'<link rel="alternate" hreflang="en"[^>]*>', "", ja, count=1)),
+        "x-default dropped": ("zh-HK", re.sub(r'<link rel="alternate" hreflang="x-default"[^>]*>', "", page, count=1)),
+        "a relative hreflang URL": ("en", en.replace(f'hreflang="ja" href="{BASE}', 'hreflang="ja" href="', 1)),
+        "the canonical points at another language": ("ja", ja.replace(f'rel="canonical" href="{BASE}{_file("ja")}"',
+                                                                       f'rel="canonical" href="{BASE}{_file("en")}"', 1)),
+        "og:locale wrong": ("en", en.replace('og:locale" content="en_US"', 'og:locale" content="zh_HK"', 1)),
+        "the English title left in Cantonese": ("en", en.replace(f"<title>{_esc(Len['title'])}</title>", f"<title>{_esc(P['title'])}</title>", 1)),
+        "the switcher loses its link to 中文": ("en", en.replace(f'<a href="{PAGE}" hreflang="zh-HK" lang="zh-HK">', '<a href="#">', 1)),
+        "Cantonese leaked into the English page": ("en", en.replace(_esc(Len["b2_note"]), _esc(Len["b2_note"]) + "睇", 1)),
+        "a Cantonese character on the Japanese page": ("ja", ja.replace(_esc(Lja["b2_note"]), _esc(Lja["b2_note"]) + "嘅", 1)),
+        "full-width brackets on the English page": ("en", en.replace(_esc(Len["paren"].format(x=Len["of_orders"].format(n=d["plan"]["steps"][0][2]))),
+                                                                       "（" + _esc(Len["of_orders"].format(n=d["plan"]["steps"][0][2])) + "）", 1)),
     }
     out = []
-    for name, mm in mutants.items():
-        if name == "the steps reordered in the artefact":
-            killed = mm != page
-        else:
-            killed = mm != page and bool(audit(mm, *ins, P))
-        out.append((name, killed))
+    for name, (lg, mm) in mutants.items():
+        out.append((name, mm != pages[lg] and bool(audit(mm, *ins, P, lg))))
+    out.append(("the steps reordered in the artefact", bool(audit(page, art, cat, od2, bd, pcx, P))))
     for name, killed in out:
         print(f"  {'killed' if killed else 'SURVIVED'}: {name}")
     _need(all(k for _n, k in out), "a mutant survived")
