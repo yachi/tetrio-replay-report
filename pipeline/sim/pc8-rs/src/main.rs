@@ -1993,7 +1993,8 @@ fn discover(n: usize) {
 /// IJLOSZT exactly once (any order, no hold, no 180, overhangs allowed), no line clear, height <= HMAX, covered empty
 /// cells <= COVI at every step and <= COV at the end, cols_ok. Dedupe by (occupancy, kinds placed); final boards are
 /// mirror-canonicalised. CHECK=hex,... reports whether given occupancies (checks only, never inputs) were generated.
-/// Writes the canonical final occupancies to S0OUT (hex, one per line).
+/// Writes the canonical final occupancies to S0OUT (hex, one per line). S0HOLD=1 also writes every 6-piece board
+/// (cov filter) with the missing piece held, as hex:P, canonical over (board, held) and its mirror.
 fn covered(rows: &[u16]) -> usize { let mut c = 0; let mut above = 0u16; for y in (0..rows.len()).rev() { c += (above & !rows[y] & 0x3ff).count_ones() as usize; above |= rows[y]; } c }
 fn occ_rows(occ: u128) -> Vec<u16> { let mut r: Vec<u16> = (0..8).map(|y| ((occ >> (10 * y)) & 0x3ff) as u16).collect(); while r.last() == Some(&0) { r.pop(); } r }
 /// The hold index of the mirrored piece (J<->L, S<->Z; NONE stays NONE).
@@ -2004,6 +2005,8 @@ fn stage0() {
     let env = |k: &str, d: usize| std::env::var(k).ok().and_then(|s| s.parse::<usize>().ok()).unwrap_or(d);
     let (cov, covi, hmax) = (env("COV", 3), env("COVI", 8), env("HMAX", 7));
     let t = now();
+    let hold = std::env::var("S0HOLD").is_ok();
+    let mut held: HashSet<(u128, u8), FxBuild> = HashSet::default();
     let mut layer: HashSet<(u128, u8), FxBuild> = HashSet::default();
     layer.insert((0, 0));
     for k in 1..=7 {
@@ -2024,12 +2027,22 @@ fn stage0() {
             }
         }
         eprintln!("layer {} states {} ({:.0}s)", k, next.len(), now() - t);
+        if k == 6 && hold {
+            for &(o, m) in next.iter() {
+                if covered(&occ_rows(o)) > cov { continue; }
+                let h = (0..7).find(|&i| m >> i & 1 == 0).unwrap() as u8 + 1;
+                let (mo, mh) = (mirror_occ(o), mirror_piece(h));
+                held.insert(if (o, h) <= (mo, mh) { (o, h) } else { (mo, mh) });
+            }
+            eprintln!("held boards canonical {}", held.len());
+        }
         layer = next;
     }
     let fin: HashSet<u128, FxBuild> = layer.iter().map(|&(o, _)| o.min(mirror_occ(o))).collect();
     eprintln!("final boards {} canonical {}", layer.len(), fin.len());
+    if let Ok(cs) = std::env::var("CHECKH") { for h in cs.split(',') { let (o, p) = h.split_once(':').unwrap(); let o = u128::from_str_radix(o, 16).unwrap(); let p = K.iter().position(|&k| k == p.as_bytes()[0]).unwrap() as u8 + 1; let (mo, mp) = (mirror_occ(o), mirror_piece(p)); let c = if (o, p) <= (mo, mp) { (o, p) } else { (mo, mp) }; eprintln!("checkh {} generated={}", h, held.contains(&c)); } }
     if let Ok(cs) = std::env::var("CHECK") { for h in cs.split(',') { let o = u128::from_str_radix(h, 16).unwrap(); eprintln!("check {} generated={}", h, fin.contains(&o.min(mirror_occ(o)))); } }
-    if let Ok(p) = std::env::var("S0OUT") { let mut f = std::io::BufWriter::new(std::fs::File::create(p).unwrap()); let mut v: Vec<u128> = fin.into_iter().collect(); v.sort(); for o in v { writeln!(f, "{:x}", o).unwrap(); } }
+    if let Ok(p) = std::env::var("S0OUT") { let mut f = std::io::BufWriter::new(std::fs::File::create(p).unwrap()); let mut v: Vec<u128> = fin.into_iter().collect(); v.sort(); for o in v { writeln!(f, "{:x}", o).unwrap(); } let mut hv: Vec<(u128, u8)> = held.into_iter().collect(); hv.sort(); for (o, h) in hv { writeln!(f, "{:x}:{}", o, K[(h - 1) as usize] as char).unwrap(); } }
 }
 
 // ───────── RC-Attack (Neon r37): relaxed-completion T-spin chain score of a bag-1 board ─────────
@@ -2174,25 +2187,30 @@ fn s1score() {
     let (limit, nth, keepn) = (env("LIMIT", usize::MAX), env("THREADS", 4), env("KEEP", 1_000_000));
     let tp = Arc::new(s1_templates());
     let t = now();
-    let boards: Vec<u128> = std::io::BufReader::new(std::fs::File::open(std::env::var("S1IN").unwrap()).unwrap()).lines().take(limit).map(|l| u128::from_str_radix(&l.unwrap(), 16).unwrap()).collect();
+    // A token is hex or hex:P (P held, from S0HOLD); the score reads the occupancy only, the token is kept.
+    let boards: Vec<(u128, u8)> = std::io::BufReader::new(std::fs::File::open(std::env::var("S1IN").unwrap()).unwrap()).lines().take(limit).map(|l| { let l = l.unwrap(); match l.split_once(':') { Some((h, p)) => (u128::from_str_radix(h, 16).unwrap(), p.as_bytes()[0]), None => (u128::from_str_radix(&l, 16).unwrap(), 0) } }).collect();
     eprintln!("read {} boards, {} templates ({:.0}s)", boards.len(), tp.len(), now() - t);
     let probes: Vec<u128> = std::env::var("CHECK").map(|cs| cs.split(',').map(|h| u128::from_str_radix(h, 16).unwrap()).collect()).unwrap_or_default();
     let boards = Arc::new(boards); let next = Arc::new(AtomicUsize::new(0));
-    let out = Arc::new(Mutex::new(Vec::<(i32, u128)>::new()));
+    let out = Arc::new(Mutex::new(Vec::<(i32, u128, u8)>::new()));
     let hs: Vec<_> = (0..nth).map(|_| { let (b, n, o, tp) = (boards.clone(), next.clone(), out.clone(), tp.clone()); std::thread::spawn(move || {
         let mut v = Vec::with_capacity(b.len() / 4 + 1);
         loop { let i = n.fetch_add(65536, Ordering::Relaxed); if i >= b.len() { break; }
-            for &occ in &b[i..(i + 65536).min(b.len())] { let s = s1_score(&tp, occ).max(s1_score(&tp, mirror_occ(occ))); v.push((s, occ)); }
+            for &(occ, hp) in &b[i..(i + 65536).min(b.len())] { let s = s1_score(&tp, occ).max(s1_score(&tp, mirror_occ(occ))); v.push((s, occ, hp)); }
             if i % (65536 * 64) == 0 { eprintln!("  {} / {} ({:.0}s)", i, b.len(), now() - t); } }
         o.lock().unwrap().extend(v); }) }).collect();
     for h in hs { h.join().unwrap(); }
     let mut v = out.lock().unwrap().clone();
-    v.sort_by(|a, b| (b.0, b.1).cmp(&(a.0, a.1)));
+    v.sort_by(|a, b| (b.0, b.1, b.2).cmp(&(a.0, a.1, a.2)));
     eprintln!("scored {} ({:.0}s); top score {}", v.len(), now() - t, v.first().map(|x| x.0).unwrap_or(0));
     for pr in &probes { let s = s1_score(&tp, *pr).max(s1_score(&tp, mirror_occ(*pr)));
         let canon = (*pr).min(mirror_occ(*pr)); let better = v.iter().filter(|x| x.0 > s).count(); let tie = v.iter().filter(|x| x.0 == s).count();
-        eprintln!("probe {:x} s1={} rank={} (ties {}) in_set={}", pr, s, better + 1, tie, v.iter().any(|x| x.1 == canon)); }
-    if let Ok(p) = std::env::var("S1OUT") { let mut f = std::io::BufWriter::new(std::fs::File::create(p).unwrap()); for (s, o) in v.iter().take(keepn) { writeln!(f, "{} {:x}", s, o).unwrap(); } }
+        eprintln!("probe {:x} s1={} rank={} (ties {}) in_set={}", pr, s, better + 1, tie, v.iter().any(|x| x.1 == canon && x.2 == 0)); }
+    // KEEPH=n keeps the top KEEP placed boards and, separately, the top n held boards (a 6-piece board scores lower).
+    let keeph = env("KEEPH", 0);
+    if let Ok(p) = std::env::var("S1OUT") { let mut f = std::io::BufWriter::new(std::fs::File::create(p).unwrap());
+        let sel: Vec<&(i32, u128, u8)> = if keeph > 0 { v.iter().filter(|x| x.2 == 0).take(keepn).chain(v.iter().filter(|x| x.2 != 0).take(keeph)).collect() } else { v.iter().take(keepn).collect() };
+        for (s, o, hp) in sel { if *hp == 0 { writeln!(f, "{} {:x}", s, o).unwrap(); } else { writeln!(f, "{} {:x}:{}", s, o, *hp as char).unwrap(); } } }
 }
 /// S2 (Neon r39): beam over K fixed real deals (CRN), per-deal max attack (PC total if any PC found), board and its mirror.
 fn s2_deals(k: usize, seed: u64) -> Vec<[u8; 14]> {
