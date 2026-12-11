@@ -11,12 +11,12 @@
  "setups": 27,
  "solutions": 157,
  "pc_anchor": {
-  "rounds": 4184,
-  "rounds_agree": 4184,
-  "pcs_replay": 545,
+  "rounds": 4294,
+  "rounds_agree": 4294,
+  "pcs_replay": 560,
   "disagree": []
  },
- "sessions": 29,
+ "sessions": 30,
  "inputs": {
   "sessions": [
    {
@@ -163,6 +163,11 @@
     "session": "2026-11-27",
     "replays_md5": "f57553058f05ceecbaa81262cda01321",
     "replay_facts_md5": "00fceb533e90f820afd4ddfde3c63c23"
+   },
+   {
+    "session": "2026-12-11",
+    "replays_md5": "924a2e1961c9a7e8e9618acbd92a7c95",
+    "replay_facts_md5": "777a22cf0efe3b6b35e3955b864f5503"
    }
   ],
   "setups_md5": "fa919ccdb651e5c621b0945b43983666",
@@ -170,8 +175,8 @@
  },
  "by_player": {
   "pinglamb": {
-   "pc_points": 323,
-   "no_next_pc": 312,
+   "pc_points": 331,
+   "no_next_pc": 320,
    "other_lines": 10,
    "garbage": 1,
    "rounds_rowmap_stops": 0,
@@ -197,11 +202,11 @@
    }
   },
   "yachi": {
-   "pc_points": 222,
-   "no_next_pc": 218,
+   "pc_points": 229,
+   "no_next_pc": 225,
    "other_lines": 1,
    "garbage": 0,
-   "rounds_rowmap_stops": 32,
+   "rounds_rowmap_stops": 34,
    "cases": {
     "all": 3,
     "verified": 0

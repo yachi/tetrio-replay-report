@@ -165,6 +165,11 @@
     "session": "2026-11-27",
     "replays_md5": "f57553058f05ceecbaa81262cda01321",
     "replay_facts_md5": "00fceb533e90f820afd4ddfde3c63c23"
+   },
+   {
+    "session": "2026-12-11",
+    "replays_md5": "924a2e1961c9a7e8e9618acbd92a7c95",
+    "replay_facts_md5": "777a22cf0efe3b6b35e3955b864f5503"
    }
   ],
   "routes_md5": "aade282f2677056c49f270b0881f95f1",
@@ -199,7 +204,8 @@
   "2026-11-24",
   "2026-11-25",
   "2026-11-26",
-  "2026-11-27"
+  "2026-11-27",
+  "2026-12-11"
  ],
  "outcomes": [],
  "nodes": [
@@ -212,10 +218,10 @@
     "pinglamb": 0,
     "yachi": 1
    },
-   "opportunities": 3948,
+   "opportunities": 4052,
    "opportunities_by_player": {
-    "pinglamb": 2000,
-    "yachi": 1948
+    "pinglamb": 2051,
+    "yachi": 2001
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -237,10 +243,10 @@
     "pinglamb": 0,
     "yachi": 0
    },
-   "opportunities": 94,
+   "opportunities": 95,
    "opportunities_by_player": {
     "pinglamb": 0,
-    "yachi": 94
+    "yachi": 95
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -262,10 +268,10 @@
     "pinglamb": 0,
     "yachi": 0
    },
-   "opportunities": 80,
+   "opportunities": 81,
    "opportunities_by_player": {
     "pinglamb": 0,
-    "yachi": 80
+    "yachi": 81
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -282,10 +288,10 @@
     "pinglamb": 0,
     "yachi": 0
    },
-   "opportunities": 80,
+   "opportunities": 81,
    "opportunities_by_player": {
     "pinglamb": 0,
-    "yachi": 80
+    "yachi": 81
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -372,15 +378,15 @@
    "id": "bag1.pc",
    "measured": true,
    "page_node": true,
-   "cases": 93,
+   "cases": 94,
    "cases_by_player": {
     "pinglamb": 0,
-    "yachi": 93
+    "yachi": 94
    },
-   "opportunities": 94,
+   "opportunities": 95,
    "opportunities_by_player": {
     "pinglamb": 0,
-    "yachi": 94
+    "yachi": 95
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -402,10 +408,10 @@
     "pinglamb": 0,
     "yachi": 1
    },
-   "opportunities": 80,
+   "opportunities": 81,
    "opportunities_by_player": {
     "pinglamb": 0,
-    "yachi": 80
+    "yachi": 81
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -882,10 +888,10 @@
     "pinglamb": 0,
     "yachi": 0
    },
-   "opportunities": 80,
+   "opportunities": 81,
    "opportunities_by_player": {
     "pinglamb": 0,
-    "yachi": 80
+    "yachi": 81
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -907,10 +913,10 @@
     "pinglamb": 0,
     "yachi": 0
    },
-   "opportunities": 80,
+   "opportunities": 81,
    "opportunities_by_player": {
     "pinglamb": 0,
-    "yachi": 80
+    "yachi": 81
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -1300,7 +1306,8 @@
    "2026-11-19 m4r14 yachi under 2.sd, 4 cells (drawn J missing, JL extra)",
    "2026-11-24 m1r4 yachi under 2.sd, 4 cells (drawn J missing, JL extra)",
    "2026-11-24 m1r13 yachi under 2.sd, 4 cells (drawn J missing, JL extra)",
-   "2026-11-25 m3r6 yachi under 2.sd, 4 cells (drawn J missing, JL extra)"
+   "2026-11-25 m3r6 yachi under 2.sd, 4 cells (drawn J missing, JL extra)",
+   "2026-12-11 m3r5 yachi under 2.sd, 4 cells (drawn J missing, JL extra)"
   ],
   "bag2_none_unexplained": [
    "2026-10-03 m9r6 yachi"
@@ -1417,6 +1424,7 @@
   {"session":"2026-11-24","file":"replay-2026-11-24-01.ttrm","round_index0":3,"match":1,"round":4,"player":"yachi","verified_to":53,"bag1":{"node":"bag1.pc","mirrored":false,"lock":6,"matched_variants":["bag1.left @6"],"spin":{"node":"bag1.pc","piece":"T","spin":"full","lines":1}},"bag2":{"node":null,"mirrored":null,"lock":12,"order_as_drawn":"LSZTIOJ","conditions_met":[],"condition_met":null,"handedness_matches_bag1":null,"garbage_rows_stripped":4},"pc":null,"snapshots":[],"bag2_near":{"kind":"near","groups":["2.sd"],"mirrored":false,"lock":12,"cells":4,"extra":"JL","missing":"J"},"deepest":"bag1.pc","deepest_lock":6,"verified":true},
   {"session":"2026-11-24","file":"replay-2026-11-24-01.ttrm","round_index0":12,"match":1,"round":13,"player":"yachi","verified_to":24,"bag1":{"node":"bag1.pc","mirrored":false,"lock":6,"matched_variants":["bag1.left @6"],"spin":{"node":"bag1.pc","piece":"T","spin":"full","lines":1}},"bag2":{"node":null,"mirrored":null,"lock":12,"order_as_drawn":"TLJSZIO","conditions_met":[],"condition_met":null,"handedness_matches_bag1":null,"garbage_rows_stripped":0},"pc":null,"snapshots":[],"bag2_near":{"kind":"near","groups":["2.sd"],"mirrored":false,"lock":12,"cells":4,"extra":"JL","missing":"J"},"deepest":"bag1.pc","deepest_lock":6,"verified":true},
   {"session":"2026-11-25","file":"replay-2026-11-25-03.ttrm","round_index0":5,"match":3,"round":6,"player":"yachi","verified_to":40,"bag1":{"node":"bag1.pc","mirrored":false,"lock":6,"matched_variants":["bag1.left @6"],"spin":{"node":"bag1.pc","piece":"T","spin":"full","lines":1}},"bag2":{"node":null,"mirrored":null,"lock":12,"order_as_drawn":"OLIZSTJ","conditions_met":[],"condition_met":null,"handedness_matches_bag1":null,"garbage_rows_stripped":0},"pc":null,"snapshots":[],"bag2_near":{"kind":"near","groups":["2.sd"],"mirrored":false,"lock":12,"cells":4,"extra":"JL","missing":"J"},"deepest":"bag1.pc","deepest_lock":6,"verified":true},
-  {"session":"2026-11-27","file":"replay-2026-11-27-01.ttrm","round_index0":9,"match":1,"round":10,"player":"yachi","verified_to":71,"bag1":{"node":"bag1.pc","mirrored":false,"lock":6,"matched_variants":["bag1.left @6"],"spin":{"node":"bag1.pc","piece":"T","spin":"full","lines":1}},"bag2":{"node":"2.sd","mirrored":false,"lock":12,"order_as_drawn":"LSOTJIZ","conditions_met":[],"condition_met":null,"handedness_matches_bag1":true,"garbage_rows_stripped":0},"pc":null,"snapshots":[],"bag2_near":null,"deepest":"2.sd","deepest_lock":12,"verified":true}
+  {"session":"2026-11-27","file":"replay-2026-11-27-01.ttrm","round_index0":9,"match":1,"round":10,"player":"yachi","verified_to":71,"bag1":{"node":"bag1.pc","mirrored":false,"lock":6,"matched_variants":["bag1.left @6"],"spin":{"node":"bag1.pc","piece":"T","spin":"full","lines":1}},"bag2":{"node":"2.sd","mirrored":false,"lock":12,"order_as_drawn":"LSOTJIZ","conditions_met":[],"condition_met":null,"handedness_matches_bag1":true,"garbage_rows_stripped":0},"pc":null,"snapshots":[],"bag2_near":null,"deepest":"2.sd","deepest_lock":12,"verified":true},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":4,"match":3,"round":5,"player":"yachi","verified_to":23,"bag1":{"node":"bag1.pc","mirrored":false,"lock":6,"matched_variants":["bag1.left @6"],"spin":{"node":"bag1.pc","piece":"T","spin":"full","lines":1}},"bag2":{"node":null,"mirrored":null,"lock":12,"order_as_drawn":"LZJTSOI","conditions_met":[],"condition_met":null,"handedness_matches_bag1":null,"garbage_rows_stripped":0},"pc":null,"snapshots":[],"bag2_near":{"kind":"near","groups":["2.sd"],"mirrored":false,"lock":12,"cells":4,"extra":"JL","missing":"J"},"deepest":"bag1.pc","deepest_lock":6,"verified":true}
  ]
 }

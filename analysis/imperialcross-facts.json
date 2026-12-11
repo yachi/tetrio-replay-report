@@ -158,6 +158,11 @@
     "session": "2026-11-27",
     "replays_md5": "f57553058f05ceecbaa81262cda01321",
     "replay_facts_md5": "00fceb533e90f820afd4ddfde3c63c23"
+   },
+   {
+    "session": "2026-12-11",
+    "replays_md5": "924a2e1961c9a7e8e9618acbd92a7c95",
+    "replay_facts_md5": "777a22cf0efe3b6b35e3955b864f5503"
    }
   ],
   "transcription_md5": "c09b74c1486f7b88f3e9a29f5a95e1a0",
@@ -192,7 +197,8 @@
   "2026-11-24",
   "2026-11-25",
   "2026-11-26",
-  "2026-11-27"
+  "2026-11-27",
+  "2026-12-11"
  ],
  "window_pieces": 21,
  "window_rule": "0-based lock index <= 21 is in_opener (emit-opener-facts.ts's convention; emit-attack-facts.ts counts from 1)",
@@ -200,24 +206,24 @@
  "denominators": {
   "pinglamb": {
    "TSD": {
-    "all": 8249,
-    "in_opener": 1601,
-    "mid_game": 6648
+    "all": 8452,
+    "in_opener": 1638,
+    "mid_game": 6814
    },
    "TSS": {
-    "all": 933,
-    "in_opener": 130,
-    "mid_game": 803
+    "all": 961,
+    "in_opener": 136,
+    "mid_game": 825
    },
    "TST": {
-    "all": 2153,
-    "in_opener": 2102,
-    "mid_game": 51
+    "all": 2209,
+    "in_opener": 2157,
+    "mid_game": 52
    },
    "mini_TSS": {
-    "all": 511,
-    "in_opener": 18,
-    "mid_game": 493
+    "all": 519,
+    "in_opener": 19,
+    "mid_game": 500
    },
    "mini_TSD": {
     "all": 0,
@@ -226,28 +232,28 @@
    },
    "other_scored": 0,
    "recon_disagreed": 0,
-   "unscored_past_prefix": 1047
+   "unscored_past_prefix": 1074
   },
   "yachi": {
    "TSD": {
-    "all": 7520,
-    "in_opener": 1880,
-    "mid_game": 5640
+    "all": 7713,
+    "in_opener": 1920,
+    "mid_game": 5793
    },
    "TSS": {
-    "all": 1586,
-    "in_opener": 365,
-    "mid_game": 1221
+    "all": 1615,
+    "in_opener": 373,
+    "mid_game": 1242
    },
    "TST": {
-    "all": 1343,
-    "in_opener": 1268,
-    "mid_game": 75
+    "all": 1382,
+    "in_opener": 1306,
+    "mid_game": 76
    },
    "mini_TSS": {
-    "all": 143,
+    "all": 144,
     "in_opener": 18,
-    "mid_game": 125
+    "mid_game": 126
    },
    "mini_TSD": {
     "all": 0,
@@ -256,15 +262,15 @@
    },
    "other_scored": 0,
    "recon_disagreed": 0,
-   "unscored_past_prefix": 740
+   "unscored_past_prefix": 768
   }
  },
  "check": {
-  "tspin_clears_scored": 22438,
-  "reconstruction_agreed": 22438,
+  "tspin_clears_scored": 22995,
+  "reconstruction_agreed": 22995,
   "reconstruction_disagreed": 0,
-  "rowmap_steps": 398979,
-  "rowmap_unverified": 35,
+  "rowmap_steps": 410061,
+  "rowmap_unverified": 37,
   "by_session": {
    "2026-07-22": {
     "tspin_clears": 795,
@@ -497,6 +503,14 @@
      "pinglamb": 317,
      "yachi": 357
     }
+   },
+   "2026-12-11": {
+    "tspin_clears": 557,
+    "reconstruction_disagreed": 0,
+    "players": {
+     "pinglamb": 295,
+     "yachi": 262
+    }
    }
   }
  },
@@ -567,8 +581,8 @@
      }
     },
     "orientation_baseline": {
-     "pinglamb": 72,
-     "yachi": 108
+     "pinglamb": 73,
+     "yachi": 112
     }
    }
   }

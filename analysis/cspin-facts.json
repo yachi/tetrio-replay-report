@@ -158,6 +158,11 @@
     "session": "2026-11-27",
     "replays_md5": "f57553058f05ceecbaa81262cda01321",
     "replay_facts_md5": "00fceb533e90f820afd4ddfde3c63c23"
+   },
+   {
+    "session": "2026-12-11",
+    "replays_md5": "924a2e1961c9a7e8e9618acbd92a7c95",
+    "replay_facts_md5": "777a22cf0efe3b6b35e3955b864f5503"
    }
   ],
   "transcription_md5": "a612990ea8f724c57f00881ee198e8be",
@@ -192,7 +197,8 @@
   "2026-11-24",
   "2026-11-25",
   "2026-11-26",
-  "2026-11-27"
+  "2026-11-27",
+  "2026-12-11"
  ],
  "window_pieces": 21,
  "window_rule": "0-based lock index <= 21 is in_opener (emit-opener-facts.ts's convention; emit-attack-facts.ts counts from 1)",
@@ -200,24 +206,24 @@
  "denominators": {
   "pinglamb": {
    "TST": {
-    "all": 2153,
-    "in_opener": 2102,
-    "mid_game": 51
+    "all": 2209,
+    "in_opener": 2157,
+    "mid_game": 52
    },
    "TSS": {
-    "all": 933,
-    "in_opener": 130,
-    "mid_game": 803
+    "all": 961,
+    "in_opener": 136,
+    "mid_game": 825
    },
    "TSD": {
-    "all": 8249,
-    "in_opener": 1601,
-    "mid_game": 6648
+    "all": 8452,
+    "in_opener": 1638,
+    "mid_game": 6814
    },
    "mini_TSS": {
-    "all": 511,
-    "in_opener": 18,
-    "mid_game": 493
+    "all": 519,
+    "in_opener": 19,
+    "mid_game": 500
    },
    "mini_TSD": {
     "all": 0,
@@ -226,28 +232,28 @@
    },
    "other_scored": 0,
    "recon_disagreed": 0,
-   "unscored_past_prefix": 1047
+   "unscored_past_prefix": 1074
   },
   "yachi": {
    "TST": {
-    "all": 1343,
-    "in_opener": 1268,
-    "mid_game": 75
+    "all": 1382,
+    "in_opener": 1306,
+    "mid_game": 76
    },
    "TSS": {
-    "all": 1586,
-    "in_opener": 365,
-    "mid_game": 1221
+    "all": 1615,
+    "in_opener": 373,
+    "mid_game": 1242
    },
    "TSD": {
-    "all": 7520,
-    "in_opener": 1880,
-    "mid_game": 5640
+    "all": 7713,
+    "in_opener": 1920,
+    "mid_game": 5793
    },
    "mini_TSS": {
-    "all": 143,
+    "all": 144,
     "in_opener": 18,
-    "mid_game": 125
+    "mid_game": 126
    },
    "mini_TSD": {
     "all": 0,
@@ -256,15 +262,15 @@
    },
    "other_scored": 0,
    "recon_disagreed": 0,
-   "unscored_past_prefix": 740
+   "unscored_past_prefix": 768
   }
  },
  "check": {
-  "tspin_clears_scored": 22438,
-  "reconstruction_agreed": 22438,
+  "tspin_clears_scored": 22995,
+  "reconstruction_agreed": 22995,
   "reconstruction_disagreed": 0,
-  "rowmap_steps": 398979,
-  "rowmap_unverified": 35,
+  "rowmap_steps": 410061,
+  "rowmap_unverified": 37,
   "by_session": {
    "2026-07-22": {
     "tspin_clears": 795,
@@ -497,6 +503,14 @@
      "pinglamb": 317,
      "yachi": 357
     }
+   },
+   "2026-12-11": {
+    "tspin_clears": 557,
+    "reconstruction_disagreed": 0,
+    "players": {
+     "pinglamb": 295,
+     "yachi": 262
+    }
    }
   }
  },
@@ -504,40 +518,40 @@
   "cspin": {
    "hits_by_player": {
     "pinglamb": {
-     "all": 1854,
-     "in_opener": 1846,
+     "all": 1901,
+     "in_opener": 1893,
      "mid_game": 8,
-     "mirrored": 1483,
+     "mirrored": 1527,
      "garbage_in_window": 6
     },
     "yachi": {
-     "all": 1269,
-     "in_opener": 1258,
-     "mid_game": 11,
-     "mirrored": 664,
-     "garbage_in_window": 9
+     "all": 1308,
+     "in_opener": 1296,
+     "mid_game": 12,
+     "mirrored": 687,
+     "garbage_in_window": 10
     }
    },
    "followup_by_player": {
     "pinglamb": {
-     "fired": 1226,
+     "fired": 1254,
      "not_fired": {
-      "next_t_elsewhere": 462,
-      "past_verified": 40,
+      "next_t_elsewhere": 474,
+      "past_verified": 42,
       "round_ended": 7,
       "slot_filled_before_t": 18,
-      "t_in_slot_not_tsd": 101
+      "t_in_slot_not_tsd": 106
      }
     },
     "yachi": {
-     "fired": 1003,
+     "fired": 1033,
      "not_fired": {
-      "next_t_elsewhere": 185,
-      "past_verified": 15,
+      "next_t_elsewhere": 187,
+      "past_verified": 16,
       "round_ended": 2,
       "rowmap_unverified": 1,
       "slot_filled_before_t": 25,
-      "t_in_slot_not_tsd": 38
+      "t_in_slot_not_tsd": 44
      }
     }
    },
@@ -562,21 +576,21 @@
     },
     "ablation": {
      "no_must_empty": {
-      "pinglamb": 1878,
-      "yachi": 1297
+      "pinglamb": 1925,
+      "yachi": 1336
      },
      "no_roof": {
-      "pinglamb": 1854,
-      "yachi": 1269
+      "pinglamb": 1901,
+      "yachi": 1308
      },
      "t_overlap": {
-      "pinglamb": 1854,
-      "yachi": 1269
+      "pinglamb": 1901,
+      "yachi": 1308
      }
     },
     "orientation_baseline": {
-     "pinglamb": 2153,
-     "yachi": 1343
+     "pinglamb": 2209,
+     "yachi": 1382
     }
    }
   }
@@ -596,16 +610,16 @@
    "pinglamb": {
     "qualified": 7,
     "not_qualified": {
-     "dpc": 294,
+     "dpc": 302,
      "fragment": 1,
-     "in_opener": 1846
+     "in_opener": 1893
     }
    },
    "yachi": {
-    "qualified": 11,
+    "qualified": 12,
     "not_qualified": {
-     "dpc": 166,
-     "in_opener": 1258
+     "dpc": 172,
+     "in_opener": 1296
     }
    }
   }
@@ -3734,7 +3748,93 @@
    "2026-11-27 m5r9 pinglamb lock 13 (mirrored)",
    "2026-11-27 m5r9 yachi lock 13 (mirrored)",
    "2026-11-27 m5r10 pinglamb lock 13 (mirrored)",
-   "2026-11-27 m5r10 yachi lock 13 (mirrored)"
+   "2026-11-27 m5r10 yachi lock 13 (mirrored)",
+   "2026-12-11 m1r1 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m1r2 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m1r2 yachi lock 13",
+   "2026-12-11 m1r3 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m1r3 yachi lock 13",
+   "2026-12-11 m1r4 pinglamb lock 14 (mirrored)",
+   "2026-12-11 m1r4 yachi lock 13",
+   "2026-12-11 m1r5 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m1r5 yachi lock 13",
+   "2026-12-11 m1r6 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m1r6 yachi lock 12",
+   "2026-12-11 m1r7 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m1r7 yachi lock 13",
+   "2026-12-11 m1r8 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m1r8 yachi lock 13 (mirrored)",
+   "2026-12-11 m1r9 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m1r9 yachi lock 13",
+   "2026-12-11 m1r11 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m1r12 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m1r13 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m1r13 yachi lock 13 (mirrored)",
+   "2026-12-11 m2r1 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m2r1 yachi lock 13",
+   "2026-12-11 m2r2 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m2r2 yachi lock 14 (mirrored)",
+   "2026-12-11 m2r3 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m2r3 yachi lock 12",
+   "2026-12-11 m2r4 pinglamb lock 14 (mirrored)",
+   "2026-12-11 m2r4 yachi lock 13 (mirrored)",
+   "2026-12-11 m2r5 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m2r6 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m2r6 yachi lock 13",
+   "2026-12-11 m2r7 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m2r7 yachi lock 13 (mirrored)",
+   "2026-12-11 m2r8 pinglamb lock 15 (mirrored)",
+   "2026-12-11 m2r8 yachi lock 13",
+   "2026-12-11 m2r9 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m2r9 yachi lock 15 (mirrored)",
+   "2026-12-11 m3r1 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m3r1 yachi lock 13 (mirrored)",
+   "2026-12-11 m3r2 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m3r2 yachi lock 13 (mirrored)",
+   "2026-12-11 m3r3 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m3r4 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m3r4 yachi lock 13 (mirrored)",
+   "2026-12-11 m3r6 pinglamb lock 14",
+   "2026-12-11 m3r7 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m3r7 yachi lock 14",
+   "2026-12-11 m3r8 yachi lock 13 (mirrored)",
+   "2026-12-11 m3r9 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m3r9 yachi lock 13 (mirrored)",
+   "2026-12-11 m3r10 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m3r10 yachi lock 13",
+   "2026-12-11 m3r11 yachi lock 13",
+   "2026-12-11 m3r12 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m3r12 yachi lock 18 (mirrored)",
+   "2026-12-11 m4r1 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m4r1 yachi lock 13 (mirrored)",
+   "2026-12-11 m4r1 yachi lock 171 (mirrored)",
+   "2026-12-11 m4r2 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m4r2 yachi lock 13 (mirrored)",
+   "2026-12-11 m4r3 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m4r3 yachi lock 13 (mirrored)",
+   "2026-12-11 m4r4 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m4r4 yachi lock 13 (mirrored)",
+   "2026-12-11 m4r5 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m4r5 yachi lock 13 (mirrored)",
+   "2026-12-11 m4r7 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m4r7 yachi lock 13 (mirrored)",
+   "2026-12-11 m4r9 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m4r9 yachi lock 12 (mirrored)",
+   "2026-12-11 m4r10 yachi lock 13",
+   "2026-12-11 m4r11 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m4r11 yachi lock 13",
+   "2026-12-11 m4r12 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m5r1 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m5r2 pinglamb lock 12 (mirrored)",
+   "2026-12-11 m5r2 yachi lock 13 (mirrored)",
+   "2026-12-11 m5r3 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m5r3 yachi lock 13 (mirrored)",
+   "2026-12-11 m5r4 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m5r5 pinglamb lock 13",
+   "2026-12-11 m5r6 pinglamb lock 13 (mirrored)",
+   "2026-12-11 m5r7 pinglamb lock 14",
+   "2026-12-11 m5r7 yachi lock 13 (mirrored)",
+   "2026-12-11 m5r8 pinglamb lock 13 (mirrored)"
   ],
   "followup_not_fired": [
    "2026-07-22 m1r1 pinglamb lock 13 (next_t_elsewhere at lock 19)",
@@ -4630,7 +4730,35 @@
    "2026-11-27 m5r4 pinglamb lock 13 (t_in_slot_not_tsd at lock 14)",
    "2026-11-27 m5r5 yachi lock 13 (next_t_elsewhere at lock 17)",
    "2026-11-27 m5r9 pinglamb lock 13 (next_t_elsewhere at lock 20)",
-   "2026-11-27 m5r10 yachi lock 13 (next_t_elsewhere at lock 14)"
+   "2026-11-27 m5r10 yachi lock 13 (next_t_elsewhere at lock 14)",
+   "2026-12-11 m1r1 pinglamb lock 13 (next_t_elsewhere at lock 19)",
+   "2026-12-11 m1r2 pinglamb lock 13 (next_t_elsewhere at lock 19)",
+   "2026-12-11 m1r3 pinglamb lock 13 (past_verified at lock 21)",
+   "2026-12-11 m1r5 pinglamb lock 13 (t_in_slot_not_tsd at lock 14)",
+   "2026-12-11 m1r5 yachi lock 13 (t_in_slot_not_tsd at lock 14)",
+   "2026-12-11 m1r6 pinglamb lock 13 (next_t_elsewhere at lock 20)",
+   "2026-12-11 m1r6 yachi lock 12 (next_t_elsewhere at lock 20)",
+   "2026-12-11 m1r9 pinglamb lock 13 (next_t_elsewhere at lock 19)",
+   "2026-12-11 m1r12 pinglamb lock 13 (next_t_elsewhere at lock 20)",
+   "2026-12-11 m2r1 pinglamb lock 13 (next_t_elsewhere at lock 20)",
+   "2026-12-11 m2r1 yachi lock 13 (past_verified at lock 19)",
+   "2026-12-11 m2r3 yachi lock 12 (t_in_slot_not_tsd at lock 16)",
+   "2026-12-11 m2r4 yachi lock 13 (t_in_slot_not_tsd at lock 19)",
+   "2026-12-11 m2r7 pinglamb lock 13 (next_t_elsewhere at lock 20)",
+   "2026-12-11 m2r8 yachi lock 13 (t_in_slot_not_tsd at lock 19)",
+   "2026-12-11 m3r4 pinglamb lock 13 (t_in_slot_not_tsd at lock 16)",
+   "2026-12-11 m3r9 pinglamb lock 13 (t_in_slot_not_tsd at lock 14)",
+   "2026-12-11 m3r9 yachi lock 13 (t_in_slot_not_tsd at lock 14)",
+   "2026-12-11 m3r10 pinglamb lock 13 (t_in_slot_not_tsd at lock 14)",
+   "2026-12-11 m4r2 pinglamb lock 13 (next_t_elsewhere at lock 19)",
+   "2026-12-11 m4r3 pinglamb lock 13 (past_verified at lock 18)",
+   "2026-12-11 m4r5 pinglamb lock 13 (next_t_elsewhere at lock 20)",
+   "2026-12-11 m4r5 yachi lock 13 (next_t_elsewhere at lock 18)",
+   "2026-12-11 m4r9 yachi lock 12 (t_in_slot_not_tsd at lock 14)",
+   "2026-12-11 m5r1 pinglamb lock 13 (next_t_elsewhere at lock 20)",
+   "2026-12-11 m5r4 pinglamb lock 13 (t_in_slot_not_tsd at lock 14)",
+   "2026-12-11 m5r6 pinglamb lock 13 (next_t_elsewhere at lock 21)",
+   "2026-12-11 m5r7 pinglamb lock 14 (next_t_elsewhere at lock 21)"
   ],
   "garbage_in_window": [
    "2026-08-25 m7r3 yachi lock 97",
@@ -4647,7 +4775,8 @@
    "2026-11-24 m5r1 yachi lock 42",
    "2026-11-26 m2r7 yachi lock 74",
    "2026-11-27 m1r13 yachi lock 120",
-   "2026-11-27 m4r5 pinglamb lock 25"
+   "2026-11-27 m4r5 pinglamb lock 25",
+   "2026-12-11 m4r1 yachi lock 171"
   ],
   "cspin_in_opener": [
    "2026-07-22 m1r1 pinglamb lock 13",
@@ -7753,7 +7882,92 @@
    "2026-11-27 m5r9 pinglamb lock 13",
    "2026-11-27 m5r9 yachi lock 13",
    "2026-11-27 m5r10 pinglamb lock 13",
-   "2026-11-27 m5r10 yachi lock 13"
+   "2026-11-27 m5r10 yachi lock 13",
+   "2026-12-11 m1r1 pinglamb lock 13",
+   "2026-12-11 m1r2 pinglamb lock 13",
+   "2026-12-11 m1r2 yachi lock 13",
+   "2026-12-11 m1r3 pinglamb lock 13",
+   "2026-12-11 m1r3 yachi lock 13",
+   "2026-12-11 m1r4 pinglamb lock 14",
+   "2026-12-11 m1r4 yachi lock 13",
+   "2026-12-11 m1r5 pinglamb lock 13",
+   "2026-12-11 m1r5 yachi lock 13",
+   "2026-12-11 m1r6 pinglamb lock 13",
+   "2026-12-11 m1r6 yachi lock 12",
+   "2026-12-11 m1r7 pinglamb lock 13",
+   "2026-12-11 m1r7 yachi lock 13",
+   "2026-12-11 m1r8 pinglamb lock 13",
+   "2026-12-11 m1r8 yachi lock 13",
+   "2026-12-11 m1r9 pinglamb lock 13",
+   "2026-12-11 m1r9 yachi lock 13",
+   "2026-12-11 m1r11 pinglamb lock 13",
+   "2026-12-11 m1r12 pinglamb lock 13",
+   "2026-12-11 m1r13 pinglamb lock 13",
+   "2026-12-11 m1r13 yachi lock 13",
+   "2026-12-11 m2r1 pinglamb lock 13",
+   "2026-12-11 m2r1 yachi lock 13",
+   "2026-12-11 m2r2 pinglamb lock 13",
+   "2026-12-11 m2r2 yachi lock 14",
+   "2026-12-11 m2r3 pinglamb lock 13",
+   "2026-12-11 m2r3 yachi lock 12",
+   "2026-12-11 m2r4 pinglamb lock 14",
+   "2026-12-11 m2r4 yachi lock 13",
+   "2026-12-11 m2r5 pinglamb lock 13",
+   "2026-12-11 m2r6 pinglamb lock 13",
+   "2026-12-11 m2r6 yachi lock 13",
+   "2026-12-11 m2r7 pinglamb lock 13",
+   "2026-12-11 m2r7 yachi lock 13",
+   "2026-12-11 m2r8 pinglamb lock 15",
+   "2026-12-11 m2r8 yachi lock 13",
+   "2026-12-11 m2r9 pinglamb lock 13",
+   "2026-12-11 m2r9 yachi lock 15",
+   "2026-12-11 m3r1 pinglamb lock 13",
+   "2026-12-11 m3r1 yachi lock 13",
+   "2026-12-11 m3r2 pinglamb lock 13",
+   "2026-12-11 m3r2 yachi lock 13",
+   "2026-12-11 m3r3 pinglamb lock 13",
+   "2026-12-11 m3r4 pinglamb lock 13",
+   "2026-12-11 m3r4 yachi lock 13",
+   "2026-12-11 m3r6 pinglamb lock 14",
+   "2026-12-11 m3r7 pinglamb lock 13",
+   "2026-12-11 m3r7 yachi lock 14",
+   "2026-12-11 m3r8 yachi lock 13",
+   "2026-12-11 m3r9 pinglamb lock 13",
+   "2026-12-11 m3r9 yachi lock 13",
+   "2026-12-11 m3r10 pinglamb lock 13",
+   "2026-12-11 m3r10 yachi lock 13",
+   "2026-12-11 m3r11 yachi lock 13",
+   "2026-12-11 m3r12 pinglamb lock 13",
+   "2026-12-11 m3r12 yachi lock 18",
+   "2026-12-11 m4r1 pinglamb lock 13",
+   "2026-12-11 m4r1 yachi lock 13",
+   "2026-12-11 m4r2 pinglamb lock 13",
+   "2026-12-11 m4r2 yachi lock 13",
+   "2026-12-11 m4r3 pinglamb lock 13",
+   "2026-12-11 m4r3 yachi lock 13",
+   "2026-12-11 m4r4 pinglamb lock 13",
+   "2026-12-11 m4r4 yachi lock 13",
+   "2026-12-11 m4r5 pinglamb lock 13",
+   "2026-12-11 m4r5 yachi lock 13",
+   "2026-12-11 m4r7 pinglamb lock 13",
+   "2026-12-11 m4r7 yachi lock 13",
+   "2026-12-11 m4r9 pinglamb lock 13",
+   "2026-12-11 m4r9 yachi lock 12",
+   "2026-12-11 m4r10 yachi lock 13",
+   "2026-12-11 m4r11 pinglamb lock 13",
+   "2026-12-11 m4r11 yachi lock 13",
+   "2026-12-11 m4r12 pinglamb lock 13",
+   "2026-12-11 m5r1 pinglamb lock 13",
+   "2026-12-11 m5r2 pinglamb lock 12",
+   "2026-12-11 m5r2 yachi lock 13",
+   "2026-12-11 m5r3 pinglamb lock 13",
+   "2026-12-11 m5r3 yachi lock 13",
+   "2026-12-11 m5r4 pinglamb lock 13",
+   "2026-12-11 m5r5 pinglamb lock 13",
+   "2026-12-11 m5r6 pinglamb lock 13",
+   "2026-12-11 m5r7 pinglamb lock 14",
+   "2026-12-11 m5r7 yachi lock 13",
+   "2026-12-11 m5r8 pinglamb lock 13"
   ],
   "qualified_hits": [
    "2026-07-22 m6r6 yachi lock 26",
@@ -7773,7 +7987,8 @@
    "2026-11-24 m5r1 yachi lock 42",
    "2026-11-26 m2r7 yachi lock 74",
    "2026-11-27 m1r13 yachi lock 120",
-   "2026-11-27 m4r5 pinglamb lock 25"
+   "2026-11-27 m4r5 pinglamb lock 25",
+   "2026-12-11 m4r1 yachi lock 171"
   ],
   "not_qualified": [
    "2026-07-22 m1r1 pinglamb lock 13 (in_opener)",
@@ -10880,7 +11095,92 @@
    "2026-11-27 m5r9 pinglamb lock 13 (in_opener)",
    "2026-11-27 m5r9 yachi lock 13 (in_opener)",
    "2026-11-27 m5r10 pinglamb lock 13 (dpc, in_opener)",
-   "2026-11-27 m5r10 yachi lock 13 (in_opener)"
+   "2026-11-27 m5r10 yachi lock 13 (in_opener)",
+   "2026-12-11 m1r1 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m1r2 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m1r2 yachi lock 13 (in_opener)",
+   "2026-12-11 m1r3 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m1r3 yachi lock 13 (in_opener)",
+   "2026-12-11 m1r4 pinglamb lock 14 (in_opener)",
+   "2026-12-11 m1r4 yachi lock 13 (in_opener)",
+   "2026-12-11 m1r5 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m1r5 yachi lock 13 (in_opener)",
+   "2026-12-11 m1r6 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m1r6 yachi lock 12 (in_opener)",
+   "2026-12-11 m1r7 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m1r7 yachi lock 13 (in_opener)",
+   "2026-12-11 m1r8 pinglamb lock 13 (dpc, in_opener)",
+   "2026-12-11 m1r8 yachi lock 13 (dpc, in_opener)",
+   "2026-12-11 m1r9 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m1r9 yachi lock 13 (in_opener)",
+   "2026-12-11 m1r11 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m1r12 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m1r13 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m1r13 yachi lock 13 (in_opener)",
+   "2026-12-11 m2r1 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m2r1 yachi lock 13 (dpc, in_opener)",
+   "2026-12-11 m2r2 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m2r2 yachi lock 14 (in_opener)",
+   "2026-12-11 m2r3 pinglamb lock 13 (dpc, in_opener)",
+   "2026-12-11 m2r3 yachi lock 12 (in_opener)",
+   "2026-12-11 m2r4 pinglamb lock 14 (in_opener)",
+   "2026-12-11 m2r4 yachi lock 13 (dpc, in_opener)",
+   "2026-12-11 m2r5 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m2r6 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m2r6 yachi lock 13 (in_opener)",
+   "2026-12-11 m2r7 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m2r7 yachi lock 13 (in_opener)",
+   "2026-12-11 m2r8 pinglamb lock 15 (in_opener)",
+   "2026-12-11 m2r8 yachi lock 13 (dpc, in_opener)",
+   "2026-12-11 m2r9 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m2r9 yachi lock 15 (in_opener)",
+   "2026-12-11 m3r1 pinglamb lock 13 (dpc, in_opener)",
+   "2026-12-11 m3r1 yachi lock 13 (in_opener)",
+   "2026-12-11 m3r2 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m3r2 yachi lock 13 (in_opener)",
+   "2026-12-11 m3r3 pinglamb lock 13 (dpc, in_opener)",
+   "2026-12-11 m3r4 pinglamb lock 13 (dpc, in_opener)",
+   "2026-12-11 m3r4 yachi lock 13 (in_opener)",
+   "2026-12-11 m3r6 pinglamb lock 14 (in_opener)",
+   "2026-12-11 m3r7 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m3r7 yachi lock 14 (in_opener)",
+   "2026-12-11 m3r8 yachi lock 13 (in_opener)",
+   "2026-12-11 m3r9 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m3r9 yachi lock 13 (in_opener)",
+   "2026-12-11 m3r10 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m3r10 yachi lock 13 (in_opener)",
+   "2026-12-11 m3r11 yachi lock 13 (in_opener)",
+   "2026-12-11 m3r12 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m3r12 yachi lock 18 (in_opener)",
+   "2026-12-11 m4r1 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m4r1 yachi lock 13 (in_opener)",
+   "2026-12-11 m4r2 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m4r2 yachi lock 13 (in_opener)",
+   "2026-12-11 m4r3 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m4r3 yachi lock 13 (in_opener)",
+   "2026-12-11 m4r4 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m4r4 yachi lock 13 (in_opener)",
+   "2026-12-11 m4r5 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m4r5 yachi lock 13 (in_opener)",
+   "2026-12-11 m4r7 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m4r7 yachi lock 13 (in_opener)",
+   "2026-12-11 m4r9 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m4r9 yachi lock 12 (in_opener)",
+   "2026-12-11 m4r10 yachi lock 13 (dpc, in_opener)",
+   "2026-12-11 m4r11 pinglamb lock 13 (dpc, in_opener)",
+   "2026-12-11 m4r11 yachi lock 13 (dpc, in_opener)",
+   "2026-12-11 m4r12 pinglamb lock 13 (dpc, in_opener)",
+   "2026-12-11 m5r1 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m5r2 pinglamb lock 12 (in_opener)",
+   "2026-12-11 m5r2 yachi lock 13 (in_opener)",
+   "2026-12-11 m5r3 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m5r3 yachi lock 13 (in_opener)",
+   "2026-12-11 m5r4 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m5r5 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m5r6 pinglamb lock 13 (in_opener)",
+   "2026-12-11 m5r7 pinglamb lock 14 (in_opener)",
+   "2026-12-11 m5r7 yachi lock 13 (in_opener)",
+   "2026-12-11 m5r8 pinglamb lock 13 (dpc, in_opener)"
   ],
   "window_off_board": [
    "2026-08-14 m3r4 yachi lock 18",
@@ -10893,7 +11193,9 @@
    "2026-10-22 m2r7 yachi lock 19",
    "2026-11-01 m18r6 yachi lock 37",
    "2026-11-05 m4r4 pinglamb lock 21",
-   "2026-11-25 m1r11 pinglamb lock 118"
+   "2026-11-25 m1r11 pinglamb lock 118",
+   "2026-12-11 m3r7 pinglamb lock 22",
+   "2026-12-11 m3r9 pinglamb lock 21"
   ],
   "recon_dropped_tsd": []
  },
@@ -14020,6 +14322,92 @@
   {"session":"2026-11-27","file":"replay-2026-11-27-05.ttrm","round_index0":8,"match":5,"round":9,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":141,"followup":{"lock":20,"fired":false,"reason":"next_t_elsewhere"},"qualifies":false,"not_qualified":["in_opener"]},
   {"session":"2026-11-27","file":"replay-2026-11-27-05.ttrm","round_index0":8,"match":5,"round":9,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":158,"followup":{"lock":19,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
   {"session":"2026-11-27","file":"replay-2026-11-27-05.ttrm","round_index0":9,"match":5,"round":10,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":14,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["dpc","in_opener"]},
-  {"session":"2026-11-27","file":"replay-2026-11-27-05.ttrm","round_index0":9,"match":5,"round":10,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":312,"followup":{"lock":14,"fired":false,"reason":"next_t_elsewhere"},"qualifies":false,"not_qualified":["in_opener"]}
+  {"session":"2026-11-27","file":"replay-2026-11-27-05.ttrm","round_index0":9,"match":5,"round":10,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":312,"followup":{"lock":14,"fired":false,"reason":"next_t_elsewhere"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":0,"match":1,"round":1,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","SS.Z","S..J","SS.J","S.II"],"verified_to":273,"followup":{"lock":19,"fired":false,"reason":"next_t_elsewhere"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":1,"match":1,"round":2,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":82,"followup":{"lock":19,"fired":false,"reason":"next_t_elsewhere"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":1,"match":1,"round":2,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["OO..","L...","S.JJ","L..T","L.TT","LL.T"],"verified_to":103,"followup":{"lock":20,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":2,"match":1,"round":3,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":13,"followup":{"lock":21,"fired":false,"reason":"past_verified"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":2,"match":1,"round":3,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["OO..","L...","S.JJ","L..T","L.TT","LL.T"],"verified_to":143,"followup":{"lock":16,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":3,"match":1,"round":4,"player":"pinglamb","variant":"cspin","lock":14,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":87,"followup":{"lock":15,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":3,"match":1,"round":4,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["OO..","L...","S.JJ","L..T","L.TT","LL.T"],"verified_to":101,"followup":{"lock":15,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":4,"match":1,"round":5,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":46,"followup":{"lock":14,"fired":false,"reason":"t_in_slot_not_tsd"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":4,"match":1,"round":5,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["SS..","S...","S.JJ","L..T","L.TT","LL.T"],"verified_to":46,"followup":{"lock":14,"fired":false,"reason":"t_in_slot_not_tsd"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":5,"match":1,"round":6,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":130,"followup":{"lock":20,"fired":false,"reason":"next_t_elsewhere"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":5,"match":1,"round":6,"player":"yachi","variant":"cspin","lock":12,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["II..","L...","S.JJ","L..T","L.TT","LL.T"],"verified_to":157,"followup":{"lock":20,"fired":false,"reason":"next_t_elsewhere"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":6,"match":1,"round":7,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":72,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":6,"match":1,"round":7,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["OO..","S...","S.LL","S..T","S.TT","JJ.T"],"verified_to":91,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":7,"match":1,"round":8,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":87,"followup":{"lock":15,"fired":true,"reason":null},"qualifies":false,"not_qualified":["dpc","in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":7,"match":1,"round":8,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":15,"followup":{"lock":15,"fired":true,"reason":null},"qualifies":false,"not_qualified":["dpc","in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":8,"match":1,"round":9,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":50,"followup":{"lock":19,"fired":false,"reason":"next_t_elsewhere"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":8,"match":1,"round":9,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["OO..","L...","S.JJ","L..T","L.TT","LL.T"],"verified_to":47,"followup":{"lock":16,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":10,"match":1,"round":11,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":42,"followup":{"lock":16,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":11,"match":1,"round":12,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":32,"followup":{"lock":20,"fired":false,"reason":"next_t_elsewhere"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":12,"match":1,"round":13,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":121,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-01.ttrm","round_index0":12,"match":1,"round":13,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":140,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-02.ttrm","round_index0":0,"match":2,"round":1,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":36,"followup":{"lock":20,"fired":false,"reason":"next_t_elsewhere"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-02.ttrm","round_index0":0,"match":2,"round":1,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["OO..","L...","S.JJ","L..T","L.TT","LL.T"],"verified_to":18,"followup":{"lock":19,"fired":false,"reason":"past_verified"},"qualifies":false,"not_qualified":["dpc","in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-02.ttrm","round_index0":1,"match":2,"round":2,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":19,"followup":{"lock":17,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-02.ttrm","round_index0":1,"match":2,"round":2,"player":"yachi","variant":"cspin","lock":14,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..JJ","...Z","JJ.Z","T..Z","TT.Z","T.LL"],"verified_to":30,"followup":{"lock":19,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-02.ttrm","round_index0":2,"match":2,"round":3,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":14,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["dpc","in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-02.ttrm","round_index0":2,"match":2,"round":3,"player":"yachi","variant":"cspin","lock":12,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["OO..","L...","S.JJ","L..T","L.TT","LL.T"],"verified_to":187,"followup":{"lock":16,"fired":false,"reason":"t_in_slot_not_tsd"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-02.ttrm","round_index0":3,"match":2,"round":4,"player":"pinglamb","variant":"cspin","lock":14,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":28,"followup":{"lock":19,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-02.ttrm","round_index0":3,"match":2,"round":4,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":19,"followup":{"lock":19,"fired":false,"reason":"t_in_slot_not_tsd"},"qualifies":false,"not_qualified":["dpc","in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-02.ttrm","round_index0":4,"match":2,"round":5,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":30,"followup":{"lock":17,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-02.ttrm","round_index0":5,"match":2,"round":6,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..LO","...O","SS.Z","S..J","SS.J","S.II"],"verified_to":81,"followup":{"lock":18,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-02.ttrm","round_index0":5,"match":2,"round":6,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["OO..","L...","S.JJ","L..T","L.TT","LL.T"],"verified_to":103,"followup":{"lock":18,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-02.ttrm","round_index0":6,"match":2,"round":7,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","SS.Z","S..J","SS.J","S.II"],"verified_to":212,"followup":{"lock":20,"fired":false,"reason":"next_t_elsewhere"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-02.ttrm","round_index0":6,"match":2,"round":7,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...Z","JJ.Z","T..Z","TT.Z","T.LL"],"verified_to":213,"followup":{"lock":16,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-02.ttrm","round_index0":7,"match":2,"round":8,"player":"pinglamb","variant":"cspin","lock":15,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZO","...O","LL.Z","T..J","TT.J","T.JJ"],"verified_to":69,"followup":{"lock":19,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-02.ttrm","round_index0":7,"match":2,"round":8,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["OO..","S...","S.LL","S..T","S.TT","JJ.T"],"verified_to":97,"followup":{"lock":19,"fired":false,"reason":"t_in_slot_not_tsd"},"qualifies":false,"not_qualified":["dpc","in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-02.ttrm","round_index0":8,"match":2,"round":9,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":73,"followup":{"lock":15,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-02.ttrm","round_index0":8,"match":2,"round":9,"player":"yachi","variant":"cspin","lock":15,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":75,"followup":{"lock":16,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":0,"match":3,"round":1,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":78,"followup":{"lock":17,"fired":true,"reason":null},"qualifies":false,"not_qualified":["dpc","in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":0,"match":3,"round":1,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...Z","JJ.Z","T..Z","TT.Z","T.LL"],"verified_to":99,"followup":{"lock":17,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":1,"match":3,"round":2,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":36,"followup":{"lock":16,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":1,"match":3,"round":2,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..II","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":46,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":2,"match":3,"round":3,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":19,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["dpc","in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":3,"match":3,"round":4,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":16,"followup":{"lock":16,"fired":false,"reason":"t_in_slot_not_tsd"},"qualifies":false,"not_qualified":["dpc","in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":3,"match":3,"round":4,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..II","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":257,"followup":{"lock":18,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":5,"match":3,"round":6,"player":"pinglamb","variant":"cspin","lock":14,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["SS..","S...","S.ZZ","L..Z","L.ZZ","II.Z"],"verified_to":71,"followup":{"lock":19,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":6,"match":3,"round":7,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":105,"followup":{"lock":16,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":6,"match":3,"round":7,"player":"yachi","variant":"cspin","lock":14,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["OO..","L...","S.JJ","L..T","L.TT","LL.T"],"verified_to":115,"followup":{"lock":18,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":7,"match":3,"round":8,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":71,"followup":{"lock":15,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":8,"match":3,"round":9,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":110,"followup":{"lock":14,"fired":false,"reason":"t_in_slot_not_tsd"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":8,"match":3,"round":9,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":110,"followup":{"lock":14,"fired":false,"reason":"t_in_slot_not_tsd"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":9,"match":3,"round":10,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":56,"followup":{"lock":14,"fired":false,"reason":"t_in_slot_not_tsd"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":9,"match":3,"round":10,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["OO..","S...","S.LL","S..T","S.TT","JJ.T"],"verified_to":76,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":10,"match":3,"round":11,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["OO..","S...","S.ZZ","S..Z","S.ZZ","JJ.Z"],"verified_to":222,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":11,"match":3,"round":12,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":36,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":11,"match":3,"round":12,"player":"yachi","variant":"cspin","lock":18,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..JJ","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":54,"followup":{"lock":25,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":0,"match":4,"round":1,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":324,"followup":{"lock":15,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":0,"match":4,"round":1,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..II","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":348,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":0,"match":4,"round":1,"player":"yachi","variant":"cspin","lock":171,"in_opener":false,"mirrored":true,"garbage_in_window":true,"window_letters":["..LL","...L","JJ.L","J..O","JT.O","G.GG"],"verified_to":348,"followup":{"lock":177,"fired":true,"reason":null},"qualifies":true,"not_qualified":[]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":1,"match":4,"round":2,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":56,"followup":{"lock":19,"fired":false,"reason":"next_t_elsewhere"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":1,"match":4,"round":2,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":51,"followup":{"lock":19,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":2,"match":4,"round":3,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":13,"followup":{"lock":18,"fired":false,"reason":"past_verified"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":2,"match":4,"round":3,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...Z","JJ.Z","T..Z","TT.Z","T.LL"],"verified_to":20,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":3,"match":4,"round":4,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":119,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":3,"match":4,"round":4,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..LL","...L","SS.L","S..Z","SS.Z","S.LL"],"verified_to":114,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":4,"match":4,"round":5,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":131,"followup":{"lock":20,"fired":false,"reason":"next_t_elsewhere"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":4,"match":4,"round":5,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":135,"followup":{"lock":18,"fired":false,"reason":"next_t_elsewhere"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":6,"match":4,"round":7,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":67,"followup":{"lock":16,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":6,"match":4,"round":7,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":81,"followup":{"lock":17,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":8,"match":4,"round":9,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":93,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":8,"match":4,"round":9,"player":"yachi","variant":"cspin","lock":12,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..SS","...S","LL.Z","T..J","TT.J","T.JJ"],"verified_to":118,"followup":{"lock":14,"fired":false,"reason":"t_in_slot_not_tsd"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":9,"match":4,"round":10,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["OO..","L...","S.JJ","L..T","L.TT","LL.T"],"verified_to":17,"followup":{"lock":17,"fired":true,"reason":null},"qualifies":false,"not_qualified":["dpc","in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":10,"match":4,"round":11,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":334,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["dpc","in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":10,"match":4,"round":11,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["OO..","L...","S.JJ","L..T","L.TT","LL.T"],"verified_to":14,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["dpc","in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-04.ttrm","round_index0":11,"match":4,"round":12,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":16,"followup":{"lock":16,"fired":true,"reason":null},"qualifies":false,"not_qualified":["dpc","in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-05.ttrm","round_index0":0,"match":5,"round":1,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":20,"followup":{"lock":20,"fired":false,"reason":"next_t_elsewhere"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-05.ttrm","round_index0":1,"match":5,"round":2,"player":"pinglamb","variant":"cspin","lock":12,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":43,"followup":{"lock":17,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-05.ttrm","round_index0":1,"match":5,"round":2,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...J","LL.Z","T..J","TT.J","T.JJ"],"verified_to":41,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-05.ttrm","round_index0":2,"match":5,"round":3,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","SS.Z","S..J","SS.J","S.II"],"verified_to":74,"followup":{"lock":16,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-05.ttrm","round_index0":2,"match":5,"round":3,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..OO","...Z","SS.Z","S..Z","SS.Z","S.LL"],"verified_to":64,"followup":{"lock":16,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-05.ttrm","round_index0":3,"match":5,"round":4,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","SS.Z","S..J","SS.J","S.II"],"verified_to":22,"followup":{"lock":14,"fired":false,"reason":"t_in_slot_not_tsd"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-05.ttrm","round_index0":4,"match":5,"round":5,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["SS..","S...","S.ZZ","L..Z","L.ZZ","II.Z"],"verified_to":27,"followup":{"lock":15,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-05.ttrm","round_index0":5,"match":5,"round":6,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","LL.Z","T..J","TT.J","T.JJ"],"verified_to":56,"followup":{"lock":21,"fired":false,"reason":"next_t_elsewhere"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-05.ttrm","round_index0":6,"match":5,"round":7,"player":"pinglamb","variant":"cspin","lock":14,"in_opener":true,"mirrored":false,"garbage_in_window":false,"window_letters":["SS..","S...","S.ZZ","L..Z","L.ZZ","II.Z"],"verified_to":229,"followup":{"lock":21,"fired":false,"reason":"next_t_elsewhere"},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-05.ttrm","round_index0":6,"match":5,"round":7,"player":"yachi","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..LL","...L","SS.L","S..Z","SS.Z","S.LL"],"verified_to":249,"followup":{"lock":18,"fired":true,"reason":null},"qualifies":false,"not_qualified":["in_opener"]},
+  {"session":"2026-12-11","file":"replay-2026-12-11-05.ttrm","round_index0":7,"match":5,"round":8,"player":"pinglamb","variant":"cspin","lock":13,"in_opener":true,"mirrored":true,"garbage_in_window":false,"window_letters":["..ZZ","...Z","SS.Z","S..J","SS.J","S.II"],"verified_to":14,"followup":{"lock":14,"fired":true,"reason":null},"qualifies":false,"not_qualified":["dpc","in_opener"]}
  ]
 }

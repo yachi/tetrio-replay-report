@@ -174,6 +174,11 @@
     "session": "2026-11-27",
     "replays_md5": "f57553058f05ceecbaa81262cda01321",
     "replay_facts_md5": "00fceb533e90f820afd4ddfde3c63c23"
+   },
+   {
+    "session": "2026-12-11",
+    "replays_md5": "924a2e1961c9a7e8e9618acbd92a7c95",
+    "replay_facts_md5": "777a22cf0efe3b6b35e3955b864f5503"
    }
   ],
   "routes_md5": "fda923c3a996a728d5fe469e9d68337f",
@@ -208,7 +213,8 @@
   "2026-11-24",
   "2026-11-25",
   "2026-11-26",
-  "2026-11-27"
+  "2026-11-27",
+  "2026-12-11"
  ],
  "outcomes": [
   "bag1.l_placed_elsewhere"
@@ -223,10 +229,10 @@
     "pinglamb": 0,
     "yachi": 0
    },
-   "opportunities": 3948,
+   "opportunities": 4052,
    "opportunities_by_player": {
-    "pinglamb": 2000,
-    "yachi": 1948
+    "pinglamb": 2051,
+    "yachi": 2001
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -248,10 +254,10 @@
     "pinglamb": 0,
     "yachi": 1
    },
-   "opportunities": 3482,
+   "opportunities": 3582,
    "opportunities_by_player": {
-    "pinglamb": 1920,
-    "yachi": 1562
+    "pinglamb": 1971,
+    "yachi": 1611
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -763,10 +769,10 @@
     "pinglamb": 0,
     "yachi": 0
    },
-   "opportunities": 3948,
+   "opportunities": 4052,
    "opportunities_by_player": {
-    "pinglamb": 2000,
-    "yachi": 1948
+    "pinglamb": 2051,
+    "yachi": 2001
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
