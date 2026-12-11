@@ -1,26 +1,32 @@
 {
-  "eyebrow": "TODO · 教練分析",
-  "title": "俾兩位嘅建議",
-  "lede": "TODO：呢一段未寫。",
-  "columns": {
-    "yachi": {
-      "tagline": "TODO 風格未寫",
-      "profile": [
-        "TODO：yachi 嘅側寫未寫。"
-      ],
-      "recs": [
-        "TODO：yachi 嘅第一條建議未寫。"
-      ]
-    },
-    "pinglamb": {
-      "tagline": "TODO 風格未寫",
-      "profile": [
-        "TODO：pinglamb 嘅側寫未寫。"
-      ],
-      "recs": [
-        "TODO：pinglamb 嘅第一條建議未寫。"
-      ]
-    }
+ "eyebrow": "教練分析 · 兩邊",
+ "title": "俾兩位嘅建議",
+ "lede": "<strong>總攻擊多嗰個冇贏到個系列。</strong>yachi 總攻擊同遊戲分數都高<span class=\"badge\" data-claim=\"G025\"></span><span class=\"badge\" data-claim=\"G059\"></span>，但係 pinglamb 每粒方塊嘅攻擊高<span class=\"badge\" data-claim=\"G037\"></span>，尾兩場局數 14 比 6<span class=\"badge\" data-claim=\"G006\"></span><span class=\"badge\" data-claim=\"G007\"></span>。",
+ "columns": {
+  "yachi": {
+   "tagline": "快、疊得多 · 尾段跌咗",
+   "profile": [
+    "五場每場 PPS 都高過對手<span class=\"badge\" data-claim=\"G047\"></span>，每局平均約1.516 對約1.385<span class=\"badge\" data-claim=\"G035\"></span>。",
+    "贏嗰啲局每粒方塊嘅攻擊約0.669，輸嗰啲約0.531<span class=\"badge\" data-claim=\"G062\"></span>；兩邊都係贏局每粒攻擊高過輸局<span class=\"badge\" data-claim=\"G068\"></span>。",
+    "每粒按掣數，贏輸差唔到 0.05，唔係關鍵<span class=\"badge\" data-claim=\"G064\"></span>。"
+   ],
+   "recs": [
+    "<strong>速度已經夠，要追每粒方塊嘅攻擊</strong><span class=\"badge\" data-claim=\"G037\"></span><span class=\"badge\" data-claim=\"G047\"></span>：你輸嗰啲局每粒攻擊約0.531，贏嗰啲約0.669<span class=\"badge\" data-claim=\"G062\"></span>。",
+    "<strong>領先之後頂住尾段</strong>：頭三場贏兩場<span class=\"badge\" data-claim=\"G003\"></span><span class=\"badge\" data-claim=\"G004\"></span><span class=\"badge\" data-claim=\"G005\"></span>，之後俾對手連贏七局<span class=\"badge\" data-claim=\"G009\"></span>。"
+   ]
   },
-  "versus_note": "TODO：呢一段總結未寫。"
+  "pinglamb": {
+   "tagline": "每粒重 · 尾段收得快",
+   "profile": [
+    "每粒方塊嘅攻擊高過對手<span class=\"badge\" data-claim=\"G037\"></span>；贏嗰啲局約0.692，輸嗰啲約0.584<span class=\"badge\" data-claim=\"G063\"></span>。",
+    "T-spin double 加 triple 280 對 252<span class=\"badge\" data-claim=\"G051\"></span>。",
+    "每粒按掣數，贏輸差唔到 0.05<span class=\"badge\" data-claim=\"G065\"></span>。"
+   ],
+   "recs": [
+    "<strong>粒數蝕咗都要守住總攻擊</strong>：全晚疊少 548 粒（5267 對 5815）<span class=\"badge\" data-claim=\"G024\"></span>，總攻擊少 125 條（3370 對 3495）<span class=\"badge\" data-claim=\"G025\"></span>。",
+    "<strong>40 秒內嘅短局</strong>你贏 10 局、對手 8 局<span class=\"badge\" data-claim=\"G042\"></span>，保持開局嘅壓力。"
+   ]
+  }
+ },
+ "versus_note": "yachi 總攻擊多、遊戲分數高<span class=\"badge\" data-claim=\"G025\"></span><span class=\"badge\" data-claim=\"G059\"></span>、每場 PPS 都高<span class=\"badge\" data-claim=\"G047\"></span>；pinglamb 每粒攻擊高<span class=\"badge\" data-claim=\"G037\"></span>，場數 3 比 2<span class=\"badge\" data-claim=\"G001\"></span>。"
 }

@@ -1,27 +1,29 @@
 {
-  "eyebrow": "TODO · 關鍵時刻",
-  "title": "TODO — 呢一節嘅標題未寫",
-  "cards": [
-    {
-      "accent": "y",
-      "label": "TODO LABEL",
-      "value": "—",
-      "body": "TODO：呢張卡嘅文字未寫。"
-    },
-    {
-      "accent": "p",
-      "label": "TODO LABEL",
-      "value": "—",
-      "body": "TODO：呢張卡嘅文字未寫。"
-    },
-    {
-      "accent": "g",
-      "label": "TODO LABEL",
-      "value": "—",
-      "body": "TODO：呢張卡嘅文字未寫。"
-    }
-  ],
-  "trivia": [
-    "TODO：呢條冷知識未寫。"
-  ]
+ "eyebrow": "關鍵時刻 · 三件事",
+ "title": "總攻擊贏，場數輸",
+ "cards": [
+  {
+   "accent": "y",
+   "label": "yachi 總攻擊",
+   "value": "3495 : 3370",
+   "body": "yachi 多疊咗粒數（5815 對 5267）<span class=\"badge\" data-claim=\"G024\"></span>，總攻擊多過對手<span class=\"badge\" data-claim=\"G025\"></span>，遊戲分數都高<span class=\"badge\" data-claim=\"G059\"></span>。五場佢每場 PPS 都高過對手<span class=\"badge\" data-claim=\"G047\"></span>。"
+  },
+  {
+   "accent": "p",
+   "label": "pinglamb 七連勝",
+   "value": "7",
+   "body": "第四場第十二局到第五場第六局，pinglamb 連贏七局<span class=\"badge\" data-claim=\"G009\"></span>，尾兩場局數 14 比 6<span class=\"badge\" data-claim=\"G006\"></span><span class=\"badge\" data-claim=\"G007\"></span>。"
+  },
+  {
+   "accent": "g",
+   "label": "決勝局",
+   "value": "1 / 5",
+   "body": "得第一場打到第十三局<span class=\"badge\" data-claim=\"G008\"></span>，pinglamb 贏<span class=\"badge\" data-claim=\"G003\"></span>。"
+  }
+ ],
+ "trivia": [
+  "最癲嗰局係 m1 第十三局，pinglamb 贏<span class=\"badge\" data-claim=\"G056\"></span>，四條攻擊軸淨係落速輸<span class=\"badge\" data-claim=\"G078\"></span>；每粒方塊嘅攻擊約0.860 對約0.664<span class=\"badge\" data-claim=\"G079\"></span>。",
+  "All Clear pinglamb 8 個、yachi 7 個<span class=\"badge\" data-claim=\"G033\"></span>。淨係 yachi 做到全消嘅 5 局，佢輸咗 2 局<span class=\"badge\" data-claim=\"G073\"></span>；淨係 pinglamb 做到嘅 6 局，佢輸咗 2 局<span class=\"badge\" data-claim=\"G075\"></span>。",
+  "55 局入面，VS 高嗰個每一局都贏<span class=\"badge\" data-claim=\"G020\"></span>。"
+ ]
 }

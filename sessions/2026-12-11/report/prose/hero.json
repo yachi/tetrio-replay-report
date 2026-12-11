@@ -1,10 +1,10 @@
 {
-  "kicker": "",
-  "title": "TODO — 大標題未寫（<span class=\"hl-y\">yachi</span> vs <span class=\"hl-p\">pinglamb</span>）",
-  "tags": {
-    "yachi": "TODO · TAGLINE",
-    "pinglamb": "TODO · TAGLINE"
-  },
-  "lede": "TODO：呢一段導言未寫。要講今晚嘅主線，每句數得出嚟嘅嘢帶返 claim id。",
-  "score_claim": "G001"
+ "kicker": "第三十回合",
+ "title": "<span class=\"hl-p\">pinglamb 3 比 2</span>，\nyachi 總攻擊多都輸",
+ "tags": {
+  "yachi": "多疊 548 粒 · 總攻擊多 125 條 · 五場 PPS 都高",
+  "pinglamb": "每粒攻擊高 · 尾兩場 14 比 6"
+ },
+ "lede": "五場、55 局，全部先贏七局，<strong>pinglamb 3 比 2</strong><span class=\"badge\" data-claim=\"G001\"></span>，逐局 29 比 26<span class=\"badge\" data-claim=\"G002\"></span>。yachi 第一場打到第十三局 6 比 7 輸<span class=\"badge\" data-claim=\"G003\"></span><span class=\"badge\" data-claim=\"G008\"></span>，跟住連贏兩場<span class=\"badge\" data-claim=\"G004\"></span><span class=\"badge\" data-claim=\"G005\"></span>；尾兩場 pinglamb 7 比 5、7 比 1<span class=\"badge\" data-claim=\"G006\"></span><span class=\"badge\" data-claim=\"G007\"></span>，中間連贏七局<span class=\"badge\" data-claim=\"G009\"></span>。pinglamb 每粒方塊嘅攻擊高<span class=\"badge\" data-claim=\"G037\"></span>；yachi 疊咗 5815 粒對 5267 粒<span class=\"badge\" data-claim=\"G024\"></span>，<strong>總攻擊 3495 條對 3370 條，多過對手都係輸</strong><span class=\"badge\" data-claim=\"G025\"></span>。",
+ "score_claim": "G001"
 }
