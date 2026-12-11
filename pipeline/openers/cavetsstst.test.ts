@@ -146,7 +146,7 @@ test('quarantined: report_eligible false, no claim ids', () => {
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
   const n = checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT);
-  expect(n).toBe(22438);
+  expect(n).toBe(22995);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 

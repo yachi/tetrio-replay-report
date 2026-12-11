@@ -86,6 +86,7 @@ const STSD_HITS: string[] = [
   "2026-11-25 m2r1 yachi lock 75 (mirrored)", "2026-11-25 m2r1 yachi lock 251", "2026-11-25 m3r12 yachi lock 64 (mirrored)",
   "2026-11-25 m4r2 yachi lock 98", "2026-11-25 m4r13 pinglamb lock 86",
   "2026-11-27 m1r13 yachi lock 234",
+  "2026-12-11 m1r4 yachi lock 90", "2026-12-11 m2r7 yachi lock 31 (mirrored)", "2026-12-11 m3r6 pinglamb lock 68 (mirrored)", "2026-12-11 m5r3 yachi lock 41", "2026-12-11 m5r7 yachi lock 236 (mirrored)",
 ];
 
 const FOLLOWUP_NOT_FIRED: string[] = [
@@ -110,6 +111,7 @@ const FOLLOWUP_NOT_FIRED: string[] = [
   "2026-11-24 m1r7 yachi lock 233 (next_t_elsewhere at lock 242)",
   "2026-11-24 m2r9 yachi lock 47 (slot_filled_before_t at lock 48)",
   "2026-11-24 m6r9 pinglamb lock 26 (slot_filled_before_t at lock 30)",
+  "2026-12-11 m5r3 yachi lock 41 (next_t_elsewhere at lock 48)",
 ];
 
 const GARBAGE_IN_WINDOW: string[] = [];
@@ -153,19 +155,19 @@ const CROSS_ROUTE_UNSCORED: string[] = [
 ];
 
 /** Per player: the opportunity (scored full TSDs), split at the 0-based opener window. */
-const TSD_DENOM = { pinglamb: { all: 8249, in_opener: 1601, mid_game: 6648 },
-                    yachi: { all: 7520, in_opener: 1880, mid_game: 5640 } };
+const TSD_DENOM = { pinglamb: { all: 8452, in_opener: 1638, mid_game: 6814 },
+                    yachi: { all: 7713, in_opener: 1920, mid_game: 5793 } };
 /** Per player: hits, their split, the mirrored ones, the follow-ups that fired. */
-const HITS = { pinglamb: { all: 30, in_opener: 1, mid_game: 29, mirrored: 19, garbage_in_window: 0 },
-               yachi: { all: 75, in_opener: 3, mid_game: 72, mirrored: 39, garbage_in_window: 0 } };
-const FOLLOWUP_FIRED = { pinglamb: 22, yachi: 49 };
+const HITS = { pinglamb: { all: 31, in_opener: 1, mid_game: 30, mirrored: 20, garbage_in_window: 0 },
+               yachi: { all: 79, in_opener: 3, mid_game: 76, mirrored: 41, garbage_in_window: 0 } };
+const FOLLOWUP_FIRED = { pinglamb: 23, yachi: 52 };
 /** The controls (the same window at other spins; the ablations; the orientation baseline). */
 const CONTROLS = {
   under: { TSS: { pinglamb: 0, yachi: 4 }, TST: { pinglamb: 0, yachi: 0 },
            mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
-  ablation: { no_must_empty: { pinglamb: 63, yachi: 102 }, no_roof: { pinglamb: 30, yachi: 75 },
-              t_overlap: { pinglamb: 36, yachi: 78 } },
-  orientation_baseline: { pinglamb: 72, yachi: 108 },
+  ablation: { no_must_empty: { pinglamb: 64, yachi: 106 }, no_roof: { pinglamb: 31, yachi: 79 },
+              t_overlap: { pinglamb: 37, yachi: 82 } },
+  orientation_baseline: { pinglamb: 73, yachi: 112 },
 };
 
 /** Measured byte-identical on this corpus, each for its reason; asserted to STAY identical. */
@@ -195,7 +197,7 @@ test('quarantined: report_eligible false, no claim ids', () => {
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
   const n = checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT);
-  expect(n).toBe(22438);
+  expect(n).toBe(22995);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 
@@ -292,8 +294,8 @@ test('cross-route: the SDPC Spin rounds that reached its STMB Cave, from that ar
 
 test('the follow-up row map is verified against the engine at every step it uses', () => {
   const c = art().check;
-  expect(c.rowmap_unverified).toBe(35);
-  expect(c.rowmap_steps).toBe(398979);
+  expect(c.rowmap_unverified).toBe(37);
+  expect(c.rowmap_steps).toBe(410061);
   expect(art().hits.every((h: any) => h.followup.reason !== 'rowmap_unverified')).toBe(true);
 });
 

@@ -3,7 +3,7 @@
 Public repo: <https://github.com/yachi/tetrio-replay-report> · Site: <https://yachi.github.io/tetrio-replay-report/>
 
 Turns a batch of TETR.IO `.ttrm` replays into a Cantonese match report where every
-factual sentence is badge-linked to a Dafny-verified lemma. Twenty-nine sessions so far
+factual sentence is badge-linked to a Dafny-verified lemma. Thirty sessions so far
 (2026-07-22: yachi 6:4 · 2026-07-24: pinglamb 4:3 · 2026-07-28: pinglamb 6:2 ·
 2026-08-01: yachi 4:3 · 2026-08-09: pinglamb 6:0 · 2026-08-14: pinglamb 7:4 ·
 2026-08-19: pinglamb 7:3 · 2026-08-25: pinglamb 5:4 · 2026-09-03: pinglamb 5:1 ·
@@ -11,8 +11,8 @@ factual sentence is badge-linked to a Dafny-verified lemma. Twenty-nine sessions
 2026-09-18: pinglamb 11:7 · 2026-09-19: pinglamb 15:5 · 2026-10-03: pinglamb 14:6 ·
 2026-10-09: pinglamb 7:5 · 2026-10-12: pinglamb 5:3 · 2026-10-20: **drawn 2:2** ·
 2026-10-22: pinglamb 6:3 · 2026-10-29: pinglamb 6:3 · 2026-11-01: pinglamb 11:7 ·
-2026-11-05: pinglamb 6:2, replayed matches only · 2026-11-17: pinglamb 3:0 · 2026-11-19: pinglamb 3:1 · 2026-11-23: pinglamb 5:2 · 2026-11-24: pinglamb 5:1 · 2026-11-25: **yachi 3:2** · 2026-11-26: pinglamb 5:2 · 2026-11-27: **yachi 4:1**), 2092 rounds,
-2562 generated claims
+2026-11-05: pinglamb 6:2, replayed matches only · 2026-11-17: pinglamb 3:0 · 2026-11-19: pinglamb 3:1 · 2026-11-23: pinglamb 5:2 · 2026-11-24: pinglamb 5:1 · 2026-11-25: **yachi 3:2** · 2026-11-26: pinglamb 5:2 · 2026-11-27: **yachi 4:1** · 2026-12-11: pinglamb 3:2), 2147 rounds,
+2644 generated claims
 plus the hand ledgers — count those from `sessions/*/report/claims-narrative.json` and
 `claims-coaching.json` rather than from a total typed here, because hand prose lands after
 the session does. **The three largest sessions are 09-19 (20 matches, 150 rounds), 10-03 (20, 146) and 11-01
@@ -206,7 +206,15 @@ shortfall of −0.45 pp, and yachi landed 17 MORE lines of attack, +0.44%, and c
 won with less. 11 topouts, six yachi's and five pinglamb's [C006], and 20 All Clears (pinglamb 15). The
 night has a stream video (`sessions/2026-11-27/video/video.json`, stream `_Ss3Jl1oPB0`).
 
-**2026-11-19, 2026-11-23, 2026-11-24, 2026-11-25, 2026-11-26 AND 2026-11-27 HAVE NOT BEEN FOLDED INTO THE HAND-MEASURED CORPUS PROSE BELOW, and every sentence that
+**2026-12-11 is pinglamb 3:2 in matches and 29:26 in rounds**, all five matches played to
+SEVEN, after a two-week gap. It is the thirtieth session in date order AND in arrival, 55 rounds. The
+scores are 6-7, 7-3, 7-5, 5-7 and 1-7: yachi took m2-m3 14:8 and pinglamb the last two 14:6, so the
+match margin is the last two matches. It was the first night built end to end on CI (new-session.yml,
+then a `rebuild.txt` pass that also folds the hand claims). Its stream is `SqvyET1DrmQ`; the committed
+`video/video.json` is `stream_clock` until video-snap.yml (now on the MacBook runner) frame-snaps it.
+Its first `COLOUR_DISAGREE` entry in `mountainous2.test.ts` (m3r11 pinglamb) is a finding, not a recount.
+
+**2026-11-19, 2026-11-23, 2026-11-24, 2026-11-25, 2026-11-26, 2026-11-27 AND 2026-12-11 HAVE NOT BEEN FOLDED INTO THE HAND-MEASURED CORPUS PROSE BELOW, and every sentence that
 says otherwise is wrong.** The marked fragments (`stat:`, `rate:`, `don:`, `dual:`, `app:`,
 `equiv:`, `round:`) are rendered over all twenty-nine sessions. Everything typed by hand — the
 per-session AUC rows and the pooled sign-test table, the KPP/COMBO/PC leave-one-out bullets, the
@@ -214,7 +222,7 @@ regime and separation series and their ranks, the topout series, the shortfall t
 rows, the per-match separation count (11-19 interleaves trivially: yachi's one win, m2, is the one
 match his APP leads, so 1/C(4,1) = 1 in 4, degenerate, no C007), the opener/donation/cave counts in
 prose, and every 「N of twenty-three」 — is still the twenty-three-session record. Re-measure it on
-the next pass; do not cite a hand-typed corpus figure from this file as including 11-19, 11-23, 11-24, 11-25, 11-26 or 11-27 until then.
+the next pass; do not cite a hand-typed corpus figure from this file as including 11-19, 11-23, 11-24, 11-25, 11-26, 11-27 or 12-11 until then.
 (The 24-session shortfall permutation p's were measured once, unpasted: 5.3e-21 two-sided on the
 rate axis, 1.1e-06 on the raw axis.)
 

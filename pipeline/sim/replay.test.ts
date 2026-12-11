@@ -125,6 +125,7 @@ const ADMISSION: Record<string, [number, number]> = {
   '2026-10-22': [126, 126], '2026-10-29': [136, 136], '2026-11-01': [260, 260], '2026-11-05': [134, 134], '2026-11-17': [48, 48], '2026-11-19': [88, 88], '2026-11-23': [164, 164], '2026-11-24': [144, 144], '2026-11-25': [124, 124],
   '2026-11-26': [150, 150],
   '2026-11-27': [122, 122],
+  '2026-12-11': [110, 110],
 };
 
 /** Every player-round whose engine totals disagree with facts.json. EMPTY since 2026-10-31, and kept
@@ -226,7 +227,11 @@ test('admission counts are pinned per session, and the exceptions are exactly th
  *
  *  2026-11-27 adds ONE (`topout`, engine survives, lock null), the same class, yachi's: round 8 of
  *  replay-2026-11-27-02.ttrm (gameoverreason topout in the .ttrm); 11-27 admits 122 of 122, so the
- *  list is 45. */
+ *  list is 45.
+ *
+ *  2026-12-11 adds FIVE (`topout`, engine survives, lock null), the same class: yachi's round 0 and
+ *  round 7 of replay-2026-12-11-01.ttrm, round 3 of -02, round 1 of -05 and pinglamb's round 9 of
+ *  -04 (gameoverreason topout in the .ttrm); 12-11 admits 110 of 110, so the list is 50. */
 const KNOCKOUT_EXCEPTIONS = [
   { session: '2026-07-22', file: 'replay-2026-07-22-2.ttrm', round: 1, user: 'yachi', ending: 'topout', lock: null },
   { session: '2026-07-22', file: 'replay-2026-07-22-7.ttrm', round: 5, user: 'pinglamb', ending: 'topout', lock: null },
@@ -273,6 +278,11 @@ const KNOCKOUT_EXCEPTIONS = [
   { session: '2026-11-26', file: 'replay-2026-11-26-05.ttrm', round: 11, user: 'pinglamb', ending: 'topout', lock: null },
   { session: '2026-11-26', file: 'replay-2026-11-26-07.ttrm', round: 10, user: 'pinglamb', ending: 'topout', lock: null },
   { session: '2026-11-27', file: 'replay-2026-11-27-02.ttrm', round: 8, user: 'yachi', ending: 'topout', lock: null },
+  { session: '2026-12-11', file: 'replay-2026-12-11-01.ttrm', round: 0, user: 'yachi', ending: 'topout', lock: null },
+  { session: '2026-12-11', file: 'replay-2026-12-11-01.ttrm', round: 7, user: 'yachi', ending: 'topout', lock: null },
+  { session: '2026-12-11', file: 'replay-2026-12-11-02.ttrm', round: 3, user: 'yachi', ending: 'topout', lock: null },
+  { session: '2026-12-11', file: 'replay-2026-12-11-04.ttrm', round: 9, user: 'pinglamb', ending: 'topout', lock: null },
+  { session: '2026-12-11', file: 'replay-2026-12-11-05.ttrm', round: 1, user: 'yachi', ending: 'topout', lock: null },
 ];
 
 test('engine_knockout is consistent with its own definition, and its disagreements are exactly the named list', () => {

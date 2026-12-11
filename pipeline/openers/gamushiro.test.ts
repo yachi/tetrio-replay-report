@@ -89,9 +89,9 @@ const NODE_CASES: Record<string, number> = {
 /** Opportunities, per player: bag 1 at 6 and 7 locks clean; bag 2 at 13 locks (the one case). The
  *  PC patterns count the rounds that reached their anchor, so they are zero with the bag-2 boards. */
 const OPPORTUNITIES: Record<string, Record<string, number>> = {
-  'bag1.left': { pinglamb: 2000, yachi: 1948 },
-  'bag1.l_top': { pinglamb: 1920, yachi: 1562 },
-  'bag1.l_placed_elsewhere': { pinglamb: 2000, yachi: 1948 },
+  'bag1.left': { pinglamb: 2051, yachi: 2001 },
+  'bag1.l_top': { pinglamb: 1971, yachi: 1611 },
+  'bag1.l_placed_elsewhere': { pinglamb: 2051, yachi: 2001 },
   '2.normal#1': { pinglamb: 0, yachi: 1 },
   '2.normal#2': { pinglamb: 0, yachi: 1 },
   '2.pc4#1': { pinglamb: 0, yachi: 0 },

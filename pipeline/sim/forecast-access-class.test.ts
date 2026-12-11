@@ -700,6 +700,6 @@ test('the sweep reached the corpus it claims to have swept', () => {
   // count against a pin rather than one literal against another — a session arriving fails here,
   // which is the whole job. `localised` is the second half: discovery finding 7 directories says
   // nothing about the sweep having replayed them.
-  expect(SESSIONS.length).toBe(29);
-  expect(result.localised).toBe(9893);   // 9236 + 360 with 2026-11-26, + 297 with 2026-11-27
+  expect(SESSIONS.length).toBe(30);
+  expect(result.localised).toBe(10145);   // 9236 + 360 with 2026-11-26, + 297 with 2026-11-27, + 252 with 2026-12-11
 });

@@ -95,8 +95,8 @@ const RULE: Record<string, [number, number[]]> = {
 };
 
 const DENOM = {
-  pinglamb: { TST: { all: 2153, in_opener: 2102, mid_game: 51 } },
-  yachi: { TST: { all: 1343, in_opener: 1268, mid_game: 75 } },
+  pinglamb: { TST: { all: 2209, in_opener: 2157, mid_game: 52 } },
+  yachi: { TST: { all: 1382, in_opener: 1306, mid_game: 76 } },
 };
 const HITS = { pinglamb: { all: 0, in_opener: 0, mid_game: 0, garbage_in_window: 0 },
                yachi: { all: 0, in_opener: 0, mid_game: 0, garbage_in_window: 0 } };
@@ -236,7 +236,7 @@ test('quarantined: report_eligible false, no claim ids, one spin_rule variant wi
 });
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
-  expect(checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT)).toBe(22438);
+  expect(checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT)).toBe(22995);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 

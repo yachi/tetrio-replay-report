@@ -160,6 +160,9 @@ const MATCHED: [string, string, boolean, boolean][] = [
   ['2026-11-27 m3r7 pinglamb @27', 'p01.000', false, false],
   ['2026-11-27 m3r11 pinglamb @27', 'p07.000', false, false],
   ['2026-11-27 m4r9 pinglamb @27', 'p07.000', false, true],
+  ['2026-12-11 m1r8 pinglamb @27', 'p07.000', false, true],
+  ['2026-12-11 m2r3 pinglamb @27', 'p01.000', false, false],
+  ['2026-12-11 m3r1 pinglamb @27', 'p07.000', false, true],
 ];
 
 /** 社畜トレイン hits its qualifier calls `dpc` that are NOT a case here, with the reason */

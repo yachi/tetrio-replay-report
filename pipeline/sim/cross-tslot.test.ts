@@ -186,7 +186,8 @@ realData('two methods, no shared code, disagree on nothing across the corpus', (
   // 2026-11-25: 311770 -> 323095 (11325 boards, 62 rounds), `unexplained` still EMPTY.
   // 2026-11-26: 323095 -> 336413 (13318 boards, 75 rounds), `unexplained` still EMPTY.
   // 2026-11-27: 336413 -> 347099 (10686 boards, 61 rounds); `unexplained` holds one named cold-clear over-count (CC_OVERCOUNT above).
-  expect(both + oursOnly + ccOnly + neither).toBe(347099);
+  // 2026-12-11: 347099 -> 356390 (9291 boards, 55 rounds); `unexplained` unchanged.
+  expect(both + oursOnly + ccOnly + neither).toBe(356390);
 // Explicit timeout, following the slow corpus test in openers.test.ts. This walks every verified
 // board of every session — ~95 s at nine sessions — and bun's default per-test timeout is 5 s, so
 // without this it fails on elapsed time whatever the assertions say. Not a new cost: the same

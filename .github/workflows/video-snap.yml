@@ -7,14 +7,21 @@
 # video.json is committed back to the branch. Nothing of the video is committed.
 #
 # Trigger: push to a claude/** branch touching this file or sessions/*/video/snap.txt. snap.txt holds
-# one line, `<youtube id>`, naming the stream to snap for that night. Hosted runner: YouTube may
-# refuse a datacentre IP, and then the job fails at the download with yt-dlp's own message.
+# one line, `<youtube id>`, naming the stream to snap for that night.
+#
+# Runner: yachi's MacBook self-hosted runner (labels self-hosted, macbook; an ephemeral OrbStack
+# Linux arm64 VM), chosen by yachi on 2026-12-11 because YouTube's bot check refused the hosted
+# runner's datacentre IP. Only trusted triggers reach it: a push to a claude/** branch of this repo
+# (forks cannot trigger push here) and workflow_dispatch. If the repo secret TS_AUTHKEY is set
+# (yachi: 「用tailscale」), the VM joins the tailnet first and, when the variable TS_EXIT_NODE names
+# one, routes through that exit node; without the secret it downloads over the Mac's own network.
 name: video-snap
 
 on:
   push:
     branches: ['claude/**']
     paths: ['sessions/*/video/snap.txt', '.github/workflows/video-snap.yml']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -25,17 +32,30 @@ concurrency:
 
 jobs:
   video-snap:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, macbook]
     timeout-minutes: 60
+    env:
+      TS_AUTHKEY: ${{ secrets.TS_AUTHKEY }}
+      TS_EXIT_NODE: ${{ vars.TS_EXIT_NODE }}
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
 
       - name: Install ffmpeg and yt-dlp
         run: |
-          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
-          python3 -m pip install --user -q yt-dlp
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg python3-venv
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q yt-dlp
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Join the tailnet (only when the TS_AUTHKEY secret is set)
+        if: env.TS_AUTHKEY != ''
+        run: |
+          set -euo pipefail
+          curl -fsSL https://tailscale.com/install.sh | sh
+          sudo tailscale up --authkey="$TS_AUTHKEY" --hostname="gha-video-snap-${GITHUB_RUN_ID}" \
+            ${TS_EXIT_NODE:+--exit-node="$TS_EXIT_NODE" --exit-node-allow-lan-access}
+          tailscale status | head -5
 
       - name: Snap and verify every night with a snap.txt
         run: |
@@ -51,7 +71,7 @@ jobs:
             mp4="$RUNNER_TEMP/$d.mp4"
             yt-dlp -q -f 18 -o "$mp4" "https://www.youtube.com/watch?v=$id"
             python3 -m pipeline.video_snap "sessions/$d" --video "$mp4" --id "$id" \
-              --format-note "360p mp4 (format 18) via yt-dlp on GitHub Actions" --write
+              --format-note "360p mp4 (format 18) via yt-dlp on the MacBook runner" --write
             python3 -m pipeline.video_verify "sessions/$d" --video "$mp4"
           done
 

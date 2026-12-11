@@ -145,6 +145,7 @@ const OPENER_ROUTE_HITS: string[] = [
   '2026-11-24 m1r13 yachi lock 6 (sdpcspin+stickspin)',
   '2026-11-25 m3r6 yachi lock 6 (sdpcspin+stickspin)',
   '2026-11-27 m1r10 yachi lock 6 (sdpcspin+stickspin)',
+  '2026-12-11 m3r5 yachi lock 6 (sdpcspin+stickspin)',
 ];
 const OPENER_OTHER_HITS: string[] = [
   '2026-08-09 m6r7 yachi lock 19',
@@ -187,25 +188,25 @@ const AT_VERIFIED_EDGE: string[] = [
 ];
 const QUALIFIED_PAYOFF_FIRED: string[] = [];
 
-const OPP_DENOM = { pinglamb: { all: 933, in_opener: 130, mid_game: 803 }, yachi: { all: 1586, in_opener: 365, mid_game: 1221 } };
+const OPP_DENOM = { pinglamb: { all: 961, in_opener: 136, mid_game: 825 }, yachi: { all: 1615, in_opener: 373, mid_game: 1242 } };
 const HITS = { pinglamb: { all: 49, in_opener: 5, mid_game: 44, mirrored: 17, garbage_in_window: 39 },
-               yachi: { all: 207, in_opener: 105, mid_game: 102, mirrored: 156, garbage_in_window: 81 } };
+               yachi: { all: 210, in_opener: 106, mid_game: 104, mirrored: 158, garbage_in_window: 83 } };
 /** the payoff: `well_covered` / `well_filled_not_i` are another layer of the stacking (the page's Repeat) */
 const PAYOFF = { pinglamb: { fired: 26, not_fired: { i_in_well_not_quad: 5, well_covered: 6, well_filled_not_i: 12 } },
-                 yachi: { fired: 41, not_fired: { i_in_well_not_quad: 17, past_verified: 8, round_ended: 1, well_covered: 20, well_filled_not_i: 120 } } };
+                 yachi: { fired: 42, not_fired: { i_in_well_not_quad: 18, past_verified: 8, round_ended: 1, well_covered: 20, well_filled_not_i: 121 } } };
 const QUALIFY = { pinglamb: { qualified: 0, not_qualified: { dpc: 1, fragment: 33, garbage_in_shape: 8, in_opener: 5, not_stacked: 49 } },
-                  yachi: { qualified: 0, not_qualified: { dpc: 2, fragment: 82, garbage_in_shape: 13, in_opener: 105, not_stacked: 206, ownership_unverified: 2 } } };
+                  yachi: { qualified: 0, not_qualified: { dpc: 2, fragment: 83, garbage_in_shape: 14, in_opener: 106, not_stacked: 209, ownership_unverified: 2 } } };
 /** cover kind per player, over every hit and over the qualifying ones */
 const COVER: Record<string, any> = {
   pinglamb: { all: { complete_pieces: 2, not_complete: 40, one_sz: 7 }, qualified: {} },
-  yachi: { all: { complete_pieces: 2, not_complete: 95, null: 2, one_sz: 108 }, qualified: {} },
+  yachi: { all: { complete_pieces: 2, not_complete: 97, null: 2, one_sz: 109 }, qualified: {} },
 };
-const CONTROLS = {under: {TSD: {pinglamb: 0, yachi: 0}, TST: {pinglamb: 0, yachi: 0}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 393, yachi: 583}, no_roof: {pinglamb: 49, yachi: 208}, t_overlap: {pinglamb: 53, yachi: 212}}, orientation_baseline: {pinglamb: 212, yachi: 647}};
+const CONTROLS = {under: {TSD: {pinglamb: 0, yachi: 0}, TST: {pinglamb: 0, yachi: 0}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 402, yachi: 594}, no_roof: {pinglamb: 49, yachi: 211}, t_overlap: {pinglamb: 53, yachi: 215}}, orientation_baseline: {pinglamb: 217, yachi: 657}};
 /** full TSSs whose anchored T meets ONE row of the window: `above` the row over the arms, `arms` the T's arm row,
  *  `cleared` the row the TSS clears (the cover and the nub), `below` the hole row under it */
-const PART_ONLY: Record<string, number> = { above: 1008, arms: 605, cleared: 1474, below: 331 };
+const PART_ONLY: Record<string, number> = { above: 1033, arms: 613, cleared: 1510, below: 336 };
 /** [this page's hits that are hits there, this page's hits], per other technique artefact that shares any */
-const COMMON: Record<string, number> = { basicdonating: 118 };
+const COMMON: Record<string, number> = { basicdonating: 119 };
 
 const EQUIVALENT: Record<string, string> = {
   noRecon: 'the corpus has no reconstruction disagreement (check.reconstruction_disagreed is 0)',
@@ -272,7 +273,7 @@ test('quarantined: report_eligible false, no claim ids, one variant, a payoff an
 });
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
-  expect(checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT)).toBe(22438);
+  expect(checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT)).toBe(22995);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 

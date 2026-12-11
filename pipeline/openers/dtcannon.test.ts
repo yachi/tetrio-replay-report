@@ -120,21 +120,21 @@ const NOT_QUALIFIED: string[] = [
   '2026-09-11 m4r5 yachi lock 107 (ownership_unverified)',
 ];
 /** window_off_board, per player: a count with a property check, not a list (see the header). */
-const WINDOW_OFF_BOARD = { pinglamb: 1091, yachi: 794 };
+const WINDOW_OFF_BOARD = { pinglamb: 1114, yachi: 819 };
 
 /** Per player: the opportunity (scored full TSDs), split at the 0-based opener window. */
-const TSD_DENOM = { pinglamb: { all: 8249, in_opener: 1601, mid_game: 6648 },
-                    yachi: { all: 7520, in_opener: 1880, mid_game: 5640 } };
+const TSD_DENOM = { pinglamb: { all: 8452, in_opener: 1638, mid_game: 6814 },
+                    yachi: { all: 7713, in_opener: 1920, mid_game: 5793 } };
 const HITS = {pinglamb: {all: 0, in_opener: 0, mid_game: 0, mirrored: 0, garbage_in_window: 0}, yachi: {all: 35, in_opener: 5, mid_game: 30, mirrored: 12, garbage_in_window: 17}};
 const FOLLOWUP_FIRED = { pinglamb: 0, yachi: 31 };
 const QUALIFIED = { pinglamb: 0, yachi: 34 };
 /** The controls (the same window at other spins; the ablations; the orientation baseline). */
-const CONTROLS = {under: {TSS: {pinglamb: 0, yachi: 0}, TST: {pinglamb: 0, yachi: 0}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 0, yachi: 36}, no_roof: {pinglamb: 3454, yachi: 3252}, t_overlap: {pinglamb: 0, yachi: 35}}, orientation_baseline: {pinglamb: 72, yachi: 108}};
+const CONTROLS = {under: {TSS: {pinglamb: 0, yachi: 0}, TST: {pinglamb: 0, yachi: 0}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 0, yachi: 36}, no_roof: {pinglamb: 3549, yachi: 3339}, t_overlap: {pinglamb: 0, yachi: 35}}, orientation_baseline: {pinglamb: 73, yachi: 112}};
 /** What discriminates, measured: full TSDs whose anchored T meets ONE part of the window. `above` is the four
  *  rows over the T (the overhang over the TST stem, its second cell, the stem walled both sides, the nub row of
  *  the TST slot), of which `overhang` is the top two and `tst_side` the next two; `cleared` the two rows the TSD
  *  clears; `below` the stem's bottom cell under the nub and its two walls. */
-const PART_ONLY = { above: 36, overhang: 38, tst_side: 36, cleared: 15589, below: 6706 };
+const PART_ONLY = { above: 36, overhang: 38, tst_side: 36, cleared: 15980, below: 6888 };
 
 /** Measured byte-identical on this corpus, each for its reason; asserted to STAY identical. */
 const EQUIVALENT: Record<string, string> = {
@@ -211,7 +211,7 @@ test('quarantined: report_eligible false, no claim ids', () => {
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
   const n = checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT);
-  expect(n).toBe(22438);
+  expect(n).toBe(22995);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 

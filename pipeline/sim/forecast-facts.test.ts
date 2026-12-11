@@ -148,6 +148,7 @@ const PATH_OPENED: Record<string, Record<string, number>> = {
   // One of pinglamb's: replay-2026-11-27-01.ttrm r11 lock 18 — ACCESS_CLASS's tenth member
   // (forecast-access-class.test.ts). The corpus count goes 9 -> 10.
   '2026-11-27': { yachi: 0, pinglamb: 1 },
+  '2026-12-11': { yachi: 0, pinglamb: 0 },
 };
 
 /** `unattributed` per session and player — the bucket that was identically zero until 2026-09-19.

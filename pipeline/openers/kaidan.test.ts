@@ -204,6 +204,8 @@ const KAIDAN_HITS: string[] = [
   "2026-11-27 m4r3 yachi lock 144 (mirrored)",
   "2026-11-27 m4r4 yachi lock 191 (mirrored)",
   "2026-11-27 m4r10 yachi lock 183 (mirrored)",
+  "2026-12-11 m2r3 yachi lock 180 (mirrored)", "2026-12-11 m2r7 yachi lock 121", "2026-12-11 m2r7 yachi lock 130",
+  "2026-12-11 m3r4 yachi lock 157", "2026-12-11 m4r1 yachi lock 62", "2026-12-11 m4r5 yachi lock 96 (mirrored)",
   "2026-11-27 m5r8 yachi lock 34",
 ];
 
@@ -336,6 +338,7 @@ const PAYOFF_NOT_FIRED: string[] = [
   "2026-11-27 m3r7 yachi lock 56 (well_filled_not_i at lock 60)",
   "2026-11-27 m4r10 yachi lock 183 (i_in_well_not_quad at lock 184)",
   "2026-11-27 m5r8 yachi lock 34 (round_ended)",
+  "2026-12-11 m3r4 yachi lock 157 (well_filled_not_i at lock 162)", "2026-12-11 m4r1 yachi lock 62 (well_filled_not_i at lock 63)", "2026-12-11 m4r5 yachi lock 96 (well_filled_not_i at lock 100)",
 ];
 
 const GARBAGE_IN_WINDOW: string[] = [
@@ -423,6 +426,8 @@ const GARBAGE_IN_WINDOW: string[] = [
   "2026-11-27 m4r3 yachi lock 144",
   "2026-11-27 m4r10 yachi lock 183",
   "2026-11-27 m5r8 yachi lock 34",
+  "2026-12-11 m2r7 yachi lock 130",
+  "2026-12-11 m4r5 yachi lock 96",
 ];
 
 const KAIDAN_IN_OPENER: string[] = [
@@ -510,6 +515,7 @@ const WELL_DEPTH_LT4: string[] = [
   "2026-11-27 m4r3 yachi lock 144 (3 deep)",
   "2026-11-27 m4r10 yachi lock 183 (3 deep)",
   "2026-11-27 m5r8 yachi lock 34 (3 deep)",
+  "2026-12-11 m3r4 yachi lock 157 (2 deep)", "2026-12-11 m4r1 yachi lock 62 (2 deep)", "2026-12-11 m4r5 yachi lock 96 (2 deep)",
 ];
 
 const RECON_DROPPED_TSD: string[] = [];
@@ -759,6 +765,7 @@ const HIT_NOT_DONATION: string[] = [
   "2026-11-27 m4r3 yachi lock 144 (filled_above_window)",
   "2026-11-27 m4r4 yachi lock 191 (filled_above_window)",
   "2026-11-27 m5r8 yachi lock 34 (filled_above_window)",
+  "2026-12-11 m2r3 yachi lock 180 (filled_above_window)", "2026-12-11 m2r7 yachi lock 121 (filled_above_window)", "2026-12-11 m2r7 yachi lock 130 (filled_above_window)", "2026-12-11 m3r4 yachi lock 157 (filled_above_window)", "2026-12-11 m4r1 yachi lock 62 (filled_above_window)", "2026-12-11 m4r5 yachi lock 96 (filled_above_window)",
 ];
 
 /** 社畜トレイン's window and this one agree, anchored on the same flat T in the same hand, on every cell they share:
@@ -813,42 +820,43 @@ const SHACHIKUTRAIN_ALSO_KAIDAN: string[] = [
   "2026-11-26 m3r8 yachi lock 30",
   "2026-11-27 m3r7 yachi lock 56",
   "2026-11-27 m4r4 yachi lock 191",
+  "2026-12-11 m2r7 yachi lock 121", "2026-12-11 m2r7 yachi lock 130", "2026-12-11 m3r4 yachi lock 157", "2026-12-11 m4r5 yachi lock 96",
 ];
 
 /** window_off_board, per player: a count with a property check, not a list (see the header). */
-const WINDOW_OFF_BOARD = { pinglamb: 1222, yachi: 933 };
+const WINDOW_OFF_BOARD = { pinglamb: 1251, yachi: 961 };
 /** Per player: the opportunities (scored full TSDs), split at the 0-based opener window. */
 const DENOM = {
-  pinglamb: { all: 8249, in_opener: 1601, mid_game: 6648 },
-  yachi: { all: 7520, in_opener: 1880, mid_game: 5640 },
+  pinglamb: { all: 8452, in_opener: 1638, mid_game: 6814 },
+  yachi: { all: 7713, in_opener: 1920, mid_game: 5793 },
 };
 /** Per player: hits, their split, mirrored, garbage in the window. */
 const HITS = {
   pinglamb: { all: 96, in_opener: 1, mid_game: 95, mirrored: 53, garbage_in_window: 70 },
-  yachi: { all: 160, in_opener: 7, mid_game: 153, mirrored: 85, garbage_in_window: 97 },
+  yachi: { all: 166, in_opener: 7, mid_game: 159, mirrored: 87, garbage_in_window: 99 },
 };
 /** Per player: the payoff (stored under `followup_by_player`, the shared artefact key). */
 const PAYOFF = {
   pinglamb: { fired: 57, not_fired: { i_in_well_not_quad: 10, past_verified: 1, round_ended: 3, well_covered: 11, well_filled_not_i: 14 } },
-  yachi: { fired: 62, not_fired: { i_in_well_not_quad: 11, past_verified: 4, round_ended: 4, well_covered: 36, well_filled_not_i: 43 } },
+  yachi: { fired: 65, not_fired: { i_in_well_not_quad: 11, past_verified: 4, round_ended: 4, well_covered: 36, well_filled_not_i: 46 } },
 };
 const CONTROLS = {
   under: { TSS: { pinglamb: 5, yachi: 12 }, TST: { pinglamb: 0, yachi: 0 }, mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
-  ablation: { no_must_empty: { pinglamb: 1526, yachi: 1233 }, no_roof: { pinglamb: 406, yachi: 376 }, t_overlap: { pinglamb: 398, yachi: 476 } },
-  orientation_baseline: { pinglamb: 72, yachi: 108 },
+  ablation: { no_must_empty: { pinglamb: 1550, yachi: 1267 }, no_roof: { pinglamb: 412, yachi: 389 }, t_overlap: { pinglamb: 406, yachi: 491 } },
+  orientation_baseline: { pinglamb: 73, yachi: 112 },
 };
 /** What discriminates, measured: full TSDs (not only hits) whose anchored flat T meets ONE part of the window — the
  *  roof row above the cleared rows, the cleared rows, the well rows under them. The cleared rows are entailed by the
  *  clear (NaiveClauseForced) and do the least work; the well rows do the most, and are exactly the `no_roof`
  *  ablation (the cleared rows add nothing to them at a full TSD). */
-const PART_ONLY = { above: 4788, cleared: 13704, below: 782 };
+const PART_ONLY = { above: 4910, cleared: 14047, below: 801 };
 /** THE OTHER TWO MAXIMAL AGREEMENT BOXES (the window's note): measured as controls, never asserted against. In
  *  basic.spin's frame: the cleared rows alone (every cell entailed), and the cleared rows with the two well rows, one
  *  column wider to the left and with no roof row. `n` the full TSDs each admits, `hits` how many of this window's hits
  *  are among them. */
 const OTHER_MAXIMAL_BOXES = {
-  cleared_only: { window: { rows: [2, 3], cols: [3, 9] }, n: 13704, hits: 256 },
-  no_roof: { window: { rows: [2, 5], cols: [4, 9] }, n: 703, hits: 223 },
+  cleared_only: { window: { rows: [2, 3], cols: [3, 9] }, n: 14047, hits: 262 },
+  no_roof: { window: { rows: [2, 5], cols: [4, 9] }, n: 720, hits: 228 },
 };
 
 /** Measured byte-identical on this corpus, each for its reason; asserted to STAY identical. */
@@ -910,7 +918,7 @@ test('quarantined: report_eligible false, no claim ids, one variant measured at 
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
   const n = checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT);
-  expect(n).toBe(22438);
+  expect(n).toBe(22995);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 
@@ -1127,8 +1135,8 @@ test('donation: the shipped predicate reproduced per session and player, and eve
 
 test('the payoff row map is verified against the engine at every step it uses', () => {
   const c = art().check;
-  expect(c.rowmap_unverified).toBe(35);
-  expect(c.rowmap_steps).toBe(398979);
+  expect(c.rowmap_unverified).toBe(37);
+  expect(c.rowmap_steps).toBe(410061);
   expect(art().hits.every((h: any) => h.followup.reason !== 'rowmap_unverified')).toBe(true);
 });
 

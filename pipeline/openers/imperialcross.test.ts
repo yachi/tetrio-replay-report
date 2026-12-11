@@ -84,8 +84,8 @@ const SDPC_THIRD_ROUNDS: string[] = [
 ];
 
 /** Per player: the opportunity (scored full TSDs), split at the 0-based opener window. */
-const TSD_DENOM = { pinglamb: { all: 8249, in_opener: 1601, mid_game: 6648 },
-                    yachi: { all: 7520, in_opener: 1880, mid_game: 5640 } };
+const TSD_DENOM = { pinglamb: { all: 8452, in_opener: 1638, mid_game: 6814 },
+                    yachi: { all: 7713, in_opener: 1920, mid_game: 5793 } };
 /** Per player: hits, their split, the mirrored ones, the follow-ups that fired. */
 const HITS = { pinglamb: { all: 9, in_opener: 1, mid_game: 8, mirrored: 6, garbage_in_window: 0 },
                yachi: { all: 5, in_opener: 1, mid_game: 4, mirrored: 3, garbage_in_window: 1 } };
@@ -96,7 +96,7 @@ const CONTROLS = {
            mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
   ablation: { no_must_empty: { pinglamb: 9, yachi: 5 }, no_roof: { pinglamb: 9, yachi: 5 },
               t_overlap: { pinglamb: 9, yachi: 5 } },
-  orientation_baseline: { pinglamb: 72, yachi: 108 },
+  orientation_baseline: { pinglamb: 73, yachi: 112 },
 };
 /** What discriminates: the T anchored plus only the filled cells of the cross's three rows admits this many
  *  full TSDs that are not hits. The no_roof ablation (the cross's rows with the empty arm) and the
@@ -165,7 +165,7 @@ test('quarantined: report_eligible false, no claim ids', () => {
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
   const n = checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT);
-  expect(n).toBe(22438);
+  expect(n).toBe(22995);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 
@@ -343,8 +343,8 @@ test('cross-check: the route artefacts\' rounds that reached an Imperial Cross n
 
 test('the follow-up row map is verified against the engine at every step it uses', () => {
   const c = art().check;
-  expect(c.rowmap_unverified).toBe(35);
-  expect(c.rowmap_steps).toBe(398979);
+  expect(c.rowmap_unverified).toBe(37);
+  expect(c.rowmap_steps).toBe(410061);
   expect(art().hits.every((h: any) => h.followup.reason !== 'rowmap_unverified')).toBe(true);
 });
 
