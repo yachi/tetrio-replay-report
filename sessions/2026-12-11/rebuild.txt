@@ -1,0 +1,1 @@
+corpus pass after the CI build: check_loo, equiv coverage, every report rebuilt after rate records
