@@ -2246,22 +2246,28 @@ impl AtkTab {
 }
 /// Per-thread totals of one s2x layer.
 #[derive(Default)]
-struct XStat { ngr: u64, nfill: u64, nedge: u64, tpl: f64, tsp: f64, tfill: f64, nsp: u64, npl: u64, nspc: u64, pc: i32 }
-type XMap = HashMap<Key, i32, FxBuild>;
+struct XStat { npr: u64, ngr: u64, nfill: u64, nedge: u64, tpl: f64, tsp: f64, tfill: f64, nsp: u64, npl: u64, nspc: u64, pc: i32 }
+/// One shard of the next layer: packed states `key << 8 | atk`, appended and compacted (sort, keep the max atk per key).
+type XMap = Vec<u128>;
+#[inline] fn xpk(k: Key, t: i32) -> u128 { assert!(k >> 112 == 0 && (0..256).contains(&t), "xpk range"); (k << 8) | t as u128 }
+fn xcompact(v: &mut Vec<u128>) { v.sort_unstable(); let mut w = 0usize; for i in 0..v.len() { let x = v[i]; if w > 0 && v[w - 1] >> 8 == x >> 8 { v[w - 1] = x; } else { v[w] = x; w += 1; } } v.truncate(w); }
+fn xpush(m: &mut Vec<u128>, x: u128) { if m.len() == m.capacity() && m.len() >= (1 << 20) { let n = m.len(); xcompact(m); if m.len() * 2 > n { m.reserve(m.len()); } } m.push(x); }
 fn xshard(k: Key, n: usize) -> usize { if n == 1 { 0 } else { ((((k as u64) ^ ((k >> 64) as u64).rotate_left(29)).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 32) as usize) % n } }
 /// Expands the parents of one group (one board and h) at depth `d` into the shard maps.
-fn s2x_group(ctx: &mut Ctx, tab: &AtkTab, walls: bool, g: Key, par: &[(Key, i32)], pd: u8, maps: &mut [XMap], st: &mut XStat, spin_old: bool, spin_check: bool) {
+fn s2x_group(ctx: &mut Ctx, tab: &AtkTab, walls: bool, g: Key, par: &[(Key, i32)], pd: u8, maps: &mut [XMap], st: &mut XStat, spin_old: bool, spin_check: bool, ub: &mut Ub, seq: &[u8; 14], dn: usize, lb: i32) {
     let nsh = maps.len();
     let mut cache: [Option<Vec<(u128, u8, u8, bool)>>; 8] = Default::default();
     st.ngr += 1;
     let h = (g >> 80 & 15) as i32;
     let mut rows: Vec<u16> = (0..8).map(|y| (g >> (10 * y) & 0x3ff) as u16).collect();
     while rows.last() == Some(&0) { rows.pop(); }
-    let mut put = |maps: &mut [XMap], ck: Key, t: i32| { let en = maps[xshard(ck, nsh)].entry(ck).or_insert(i32::MIN); if t > *en { *en = t; } };
+    // physical bound: a child whose attack so far plus the sound future bound (Ub) cannot reach lb can never be
+    // part of a line scoring >= lb, and lb is already reached (beam witness or a PC found), so the max is unchanged.
+    let mut put = |maps: &mut [XMap], st: &mut XStat, ck: Key, t: i32| { if lb >= 0 { let u = ub.of(ck, seq, dn); if u == i16::MIN || t + (u as i32) < lb { st.npr += 1; return; } } xpush(&mut maps[xshard(ck, nsh)], xpk(ck, t)); };
     for &(k, a) in par {
         let hold = (k >> 84 & 7) as u8; let f = (k >> 87 & 1) as u8;
         let b1 = (k >> 88 & 31) as usize; let c1 = (k >> 93 & 31) as usize;
-        let mut go = |ctx: &mut Ctx, p: u8, nhold: u8, maps: &mut [XMap], st: &mut XStat, cache: &mut [Option<Vec<(u128, u8, u8, bool)>>; 8], put: &mut dyn FnMut(&mut [XMap], Key, i32)| {
+        let mut go = |ctx: &mut Ctx, p: u8, nhold: u8, maps: &mut [XMap], st: &mut XStat, cache: &mut [Option<Vec<(u128, u8, u8, bool)>>; 8], put: &mut dyn FnMut(&mut [XMap], &mut XStat, Key, i32)| {
             if cache[p as usize].is_none() { st.nfill += 1; let t0 = std::time::Instant::now();
                 let pk = K[(p - 1) as usize];
                 let tl: Vec<([u8; 4], u8)> = if pk == b'T' && !spin_old { fastgen::gen2_t(&rows, h) } else { placements(ctx.gen, &rows, pk, h).iter().map(|c| (*c, 0u8)).collect() };
@@ -2285,12 +2291,12 @@ fn s2x_group(ctx: &mut Ctx, tab: &AtkTab, walls: bool, g: Key, par: &[(Key, i32)
                 let (la, nb, nc) = tab.get(b1, c1, l as usize, s, e);
                 let t = a + la;
                 if e { if t > st.pc { st.pc = t; } continue; }
-                put(maps, base | (nhold as u128) << 84 | ((nb + 1).min(31) as u128) << 88 | ((nc + 1).min(31) as u128) << 93, t);
+                put(maps, st, base | (nhold as u128) << 84 | ((nb + 1).min(31) as u128) << 88 | ((nc + 1).min(31) as u128) << 93, t);
             }
         };
         go(ctx, pd, hold, maps, st, &mut cache, &mut put);
         if f == 0 {
-            if hold == NONE { put(maps, (k & !((7u128 << 84) | (1u128 << 87))) | (pd as u128) << 84 | 1u128 << 87, a); }
+            if hold == NONE { put(maps, st, (k & !((7u128 << 84) | (1u128 << 87))) | (pd as u128) << 84 | 1u128 << 87, a); }
             else { go(ctx, hold, pd, maps, st, &mut cache, &mut put); }
         }
     }
@@ -2326,14 +2332,15 @@ fn x_kids(ctx: &mut Ctx, tab: &AtkTab, walls: bool, k: Key, pd: u8, spin_old: bo
     out
 }
 /// S2PATH: walk back from the best Perfect Clear through the stored layers and print the line as JSON on stderr.
-fn x_path(ctx: &mut Ctx, layers: &[Vec<(Key, i32)>], pcd: &[i32], pc: i32, seq: &[u8; 14], walls: bool, spin_old: bool) {
+fn x_path(ctx: &mut Ctx, layers: &[std::path::PathBuf], pcd: &[i32], pc: i32, seq: &[u8; 14], walls: bool, spin_old: bool) {
     let tab = AtkTab::new();
     let Some(dstar) = pcd.iter().position(|&x| x == pc) else { eprintln!("PATH none"); return; };
     let mut steps: Vec<String> = Vec::new();
     let mut target: Option<(Key, i32)> = None; // None = the PC child
     for d in (0..=dstar).rev() {
         let mut found = None;
-        for &(k, a) in &layers[d] {
+        let lay = xun(&xload(&layers[d]));
+        for &(k, a) in &lay {
             for (ck, la, p, cells, kind, l, s) in x_kids(ctx, &tab, walls, k, seq[d], spin_old) {
                 let ok = match target { None => ck.is_none() && a + la == pc, Some((tk, ta)) => ck == Some(tk) && a + la == ta };
                 if ok { found = Some((k, a, la, p, cells, kind, l, s)); break; }
@@ -2351,29 +2358,41 @@ fn x_path(ctx: &mut Ctx, layers: &[Vec<(Key, i32)>], pcd: &[i32], pc: i32, seq: 
     let sq: String = seq.iter().map(|&p| K[(p - 1) as usize] as char).collect();
     eprintln!("PATH {{\"pc\":{},\"seq\":\"{}\",\"steps\":[{}]}}", pc, sq, steps.join(","));
 }
+fn xun(v: &[u128]) -> Vec<(Key, i32)> { v.iter().map(|&x| (x >> 8, (x & 255) as i32)).collect() }
+/// S2PATH keeps every layer on disk (16 bytes a state) instead of in memory; S2PATHDIR sets the directory.
+fn xsave(v: &[u128], d: usize) -> std::path::PathBuf {
+    let dir = std::env::var("S2PATHDIR").map(std::path::PathBuf::from).unwrap_or_else(|_| std::env::temp_dir());
+    static N: AtomicUsize = AtomicUsize::new(0);
+    let f = dir.join(format!("s2x-{}-{}-{}.bin", std::process::id(), N.fetch_add(1, Ordering::Relaxed), d));
+    let mut b: Vec<u8> = Vec::with_capacity(v.len() * 16); for x in v { b.extend_from_slice(&x.to_le_bytes()); }
+    std::fs::write(&f, &b).expect("S2PATH layer write"); f
+}
+fn xload(f: &std::path::Path) -> Vec<u128> { let b = std::fs::read(f).expect("S2PATH layer read"); b.chunks_exact(16).map(|c| u128::from_le_bytes(c.try_into().unwrap())).collect() }
 /// Exact layered DP over the 14 pieces: every state (board, h, hold, f, b2b, combo) keeps its best attack so far.
 /// S2XT=n splits each layer's groups over n threads; each thread writes child states into n hash shards, and shard s
 /// of every thread is merged by thread s, so the result does not depend on n.
-fn s2x(ctx: &mut Ctx, start: Key, seq: &[u8; 14]) -> i32 {
+fn s2x(ctx: &mut Ctx, start: Key, seq: &[u8; 14], lb0: i32) -> i32 {
     let tab = AtkTab::new();
     let walls = env_flag(&COLS, "WALLS");
     let nt: usize = std::env::var("S2XT").ok().and_then(|s| s.parse().ok()).unwrap_or(1).max(1);
     let spin_old = std::env::var("SPINOLD").is_ok(); let spin_check = std::env::var("SPINCHECK").is_ok();
-    let mut cur: Vec<(Key, i32)> = vec![(start, 0)];
+    let mut cur: Vec<u128> = vec![xpk(start, 0)];
     let mut pc = -1i32;
-    let want_path = envc("S2PATH"); let mut layers: Vec<Vec<(Key, i32)>> = Vec::new(); let mut pcd: Vec<i32> = Vec::new();
+    let want_path = envc("S2PATH"); let mut layers: Vec<std::path::PathBuf> = Vec::new(); let mut pcd: Vec<i32> = Vec::new();
     const BM: u128 = (1u128 << 84) - 1;
     for d in 0..14 {
-        cur.sort_unstable_by_key(|x| x.0 & BM);
+        cur.sort_unstable_by_key(|x| (x >> 8) & BM);
         let mut bounds: Vec<usize> = Vec::new();
-        let mut i = 0; while i < cur.len() { bounds.push(i); let g = cur[i].0 & BM; while i < cur.len() && cur[i].0 & BM == g { i += 1; } } bounds.push(cur.len());
+        let mut i = 0; while i < cur.len() { bounds.push(i); let g = (cur[i] >> 8) & BM; while i < cur.len() && (cur[i] >> 8) & BM == g { i += 1; } } bounds.push(cur.len());
         let ng = bounds.len() - 1;
-        if want_path { layers.push(cur.clone()); }
+        if want_path { layers.push(xsave(&cur, d)); }
         let mut tot = XStat { pc: -1, ..Default::default() };
+        let lb = if envc("S2XUB") { lb0.max(pc) } else { -1 };
         let mut shards: Vec<Vec<XMap>>;
         if nt == 1 {
-            let mut maps = vec![XMap::with_capacity_and_hasher((cur.len() * 3).min(120_000_000), Default::default())];
-            for gi in 0..ng { let (a, b) = (bounds[gi], bounds[gi + 1]); s2x_group(ctx, &tab, walls, cur[a].0 & BM, &cur[a..b], seq[d], &mut maps, &mut tot, spin_old, spin_check); }
+            let mut maps: Vec<XMap> = vec![Vec::new()];
+            let mut ub = Ub { m: HashMap::default(), q: HashMap::default(), qs: [0; 14] };
+            for gi in 0..ng { let (a, b) = (bounds[gi], bounds[gi + 1]); let par = xun(&cur[a..b]); s2x_group(ctx, &tab, walls, par[0].0 & BM, &par, seq[d], &mut maps, &mut tot, spin_old, spin_check, &mut ub, seq, d + 1, lb); }
             shards = vec![maps];
         } else {
             let next = AtomicUsize::new(0);
@@ -2382,16 +2401,17 @@ fn s2x(ctx: &mut Ctx, start: Key, seq: &[u8; 14]) -> i32 {
             let res: Vec<(Vec<XMap>, XStat)> = std::thread::scope(|sc| {
                 let hs: Vec<_> = (0..nt).map(|_| sc.spawn(move || {
                     let mut c = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
-                    let mut maps: Vec<XMap> = (0..nt).map(|_| XMap::default()).collect();
+                    let mut maps: Vec<XMap> = (0..nt).map(|_| Vec::new()).collect();
                     let mut st = XStat { pc: -1, ..Default::default() };
+                    let mut ub = Ub { m: HashMap::default(), q: HashMap::default(), qs: [0; 14] };
                     loop { let s = nextr.fetch_add(chunk, Ordering::Relaxed); if s >= ng { break; }
-                        for gi in s..(s + chunk).min(ng) { let (a, b) = (boundsr[gi], boundsr[gi + 1]); s2x_group(&mut c, tabr, walls, curr[a].0 & BM, &curr[a..b], seq[d], &mut maps, &mut st, spin_old, spin_check); } }
+                        for gi in s..(s + chunk).min(ng) { let (a, b) = (boundsr[gi], boundsr[gi + 1]); let par = xun(&curr[a..b]); s2x_group(&mut c, tabr, walls, par[0].0 & BM, &par, seq[d], &mut maps, &mut st, spin_old, spin_check, &mut ub, seq, d + 1, lb); } }
                     (maps, st)
                 })).collect();
                 hs.into_iter().map(|h| h.join().unwrap()).collect()
             });
             shards = Vec::new();
-            for (m, st) in res { tot.ngr += st.ngr; tot.nfill += st.nfill; tot.nedge += st.nedge; tot.tpl += st.tpl; tot.tsp += st.tsp; tot.tfill += st.tfill; tot.nsp += st.nsp; tot.npl += st.npl; tot.nspc += st.nspc; tot.pc = tot.pc.max(st.pc); shards.push(m); }
+            for (m, st) in res { tot.npr += st.npr; tot.ngr += st.ngr; tot.nfill += st.nfill; tot.nedge += st.nedge; tot.tpl += st.tpl; tot.tsp += st.tsp; tot.tfill += st.tfill; tot.nsp += st.nsp; tot.npl += st.npl; tot.nspc += st.nspc; tot.pc = tot.pc.max(st.pc); shards.push(m); }
         }
         drop(cur);
         if tot.pc > pc { pc = tot.pc; }
@@ -2400,32 +2420,33 @@ fn s2x(ctx: &mut Ctx, start: Key, seq: &[u8; 14]) -> i32 {
         let nsh = shards[0].len();
         let mut cols: Vec<Vec<XMap>> = (0..nsh).map(|_| Vec::new()).collect();
         for m in shards.into_iter() { for (s, x) in m.into_iter().enumerate() { cols[s].push(x); } }
-        let parts: Vec<Vec<(Key, i32)>> = std::thread::scope(|sc| {
+        let parts: Vec<Vec<u128>> = std::thread::scope(|sc| {
             let hs: Vec<_> = cols.into_iter().map(|mut col| sc.spawn(move || {
-                col.sort_by_key(|m| std::cmp::Reverse(m.len()));
+                col.sort_by_key(|m| std::cmp::Reverse(m.capacity()));
                 let mut it = col.into_iter(); let mut base = it.next().unwrap_or_default();
-                for m in it { for (k, v) in m { let en = base.entry(k).or_insert(i32::MIN); if v > *en { *en = v; } } }
-                base.into_iter().collect::<Vec<_>>()
+                for m in it { base.extend_from_slice(&m); drop(m); }
+                xcompact(&mut base); base.shrink_to_fit();
+                base
             })).collect();
             hs.into_iter().map(|h| h.join().unwrap()).collect()
         });
         let nu: usize = parts.iter().map(|p| p.len()).sum();
         cur = Vec::with_capacity(nu);
         for p in parts { cur.extend(p); }
-        if envc("S2LAYER") { eprintln!("x layer d={} parents={} groups={} fills={} edges={} unique={} pc={} t={:.2}s fill={:.2}s gen={:.2}s ({} pl) spin={:.2}s ({}) spinchk={}", d + 1, bounds[ng], tot.ngr, tot.nfill, tot.nedge, nu, pc, now() - LT.with(|c| c.get()), tot.tfill, tot.tpl, tot.npl, tot.tsp, tot.nsp, tot.nspc); }
+        if envc("S2LAYER") { eprintln!("x layer d={} parents={} groups={} fills={} edges={} unique={} pruned={} lb={} pc={} t={:.2}s fill={:.2}s gen={:.2}s ({} pl) spin={:.2}s ({}) spinchk={}", d + 1, bounds[ng], tot.ngr, tot.nfill, tot.nedge, nu, tot.npr, lb, pc, now() - LT.with(|c| c.get()), tot.tfill, tot.tpl, tot.npl, tot.tsp, tot.nsp, tot.nspc); }
         if envc("S2DOM") && !cur.is_empty() {
             // sound Pareto filter (lock_attack monotone in b2b and combo, checked by CHECKMONO):
             // within equal (board, h, hold, f), drop a state another state matches or beats on b2b, combo and atk
             const MM: u128 = !(((1u128 << 10) - 1) << 88);
-            cur.sort_unstable_by(|x, y| (x.0 & MM).cmp(&(y.0 & MM)).then(y.1.cmp(&x.1)));
-            let mut out: Vec<(Key, i32)> = Vec::with_capacity(cur.len());
+            cur.sort_unstable_by(|x, y| ((x >> 8) & MM).cmp(&((y >> 8) & MM)).then((y & 255).cmp(&(x & 255))));
+            let mut out: Vec<u128> = Vec::with_capacity(cur.len());
             let mut i = 0;
             while i < cur.len() {
-                let g = cur[i].0 & MM; let st = out.len();
+                let g = (cur[i] >> 8) & MM; let st = out.len();
                 let mut j = i;
-                while j < cur.len() && cur[j].0 & MM == g {
-                    let (k, a) = cur[j]; let (b, c) = (k >> 88 & 31, k >> 93 & 31);
-                    if !out[st..].iter().any(|&(k2, _)| (k2 >> 88 & 31) >= b && (k2 >> 93 & 31) >= c) { out.push((k, a)); }
+                while j < cur.len() && (cur[j] >> 8) & MM == g {
+                    let k = cur[j] >> 8; let (b, c) = (k >> 88 & 31, k >> 93 & 31);
+                    if !out[st..].iter().any(|&v2| { let k2 = v2 >> 8; (k2 >> 88 & 31) >= b && (k2 >> 93 & 31) >= c }) { out.push(cur[j]); }
                     j += 1;
                 }
                 i = j;
@@ -2436,6 +2457,7 @@ fn s2x(ctx: &mut Ctx, start: Key, seq: &[u8; 14]) -> i32 {
         if cur.is_empty() { break; }
     }
     if want_path && pc >= 0 { x_path(ctx, &layers, &pcd, pc, seq, walls, spin_old); }
+    for f in &layers { let _ = std::fs::remove_file(f); }
     pc
 }
 fn check_mono() {
@@ -2455,7 +2477,8 @@ fn s2_one(ctx: &mut Ctx, memo: &mut Flat, occ: u128, held: u8, seq: &[u8; 14], b
     let mut cur: Vec<(Key, i32)> = vec![(key(&rows, 8, held, 0, -1, -1), 0)];
     let (mut pc, mut np) = (-1i32, 0i32);
     memo.clear(); LT.with(|c| c.set(now()));
-    if envc("S2X") { return (s2x(ctx, cur[0].0, seq), 0); }
+    let start0 = cur[0].0;
+    if envc("S2X") && !envc("S2XUB") { return (s2x(ctx, start0, seq, -1), 0); }
     if std::env::var("S2EXACT").is_ok() { let r = seq_solve(ctx, memo, cur[0].0, seq, 0, false) as i32; return (if r >= 0 { r } else { -1 }, 0); }
     for d in 0..14 {
         let mut nx: HashMap<Key, i32, FxBuild> = HashMap::default();
@@ -2477,6 +2500,8 @@ fn s2_one(ctx: &mut Ctx, memo: &mut Flat, occ: u128, held: u8, seq: &[u8; 14], b
         cur = v.into_iter().map(|x| (x.1, x.2)).collect();
         if cur.is_empty() { break; }
     }
+    // S2XUB: the beam's PC is a witness (lower bound); the exact DP then keeps only states that can still reach it.
+    if envc("S2X") { return (s2x(ctx, start0, seq, pc), 0); }
     if envc("S2BB") { pc = s2_bb(ctx, key(&rows, 8, held, 0, -1, -1), seq, pc); }
     (pc, np)
 }
