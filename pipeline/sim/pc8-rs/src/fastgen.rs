@@ -187,6 +187,49 @@ pub fn gen(rows: &[u16], p: u8, h: i32) -> Vec<[u8; 4]> {
 /// in order, a source leaving the kick list at the first legal target (as the BFS's `break`). The closure of the same
 /// deterministic moves from the same seeds is the same set, so the output is `gen`'s list.
 pub fn gen2(rows: &[u16], p: u8, h: i32) -> Vec<[u8; 4]> {
+    gen2_core(rows, p, h, false).into_iter().map(|e| e.0).collect()
+}
+
+/// `gen2`'s list for the T with each placement's arrival spin, as `reach::search`'s max over arrivals into the same
+/// cells (0 none, 1 mini, 2 full). A spin is kept only by a rotation that ends on the resting state, so the spin of a
+/// resting state is decided by the rotations into it: the unrotated spot from the same (x, fy), or the first legal
+/// kick of a source whose unrotated spot is blocked. Needs the full reachable set (no drop shortcut).
+pub fn gen2_t(rows: &[u16], h: i32) -> Vec<([u8; 4], u8)> { gen2_core(rows, b'T', h, true) }
+
+/// The arrival spin of a resting T state (rotation `to`, x, fy), exactly as oracle-rs `reach` records it (the max over
+/// every rotation that lands on the state from a reachable state): 0 unless >= 3 of the centre's diagonal cells are
+/// occupied (out of the board counts) and some rotation arrives; then 2 if both front corners are occupied or an arriving
+/// kick is a TST kick, else 1. Rotations are tried as `rotate` does: the unkicked spot first, then the kicks in order.
+fn t_spin(b: &[u16; 48], pc: &Piece, rs: &[[u32; 48]; 4], hi: i32, to: usize, x: i32, fy: i32) -> u8 {
+    const TC: [(i32, i32, usize, usize); 4] = [(-1, -1, 3, 0), (1, -1, 0, 1), (1, 1, 1, 2), (-1, 1, 2, 3)];
+    let occ = |cx: i32, cy: i32| cx < 0 || cx >= W || cy < 0 || cy >= ROWS || (b[cy as usize] >> cx) & 1 == 1;
+    let (mut corners, mut front) = (0, 0);
+    for &(dx, dy, a, c) in TC.iter() {
+        if occ(x + dx + 1, fy - dy - 1) { corners += 1; if to == a || to == c { front += 1; } }
+    }
+    if corners < 3 { return 0; }
+    let inrs = |r: usize, xx: i32, yy: i32| yy >= 0 && yy < hi && xx + XO >= 0 && xx + XO < NX as i32 && (rs[r][yy as usize] >> (xx + XO)) & 1 == 1;
+    let mut arrived = false;
+    let mut tst = false;
+    for from in [(to + 3) % 4, (to + 1) % 4] {
+        if inrs(from, x, fy) { arrived = true; }
+        let ks = pc.kicks[from][to];
+        let kid = from * 4 + to;
+        for (i, &(dx, dy)) in ks.iter().enumerate() {
+            let (dx, dy) = (dx as i32, dy as i32);
+            let (x0, y0) = (x - dx, fy + dy);
+            if !inrs(from, x0, y0) { continue; }
+            if legal(b, &pc.rots[to], x0, y0) { continue; }
+            if ks[..i].iter().any(|&(ex, ey)| legal(b, &pc.rots[to], x0 + ex as i32, y0 - ey as i32)) { continue; }
+            arrived = true;
+            if dy == 2 && (((kid == 11 || kid == 3) && dx == 1) || ((kid == 9 || kid == 1) && dx == -1)) { tst = true; }
+        }
+    }
+    if !arrived { return 0; }
+    if front == 2 || tst { 2 } else { 1 }
+}
+
+fn gen2_core(rows: &[u16], p: u8, h: i32, want_spin: bool) -> Vec<([u8; 4], u8)> {
     const NR: usize = 48;
     const XM: u32 = (1 << NX) - 1;
     let pc = piece(p);
@@ -227,8 +270,9 @@ pub fn gen2(rows: &[u16], p: u8, h: i32) -> Vec<[u8; 4]> {
     let sh = |v: u32, dx: i32| -> u32 { if dx >= 0 { (v << dx) & XM } else { v >> (-dx) } };
     // shortcut: straight drops from the seeded rows; if every resting candidate inside the h rows is
     // reached that way, the fixpoint can add no resting state there (resting states are candidates).
-    let mut need = false;
+    let mut need = want_spin;
     for r in 0..4 {
+        if need { break; }
         let ro = &pc.rots[r];
         let mut d = 0u32;
         for fy in (0..lim).rev() { let f = free[r][fy as usize]; d = rs[r][fy as usize] | (f & d); if fy < hi { rs[r][fy as usize] = d; } }
@@ -285,6 +329,10 @@ pub fn gen2(rows: &[u16], p: u8, h: i32) -> Vec<[u8; 4]> {
         if !changed { break; }
     } }
     let mut rest = [[0u16; 48]; 4];
+    let do_spin = want_spin && p == b'T';
+    let mut spinm = [[[0u8; 10]; 48]; 4];
+    let mut bb = [0u16; 48];
+    if do_spin { for (y, r) in rows.iter().take(ROWS as usize).enumerate() { bb[y] = r & 0x3ff; } }
     for r in 0..4 {
         let ro = &pc.rots[r];
         for fy in 0..hi.max(0) {
@@ -293,6 +341,15 @@ pub fn gen2(rows: &[u16], p: u8, h: i32) -> Vec<[u8; 4]> {
             if st == 0 { continue; }
             let ay = fy - ro.maxby;
             if ay < 0 { continue; }
+            if do_spin {
+                let mut m = st;
+                while m != 0 {
+                    let j = m.trailing_zeros() as i32; m &= m - 1;
+                    let x = j - XO;
+                    let sp = t_spin(&bb, pc, &rs, hi, r, x, fy);
+                    if sp != 0 { spinm[ro.shape][ay as usize][(x + ro.minbx) as usize] = sp; }
+                }
+            }
             let sft = XO - ro.minbx; // ax = j - XO + minbx
             let m = if sft >= 0 { st >> sft } else { st << (-sft) };
             rest[ro.shape][ay as usize] |= m as u16;
@@ -311,7 +368,7 @@ pub fn gen2(rows: &[u16], p: u8, h: i32) -> Vec<[u8; 4]> {
                     let mut key = [0u8; 4];
                     for (i, &(dx, dy)) in shs[si].iter().enumerate() { key[i] = ((ay + dy as usize) * 10 + ax + dx as usize) as u8; }
                     key.sort_unstable();
-                    out.push(key);
+                    out.push((key, if do_spin { spinm[si][ay][ax] } else { 0 }));
                 }
             }
             ay += 1;

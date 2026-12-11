@@ -1036,6 +1036,7 @@ fn cspin_ub(left: i32, ts: i32, ph: u8, b2b: i32, combo: i32, path: &mut Vec<Str
     }
 }
 fn main() {
+    if envc("CHECKMONO") { check_mono(); return; }
     if std::env::var("ENUM1").is_ok() { enum_bag1(); return; }
     if std::env::var("STAGE0").is_ok() { stage0(); return; }
     if std::env::var("RCIN").is_ok() { rcscore(); return; }
@@ -2228,12 +2229,127 @@ fn fin_pen(k: Key) -> i64 {
     let bump: i64 = (0..9).map(|x| (hts[x] - hts[x + 1]).abs()).sum();
     10 * holes + 3 * bump
 }
+// S2X: exact layered DP, grouped by board. Same transitions as Ctx::kids (place dealt piece; swap-place held piece;
+// first hold), same sound prunes (early PC skip, cols_ok/walls_ok), no width cut. Movegen, apply, prune and spin run
+// once per (board, h, piece); per-state work is a table lookup and one hash insert.
+struct AtkTab { t: Vec<(i16, i8, i8)> }
+impl AtkTab {
+    fn new() -> Self {
+        let mut t = Vec::with_capacity(32 * 32 * 9 * 3 * 2);
+        for b in 0..32 { for c in 0..32 { for l in 0..9 { for s in 0..3u8 { for e in 0..2 {
+            let (a, nb, nc) = lock_attack(b - 1, c - 1, l, s, e == 1); t.push((a as i16, nb as i8, nc as i8)); } } } } }
+        AtkTab { t }
+    }
+    #[inline] fn get(&self, b1: usize, c1: usize, l: usize, s: u8, e: bool) -> (i32, i32, i32) {
+        let x = self.t[(((b1 * 32 + c1) * 9 + l) * 3 + s as usize) * 2 + e as usize]; (x.0 as i32, x.1 as i32, x.2 as i32)
+    }
+}
+fn s2x(ctx: &mut Ctx, start: Key, seq: &[u8; 14]) -> i32 {
+    let tab = AtkTab::new();
+    let walls = env_flag(&COLS, "WALLS");
+    let mut cur: Vec<(Key, i32)> = vec![(start, 0)];
+    let mut pc = -1i32;
+    const BM: u128 = (1u128 << 84) - 1;
+    for d in 0..14 {
+        cur.sort_unstable_by_key(|x| x.0 & BM);
+        let cap = (cur.len() * 3).min(120_000_000);
+        let mut nx: HashMap<Key, i32, FxBuild> = HashMap::with_capacity_and_hasher(cap, Default::default());
+        let mut i = 0; let (mut ngr, mut nfill, mut nedge) = (0u64, 0u64, 0u64);
+        let (mut tpl, mut tsp, mut tfill, mut nsp, mut npl) = (0f64, 0f64, 0f64, 0u64, 0u64);
+        let spin_old = std::env::var("SPINOLD").is_ok(); let spin_check = std::env::var("SPINCHECK").is_ok(); let mut nspc = 0u64;
+        // per-piece child cache for the current group: (child board|h, lines, spin, empty)
+        let mut cache: [Option<Vec<(u128, u8, u8, bool)>>; 8] = Default::default();
+        while i < cur.len() {
+            let g = cur[i].0 & BM;
+            let mut j = i; while j < cur.len() && cur[j].0 & BM == g { j += 1; }
+            for c in cache.iter_mut() { *c = None; } ngr += 1;
+            let h = (g >> 80 & 15) as i32;
+            let mut rows: Vec<u16> = (0..8).map(|y| (g >> (10 * y) & 0x3ff) as u16).collect();
+            while rows.last() == Some(&0) { rows.pop(); }
+            for &(k, a) in &cur[i..j] {
+                let hold = (k >> 84 & 7) as u8; let f = (k >> 87 & 1) as u8;
+                let b1 = ((k >> 88 & 31) as usize); let c1 = ((k >> 93 & 31) as usize);
+                let mut go = |ctx: &mut Ctx, p: u8, nhold: u8, nx: &mut HashMap<Key, i32, FxBuild>, cache: &mut [Option<Vec<(u128, u8, u8, bool)>>; 8]| {
+                    if cache[p as usize].is_none() { nfill += 1; let t0 = std::time::Instant::now();
+                        let pk = K[(p - 1) as usize];
+                        let tl: Vec<([u8; 4], u8)> = if pk == b'T' && !spin_old { fastgen::gen2_t(&rows, h) } else { placements(ctx.gen, &rows, pk, h).iter().map(|c| (*c, 0u8)).collect() };
+                        tpl += t0.elapsed().as_secs_f64(); npl += tl.len() as u64;
+                        let mut v = Vec::with_capacity(tl.len());
+                        for (cells, fsp) in tl.iter() {
+                            let nh = apply(&rows, cells, h, &mut ctx.tmp);
+                            let lines = h - nh;
+                            let empty = ctx.tmp.is_empty();
+                            if empty && nh > 0 { continue; }
+                            if !empty && !(if walls { walls_ok(&ctx.tmp, nh) } else { cols_ok(&ctx.tmp, nh) }) { continue; }
+                            let spin = if lines > 0 && pk == b'T' { let t1 = std::time::Instant::now();
+                                let r = if spin_old { ctx.sc.spin_of(&rows, cells) } else { *fsp };
+                                if spin_check { let o = ctx.sc.spin_of(&rows, cells); assert_eq!(o, *fsp, "SPINCHECK rows={:?} h={} cells={:?}", rows, h, cells); nspc += 1; }
+                                tsp += t1.elapsed().as_secs_f64(); nsp += 1; r } else { 0 };
+                            v.push((pack(&ctx.tmp) | (nh as u128) << 80, lines as u8, spin, empty));
+                        }
+                        cache[p as usize] = Some(v); tfill += t0.elapsed().as_secs_f64();
+                    }
+                    for &(base, l, s, e) in cache[p as usize].as_ref().unwrap().iter() { nedge += 1;
+                        let (la, nb, nc) = tab.get(b1, c1, l as usize, s, e);
+                        let t = a + la;
+                        if e { if t > pc { pc = t; } continue; }
+                        let ck = base | (nhold as u128) << 84 | ((nb + 1).min(31) as u128) << 88 | ((nc + 1).min(31) as u128) << 93;
+                        let en = nx.entry(ck).or_insert(i32::MIN); if t > *en { *en = t; }
+                    }
+                };
+                go(ctx, seq[d], hold, &mut nx, &mut cache);
+                if f == 0 {
+                    if hold == NONE { let ck = (k & !((7u128 << 84) | (1u128 << 87))) | (seq[d] as u128) << 84 | 1u128 << 87; let en = nx.entry(ck).or_insert(i32::MIN); if a > *en { *en = a; } }
+                    else { go(ctx, hold, seq[d], &mut nx, &mut cache); }
+                }
+            }
+            i = j;
+        }
+        if envc("S2LAYER") { eprintln!("x layer d={} parents={} groups={} fills={} edges={} unique={} pc={} t={:.2}s fill={:.2}s gen={:.2}s ({} pl) spin={:.2}s ({}) spinchk={}", d + 1, cur.len(), ngr, nfill, nedge, nx.len(), pc, now() - LT.with(|c| c.get()), tfill, tpl, npl, tsp, nsp, nspc); }
+        cur = Vec::with_capacity(nx.len());
+        cur.extend(nx.into_iter());
+        if envc("S2DOM") && !cur.is_empty() {
+            // sound Pareto filter (lock_attack monotone in b2b and combo, checked by CHECKMONO):
+            // within equal (board, h, hold, f), drop a state another state matches or beats on b2b, combo and atk
+            const MM: u128 = !(((1u128 << 10) - 1) << 88);
+            cur.sort_unstable_by(|x, y| (x.0 & MM).cmp(&(y.0 & MM)).then(y.1.cmp(&x.1)));
+            let mut out: Vec<(Key, i32)> = Vec::with_capacity(cur.len());
+            let mut i = 0;
+            while i < cur.len() {
+                let g = cur[i].0 & MM; let st = out.len();
+                let mut j = i;
+                while j < cur.len() && cur[j].0 & MM == g {
+                    let (k, a) = cur[j]; let (b, c) = (k >> 88 & 31, k >> 93 & 31);
+                    if !out[st..].iter().any(|&(k2, _)| (k2 >> 88 & 31) >= b && (k2 >> 93 & 31) >= c) { out.push((k, a)); }
+                    j += 1;
+                }
+                i = j;
+            }
+            if envc("S2LAYER") { eprintln!("  dom {} -> {}", cur.len(), out.len()); }
+            cur = out;
+        }
+        if cur.is_empty() { break; }
+    }
+    pc
+}
+fn check_mono() {
+    let mut bad = 0;
+    for b in -1..31 { for c in -1..31 { for l in 0..9 { for s in 0..3u8 { for e in [false, true] {
+        let x = lock_attack(b, c, l, s, e);
+        for (b2, c2) in [(b + 1, c), (b, c + 1)] { if b2 > 30 || c2 > 30 { continue; }
+            let y = lock_attack(b2, c2, l, s, e);
+            if y.0 < x.0 || y.1 < x.1 || y.2 < x.2 { bad += 1; if bad < 10 { eprintln!("mono fail b{} c{} l{} s{} e{} {:?} -> {:?}", b, c, l, s, e, x, y); } }
+        } } } } } }
+    eprintln!("CHECKMONO violations={}", bad);
+}
 /// returns (pc total or -1, best non-pc attack)
+thread_local! { static LT: std::cell::Cell<f64> = std::cell::Cell::new(0.0); }
 fn s2_one(ctx: &mut Ctx, memo: &mut Flat, occ: u128, held: u8, seq: &[u8; 14], bw: usize, finh: i32, finn: usize) -> (i32, i32) {
     let rows: Vec<u16> = (0..8).map(|y| (occ >> (10 * y) & 0x3ff) as u16).collect();
     let mut cur: Vec<(Key, i32)> = vec![(key(&rows, 8, held, 0, -1, -1), 0)];
     let (mut pc, mut np) = (-1i32, 0i32);
-    memo.clear();
+    memo.clear(); LT.with(|c| c.set(now()));
+    if envc("S2X") { return (s2x(ctx, cur[0].0, seq), 0); }
     if std::env::var("S2EXACT").is_ok() { let r = seq_solve(ctx, memo, cur[0].0, seq, 0, false) as i32; return (if r >= 0 { r } else { -1 }, 0); }
     for d in 0..14 {
         let mut nx: HashMap<Key, i32, FxBuild> = HashMap::default();
@@ -2241,8 +2357,10 @@ fn s2_one(ctx: &mut Ctx, memo: &mut Flat, occ: u128, held: u8, seq: &[u8; 14], b
             let t = a + la;
             if ck == SUCC { pc = pc.max(t); continue; }
             let e = nx.entry(ck).or_insert(i32::MIN); if t > *e { *e = t; } } }
-        let mut v: Vec<(i64, Key, i32)> = nx.into_iter().map(|(k, a)| (20 * a as i64 + spin_score(k, 0), k, a)).collect();
-        v.sort_unstable_by(|a, b| b.0.cmp(&a.0)); v.truncate(bw);
+        if envc("S2LAYER") { eprintln!("layer d={} parents={} unique={} pc={} t={:.2}s", d + 1, cur.len(), nx.len(), pc, now() - LT.with(|c| c.get())); }
+        let mut v: Vec<(i64, Key, i32)> = if bw >= nx.len() { nx.into_iter().map(|(k, a)| (0, k, a)).collect() } else {
+            let mut v: Vec<(i64, Key, i32)> = nx.into_iter().map(|(k, a)| (20 * a as i64 + spin_score(k, 0), k, a)).collect();
+            v.sort_unstable_by(|a, b| b.0.cmp(&a.0)); v.truncate(bw); v };
         for x in &v { np = np.max(x.2); }
         if finn > 0 && d + 1 >= 6 && d + 1 < 14 {
             let mut n = 0;
@@ -2253,7 +2371,29 @@ fn s2_one(ctx: &mut Ctx, memo: &mut Flat, occ: u128, held: u8, seq: &[u8; 14], b
         cur = v.into_iter().map(|x| (x.1, x.2)).collect();
         if cur.is_empty() { break; }
     }
+    if envc("S2BB") { pc = s2_bb(ctx, key(&rows, 8, held, 0, -1, -1), seq, pc); }
     (pc, np)
+}
+// S2BB: exact max PC attack of one deal (Neon/solution-finder style branch and bound): the beam's PC is a witness
+// (lower bound), then dfs_need2 (transposition table keyed by state + remaining pieces, sound attack bound, parity and
+// vertical-I prunes) proves there is nothing at lb+1, raising lb on every witness it finds. ORDER_SECS caps one deal;
+// a deal past it keeps the proven lower bound and is counted in S2UNK (never reported as exact).
+thread_local! { static S2UB: std::cell::RefCell<Option<(Ub, HashMap<(Key, u64), i16, FxBuild>)>> = std::cell::RefCell::new(None); }
+thread_local! { pub static S2UNK: std::cell::Cell<u32> = std::cell::Cell::new(0); }
+fn s2_bb(ctx: &mut Ctx, start: Key, seq: &[u8; 14], lb: i32) -> i32 {
+    S2UB.with(|c| {
+        let mut g = c.borrow_mut();
+        let (ub, memo) = g.get_or_insert_with(|| (Ub { m: HashMap::default(), q: HashMap::default(), qs: [0; 14] }, HashMap::default()));
+        let mut lo = lb; let mut need = if lb >= 0 { lb + 1 } else { 0 }; let mut nodes = 0u64;
+        arm_deadline();
+        loop {
+            match dfs_need2(ctx, ub, memo, start, seq, 0, need, &mut nodes) {
+                None => return lo,
+                Some(-1000) => { S2UNK.with(|u| u.set(u.get() + 1)); return lo; }
+                Some(w) => { lo = w; need = w + 1; }
+            }
+        }
+    })
 }
 /// FREE (Neon r42 fix): free-play beam, 8-row frame kept, no PC-tiling prune, a PC empties the board and play goes on.
 fn free_kids(ctx: &mut Ctx, k: Key, c: u8) -> Vec<(Key, i32)> {
@@ -2323,12 +2463,14 @@ fn s2score() {
                 let mheld = mirror_piece(held);
                 let (mut sum, mut pcs, mut pcsum) = (0i64, 0i32, 0i32); let mut pd: Vec<String> = Vec::new();
                 for s in dl.iter() {
+                    let u0 = S2UNK.with(|u| u.get());
                     let (p1, n1) = s2_one(&mut ctx, &mut memo, occ, held, s, bw, finh, finn);
                     let (p2, n2) = s2_one(&mut ctx, &mut memo, mirror_occ(occ), mheld, s, bw, finh, finn);
+                    let unk = S2UNK.with(|u| u.get()) > u0;
                     let p = p1.max(p2); let mut np = n1.max(n2);
                     if fbw > 0 && p < 0 { np = np.max(s2_free(&mut ctx, occ, held, s, fbw)).max(s2_free(&mut ctx, mirror_occ(occ), mheld, s, fbw)); }
                     let a = if p >= 0 { pcs += 1; pcsum += p; if fbw > 0 { p.max(np) } else { p } } else { np }; sum += a as i64;
-                    if per { pd.push(if p >= 0 { format!("{}p", a) } else { a.to_string() }); } }
+                    if per { pd.push(format!("{}{}{}", a, if p >= 0 { "p" } else { "" }, if unk { "u" } else { "" })); } }
                 v.push((sum, occ, pcs, pcsum, pd.join(","), held)); }
             if i % 4096 == 0 { eprintln!("  {} / {} ({:.0}s)", i, b.len(), now() - t); } }
         o.lock().unwrap().extend(v); }) }).collect();
