@@ -34,6 +34,7 @@ DATA_ID = "nessie-data"
 TAG = "-no180"
 BOARD, MIRROR = "t556", "t571"
 BUDGETS = ("0", "1", "2", "inf")
+INTL = ("en", "ja")
 _esc = OP._esc
 
 
@@ -138,6 +139,36 @@ def plan_html(d, P):
     return f'<ol class="plan">{"".join(rows)}</ol>'
 
 
+def headline(d):
+    """The page's two summary figures, from the walk: bag-2 orders that build an ending, and the bag-3 PC chance over
+    every bag-2 and bag-3 order when the decision list is followed (sum over endings of orders taken x PC orders)."""
+    built = T.BAG - d["part"].get("None", 0)
+    pc = sum(d["part"].get(str(e["i"]), 0) * e["p5"] for e in d["ends"])
+    return built, _pct(built, T.BAG), _pct(pc, T.BAG * T.BAG)
+
+
+def intl_lines(d, L):
+    """The English or Japanese summary's sentences, in order; `audit` requires each on the page."""
+    built, pb, pc = headline(d)
+    out = [L["setup"].format(k=d["held"], m=d["mirror"], k2={"S": "Z", "Z": "S"}[d["held"]]), L["summary"].format(b=built, pb=pb, pc=pc), L["rule"]]
+    for e in d["ends"]:
+        n = d["part"].get(str(e["i"]), 0)
+        name = L["end_name"].format(i=e["i"])
+        p = _pct(e["p5"], T.BAG)
+        out.append(L["end_line"].format(name=name, p=p, n=n) if n else L["end_unused"].format(name=name, p=p))
+    return out
+
+
+def intl_html(d, P, lang):
+    L = P["intl"][lang]
+    ls = intl_lines(d, L)
+    ends = "".join(f"<li>{_esc(x)}</li>" for x in ls[3:])
+    return (f'<section class="intl" lang="{lang}" id="{lang}"><h2>{_esc(L["h"])}</h2>'
+            + "".join(f'<p class="quar">{_esc(q)}</p>' for q in L["quar"])
+            + f'<p>{_esc(ls[0])}</p><p><b>{_esc(ls[1])}</b></p><p>{_esc(ls[2])}</p>{plan_html(d, L)}'
+            f'<ul class="sm">{ends}</ul><p class="muted sm">{_esc(L["more"])}</p></section>')
+
+
 def end_html(e, d, C, P):
     nb1 = len(d["b1"])
     H = max(c // 10 for _k, cs in e["order"] for c in cs) + 1
@@ -178,9 +209,11 @@ def render(art, cat, od, bd, pcx, P=None, C=None):
         '<!doctype html><html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
         f"<title>{_esc(P['title'])}</title>", f'<meta name="description" content="{_esc(P["desc"])}">',
         "<style>", css, N_CSS.strip("\n"), "</style></head><body><main>",
-        f'<nav class="sm"><a href="index.html">{_esc(P["back"])}</a> · <a href="{T.OVERVIEW}#c{BOARD}">{_esc(P["to_card"])}</a></nav>',
+        f'<nav class="sm"><a href="index.html">{_esc(P["back"])}</a> · <a href="{T.OVERVIEW}#c{BOARD}">{_esc(P["to_card"])}</a>'
+        + "".join(f' · <a href="#{lg}" lang="{lg}">{_esc(P["intl"][lg]["nav"])}</a>' for lg in INTL) + "</nav>",
         f'<div class="eyebrow">{_esc(P["eyebrow"])}</div>', f"<h1>{_esc(P['title'])}</h1>",
         "".join(f'<p class="quar">{s}</p>' for s in P["page_sentences"]),
+        "".join(intl_html(d, P, lg) for lg in INTL),
         f'<h2>{_esc(P["h_b1"])}</h2>',
         f'<div class="figs"><figure>{b1steps}<figcaption>{_esc(P["cap_b1"].format(name=name, b=BOARD))}</figcaption></figure>'
         f'<figure>{mir}<figcaption>{_esc(P["cap_mirror"].format(b=MIRROR))}</figcaption></figure></div>',
@@ -199,6 +232,7 @@ N_CSS = """
 .plan li{margin:.25em 0}
 .end{border-top:1px solid var(--grid);margin-top:1.2em;padding-top:.4em}
 .sm{font-size:.85rem}
+.intl{border:1px solid var(--grid);border-radius:6px;padding:.2em .9em;margin:1em 0}
 """
 
 ISLAND_RE = re.compile(r'<script type="application/json" id="' + DATA_ID + r'">(.*?)</script>', re.S)
@@ -232,6 +266,13 @@ def audit(page, art, cat, od, bd, pcx, P=None):
             bad.append(f"class {e['i']} has no section")
         if _esc(P["pc_rate"].format(p=_pct(e["p5"], T.BAG))) not in page:
             bad.append(f"class {e['i']}: its PC rate is not printed")
+    for lg in INTL:
+        L = P["intl"][lg]
+        if f'id="{lg}"' not in page:
+            bad.append(f"no {lg} section")
+        for x in L["quar"] + intl_lines(want, L):
+            if _esc(x) not in page:
+                bad.append(f"{lg} sentence missing: {x[:24]}")
     if f'href="{T.OVERVIEW}#c{BOARD}"' not in page:
         bad.append("no link to the ranking card")
     for s in P["page_sentences"]:
@@ -294,6 +335,9 @@ def selftest():
         "a markup sink": page.replace("</main>", '<i onclick="x.innerHTML=1"></i></main>', 1),
         "a simplified glyph": page.replace(_esc(P["b2_note"]), _esc(P["b2_note"]) + "这", 1),
         "a section dropped": page.replace(f'id="end{d["ends"][-1]["i"]}"', 'id="gone"', 1),
+        "an English quarantine sentence deleted": page.replace(_esc(P["intl"]["en"]["quar"][0]), "", 1),
+        "the Japanese headline figure changed": page.replace(_esc(intl_lines(d, P["intl"]["ja"])[1]),
+                                                             _esc(intl_lines(d, P["intl"]["ja"])[1]).replace("%", "0%"), 1),
     }
     out = []
     for name, mm in mutants.items():
