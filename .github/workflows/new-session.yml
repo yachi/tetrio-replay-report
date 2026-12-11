@@ -24,7 +24,7 @@ name: new-session
 on:
   push:
     branches: ['claude/**']
-    paths: ['sessions/*/replay-*.ttrm']
+    paths: ['sessions/*/replay-*.ttrm', '.github/workflows/new-session.yml']
   workflow_dispatch:
     inputs:
       date:
@@ -62,8 +62,9 @@ jobs:
           if [ -n "${{ inputs.date }}" ]; then
             DATES="${{ inputs.date }}"
           else
+            # a night has landed once verify.yml's matrices list it; until then every push rebuilds it
             DATES=$(for d in sessions/*/; do d=${d%/}; ls "$d"/replay-*.ttrm >/dev/null 2>&1 || continue
-                      [ -e "$d/report/facts.json" ] || basename "$d"; done | sort | tr '\n' ' ')
+                      grep -q "$(basename "$d")" .github/workflows/verify.yml || basename "$d"; done | sort | tr '\n' ' ')
           fi
           for d in $DATES; do
             echo "$d" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' || { echo "bad date: $d" >&2; exit 1; }
@@ -106,6 +107,9 @@ jobs:
 
       - name: bin/new-session
         if: env.DATES != ''
+        # its last step fails until emit-corpus has re-emitted the corpus route artefacts for the
+        # new night; the regions are filled again after emit-corpus, below
+        continue-on-error: true
         run: |
           set -euo pipefail
           for d in $DATES; do
@@ -125,6 +129,17 @@ jobs:
         run: |
           set -o pipefail
           bin/emit-corpus --jobs 4 2>&1 | tee "$RUNNER_TEMP/logs/emit-corpus.log"
+
+      - name: Fill the report regions (build_report, round table)
+        if: env.DATES != ''
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          for d in $DATES; do
+            { python3 -m pipeline.build_report "sessions/$d/report" &&
+              python3 -m pipeline.build_round_table "sessions/$d/report" &&
+              python3 -m pipeline.build_report "sessions/$d/report"; } 2>&1 | tee -a "$RUNNER_TEMP/logs/build-report-$d.log"
+          done
 
       - name: Cross-extract (dual-backed.json) and rate records
         if: env.DATES != ''
