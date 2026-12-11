@@ -416,6 +416,7 @@ DOCS = ("README.md", "CLAUDE.md", "ROADMAP.md")
 # otherwise), so a docs-only edit no longer reruns their 59 jobs.
 SESSION = ("{session}", "sessions/*/report/facts.json", "analysis/", "spec/")
 
+_VS_SKIP = "video-snap.yml runs in CI only: pipeline.video_snap --write and pipeline.video_verify on a local mp4 are its equivalents"
 _NS_SKIP = "new-session.yml runs in CI only: bin/new-session and bin/emit-corpus are its local equivalents"
 
 PLAN = {
@@ -538,6 +539,15 @@ PLAN = {
         'What is left by hand (session-todo, derive-doc-numbers)': _NS_SKIP,
         'Upload logs': _NS_SKIP,
         'Commit what was produced back to the branch': _NS_SKIP,
+    }),
+    # video-snap.yml: downloads a night's stream and frame-snaps its video.json (pipeline/video_snap.py and
+    # video_verify.py, which are the local equivalents given a downloaded mp4), committing it back to the branch.
+    "video-snap": Entry(WEEKLY, never_skip="frame-snaps a stream on push of a snap.txt",
+                        unless=("github-actions", "downloads a stream and commits back to the branch; CI only"), skips={
+        'Checkout': _VS_SKIP,
+        'Install ffmpeg and yt-dlp': _VS_SKIP,
+        'Snap and verify every night with a snap.txt': _VS_SKIP,
+        'Commit the frame-snapped video.json back to the branch': _VS_SKIP,
     }),
     "mac-runner-smoke": Entry(WEEKLY, never_skip="a runner smoke test, push to its own branch or dispatch only",
                               unless=("github-actions", "needs the self-hosted macbook runner; CI only")),

@@ -1,0 +1,66 @@
+# Frame-snap a night's stream on CI (yachi, 2026-12-11: 「最好喺ci 逐格對埋」).
+#
+# pipeline/video_clock.py writes a `stream_clock` video.json from two clocks and never looks at a
+# frame. This job downloads the VOD, snaps every round start to a GO with pipeline/video_snap.py and
+# runs pipeline/video_verify.py (in-game win counters, the opening piece sequence, every 「落 T 之前」
+# moment); video_snap --write refuses a file that fails either. On success the frame-snapped
+# video.json is committed back to the branch. Nothing of the video is committed.
+#
+# Trigger: push to a claude/** branch touching this file or sessions/*/video/snap.txt. snap.txt holds
+# one line, `<youtube id>`, naming the stream to snap for that night. Hosted runner: YouTube may
+# refuse a datacentre IP, and then the job fails at the download with yt-dlp's own message.
+name: video-snap
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['sessions/*/video/snap.txt', '.github/workflows/video-snap.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: video-snap-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  video-snap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Install ffmpeg and yt-dlp
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          python3 -m pip install --user -q yt-dlp
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Snap and verify every night with a snap.txt
+        run: |
+          set -euo pipefail
+          for f in sessions/*/video/snap.txt; do
+            [ -e "$f" ] || continue
+            d=$(basename "$(dirname "$(dirname "$f")")")
+            id=$(tr -d '[:space:]' < "$f")
+            v="sessions/$d/video/video.json"
+            if [ -e "$v" ] && ! grep -q '"kind": "stream_clock"' "$v"; then
+              echo "$d already frame-snapped"; continue
+            fi
+            mp4="$RUNNER_TEMP/$d.mp4"
+            yt-dlp -q -f 18 -o "$mp4" "https://www.youtube.com/watch?v=$id"
+            python3 -m pipeline.video_snap "sessions/$d" --video "$mp4" --id "$id" \
+              --format-note "360p mp4 (format 18) via yt-dlp on GitHub Actions" --write
+            python3 -m pipeline.video_verify "sessions/$d" --video "$mp4"
+          done
+
+      - name: Commit the frame-snapped video.json back to the branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sessions/*/video/video.json
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -q -m "feat(video): frame-snapped video.json (video-snap.yml)"
+          for i in 1 2 3; do git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0; sleep $((i*10)); git pull --rebase -q origin "$GITHUB_REF_NAME"; done
+          exit 1
