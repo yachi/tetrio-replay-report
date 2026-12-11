@@ -2263,7 +2263,7 @@ fn s2x_group(ctx: &mut Ctx, tab: &AtkTab, walls: bool, g: Key, par: &[(Key, i32)
     while rows.last() == Some(&0) { rows.pop(); }
     // physical bound: a child whose attack so far plus the sound future bound (Ub) cannot reach lb can never be
     // part of a line scoring >= lb, and lb is already reached (beam witness or a PC found), so the max is unchanged.
-    let mut put = |maps: &mut [XMap], st: &mut XStat, ck: Key, t: i32| { if lb >= 0 { let u = ub.of(ck, seq, dn); if u == i16::MIN || t + (u as i32) < lb { st.npr += 1; return; } } xpush(&mut maps[xshard(ck, nsh)], xpk(ck, t)); };
+    let mut put = |maps: &mut [XMap], st: &mut XStat, ck: Key, t: i32| { if lb >= 0 { let u = ub.of(ck, seq, dn); if u == i16::MIN || t + (u as i32) < lb { st.npr += 1; return; } } xpush(&mut maps[xshard(ck & ((1u128 << 84) - 1), nsh)], xpk(ck, t)); };
     for &(k, a) in par {
         let hold = (k >> 84 & 7) as u8; let f = (k >> 87 & 1) as u8;
         let b1 = (k >> 88 & 31) as usize; let c1 = (k >> 93 & 31) as usize;
@@ -2460,6 +2460,93 @@ fn s2x(ctx: &mut Ctx, start: Key, seq: &[u8; 14], lb0: i32) -> i32 {
     for f in &layers { let _ = std::fs::remove_file(f); }
     pc
 }
+/// S2XDISK=nb: the same exact layered DP with each layer kept on disk in nb buckets by (board, h), so a bucket holds
+/// whole groups and memory is one bucket and its children. Children of every input bucket are compacted per output
+/// bucket and appended to that bucket's file; duplicates across appends are removed when the bucket is loaded
+/// (xcompact keeps the max atk per key). S2PATH reads the raw bucket files back. S2DOM and S2XUB are not supported.
+fn s2x_disk(ctx: &mut Ctx, start: Key, seq: &[u8; 14]) -> i32 {
+    assert!(!envc("S2DOM") && !envc("S2XUB"), "S2XDISK excludes S2DOM and S2XUB");
+    use std::io::Write;
+    let tab = AtkTab::new();
+    let walls = env_flag(&COLS, "WALLS");
+    let nt: usize = std::env::var("S2XT").ok().and_then(|s| s.parse().ok()).unwrap_or(1).max(1);
+    let nb: usize = std::env::var("S2XDISK").ok().and_then(|s| s.parse().ok()).unwrap_or(64).max(1);
+    let spin_old = std::env::var("SPINOLD").is_ok(); let spin_check = std::env::var("SPINCHECK").is_ok();
+    let dir = std::env::var("S2PATHDIR").map(std::path::PathBuf::from).unwrap_or_else(|_| std::env::temp_dir());
+    static RUN: AtomicUsize = AtomicUsize::new(0);
+    let run = RUN.fetch_add(1, Ordering::Relaxed);
+    let fname = |d: usize, b: usize| dir.join(format!("s2xd-{}-{}-{}-{}.bin", std::process::id(), run, d, b));
+    const BM: u128 = (1u128 << 84) - 1;
+    let want_path = envc("S2PATH");
+    let mut pc = -1i32; let mut pcd: Vec<i32> = Vec::new();
+    // layer 0: one state in its bucket
+    for b in 0..nb { std::fs::File::create(fname(0, b)).expect("s2xd create"); }
+    { let k = xpk(start, 0); let mut f = std::fs::OpenOptions::new().append(true).open(fname(0, xshard(start & BM, nb))).unwrap(); f.write_all(&k.to_le_bytes()).unwrap(); }
+    let mut last = 0usize;
+    for d in 0..14 {
+        for b in 0..nb { std::fs::File::create(fname(d + 1, b)).expect("s2xd create"); }
+        let mut tot = XStat { pc: -1, ..Default::default() };
+        let (mut npar, mut nraw) = (0u64, 0u64);
+        for ib in 0..nb {
+            let mut cur = xload(&fname(d, ib));
+            nraw += cur.len() as u64;
+            xcompact(&mut cur);
+            if !want_path { let _ = std::fs::remove_file(fname(d, ib)); }
+            if cur.is_empty() { continue; }
+            npar += cur.len() as u64;
+            cur.sort_unstable_by_key(|x| (x >> 8) & BM);
+            let mut bounds: Vec<usize> = Vec::new();
+            let mut i = 0; while i < cur.len() { bounds.push(i); let g = (cur[i] >> 8) & BM; while i < cur.len() && (cur[i] >> 8) & BM == g { i += 1; } } bounds.push(cur.len());
+            let ng = bounds.len() - 1;
+            let next = AtomicUsize::new(0);
+            let chunk = (ng / (nt * 64)).max(1);
+            let (curr, boundsr, tabr, nextr) = (&cur, &bounds, &tab, &next);
+            let res: Vec<(Vec<XMap>, XStat)> = std::thread::scope(|sc| {
+                let hs: Vec<_> = (0..nt).map(|_| sc.spawn(move || {
+                    let mut c = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
+                    let mut maps: Vec<XMap> = (0..nb).map(|_| Vec::new()).collect();
+                    let mut st = XStat { pc: -1, ..Default::default() };
+                    let mut ub = Ub { m: HashMap::default(), q: HashMap::default(), qs: [0; 14] };
+                    loop { let s = nextr.fetch_add(chunk, Ordering::Relaxed); if s >= ng { break; }
+                        for gi in s..(s + chunk).min(ng) { let (a, b) = (boundsr[gi], boundsr[gi + 1]); let par = xun(&curr[a..b]); s2x_group(&mut c, tabr, walls, par[0].0 & BM, &par, seq[d], &mut maps, &mut st, spin_old, spin_check, &mut ub, seq, d + 1, -1); } }
+                    (maps, st)
+                })).collect();
+                hs.into_iter().map(|h| h.join().unwrap()).collect()
+            });
+            drop(cur);
+            let mut cols: Vec<Vec<XMap>> = (0..nb).map(|_| Vec::new()).collect();
+            for (m, st) in res { tot.ngr += st.ngr; tot.nfill += st.nfill; tot.nedge += st.nedge; tot.tpl += st.tpl; tot.tsp += st.tsp; tot.tfill += st.tfill; tot.nsp += st.nsp; tot.npl += st.npl; tot.pc = tot.pc.max(st.pc); for (s, x) in m.into_iter().enumerate() { cols[s].push(x); } }
+            // compact each output bucket (nt buckets at a time) and append it to its file
+            let nxt = AtomicUsize::new(0); let nxtr = &nxt;
+            let cells: Vec<std::sync::Mutex<Vec<XMap>>> = cols.into_iter().map(std::sync::Mutex::new).collect(); let cellsr = &cells;
+            let fr = &fname;
+            std::thread::scope(|sc| { for _ in 0..nt { sc.spawn(move || { loop { let s = nxtr.fetch_add(1, Ordering::Relaxed); if s >= nb { break; }
+                let col = std::mem::take(&mut *cellsr[s].lock().unwrap());
+                let mut base: Vec<u128> = Vec::with_capacity(col.iter().map(|m| m.len()).sum());
+                for m in col { base.extend_from_slice(&m); }
+                if base.is_empty() { continue; }
+                xcompact(&mut base);
+                let mut by: Vec<u8> = Vec::with_capacity(base.len() * 16); for x in &base { by.extend_from_slice(&x.to_le_bytes()); }
+                let mut f = std::fs::OpenOptions::new().append(true).open(fr(d + 1, s)).expect("s2xd append"); f.write_all(&by).expect("s2xd write");
+            } }); } });
+        }
+        if tot.pc > pc { pc = tot.pc; }
+        pcd.push(tot.pc);
+        let nout: u64 = (0..nb).map(|b| std::fs::metadata(fname(d + 1, b)).map(|m| m.len() / 16).unwrap_or(0)).sum();
+        if envc("S2LAYER") { eprintln!("xd layer d={} parents={} (raw {}) groups={} fills={} edges={} out_raw={} pc={} t={:.2}s fill={:.2}s gen={:.2}s ({} pl) spin={:.2}s ({})", d + 1, npar, nraw, tot.ngr, tot.nfill, tot.nedge, nout, pc, now() - LT.with(|c| c.get()), tot.tfill, tot.tpl, tot.npl, tot.tsp, tot.nsp); }
+        last = d + 1;
+        if nout == 0 { break; }
+    }
+    if want_path && pc >= 0 {
+        // compact each depth's buckets into one layer file for x_path (dedup restores max atk per key)
+        let mut layers: Vec<std::path::PathBuf> = Vec::new();
+        for d in 0..pcd.len() { let mut v: Vec<u128> = Vec::new(); for b in 0..nb { v.extend(xload(&fname(d, b))); } xcompact(&mut v); layers.push(xsave(&v, d)); }
+        x_path(ctx, &layers, &pcd, pc, seq, walls, spin_old);
+        for f in &layers { let _ = std::fs::remove_file(f); }
+    }
+    for d in 0..=last { for b in 0..nb { let _ = std::fs::remove_file(fname(d, b)); } }
+    pc
+}
 fn check_mono() {
     let mut bad = 0;
     for b in -1..31 { for c in -1..31 { for l in 0..9 { for s in 0..3u8 { for e in [false, true] {
@@ -2478,6 +2565,7 @@ fn s2_one(ctx: &mut Ctx, memo: &mut Flat, occ: u128, held: u8, seq: &[u8; 14], b
     let (mut pc, mut np) = (-1i32, 0i32);
     memo.clear(); LT.with(|c| c.set(now()));
     let start0 = cur[0].0;
+    if envc("S2XDISK") { return (s2x_disk(ctx, start0, seq), 0); }
     if envc("S2X") && !envc("S2XUB") { return (s2x(ctx, start0, seq, -1), 0); }
     if std::env::var("S2EXACT").is_ok() { let r = seq_solve(ctx, memo, cur[0].0, seq, 0, false) as i32; return (if r >= 0 { r } else { -1 }, 0); }
     for d in 0..14 {
