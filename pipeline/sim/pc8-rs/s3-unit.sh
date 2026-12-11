@@ -6,6 +6,8 @@ set -a; source $d/s3-task.env; set +a
 # Exact S2X solves one board at a time with S2XT threads; board-level THREADS>1 would run several ~3.5 GB solves at once (OOM).
 if [ "${S2X:-0}" = 1 ]; then THREADS=1; fi
 mkdir -p out
+# S2XDISK keeps each DP layer on disk in S2PATHDIR (held-Z board peaks ~12 GB); /mnt needs sudo on GitHub runners.
+if [ -n "${S2PATHDIR:-}" ]; then mkdir -p "$S2PATHDIR" 2>/dev/null || { sudo mkdir -p "$S2PATHDIR"; sudo chown "$(id -u)" "$S2PATHDIR"; }; df -h "$S2PATHDIR"; fi
 if [ "$SPLIT" = boards ]; then
   awk -v u=$u -v n=$NSH '(NR-1) % n == u' $d/s3-boards.txt > out/in-$u.txt; seed=$SEED
 else
