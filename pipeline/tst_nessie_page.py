@@ -156,7 +156,7 @@ def lang_prose(P, lang):
     `intl` entry otherwise. Every language must carry the same keys, so a page cannot fall back to another language."""
     if lang == "zh-HK":
         L = {k: v for k, v in P.items() if k not in ("intl", "lang_names", "index_card")}
-        L["card"] = T.load_prose()["card"]
+        L["card"] = {**T.load_prose()["card"], **P.get("card", {})}
     else:
         L = dict(P["intl"][lang])
     return L
@@ -182,6 +182,41 @@ def summary_html(d, L):
             f'<p>{_esc(ls[0])}</p><p><b>{_esc(ls[1])}</b></p><ul class="sm">{ends}</ul></section>')
 
 
+def game_holds(left, deal, plan):
+    """Where hold is pressed as the game sees it. The solver's model (`OP.start`) makes a single leftover the current
+    piece with an empty hold; in the game that leftover sits IN hold and the bag's first piece is current, so the press
+    falls on another piece. Walk the plan in game terms: a piece that is not the current one must be the held one,
+    swapped out. Returns None when the two views agree (no leftover)."""
+    if len(left) != 1:
+        return None
+    hold, cur, q = left[0], deal[0], list(deal[1:])
+    out = []
+    for n, st in enumerate(plan, 1):
+        p = st[0]
+        if p == cur:
+            out.append(False)
+        else:
+            _need(p == hold, f"step {n}: {p} is neither the current piece {cur} nor the held {hold}")
+            hold = cur
+            out.append(True)
+        cur = q.pop(0) if q else ""
+    return out
+
+
+def pcx3(rows, left, ex, C):
+    """The ranking page's folded worked PC (`T.pcx3`) with the hold marks in game terms (`game_holds`)."""
+    lf = C["pcx_left"].format(left=left) if left else ""
+    if ex["b3"] is None:
+        part = f'<p class="muted sm">{_esc(C["pcx_none3"])}</p>'
+    else:
+        b3 = ex["b3"]
+        d = b3["deal"]
+        part = OP.pcx_block(rows, left, d, b3, C["pcx_b3"], lf + C["pcx_deal3"].format(d=d), C,
+                            holds=game_holds(left, d, b3["plan"]))
+    return (f'<details class="pcx" data-line="{_esc(ex["line"])}"><summary>{_esc(C["pcx"])}</summary>'
+            f'<p class="muted sm">{_esc(C["pcx_note"])}</p><div class="pcxb">{part}</div></details>')
+
+
 def end_html(e, d, C, P):
     nb1 = len(d["b1"])
     H = max(c // 10 for _k, cs in e["order"] for c in cs) + 1
@@ -195,7 +230,7 @@ def end_html(e, d, C, P):
     taken = d["part"].get(str(e["i"]), 0)
     who = P["taken"].format(n=taken) if taken else P["not_taken"]
     left = P["left"].format(k=e["left"]) if e["left"] else P["no_left"]
-    pcx = T.pcx3(e["rows"], e["left"], e["pcx"], C) if e["pcx"] else f'<p class="muted sm">{_esc(P["no_pcx"])}</p>'
+    pcx = pcx3(e["rows"], e["left"], e["pcx"], C) if e["pcx"] else f'<p class="muted sm">{_esc(P["no_pcx"])}</p>'
     return (f'<section class="end" id="end{e["i"]}"><h3>{_esc(P["end_name"].format(i=e["i"]))} · '
             f'{_esc(P["pc_rate"].format(p=_pct(e["p5"], T.BAG)))}</h3>'
             f'<div class="figs"><figure>{tiling}<figcaption>{_esc(P["cap_tiling"])}</figcaption></figure>'

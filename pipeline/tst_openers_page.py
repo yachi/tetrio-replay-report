@@ -518,13 +518,18 @@ def pcx_svg(rows, h, placed, cs=16):
     return "".join(r)
 
 
-def pcx_block(rows, left, deal, ex, title, deal_line, C):
+def pcx_block(rows, left, deal, ex, title, deal_line, C, holds=None):
+    """`holds`, when given, replaces each step's hold mark for display only (the ネッシー砲 page marks hold presses as
+    the game sees them, with the leftover already in hold); the plan is still replayed under `start`'s model."""
     placed, bad = replay(rows, left, deal, ex["h"], ex["plan"])
     _need(not bad, f"PC example {title}: {'; '.join(bad[:3])}")
+    _need(holds is None or len(holds) == len(ex["plan"]), f"PC example {title}: one hold mark per step")
     costs = "sd" in ex
     li = []
-    for st in ex["plan"]:
+    for j, st in enumerate(ex["plan"]):
         p, c, hd = st[:3]
+        if holds is not None:
+            hd = holds[j]
         extra = ""
         attrs = ""
         if costs:
