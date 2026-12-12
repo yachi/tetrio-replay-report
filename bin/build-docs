@@ -843,7 +843,8 @@ def main(argv=None):
         tools=tools, prefixes=nav_prefixes,
         titles={name: site_nav.title_of(page) for name, page, _ in pending})
     for name, page, msg in pending:
-        page = site_nav.apply(name, page, ctx)
+        if name not in tst_nessie_page.STANDALONE:  # the EN / JA pages carry their own language switcher
+            page = site_nav.apply(name, page, ctx)
         dst = DOCS / name
         if check:
             if not dst.exists() or dst.read_bytes() != page.encode("utf-8"):
