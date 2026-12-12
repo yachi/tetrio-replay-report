@@ -43,10 +43,14 @@ jobs:
 
       - name: Install ffmpeg and yt-dlp
         run: |
-          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg python3-venv
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg python3-venv unzip
           python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install -q yt-dlp
+          "$RUNNER_TEMP/venv/bin/pip" install -q 'yt-dlp[default]'
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          # yt-dlp needs a JS runtime for YouTube's player (deno is its default); without one the
+          # first run (2026-12-12) saw no format 18 at all.
+          curl -fsSL https://deno.land/install.sh | DENO_INSTALL="$RUNNER_TEMP/deno" sh -s -- -y --no-modify-path
+          echo "$RUNNER_TEMP/deno/bin" >> "$GITHUB_PATH"
 
       - name: Join the tailnet (only when the TS_AUTHKEY secret is set)
         if: env.TS_AUTHKEY != ''
@@ -69,9 +73,17 @@ jobs:
               echo "$d already frame-snapped"; continue
             fi
             mp4="$RUNNER_TEMP/$d.mp4"
-            yt-dlp -q -f 18 -o "$mp4" "https://www.youtube.com/watch?v=$id"
+            # 360p mp4 first (format 18, as 11-26's check used); else the nearest mp4 at or under 480p.
+            fmt='18/b[height<=360][ext=mp4]/bv*[height<=360][ext=mp4]+ba[ext=m4a]/b[height<=480][ext=mp4]/bv*[height<=480]+ba'
+            yt-dlp -q -f "$fmt" --merge-output-format mp4 -o "$mp4" "https://www.youtube.com/watch?v=$id"
+            got=$(yt-dlp -q --skip-download -f "$fmt" --print '%(format_id)s %(height)sp' "https://www.youtube.com/watch?v=$id")
+            # video_snap / video_verify read this channel's 640x360 layout; scale anything else to it.
+            if [ "$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 "$mp4")" != 360 ]; then
+              ffmpeg -v error -i "$mp4" -vf scale=640:360 -c:a copy "$RUNNER_TEMP/$d-360.mp4" && mv "$RUNNER_TEMP/$d-360.mp4" "$mp4"
+              got="$got scaled to 640x360"
+            fi
             python3 -m pipeline.video_snap "sessions/$d" --video "$mp4" --id "$id" \
-              --format-note "360p mp4 (format 18) via yt-dlp on the MacBook runner" --write
+              --format-note "mp4 format $got via yt-dlp on the MacBook runner" --write
             python3 -m pipeline.video_verify "sessions/$d" --video "$mp4"
           done
 
