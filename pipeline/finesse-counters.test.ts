@@ -64,13 +64,14 @@ const SESSIONS = [
   { dir: '2026-11-25', rounds: 124, strict: 111, equal: 13, faults: 1905, perfect: 11786, pieces: 12945 },
   { dir: '2026-11-26', rounds: 150, strict: 130, equal: 20, faults: 2691, perfect: 14261, pieces: 15774 },
   { dir: '2026-11-27', rounds: 122, strict: 107, equal: 15, faults: 2110, perfect: 11236, pieces: 12438 },
+  { dir: '2026-12-11', rounds: 110, strict: 85, equal: 25, faults: 1515, perfect: 10197, pieces: 11082 },
 ];
 
 // At module scope, not inside a test: a membership check that lives in a test can be skipped
 // by whatever skips the test, and the whole point is that it runs before any literal is read.
 assertCorpusIsEverySessionOnDisk(`${import.meta.dir}/../sessions`, SESSIONS.map(s => s.dir));
 
-const CORPUS = { rounds: 4184, strict: 3601, equal: 583, faults: 65668, perfect: 359433, pieces: 398979 };
+const CORPUS = { rounds: 4294, strict: 3686, equal: 608, faults: 67183, perfect: 369630, pieces: 410061 };
 
 interface Row {
   session: string; file: string; round: number; who: string;
@@ -207,8 +208,9 @@ test('a fault-free round is a round of nothing but perfect pieces', () => {
   // 2026-11-25 adds three on 124 player-rounds, 2.4%. Recorded, not read (110 -> 113).
   // 2026-11-26 adds seven on 150 player-rounds, 4.7%. Recorded, not read (113 -> 120).
   // 2026-11-27 adds five on 122 player-rounds, 4.1%. Recorded, not read (120 -> 125).
+  // 2026-12-11 adds eight on 110 player-rounds, 7.3%. Recorded, not read (125 -> 133).
   const clean = rows.filter(r => r.faults === 0);
-  expect(clean.length).toBe(125);
+  expect(clean.length).toBe(133);
   for (const r of clean) {
     expect(r.perfect).toBe(r.pieces);
     expect(r.combo).toBe(r.perfect);
@@ -267,6 +269,8 @@ test('the four finesse rates are four different numbers, so a rate must name its
   // that moves, and it is one of four defensible ones.
   // Twenty-nine-session figures (2026-11-27 added): 16.44 -> 16.46, 9.92 -> 9.91, 90.08 -> 90.09,
   // 15.44 -> 15.45, 1.658 -> 1.661. 11-27 is 122 player-rounds (2.9% of the pool).
+  // Thirty-session figures (2026-12-11 added): 16.46 -> 16.38, 9.91 -> 9.86, 90.09 -> 90.14,
+  // 15.45 -> 15.38, 1.661 -> 1.662. 12-11 is 110 player-rounds (2.7% of the pool).
   // Twenty-eight-session figures (2026-11-26 added): 16.42 -> 16.44, 9.93 -> 9.92, 90.07 -> 90.08,
   // 15.42 -> 15.44, 1.653 -> 1.658. 11-26 is 150 player-rounds (3.7% of the pool) at a higher
   // fault-event rate (17.06%) and a lower faulty share (9.59%) than the pool, with more faults
@@ -281,11 +285,11 @@ test('the four finesse rates are four different numbers, so a rate must name its
   // 15.74 -> 15.68, 1.647 -> 1.648. 11-19 is 88 player-rounds (2.5% of the pool).
   // Twenty-three-session figures (2026-11-17 added): 16.82 -> 16.77, 10.22 -> 10.19, 89.78 -> 89.81,
   // 15.78 -> 15.74, 1.647 -> 1.647. 11-17 is 48 player-rounds (1.4% of the pool).
-  expect(pct(faults / pieces)).toBe(16.46);               // fault EVENTS per piece
-  expect(pct(1 - perfect / pieces)).toBe(9.91);          // share of pieces that were faulty
-  expect(pct(perfect / pieces)).toBe(90.09);              // TETR.IO's own displayed figure
-  expect(pct(faults / (faults + perfect))).toBe(15.45);    // on no meaningful denominator
+  expect(pct(faults / pieces)).toBe(16.38);               // fault EVENTS per piece
+  expect(pct(1 - perfect / pieces)).toBe(9.86);          // share of pieces that were faulty
+  expect(pct(perfect / pieces)).toBe(90.14);              // TETR.IO's own displayed figure
+  expect(pct(faults / (faults + perfect))).toBe(15.38);    // on no meaningful denominator
   // and the mechanism behind the gap: fault events per FAULTY piece, > 1 by construction
-  expect(Math.round(faults / (pieces - perfect) * 1000) / 1000).toBe(1.661);
+  expect(Math.round(faults / (pieces - perfect) * 1000) / 1000).toBe(1.662);
   expect(faults / (pieces - perfect)).toBeGreaterThan(1);
 });

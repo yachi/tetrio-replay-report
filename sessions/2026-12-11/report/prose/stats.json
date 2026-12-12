@@ -1,0 +1,43 @@
+{
+ "eyebrow": "數據對決 · 三張圖",
+ "title": "數據對決",
+ "lede": "三張圖答三條問題：逐場點走、散喺邊種清行、同埋逐項身手邊個高。睇之前記住：<strong>pinglamb 每粒方塊嘅攻擊高</strong><span class=\"badge\" data-claim=\"G037\"></span>；yachi 每局平均 PPS 約1.516 對約1.385<span class=\"badge\" data-claim=\"G035\"></span>、全晚疊 5815 粒對 5267 粒<span class=\"badge\" data-claim=\"G024\"></span>，總攻擊 3495 條對 3370 條<span class=\"badge\" data-claim=\"G025\"></span>。",
+ "panels": [
+  {
+   "heading": "逐場 VS 走勢——頭三場 yachi 2 比 1，尾兩場 pinglamb",
+   "caps": [
+    "五格細圖，一場一格。比數 6-7、7-3、7-5、5-7、1-7<span class=\"badge\" data-claim=\"G052\"></span>，尾兩場局數 pinglamb 14 比 6<span class=\"badge\" data-claim=\"G006\"></span><span class=\"badge\" data-claim=\"G007\"></span>。"
+   ],
+   "footnote": null,
+   "mount": {
+    "id": "vs-small-multiples",
+    "class": "sm-grid",
+    "scroll_x": false
+   }
+  },
+  {
+   "heading": "清行類型分布——Quad yachi 多，T-spin pinglamb 多",
+   "caps": [
+    "Quad yachi 304 對 223<span class=\"badge\" data-claim=\"G030\"></span>；T-spin double pinglamb 224 對 213<span class=\"badge\" data-claim=\"G031\"></span>，T-spin triple pinglamb 56 對 39<span class=\"badge\" data-claim=\"G032\"></span>。T-spin double 加 triple 計埋 pinglamb 280 對 252<span class=\"badge\" data-claim=\"G051\"></span>。"
+   ],
+   "footnote": "「T-spin 總數」<span class=\"badge\" data-claim=\"G029\"></span>計埋冇消行嘅 spin，所以會大過上面逐種清行加埋嘅數。兩個數量度緊唔同嘢，唔好溝埋講。",
+   "mount": {
+    "id": "clears-bar-chart",
+    "class": null,
+    "scroll_x": true
+   }
+  },
+  {
+   "heading": "身手大比拼——快係 yachi，重係 pinglamb",
+   "caps": [
+    "yachi PPS 平均高<span class=\"badge\" data-claim=\"G035\"></span>、每粒按少啲掣<span class=\"badge\" data-claim=\"G057\"></span>、B2B 上限高<span class=\"badge\" data-claim=\"G049\"></span>；pinglamb APM 平均高<span class=\"badge\" data-claim=\"G036\"></span>、每粒方塊嘅攻擊高<span class=\"badge\" data-claim=\"G037\"></span>、spike 上限高<span class=\"badge\" data-claim=\"G048\"></span>、finesse 失誤每粒少<span class=\"badge\" data-claim=\"G038\"></span>。"
+   ],
+   "footnote": "「每粒 finesse 失誤」係<strong>失誤次數</strong>除粒數，唔係「幾多粒方塊撳錯」——一粒可以記幾次，所以呢一行用 toFixed(3) 唔用百分比。",
+   "mount": {
+    "id": "tape-chart",
+    "class": null,
+    "scroll_x": true
+   }
+  }
+ ]
+}

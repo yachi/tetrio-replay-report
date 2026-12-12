@@ -1,0 +1,1129 @@
+{
+ "schema": "finesse-facts/1",
+ "session": "2026-12-11",
+ "report_eligible": false,
+ "source": "vendored Triangle engine (pipeline/sim/vendor/teto): falling.keys per lock against an empty-board Dijkstra over the engine's own Tetromino and kick table",
+ "rule": "excess = falling.keys - fewest inputs to the same cells on an empty board (tap 1, DAS-to-wall 1, CW/CCW 1, 180 2); excess > 0 adds excess fault events, else the piece is perfect; a piece carrying the engine's soft-drop flag when it locks (set on the falling piece when softDrop is released, cleared at spawn), or whose cells no empty-board path reaches, is not scored and counts as perfect. Checked by hand on 2026-10-31 against the TETR.IO client's own finesse code (2026-10-23 build); no TETR.IO code is in this repo, so nothing re-derives that check.",
+ "not_eligible_because": [
+  "one simulator: which placement carried a fault has no second implementation and no per-piece counter"
+ ],
+ "placement": "piece + shape index into emit-replay SHAPES (cells from the bottom-left, y up) + leftmost column (0-based)",
+ "top_n": 10,
+ "anchor": {
+  "rounds": 110,
+  "agree": 110,
+  "unknown": 0,
+  "exceptions": []
+ },
+ "players": [
+  {
+   "user": "pinglamb",
+   "rounds": 55,
+   "pieces": 5267,
+   "scored": 4862,
+   "faulty": 401,
+   "faults": 689,
+   "not_scored": {
+    "soft_drop": 405,
+    "no_empty_board_path": 0
+   },
+   "placements_scored": 162,
+   "placements_with_faults": 111,
+   "top": [
+    {
+     "piece": "Z",
+     "shape": 1,
+     "col": 1,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       2
+      ]
+     ],
+     "target": 2,
+     "optimal": [
+      "⇤",
+      "↻"
+     ],
+     "scored": 50,
+     "faulty": 27,
+     "faults": 33,
+     "example": {
+      "file": "replay-2026-12-11-02.ttrm",
+      "round": 2,
+      "lock": 185,
+      "keys": 7,
+      "excess": 5,
+      "moves": [
+       "←",
+       "↺",
+       "↺",
+       "↺",
+       "↺",
+       "↺",
+       "→"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "↺",
+       "←",
+       "←"
+      ],
+      "n": 18
+     }
+    },
+    {
+     "piece": "I",
+     "shape": 1,
+     "col": 7,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       3
+      ]
+     ],
+     "target": 2,
+     "optimal": [
+      "⇥",
+      "↺"
+     ],
+     "scored": 42,
+     "faulty": 30,
+     "faults": 32,
+     "example": {
+      "file": "replay-2026-12-11-01.ttrm",
+      "round": 0,
+      "lock": 243,
+      "keys": 5,
+      "excess": 3,
+      "moves": [
+       "←",
+       "↺",
+       "→",
+       "←",
+       "←"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "↻",
+       "→",
+       "→"
+      ],
+      "n": 18
+     }
+    },
+    {
+     "piece": "S",
+     "shape": 1,
+     "col": 1,
+     "cells": [
+      [
+       1,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      [
+       0,
+       2
+      ]
+     ],
+     "target": 2,
+     "optimal": [
+      "⇤",
+      "↻"
+     ],
+     "scored": 35,
+     "faulty": 21,
+     "faults": 25,
+     "example": {
+      "file": "replay-2026-12-11-01.ttrm",
+      "round": 2,
+      "lock": 17,
+      "keys": 5,
+      "excess": 3,
+      "moves": [
+       "→",
+       "↻",
+       "→",
+       "←",
+       "→"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "←",
+       "↺",
+       "←"
+      ],
+      "n": 10
+     }
+    },
+    {
+     "piece": "I",
+     "shape": 1,
+     "col": 2,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       3
+      ]
+     ],
+     "target": 2,
+     "optimal": [
+      "⇤",
+      "↻"
+     ],
+     "scored": 36,
+     "faulty": 17,
+     "faults": 22,
+     "example": {
+      "file": "replay-2026-12-11-04.ttrm",
+      "round": 10,
+      "lock": 339,
+      "keys": 8,
+      "excess": 6,
+      "moves": [
+       "←",
+       "→",
+       "↻",
+       "↻",
+       "↻",
+       "↻",
+       "↺",
+       "←"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "↺",
+       "←",
+       "←"
+      ],
+      "n": 13
+     }
+    },
+    {
+     "piece": "Z",
+     "shape": 1,
+     "col": 7,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       2
+      ]
+     ],
+     "target": 2,
+     "optimal": [
+      "⇥",
+      "↺"
+     ],
+     "scored": 35,
+     "faulty": 9,
+     "faults": 18,
+     "example": {
+      "file": "replay-2026-12-11-01.ttrm",
+      "round": 1,
+      "lock": 68,
+      "keys": 4,
+      "excess": 2,
+      "moves": [
+       "↻",
+       "→",
+       "→",
+       "→"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "→",
+       "↻",
+       "→",
+       "→"
+      ],
+      "n": 3
+     }
+    },
+    {
+     "piece": "O",
+     "shape": 0,
+     "col": 1,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       1
+      ]
+     ],
+     "target": 2,
+     "optimal": [
+      "⇤",
+      "→"
+     ],
+     "scored": 87,
+     "faulty": 16,
+     "faults": 17,
+     "example": {
+      "file": "replay-2026-12-11-01.ttrm",
+      "round": 11,
+      "lock": 14,
+      "keys": 4,
+      "excess": 2,
+      "moves": [
+       "→",
+       "→",
+       "←",
+       "→"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "←",
+       "←",
+       "←"
+      ],
+      "n": 15
+     }
+    },
+    {
+     "piece": "O",
+     "shape": 0,
+     "col": 7,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       1
+      ]
+     ],
+     "target": 2,
+     "optimal": [
+      "⇥",
+      "←"
+     ],
+     "scored": 58,
+     "faulty": 12,
+     "faults": 16,
+     "example": {
+      "file": "replay-2026-12-11-04.ttrm",
+      "round": 10,
+      "lock": 72,
+      "keys": 5,
+      "excess": 3,
+      "moves": [
+       "→",
+       "→",
+       "←",
+       "→",
+       "←"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "→",
+       "→",
+       "→"
+      ],
+      "n": 8
+     }
+    },
+    {
+     "piece": "T",
+     "shape": 3,
+     "col": 6,
+     "cells": [
+      [
+       1,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       2
+      ]
+     ],
+     "target": 3,
+     "optimal": [
+      "⇥",
+      "←",
+      "↺"
+     ],
+     "scored": 18,
+     "faulty": 12,
+     "faults": 16,
+     "example": {
+      "file": "replay-2026-12-11-02.ttrm",
+      "round": 6,
+      "lock": 131,
+      "keys": 6,
+      "excess": 3,
+      "moves": [
+       "→",
+       "↺",
+       "→",
+       "↺",
+       "→",
+       "↻"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "→",
+       "↺",
+       "→",
+       "→"
+      ],
+      "n": 5
+     }
+    },
+    {
+     "piece": "S",
+     "shape": 1,
+     "col": 3,
+     "cells": [
+      [
+       1,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      [
+       0,
+       2
+      ]
+     ],
+     "target": 1,
+     "optimal": [
+      "↺"
+     ],
+     "scored": 62,
+     "faulty": 5,
+     "faults": 15,
+     "example": {
+      "file": "replay-2026-12-11-01.ttrm",
+      "round": 8,
+      "lock": 51,
+      "keys": 7,
+      "excess": 6,
+      "moves": [
+       "→",
+       "↻",
+       "←",
+       "→",
+       "→",
+       "←",
+       "→"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "←",
+       "↻"
+      ],
+      "n": 1
+     }
+    },
+    {
+     "piece": "S",
+     "shape": 1,
+     "col": 7,
+     "cells": [
+      [
+       1,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      [
+       0,
+       2
+      ]
+     ],
+     "target": 2,
+     "optimal": [
+      "⇥",
+      "↺"
+     ],
+     "scored": 41,
+     "faulty": 7,
+     "faults": 14,
+     "example": {
+      "file": "replay-2026-12-11-01.ttrm",
+      "round": 5,
+      "lock": 101,
+      "keys": 5,
+      "excess": 3,
+      "moves": [
+       "←",
+       "←",
+       "↻",
+       "→",
+       "←"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "→",
+       "↻",
+       "→",
+       "→"
+      ],
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "user": "yachi",
+   "rounds": 55,
+   "pieces": 5815,
+   "scored": 5469,
+   "faulty": 484,
+   "faults": 826,
+   "not_scored": {
+    "soft_drop": 346,
+    "no_empty_board_path": 0
+   },
+   "placements_scored": 162,
+   "placements_with_faults": 111,
+   "top": [
+    {
+     "piece": "Z",
+     "shape": 1,
+     "col": 1,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       2
+      ]
+     ],
+     "target": 2,
+     "optimal": [
+      "⇤",
+      "↻"
+     ],
+     "scored": 48,
+     "faulty": 47,
+     "faults": 48,
+     "example": {
+      "file": "replay-2026-12-11-01.ttrm",
+      "round": 0,
+      "lock": 231,
+      "keys": 4,
+      "excess": 2,
+      "moves": [
+       "←",
+       "↻",
+       "←",
+       "←"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "↺",
+       "←",
+       "←"
+      ],
+      "n": 40
+     }
+    },
+    {
+     "piece": "S",
+     "shape": 1,
+     "col": 1,
+     "cells": [
+      [
+       1,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      [
+       0,
+       2
+      ]
+     ],
+     "target": 2,
+     "optimal": [
+      "⇤",
+      "↻"
+     ],
+     "scored": 47,
+     "faulty": 47,
+     "faults": 47,
+     "example": {
+      "file": "replay-2026-12-11-01.ttrm",
+      "round": 0,
+      "lock": 121,
+      "keys": 3,
+      "excess": 1,
+      "moves": [
+       "↺",
+       "←",
+       "←"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "↺",
+       "←",
+       "←"
+      ],
+      "n": 39
+     }
+    },
+    {
+     "piece": "I",
+     "shape": 1,
+     "col": 2,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       3
+      ]
+     ],
+     "target": 2,
+     "optimal": [
+      "⇤",
+      "↻"
+     ],
+     "scored": 52,
+     "faulty": 36,
+     "faults": 42,
+     "example": {
+      "file": "replay-2026-12-11-03.ttrm",
+      "round": 0,
+      "lock": 58,
+      "keys": 6,
+      "excess": 4,
+      "moves": [
+       "←",
+       "↺",
+       "→",
+       "→",
+       "↻",
+       "↻"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "↺",
+       "←",
+       "←"
+      ],
+      "n": 25
+     }
+    },
+    {
+     "piece": "I",
+     "shape": 1,
+     "col": 7,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       3
+      ]
+     ],
+     "target": 2,
+     "optimal": [
+      "⇥",
+      "↺"
+     ],
+     "scored": 40,
+     "faulty": 31,
+     "faults": 37,
+     "example": {
+      "file": "replay-2026-12-11-03.ttrm",
+      "round": 3,
+      "lock": 257,
+      "keys": 7,
+      "excess": 5,
+      "moves": [
+       "↻",
+       "→",
+       "→",
+       "↻",
+       "↻",
+       "←",
+       "←"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "↻",
+       "→",
+       "→"
+      ],
+      "n": 20
+     }
+    },
+    {
+     "piece": "O",
+     "shape": 0,
+     "col": 4,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       1
+      ]
+     ],
+     "target": 0,
+     "optimal": [],
+     "scored": 66,
+     "faulty": 13,
+     "faults": 30,
+     "example": {
+      "file": "replay-2026-12-11-01.ttrm",
+      "round": 12,
+      "lock": 30,
+      "keys": 4,
+      "excess": 4,
+      "moves": [
+       "←",
+       "←",
+       "→",
+       "→"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "←",
+       "→"
+      ],
+      "n": 6
+     }
+    },
+    {
+     "piece": "Z",
+     "shape": 1,
+     "col": 7,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       2
+      ]
+     ],
+     "target": 2,
+     "optimal": [
+      "⇥",
+      "↺"
+     ],
+     "scored": 47,
+     "faulty": 24,
+     "faults": 28,
+     "example": {
+      "file": "replay-2026-12-11-01.ttrm",
+      "round": 6,
+      "lock": 31,
+      "keys": 4,
+      "excess": 2,
+      "moves": [
+       "→",
+       "↻",
+       "→",
+       "→"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "→",
+       "↻",
+       "←"
+      ],
+      "n": 16
+     }
+    },
+    {
+     "piece": "J",
+     "shape": 3,
+     "col": 4,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ],
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       2
+      ]
+     ],
+     "target": 2,
+     "optimal": [
+      "→",
+      "↺"
+     ],
+     "scored": 18,
+     "faulty": 4,
+     "faults": 17,
+     "example": {
+      "file": "replay-2026-12-11-03.ttrm",
+      "round": 4,
+      "lock": 59,
+      "keys": 11,
+      "excess": 9,
+      "moves": [
+       "↺",
+       "→",
+       "→",
+       "↻",
+       "→",
+       "↻",
+       "←",
+       "↻",
+       "↻",
+       "←",
+       "←"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "←",
+       "→",
+       "→",
+       "→",
+       "↺",
+       "→"
+      ],
+      "n": 1
+     }
+    },
+    {
+     "piece": "S",
+     "shape": 1,
+     "col": 7,
+     "cells": [
+      [
+       1,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      [
+       0,
+       2
+      ]
+     ],
+     "target": 2,
+     "optimal": [
+      "⇥",
+      "↺"
+     ],
+     "scored": 46,
+     "faulty": 5,
+     "faults": 16,
+     "example": {
+      "file": "replay-2026-12-11-01.ttrm",
+      "round": 10,
+      "lock": 33,
+      "keys": 8,
+      "excess": 6,
+      "moves": [
+       "→",
+       "↻",
+       "←",
+       "↻",
+       "↻",
+       "→",
+       "↻",
+       "↻"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "→",
+       "↺",
+       "←"
+      ],
+      "n": 1
+     }
+    },
+    {
+     "piece": "L",
+     "shape": 1,
+     "col": 1,
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       0,
+       2
+      ]
+     ],
+     "target": 2,
+     "optimal": [
+      "⇤",
+      "↻"
+     ],
+     "scored": 43,
+     "faulty": 8,
+     "faults": 15,
+     "example": {
+      "file": "replay-2026-12-11-01.ttrm",
+      "round": 2,
+      "lock": 17,
+      "keys": 6,
+      "excess": 4,
+      "moves": [
+       "←",
+       "↻",
+       "↻",
+       "↻",
+       "↻",
+       "↻"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "←",
+       "↻",
+       "←",
+       "←"
+      ],
+      "n": 3
+     }
+    },
+    {
+     "piece": "Z",
+     "shape": 0,
+     "col": 3,
+     "cells": [
+      [
+       1,
+       0
+      ],
+      [
+       2,
+       0
+      ],
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       1
+      ]
+     ],
+     "target": 0,
+     "optimal": [],
+     "scored": 38,
+     "faulty": 3,
+     "faults": 15,
+     "example": {
+      "file": "replay-2026-12-11-03.ttrm",
+      "round": 10,
+      "lock": 186,
+      "keys": 7,
+      "excess": 7,
+      "moves": [
+       "→",
+       "↻",
+       "←",
+       "↻",
+       "←",
+       "←",
+       "←"
+      ]
+     },
+     "most_common_faulty": {
+      "moves": [
+       "←",
+       "→",
+       "←",
+       "←",
+       "←"
+      ],
+      "n": 1
+     }
+    }
+   ]
+  }
+ ]
+}

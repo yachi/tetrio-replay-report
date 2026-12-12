@@ -32,7 +32,7 @@ const ROOT = `${import.meta.dir}/../../sessions`;
 const SESSIONS = assertCorpusIsEverySessionOnDisk(ROOT,
   ['2026-07-22', '2026-07-24', '2026-07-28', '2026-08-01', '2026-08-09', '2026-08-14',
    '2026-08-19', '2026-08-25', '2026-09-03', '2026-09-10', '2026-09-11', '2026-09-17',
-   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']);
+   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11']);
 const ART_PATH = `${import.meta.dir}/../../analysis/cavetsstst-facts.json`;
 const TR = JSON.parse(readFileSync(CAVETSSTST.transcriptionPath, 'utf8'));
 const H = 40;
@@ -49,21 +49,21 @@ const CAVETSSTST_IN_OPENER: string[] = [];
 const RECON_DROPPED_TSD: string[] = [];
 const NOT_QUALIFIED: string[] = [];
 /** window_off_board, per player: a count with a property check, not a list (see the header). */
-const WINDOW_OFF_BOARD = { pinglamb: 240, yachi: 99 };
+const WINDOW_OFF_BOARD = { pinglamb: 245, yachi: 100 };
 
 /** Per player: the opportunity (scored mini TSSs), split at the 0-based opener window. */
-const OPP_DENOM = { pinglamb: { all: 511, in_opener: 18, mid_game: 493 },
-                    yachi: { all: 143, in_opener: 18, mid_game: 125 } };
+const OPP_DENOM = { pinglamb: { all: 519, in_opener: 19, mid_game: 500 },
+                    yachi: { all: 144, in_opener: 18, mid_game: 126 } };
 const HITS = { pinglamb: { all: 1, in_opener: 0, mid_game: 1, mirrored: 1, garbage_in_window: 0 },
                yachi: { all: 0, in_opener: 0, mid_game: 0, mirrored: 0, garbage_in_window: 0 } };
 const FOLLOWUP_FIRED = { pinglamb: 0, yachi: 0 };
 const QUALIFIED = { pinglamb: 1, yachi: 0 };
 /** The controls (the same window at other spins; the ablations; the orientation baseline). */
-const CONTROLS = {under: {TSS: {pinglamb: 0, yachi: 0}, TSD: {pinglamb: 0, yachi: 0}, TST: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 1, yachi: 0}, no_roof: {pinglamb: 229, yachi: 20}, t_overlap: {pinglamb: 2, yachi: 0}}, orientation_baseline: {pinglamb: 469, yachi: 122}};
+const CONTROLS = {under: {TSS: {pinglamb: 0, yachi: 0}, TSD: {pinglamb: 0, yachi: 0}, TST: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 1, yachi: 0}, no_roof: {pinglamb: 232, yachi: 20}, t_overlap: {pinglamb: 2, yachi: 0}}, orientation_baseline: {pinglamb: 477, yachi: 123}};
 /** What discriminates, measured: mini TSSs whose anchored T meets ONE part of the window. `overhang` is the row
  *  over the T (the L laid over the cave); `beside` the T's two upper rows (the cave's wall and the open cells
  *  where the TST goes); `cleared` the row the TSS clears. */
-const PART_ONLY = { overhang: 1, beside: 249, cleared: 252 };
+const PART_ONLY = { overhang: 1, beside: 252, cleared: 255 };
 
 /** Measured byte-identical on this corpus, each for its reason; asserted to STAY identical. */
 const EQUIVALENT: Record<string, string> = {
@@ -146,7 +146,7 @@ test('quarantined: report_eligible false, no claim ids', () => {
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
   const n = checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT);
-  expect(n).toBe(22438);
+  expect(n).toBe(22995);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 

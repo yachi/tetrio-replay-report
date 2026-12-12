@@ -25,7 +25,7 @@ const ROOT = `${import.meta.dir}/../../sessions`;
 const SESSIONS = assertCorpusIsEverySessionOnDisk(ROOT,
   ['2026-07-22', '2026-07-24', '2026-07-28', '2026-08-01', '2026-08-09', '2026-08-14',
    '2026-08-19', '2026-08-25', '2026-09-03', '2026-09-10', '2026-09-11', '2026-09-17',
-   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']);
+   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11']);
 const ART_PATH = `${import.meta.dir}/../../analysis/cspin-facts.json`;
 const TR = JSON.parse(readFileSync(CSPIN.transcriptionPath, 'utf8'));
 
@@ -37,6 +37,7 @@ const QUALIFIED_HITS: string[] = [
   '2026-10-12 m2r3 pinglamb lock 104', '2026-10-20 m4r2 yachi lock 25', '2026-11-01 m5r1 yachi lock 68',
   '2026-11-05 m3r1 yachi lock 197', '2026-11-05 m8r8 pinglamb lock 25', '2026-11-24 m5r1 yachi lock 42',
   '2026-11-26 m2r7 yachi lock 74', '2026-11-27 m1r13 yachi lock 120', '2026-11-27 m4r5 pinglamb lock 25',
+  '2026-12-11 m4r1 yachi lock 171',
 ];
 /** Mid-game, and fails a build rule (measured: the board empties within 14 locks, a DPC). */
 const MID_GAME_NOT_QUALIFIED: Record<string, string[]> = { '2026-09-11 m1r4 pinglamb lock 48': ['dpc'] };
@@ -47,22 +48,23 @@ const GARBAGE_IN_WINDOW: string[] = [
   '2026-10-12 m2r3 pinglamb lock 104', '2026-10-20 m4r2 yachi lock 25', '2026-11-01 m5r1 yachi lock 68',
   '2026-11-05 m3r1 yachi lock 197', '2026-11-05 m8r8 pinglamb lock 25', '2026-11-24 m5r1 yachi lock 42',
   '2026-11-26 m2r7 yachi lock 74', '2026-11-27 m1r13 yachi lock 120', '2026-11-27 m4r5 pinglamb lock 25',
+  '2026-12-11 m4r1 yachi lock 171',
 ];
-const WINDOW_OFF_BOARD = { pinglamb: 5, yachi: 6 };
+const WINDOW_OFF_BOARD = { pinglamb: 7, yachi: 6 };
 
-const TST_DENOM = { pinglamb: { all: 2153, in_opener: 2102, mid_game: 51 },
-                    yachi: { all: 1343, in_opener: 1268, mid_game: 75 } };
-const HITS = { pinglamb: { all: 1854, in_opener: 1846, mid_game: 8, mirrored: 1483, garbage_in_window: 6 },
-               yachi: { all: 1269, in_opener: 1258, mid_game: 11, mirrored: 664, garbage_in_window: 9 } };
+const TST_DENOM = { pinglamb: { all: 2209, in_opener: 2157, mid_game: 52 },
+                    yachi: { all: 1382, in_opener: 1306, mid_game: 76 } };
+const HITS = { pinglamb: { all: 1901, in_opener: 1893, mid_game: 8, mirrored: 1527, garbage_in_window: 6 },
+               yachi: { all: 1308, in_opener: 1296, mid_game: 12, mirrored: 687, garbage_in_window: 10 } };
 const FOLLOWUP = {
-  pinglamb: { fired: 1226, not_fired: { next_t_elsewhere: 462, past_verified: 40, round_ended: 7, slot_filled_before_t: 18, t_in_slot_not_tsd: 101 } },
-  yachi: { fired: 1003, not_fired: { next_t_elsewhere: 185, past_verified: 15, round_ended: 2, rowmap_unverified: 1, slot_filled_before_t: 25, t_in_slot_not_tsd: 38 } },
+  pinglamb: { fired: 1254, not_fired: { next_t_elsewhere: 474, past_verified: 42, round_ended: 7, slot_filled_before_t: 18, t_in_slot_not_tsd: 106 } },
+  yachi: { fired: 1033, not_fired: { next_t_elsewhere: 187, past_verified: 16, round_ended: 2, rowmap_unverified: 1, slot_filled_before_t: 25, t_in_slot_not_tsd: 44 } },
 };
 const QUALIFY = {
-  pinglamb: { qualified: 7, not_qualified: { dpc: 294, fragment: 1, in_opener: 1846 } },
-  yachi: { qualified: 11, not_qualified: { dpc: 166, in_opener: 1258 } },
+  pinglamb: { qualified: 7, not_qualified: { dpc: 302, fragment: 1, in_opener: 1893 } },
+  yachi: { qualified: 12, not_qualified: { dpc: 172, in_opener: 1296 } },
 };
-const CONTROLS = {under: {TSS: {pinglamb: 1, yachi: 9}, TSD: {pinglamb: 13, yachi: 23}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 1878, yachi: 1297}, no_roof: {pinglamb: 1854, yachi: 1269}, t_overlap: {pinglamb: 1854, yachi: 1269}}, orientation_baseline: {pinglamb: 2153, yachi: 1343}};
+const CONTROLS = {under: {TSS: {pinglamb: 1, yachi: 9}, TSD: {pinglamb: 13, yachi: 23}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 1925, yachi: 1336}, no_roof: {pinglamb: 1901, yachi: 1308}, t_overlap: {pinglamb: 1901, yachi: 1308}}, orientation_baseline: {pinglamb: 2209, yachi: 1382}};
 
 /** Measured byte-identical on this corpus, each for its reason; asserted to STAY identical. */
 const EQUIVALENT: Record<string, string> = {
@@ -91,7 +93,7 @@ test('quarantined: report_eligible false, no claim ids', () => {
 });
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
-  expect(checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT)).toBe(22438);
+  expect(checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT)).toBe(22995);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 

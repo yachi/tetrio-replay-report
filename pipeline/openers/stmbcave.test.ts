@@ -41,7 +41,7 @@ const ROOT = `${import.meta.dir}/../../sessions`;
 const SESSIONS = assertCorpusIsEverySessionOnDisk(ROOT,
   ['2026-07-22', '2026-07-24', '2026-07-28', '2026-08-01', '2026-08-09', '2026-08-14',
    '2026-08-19', '2026-08-25', '2026-09-03', '2026-09-10', '2026-09-11', '2026-09-17',
-   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']);
+   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11']);
 const ART_PATH = `${import.meta.dir}/../../analysis/stmbcave-facts.json`;
 const TR = JSON.parse(readFileSync(STMBCAVE.transcriptionPath, 'utf8'));
 const H = 40;
@@ -115,6 +115,7 @@ const STMBCAVE_HITS: string[] = [
   "2026-11-26 m7r10 yachi lock 293",
   "2026-11-27 m1r11 yachi lock 42 (mirrored)", "2026-11-27 m2r1 pinglamb lock 38 (mirrored)",
   "2026-11-27 m2r10 yachi lock 33", "2026-11-27 m2r5 yachi lock 32 (mirrored)",
+  "2026-12-11 m2r3 yachi lock 69 (mirrored)", "2026-12-11 m4r4 yachi lock 58",
 ];
 const FOLLOWUP_NOT_FIRED: string[] = [
   "2026-07-22 m3r7 yachi lock 22 (next_t_elsewhere at lock 24)", "2026-07-22 m6r3 yachi lock 25 (slot_filled_before_t at lock 26)",
@@ -208,6 +209,8 @@ const FOLLOWUP_NOT_FIRED: string[] = [
   "2026-11-27 m1r11 yachi lock 42 (slot_filled_before_t at lock 44)",
   "2026-11-27 m2r1 pinglamb lock 38 (slot_filled_before_t at lock 40)",
   "2026-11-27 m2r10 yachi lock 33 (slot_filled_before_t at lock 34)",
+  "2026-12-11 m2r3 yachi lock 69 (next_t_elsewhere at lock 70)",
+  "2026-12-11 m4r4 yachi lock 58 (slot_filled_before_t at lock 59)",
   "2026-11-27 m2r5 yachi lock 32 (slot_filled_before_t at lock 35)",
 ];
 const STMBCAVE_IN_OPENER: string[] = [
@@ -258,6 +261,8 @@ const CAVE_METRIC_ONLY: string[] = [
   "2026-11-23 m5r9 pinglamb lock 35 (centred, width 3, depth 1)",
   "2026-11-25 m1r11 yachi lock 40 (centred, width 3, depth 1)",
   "2026-11-26 m6r5 pinglamb lock 123 (centred, width 3, depth 1)",
+  "2026-12-11 m1r3 yachi lock 54 (centred, width 3, depth 1)", "2026-12-11 m1r3 yachi lock 81 (centred, width 3, depth 1)",
+  "2026-12-11 m5r6 pinglamb lock 34 (centred, width 3, depth 1)",
 ];
 
 /** The SDPC Spin rounds that reached its STMB Cave with the node verified: a hit at the next T lock. */
@@ -273,22 +278,22 @@ const SDPC_CAVE_UNSCORED: string[] = [
 ];
 
 /** Per player: the opportunity (scored full TSDs), split at the 0-based opener window. */
-const TSD_DENOM = { pinglamb: { all: 8249, in_opener: 1601, mid_game: 6648 },
-                    yachi: { all: 7520, in_opener: 1880, mid_game: 5640 } };
+const TSD_DENOM = { pinglamb: { all: 8452, in_opener: 1638, mid_game: 6814 },
+                    yachi: { all: 7713, in_opener: 1920, mid_game: 5793 } };
 /** Per player: hits, their split, the mirrored ones, the follow-ups that fired. */
 const HITS = { pinglamb: { all: 63, in_opener: 1, mid_game: 62, mirrored: 36, garbage_in_window: 0 },
-               yachi: { all: 108, in_opener: 4, mid_game: 104, mirrored: 36, garbage_in_window: 0 } };
+               yachi: { all: 110, in_opener: 4, mid_game: 106, mirrored: 37, garbage_in_window: 0 } };
 const FOLLOWUP_FIRED = { pinglamb: 2, yachi: 4 };
 /** The controls (the same window at other spins; the ablations; the orientation baseline). */
 const CONTROLS = {
-  under: { TSS: { pinglamb: 5, yachi: 0 }, TST: { pinglamb: 0, yachi: 0 },
+  under: { TSS: { pinglamb: 6, yachi: 0 }, TST: { pinglamb: 0, yachi: 0 },
            mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
-  ablation: { no_must_empty: { pinglamb: 5795, yachi: 5089 }, no_roof: { pinglamb: 63, yachi: 108 },
-              t_overlap: { pinglamb: 118, yachi: 136 } },
-  orientation_baseline: { pinglamb: 72, yachi: 108 },
+  ablation: { no_must_empty: { pinglamb: 5941, yachi: 5214 }, no_roof: { pinglamb: 63, yachi: 110 },
+              t_overlap: { pinglamb: 119, yachi: 140 } },
+  orientation_baseline: { pinglamb: 73, yachi: 112 },
 };
 /** window_off_board, per player: a count with a property check, not a list (see the header). */
-const WINDOW_OFF_BOARD = { pinglamb: 3467, yachi: 3396 };
+const WINDOW_OFF_BOARD = { pinglamb: 3551, yachi: 3481 };
 
 /** Measured byte-identical on this corpus, each for its reason; asserted to STAY identical. */
 const EQUIVALENT: Record<string, string> = {
@@ -376,7 +381,7 @@ test('quarantined: report_eligible false, no claim ids', () => {
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
   const n = checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT);
-  expect(n).toBe(22438);
+  expect(n).toBe(22995);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 
@@ -536,8 +541,8 @@ test('cross-check: the SDPC Spin rounds that reached its STMB Cave', () => {
 
 test('the follow-up row map is verified against the engine at every step it uses', () => {
   const c = art().check;
-  expect(c.rowmap_unverified).toBe(35);
-  expect(c.rowmap_steps).toBe(398979);
+  expect(c.rowmap_unverified).toBe(37);
+  expect(c.rowmap_steps).toBe(410061);
   expect(art().hits.every((h: any) => h.followup.reason !== 'rowmap_unverified')).toBe(true);
 });
 

@@ -194,6 +194,7 @@ const PINNED_TOTALS: Record<string, Totals> = {
   '2026-11-26': { forecast_garbage: 0, forecast_lineclear: 2, path_opened: 1, self_built: 357, reactive: 429, unattributed: 0 },
   // Two mechanism events (pinglamb 01 r12, yachi 02 r5); ONE path_opened (pinglamb 01 r11 lock 18, ACCESS_CLASS's tenth member); nothing unattributed.
   '2026-11-27': { forecast_garbage: 0, forecast_lineclear: 2, path_opened: 1, self_built: 294, reactive: 359, unattributed: 0 },
+  '2026-12-11': { forecast_garbage: 0, forecast_lineclear: 0, path_opened: 0, self_built: 252, reactive: 296, unattributed: 0 },
 };
 
 const PINNED_FLOORS: Record<string, Floors> = {
@@ -230,6 +231,7 @@ const PINNED_FLOORS: Record<string, Floors> = {
   '2026-11-25': { 'pre-existed': 589, 'arrived-later': 70, undetermined: 51 },
   '2026-11-26': { 'pre-existed': 666, 'arrived-later': 60, undetermined: 63 },
   '2026-11-27': { 'pre-existed': 548, 'arrived-later': 52, undetermined: 56 },
+  '2026-12-11': { 'pre-existed': 467, 'arrived-later': 46, undetermined: 35 },
 };
 
 // Population of "a T-spin trailing a C-Spin triple" per session — pinned alongside the verdict so a
@@ -244,6 +246,7 @@ const PINNED_CSPIN: Record<string, number> = {
   '2026-11-25': 88,
   '2026-11-26': 94,
   '2026-11-27': 91,
+  '2026-12-11': 74,
 };
 
 /** Reactive events on which the EXECUTION-TIME garbage counterfactual fires, per session.
@@ -431,6 +434,7 @@ const PINNED_FORECASTS: Record<string, string[]> = {
     'pinglamb replay-2026-11-27-01.ttrm r12 lock 109 forecast_lineclear roof 105 0->2',
     'yachi replay-2026-11-27-02.ttrm r5 lock 85 forecast_lineclear roof 83 0->2',
   ],
+  '2026-12-11': [],
 };
 
 const PINNED_MECHANISM_ONLY: Record<string, string[]> = {
@@ -586,6 +590,7 @@ const PINNED_MECHANISM_ONLY: Record<string, string[]> = {
     'pinglamb replay-2026-11-27-01.ttrm r12 lock 109 forecast_lineclear floor pre-existed from -1 roof 105',
     'yachi replay-2026-11-27-02.ttrm r5 lock 85 forecast_lineclear floor pre-existed from -1 roof 83',
   ],
+  '2026-12-11': [],
 };
 
 for (const SESSION of SESSIONS) {

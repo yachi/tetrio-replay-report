@@ -6,8 +6,8 @@
     "@haelp/teto (Triangle.js)"
   ],
   "verified_prefix_locks": {
-    "total": 106010,
-    "dual": 102628
+    "total": 108871,
+    "dual": 105461
   },
   "sessions": {
     "2026-07-22": {
@@ -665,6 +665,26 @@
       },
       "opener_rounds": 115,
       "opener_dual": 112
+    },
+    "2026-12-11": {
+      "prefix_locks": 2861,
+      "prefix_dual": 2833,
+      "forecast": {
+        "total": 240,
+        "dual": 233,
+        "by_kind": {
+          "reactive": {
+            "total": 104,
+            "dual": 101
+          },
+          "self_built": {
+            "total": 136,
+            "dual": 132
+          }
+        }
+      },
+      "opener_rounds": 106,
+      "opener_dual": 103
     }
   }
 }

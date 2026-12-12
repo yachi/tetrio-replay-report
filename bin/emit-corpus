@@ -96,6 +96,12 @@ EXCLUDED = {
                                 'run (dispatch only, hours of CPU); constructed, never re-emitted here',
     'tst-openers-tp-no180-orig.json': 'written by `NO180=1 python3 pipeline/sim/emit-tst-openers-tp.py --orig-merge` '
                                       'from the tst-recount.yml CI run (no 180 rotation); constructed, never re-emitted here',
+    'pc6-openers.json': 'written from the pc6.yml CI run (Rust, dispatch only, hours of CPU); constructed, never re-emitted '
+                        'here; checked by its own tests',
+    'pc6-openers-setups.json': 'written by `python3 pipeline/sim/emit-pc6-setups.py` from the pc6-setups.yml CI run '
+                               '(Rust, dispatch only); constructed, never re-emitted here; re-sampled in verify.yml',
+    'pc6-openers-examples.json': 'written from the pc6-examples.yml CI run (Rust, dispatch only); constructed, never '
+                                 're-emitted here',
 }
 # the no-180 ranking (`NO180=1` / `--no180`): each 180 artefact above has a -no180 twin written the same way
 for _k in ('tst-openers-tp.json', 'tst-openers-tp-b1.json', 'tst-openers-tp-x.json', 'tst-openers-tp-sets.json',

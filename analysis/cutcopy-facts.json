@@ -158,6 +158,11 @@
     "session": "2026-11-27",
     "replays_md5": "f57553058f05ceecbaa81262cda01321",
     "replay_facts_md5": "00fceb533e90f820afd4ddfde3c63c23"
+   },
+   {
+    "session": "2026-12-11",
+    "replays_md5": "924a2e1961c9a7e8e9618acbd92a7c95",
+    "replay_facts_md5": "777a22cf0efe3b6b35e3955b864f5503"
    }
   ],
   "transcription_md5": "baa922715bf9150a0ab6775fe35fe71a",
@@ -192,7 +197,8 @@
   "2026-11-24",
   "2026-11-25",
   "2026-11-26",
-  "2026-11-27"
+  "2026-11-27",
+  "2026-12-11"
  ],
  "window_pieces": 21,
  "window_rule": "0-based lock index <= 21 is in_opener (emit-opener-facts.ts's convention; emit-attack-facts.ts counts from 1)",
@@ -200,24 +206,24 @@
  "denominators": {
   "pinglamb": {
    "TSD": {
-    "all": 8249,
-    "in_opener": 1601,
-    "mid_game": 6648
+    "all": 8452,
+    "in_opener": 1638,
+    "mid_game": 6814
    },
    "TSS": {
-    "all": 933,
-    "in_opener": 130,
-    "mid_game": 803
+    "all": 961,
+    "in_opener": 136,
+    "mid_game": 825
    },
    "TST": {
-    "all": 2153,
-    "in_opener": 2102,
-    "mid_game": 51
+    "all": 2209,
+    "in_opener": 2157,
+    "mid_game": 52
    },
    "mini_TSS": {
-    "all": 511,
-    "in_opener": 18,
-    "mid_game": 493
+    "all": 519,
+    "in_opener": 19,
+    "mid_game": 500
    },
    "mini_TSD": {
     "all": 0,
@@ -226,28 +232,28 @@
    },
    "other_scored": 0,
    "recon_disagreed": 0,
-   "unscored_past_prefix": 1047
+   "unscored_past_prefix": 1074
   },
   "yachi": {
    "TSD": {
-    "all": 7520,
-    "in_opener": 1880,
-    "mid_game": 5640
+    "all": 7713,
+    "in_opener": 1920,
+    "mid_game": 5793
    },
    "TSS": {
-    "all": 1586,
-    "in_opener": 365,
-    "mid_game": 1221
+    "all": 1615,
+    "in_opener": 373,
+    "mid_game": 1242
    },
    "TST": {
-    "all": 1343,
-    "in_opener": 1268,
-    "mid_game": 75
+    "all": 1382,
+    "in_opener": 1306,
+    "mid_game": 76
    },
    "mini_TSS": {
-    "all": 143,
+    "all": 144,
     "in_opener": 18,
-    "mid_game": 125
+    "mid_game": 126
    },
    "mini_TSD": {
     "all": 0,
@@ -256,15 +262,15 @@
    },
    "other_scored": 0,
    "recon_disagreed": 0,
-   "unscored_past_prefix": 740
+   "unscored_past_prefix": 768
   }
  },
  "check": {
-  "tspin_clears_scored": 22438,
-  "reconstruction_agreed": 22438,
+  "tspin_clears_scored": 22995,
+  "reconstruction_agreed": 22995,
   "reconstruction_disagreed": 0,
-  "rowmap_steps": 398979,
-  "rowmap_unverified": 35,
+  "rowmap_steps": 410061,
+  "rowmap_unverified": 37,
   "by_session": {
    "2026-07-22": {
     "tspin_clears": 795,
@@ -497,6 +503,14 @@
      "pinglamb": 317,
      "yachi": 357
     }
+   },
+   "2026-12-11": {
+    "tspin_clears": 557,
+    "reconstruction_disagreed": 0,
+    "players": {
+     "pinglamb": 295,
+     "yachi": 262
+    }
    }
   }
  },
@@ -551,12 +565,12 @@
     },
     "ablation": {
      "no_must_empty": {
-      "pinglamb": 427,
-      "yachi": 266
+      "pinglamb": 441,
+      "yachi": 271
      },
      "no_roof": {
-      "pinglamb": 608,
-      "yachi": 524
+      "pinglamb": 628,
+      "yachi": 537
      },
      "t_overlap": {
       "pinglamb": 11,
@@ -564,8 +578,8 @@
      }
     },
     "orientation_baseline": {
-     "pinglamb": 72,
-     "yachi": 108
+     "pinglamb": 73,
+     "yachi": 112
     }
    }
   },
@@ -617,21 +631,21 @@
     },
     "ablation": {
      "no_must_empty": {
-      "pinglamb": 1043,
-      "yachi": 689
+      "pinglamb": 1066,
+      "yachi": 709
      },
      "no_roof": {
       "pinglamb": 2,
       "yachi": 9
      },
      "t_overlap": {
-      "pinglamb": 22,
-      "yachi": 10
+      "pinglamb": 23,
+      "yachi": 11
      }
     },
     "orientation_baseline": {
-     "pinglamb": 72,
-     "yachi": 108
+     "pinglamb": 73,
+     "yachi": 112
     }
    }
   }
@@ -12322,7 +12336,278 @@
    "2026-11-27 m5r10 yachi lock 302 (cutcopy)",
    "2026-11-27 m5r10 yachi lock 302 (uncut)",
    "2026-11-27 m5r10 yachi lock 308 (cutcopy)",
-   "2026-11-27 m5r10 yachi lock 308 (uncut)"
+   "2026-11-27 m5r10 yachi lock 308 (uncut)",
+   "2026-12-11 m1r1 pinglamb lock 73 (cutcopy)",
+   "2026-12-11 m1r1 pinglamb lock 73 (uncut)",
+   "2026-12-11 m1r1 pinglamb lock 187 (cutcopy)",
+   "2026-12-11 m1r1 pinglamb lock 187 (uncut)",
+   "2026-12-11 m1r1 pinglamb lock 194 (cutcopy)",
+   "2026-12-11 m1r1 pinglamb lock 194 (uncut)",
+   "2026-12-11 m1r1 pinglamb lock 205 (cutcopy)",
+   "2026-12-11 m1r1 pinglamb lock 205 (uncut)",
+   "2026-12-11 m1r1 pinglamb lock 233 (cutcopy)",
+   "2026-12-11 m1r1 pinglamb lock 233 (uncut)",
+   "2026-12-11 m1r1 pinglamb lock 240 (cutcopy)",
+   "2026-12-11 m1r1 pinglamb lock 273 (cutcopy)",
+   "2026-12-11 m1r1 pinglamb lock 273 (uncut)",
+   "2026-12-11 m1r1 yachi lock 179 (cutcopy)",
+   "2026-12-11 m1r1 yachi lock 179 (uncut)",
+   "2026-12-11 m1r2 yachi lock 20 (uncut)",
+   "2026-12-11 m1r2 yachi lock 71 (cutcopy)",
+   "2026-12-11 m1r2 yachi lock 71 (uncut)",
+   "2026-12-11 m1r2 yachi lock 97 (cutcopy)",
+   "2026-12-11 m1r2 yachi lock 97 (uncut)",
+   "2026-12-11 m1r2 yachi lock 101 (cutcopy)",
+   "2026-12-11 m1r2 yachi lock 101 (uncut)",
+   "2026-12-11 m1r2 pinglamb lock 72 (cutcopy)",
+   "2026-12-11 m1r2 pinglamb lock 72 (uncut)",
+   "2026-12-11 m1r2 pinglamb lock 78 (cutcopy)",
+   "2026-12-11 m1r2 pinglamb lock 78 (uncut)",
+   "2026-12-11 m1r3 yachi lock 16 (uncut)",
+   "2026-12-11 m1r3 yachi lock 59 (cutcopy)",
+   "2026-12-11 m1r3 yachi lock 93 (cutcopy)",
+   "2026-12-11 m1r3 yachi lock 93 (uncut)",
+   "2026-12-11 m1r3 yachi lock 138 (cutcopy)",
+   "2026-12-11 m1r3 yachi lock 138 (uncut)",
+   "2026-12-11 m1r3 yachi lock 143 (cutcopy)",
+   "2026-12-11 m1r3 yachi lock 143 (uncut)",
+   "2026-12-11 m1r4 yachi lock 15 (uncut)",
+   "2026-12-11 m1r4 yachi lock 76 (cutcopy)",
+   "2026-12-11 m1r4 yachi lock 76 (uncut)",
+   "2026-12-11 m1r4 yachi lock 94 (cutcopy)",
+   "2026-12-11 m1r4 yachi lock 94 (uncut)",
+   "2026-12-11 m1r4 pinglamb lock 26 (cutcopy)",
+   "2026-12-11 m1r4 pinglamb lock 26 (uncut)",
+   "2026-12-11 m1r6 yachi lock 37 (cutcopy)",
+   "2026-12-11 m1r6 yachi lock 37 (uncut)",
+   "2026-12-11 m1r6 yachi lock 63 (cutcopy)",
+   "2026-12-11 m1r6 yachi lock 63 (uncut)",
+   "2026-12-11 m1r6 yachi lock 91 (cutcopy)",
+   "2026-12-11 m1r6 yachi lock 91 (uncut)",
+   "2026-12-11 m1r6 pinglamb lock 24 (uncut)",
+   "2026-12-11 m1r6 pinglamb lock 78 (cutcopy)",
+   "2026-12-11 m1r6 pinglamb lock 78 (uncut)",
+   "2026-12-11 m1r6 pinglamb lock 88 (cutcopy)",
+   "2026-12-11 m1r6 pinglamb lock 88 (uncut)",
+   "2026-12-11 m1r6 pinglamb lock 114 (cutcopy)",
+   "2026-12-11 m1r6 pinglamb lock 114 (uncut)",
+   "2026-12-11 m1r7 yachi lock 81 (cutcopy)",
+   "2026-12-11 m1r7 yachi lock 81 (uncut)",
+   "2026-12-11 m1r7 pinglamb lock 47 (cutcopy)",
+   "2026-12-11 m1r7 pinglamb lock 47 (uncut)",
+   "2026-12-11 m1r7 pinglamb lock 54 (cutcopy)",
+   "2026-12-11 m1r7 pinglamb lock 54 (uncut)",
+   "2026-12-11 m1r7 pinglamb lock 62 (cutcopy)",
+   "2026-12-11 m1r7 pinglamb lock 62 (uncut)",
+   "2026-12-11 m1r8 pinglamb lock 27 (cutcopy)",
+   "2026-12-11 m1r8 pinglamb lock 27 (uncut)",
+   "2026-12-11 m1r8 pinglamb lock 72 (cutcopy)",
+   "2026-12-11 m1r8 pinglamb lock 72 (uncut)",
+   "2026-12-11 m1r9 pinglamb lock 26 (uncut)",
+   "2026-12-11 m1r10 pinglamb lock 41 (cutcopy)",
+   "2026-12-11 m1r10 pinglamb lock 41 (uncut)",
+   "2026-12-11 m1r11 pinglamb lock 16 (uncut)",
+   "2026-12-11 m1r11 yachi lock 26 (cutcopy)",
+   "2026-12-11 m1r11 yachi lock 26 (uncut)",
+   "2026-12-11 m1r12 yachi lock 22 (cutcopy)",
+   "2026-12-11 m1r13 pinglamb lock 50 (cutcopy)",
+   "2026-12-11 m1r13 pinglamb lock 50 (uncut)",
+   "2026-12-11 m1r13 pinglamb lock 65 (cutcopy)",
+   "2026-12-11 m1r13 pinglamb lock 65 (uncut)",
+   "2026-12-11 m1r13 pinglamb lock 79 (cutcopy)",
+   "2026-12-11 m1r13 pinglamb lock 79 (uncut)",
+   "2026-12-11 m1r13 pinglamb lock 117 (cutcopy)",
+   "2026-12-11 m1r13 pinglamb lock 117 (uncut)",
+   "2026-12-11 m2r2 yachi lock 27 (cutcopy)",
+   "2026-12-11 m2r2 yachi lock 27 (uncut)",
+   "2026-12-11 m2r3 yachi lock 77 (cutcopy)",
+   "2026-12-11 m2r3 yachi lock 77 (uncut)",
+   "2026-12-11 m2r3 yachi lock 103 (cutcopy)",
+   "2026-12-11 m2r3 yachi lock 103 (uncut)",
+   "2026-12-11 m2r3 yachi lock 126 (cutcopy)",
+   "2026-12-11 m2r3 yachi lock 126 (uncut)",
+   "2026-12-11 m2r6 yachi lock 18 (uncut)",
+   "2026-12-11 m2r6 pinglamb lock 32 (cutcopy)",
+   "2026-12-11 m2r6 pinglamb lock 32 (uncut)",
+   "2026-12-11 m2r7 pinglamb lock 80 (cutcopy)",
+   "2026-12-11 m2r7 pinglamb lock 80 (uncut)",
+   "2026-12-11 m2r7 pinglamb lock 204 (cutcopy)",
+   "2026-12-11 m2r7 pinglamb lock 204 (uncut)",
+   "2026-12-11 m2r7 yachi lock 35 (cutcopy)",
+   "2026-12-11 m2r7 yachi lock 35 (uncut)",
+   "2026-12-11 m2r7 yachi lock 52 (cutcopy)",
+   "2026-12-11 m2r7 yachi lock 52 (uncut)",
+   "2026-12-11 m2r7 yachi lock 71 (cutcopy)",
+   "2026-12-11 m2r7 yachi lock 71 (uncut)",
+   "2026-12-11 m2r7 yachi lock 98 (cutcopy)",
+   "2026-12-11 m2r7 yachi lock 98 (uncut)",
+   "2026-12-11 m2r7 yachi lock 135 (cutcopy)",
+   "2026-12-11 m2r7 yachi lock 135 (uncut)",
+   "2026-12-11 m2r8 yachi lock 62 (cutcopy)",
+   "2026-12-11 m2r8 yachi lock 62 (uncut)",
+   "2026-12-11 m2r8 yachi lock 71 (cutcopy)",
+   "2026-12-11 m2r8 yachi lock 71 (uncut)",
+   "2026-12-11 m2r8 pinglamb lock 40 (cutcopy)",
+   "2026-12-11 m2r8 pinglamb lock 40 (uncut)",
+   "2026-12-11 m2r10 yachi lock 91 (cutcopy)",
+   "2026-12-11 m2r10 yachi lock 91 (uncut)",
+   "2026-12-11 m2r10 yachi lock 103 (cutcopy)",
+   "2026-12-11 m2r10 yachi lock 103 (uncut)",
+   "2026-12-11 m2r10 pinglamb lock 28 (cutcopy)",
+   "2026-12-11 m2r10 pinglamb lock 28 (uncut)",
+   "2026-12-11 m3r1 pinglamb lock 17 (uncut)",
+   "2026-12-11 m3r1 pinglamb lock 27 (cutcopy)",
+   "2026-12-11 m3r1 pinglamb lock 27 (uncut)",
+   "2026-12-11 m3r1 pinglamb lock 48 (cutcopy)",
+   "2026-12-11 m3r1 pinglamb lock 48 (uncut)",
+   "2026-12-11 m3r2 yachi lock 14 (uncut)",
+   "2026-12-11 m3r4 yachi lock 18 (uncut)",
+   "2026-12-11 m3r4 yachi lock 157 (cutcopy)",
+   "2026-12-11 m3r4 yachi lock 157 (uncut)",
+   "2026-12-11 m3r4 yachi lock 198 (cutcopy)",
+   "2026-12-11 m3r4 yachi lock 198 (uncut)",
+   "2026-12-11 m3r6 pinglamb lock 33 (cutcopy)",
+   "2026-12-11 m3r6 pinglamb lock 33 (uncut)",
+   "2026-12-11 m3r6 pinglamb lock 50 (cutcopy)",
+   "2026-12-11 m3r6 pinglamb lock 50 (uncut)",
+   "2026-12-11 m3r6 pinglamb lock 61 (cutcopy)",
+   "2026-12-11 m3r6 pinglamb lock 61 (uncut)",
+   "2026-12-11 m3r6 pinglamb lock 71 (cutcopy)",
+   "2026-12-11 m3r6 pinglamb lock 71 (uncut)",
+   "2026-12-11 m3r6 yachi lock 6 (cutcopy)",
+   "2026-12-11 m3r6 yachi lock 6 (uncut)",
+   "2026-12-11 m3r6 yachi lock 13 (cutcopy)",
+   "2026-12-11 m3r6 yachi lock 13 (uncut)",
+   "2026-12-11 m3r6 yachi lock 19 (cutcopy)",
+   "2026-12-11 m3r6 yachi lock 19 (uncut)",
+   "2026-12-11 m3r6 yachi lock 25 (cutcopy)",
+   "2026-12-11 m3r6 yachi lock 25 (uncut)",
+   "2026-12-11 m3r7 pinglamb lock 16 (uncut)",
+   "2026-12-11 m3r7 pinglamb lock 77 (cutcopy)",
+   "2026-12-11 m3r7 pinglamb lock 77 (uncut)",
+   "2026-12-11 m3r7 pinglamb lock 105 (cutcopy)",
+   "2026-12-11 m3r7 pinglamb lock 105 (uncut)",
+   "2026-12-11 m3r7 yachi lock 18 (uncut)",
+   "2026-12-11 m3r7 yachi lock 74 (cutcopy)",
+   "2026-12-11 m3r7 yachi lock 74 (uncut)",
+   "2026-12-11 m3r8 pinglamb lock 11 (cutcopy)",
+   "2026-12-11 m3r8 pinglamb lock 11 (uncut)",
+   "2026-12-11 m3r8 pinglamb lock 27 (uncut)",
+   "2026-12-11 m3r9 pinglamb lock 75 (cutcopy)",
+   "2026-12-11 m3r9 pinglamb lock 75 (uncut)",
+   "2026-12-11 m3r9 yachi lock 32 (cutcopy)",
+   "2026-12-11 m3r9 yachi lock 32 (uncut)",
+   "2026-12-11 m3r10 yachi lock 27 (cutcopy)",
+   "2026-12-11 m3r10 yachi lock 27 (uncut)",
+   "2026-12-11 m3r10 yachi lock 39 (cutcopy)",
+   "2026-12-11 m3r10 yachi lock 39 (uncut)",
+   "2026-12-11 m3r11 yachi lock 82 (cutcopy)",
+   "2026-12-11 m3r11 yachi lock 82 (uncut)",
+   "2026-12-11 m3r11 yachi lock 142 (cutcopy)",
+   "2026-12-11 m3r11 yachi lock 142 (uncut)",
+   "2026-12-11 m3r11 pinglamb lock 82 (cutcopy)",
+   "2026-12-11 m3r11 pinglamb lock 82 (uncut)",
+   "2026-12-11 m3r11 pinglamb lock 131 (cutcopy)",
+   "2026-12-11 m3r11 pinglamb lock 131 (uncut)",
+   "2026-12-11 m3r11 pinglamb lock 166 (cutcopy)",
+   "2026-12-11 m3r11 pinglamb lock 166 (uncut)",
+   "2026-12-11 m3r12 yachi lock 34 (cutcopy)",
+   "2026-12-11 m3r12 yachi lock 34 (uncut)",
+   "2026-12-11 m3r12 yachi lock 54 (cutcopy)",
+   "2026-12-11 m3r12 yachi lock 54 (uncut)",
+   "2026-12-11 m3r12 pinglamb lock 14 (uncut)",
+   "2026-12-11 m3r12 pinglamb lock 25 (cutcopy)",
+   "2026-12-11 m3r12 pinglamb lock 25 (uncut)",
+   "2026-12-11 m4r1 pinglamb lock 135 (cutcopy)",
+   "2026-12-11 m4r1 pinglamb lock 135 (uncut)",
+   "2026-12-11 m4r1 pinglamb lock 154 (cutcopy)",
+   "2026-12-11 m4r1 pinglamb lock 154 (uncut)",
+   "2026-12-11 m4r1 pinglamb lock 263 (cutcopy)",
+   "2026-12-11 m4r1 pinglamb lock 263 (uncut)",
+   "2026-12-11 m4r1 pinglamb lock 299 (cutcopy)",
+   "2026-12-11 m4r1 pinglamb lock 299 (uncut)",
+   "2026-12-11 m4r1 pinglamb lock 313 (cutcopy)",
+   "2026-12-11 m4r1 yachi lock 14 (uncut)",
+   "2026-12-11 m4r1 yachi lock 29 (cutcopy)",
+   "2026-12-11 m4r1 yachi lock 29 (uncut)",
+   "2026-12-11 m4r1 yachi lock 62 (cutcopy)",
+   "2026-12-11 m4r1 yachi lock 62 (uncut)",
+   "2026-12-11 m4r1 yachi lock 76 (cutcopy)",
+   "2026-12-11 m4r1 yachi lock 76 (uncut)",
+   "2026-12-11 m4r1 yachi lock 116 (cutcopy)",
+   "2026-12-11 m4r1 yachi lock 116 (uncut)",
+   "2026-12-11 m4r1 yachi lock 177 (cutcopy)",
+   "2026-12-11 m4r1 yachi lock 177 (uncut)",
+   "2026-12-11 m4r1 yachi lock 230 (cutcopy)",
+   "2026-12-11 m4r1 yachi lock 230 (uncut)",
+   "2026-12-11 m4r2 pinglamb lock 24 (uncut)",
+   "2026-12-11 m4r2 yachi lock 19 (uncut)",
+   "2026-12-11 m4r4 yachi lock 14 (uncut)",
+   "2026-12-11 m4r4 yachi lock 35 (uncut)",
+   "2026-12-11 m4r5 yachi lock 76 (cutcopy)",
+   "2026-12-11 m4r5 yachi lock 76 (uncut)",
+   "2026-12-11 m4r5 yachi lock 100 (cutcopy)",
+   "2026-12-11 m4r5 yachi lock 100 (uncut)",
+   "2026-12-11 m4r5 yachi lock 119 (cutcopy)",
+   "2026-12-11 m4r5 yachi lock 119 (uncut)",
+   "2026-12-11 m4r7 yachi lock 17 (uncut)",
+   "2026-12-11 m4r7 yachi lock 60 (cutcopy)",
+   "2026-12-11 m4r7 yachi lock 60 (uncut)",
+   "2026-12-11 m4r7 pinglamb lock 41 (cutcopy)",
+   "2026-12-11 m4r7 pinglamb lock 41 (uncut)",
+   "2026-12-11 m4r8 pinglamb lock 115 (cutcopy)",
+   "2026-12-11 m4r8 pinglamb lock 115 (uncut)",
+   "2026-12-11 m4r8 pinglamb lock 122 (cutcopy)",
+   "2026-12-11 m4r8 pinglamb lock 122 (uncut)",
+   "2026-12-11 m4r9 yachi lock 87 (cutcopy)",
+   "2026-12-11 m4r9 yachi lock 87 (uncut)",
+   "2026-12-11 m4r9 yachi lock 91 (cutcopy)",
+   "2026-12-11 m4r9 yachi lock 91 (uncut)",
+   "2026-12-11 m4r9 pinglamb lock 14 (uncut)",
+   "2026-12-11 m4r10 yachi lock 17 (uncut)",
+   "2026-12-11 m4r11 pinglamb lock 98 (cutcopy)",
+   "2026-12-11 m4r11 pinglamb lock 98 (uncut)",
+   "2026-12-11 m4r11 pinglamb lock 171 (cutcopy)",
+   "2026-12-11 m4r11 pinglamb lock 171 (uncut)",
+   "2026-12-11 m4r11 pinglamb lock 244 (cutcopy)",
+   "2026-12-11 m4r11 pinglamb lock 244 (uncut)",
+   "2026-12-11 m4r11 pinglamb lock 329 (cutcopy)",
+   "2026-12-11 m4r11 pinglamb lock 329 (uncut)",
+   "2026-12-11 m4r12 pinglamb lock 16 (uncut)",
+   "2026-12-11 m5r3 pinglamb lock 16 (uncut)",
+   "2026-12-11 m5r3 pinglamb lock 25 (cutcopy)",
+   "2026-12-11 m5r3 pinglamb lock 25 (uncut)",
+   "2026-12-11 m5r3 pinglamb lock 65 (cutcopy)",
+   "2026-12-11 m5r3 pinglamb lock 65 (uncut)",
+   "2026-12-11 m5r3 yachi lock 26 (cutcopy)",
+   "2026-12-11 m5r3 yachi lock 26 (uncut)",
+   "2026-12-11 m5r3 yachi lock 33 (cutcopy)",
+   "2026-12-11 m5r3 yachi lock 33 (uncut)",
+   "2026-12-11 m5r4 yachi lock 6 (cutcopy)",
+   "2026-12-11 m5r4 yachi lock 6 (uncut)",
+   "2026-12-11 m5r4 yachi lock 12 (uncut)",
+   "2026-12-11 m5r5 pinglamb lock 27 (cutcopy)",
+   "2026-12-11 m5r5 pinglamb lock 27 (uncut)",
+   "2026-12-11 m5r5 yachi lock 6 (cutcopy)",
+   "2026-12-11 m5r5 yachi lock 6 (uncut)",
+   "2026-12-11 m5r5 yachi lock 13 (cutcopy)",
+   "2026-12-11 m5r5 yachi lock 13 (uncut)",
+   "2026-12-11 m5r7 yachi lock 18 (uncut)",
+   "2026-12-11 m5r7 yachi lock 41 (cutcopy)",
+   "2026-12-11 m5r7 yachi lock 41 (uncut)",
+   "2026-12-11 m5r7 yachi lock 48 (cutcopy)",
+   "2026-12-11 m5r7 yachi lock 48 (uncut)",
+   "2026-12-11 m5r7 yachi lock 237 (cutcopy)",
+   "2026-12-11 m5r7 yachi lock 237 (uncut)",
+   "2026-12-11 m5r7 pinglamb lock 62 (cutcopy)",
+   "2026-12-11 m5r7 pinglamb lock 62 (uncut)",
+   "2026-12-11 m5r7 pinglamb lock 68 (cutcopy)",
+   "2026-12-11 m5r7 pinglamb lock 68 (uncut)",
+   "2026-12-11 m5r7 pinglamb lock 135 (cutcopy)",
+   "2026-12-11 m5r7 pinglamb lock 135 (uncut)",
+   "2026-12-11 m5r7 pinglamb lock 160 (cutcopy)",
+   "2026-12-11 m5r7 pinglamb lock 160 (uncut)",
+   "2026-12-11 m5r8 pinglamb lock 14 (uncut)"
   ],
   "recon_dropped_tsd": []
  },

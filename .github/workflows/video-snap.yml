@@ -1,0 +1,104 @@
+# Frame-snap a night's stream on CI (yachi, 2026-12-11: 「最好喺ci 逐格對埋」).
+#
+# pipeline/video_clock.py writes a `stream_clock` video.json from two clocks and never looks at a
+# frame. This job downloads the VOD, snaps every round start to a GO with pipeline/video_snap.py and
+# runs pipeline/video_verify.py (in-game win counters, the opening piece sequence, every 「落 T 之前」
+# moment); video_snap --write refuses a file that fails either. On success the frame-snapped
+# video.json is committed back to the branch. Nothing of the video is committed.
+#
+# Trigger: push to a claude/** branch touching this file or sessions/*/video/snap.txt. snap.txt holds
+# one line, `<youtube id>`, naming the stream to snap for that night.
+#
+# Runner: yachi's MacBook self-hosted runner (labels self-hosted, macbook; an ephemeral OrbStack
+# Linux arm64 VM), chosen by yachi on 2026-12-11 because YouTube's bot check refused the hosted
+# runner's datacentre IP. Only trusted triggers reach it: a push to a claude/** branch of this repo
+# (forks cannot trigger push here) and workflow_dispatch. If the repo secret TS_AUTHKEY is set
+# (yachi: 「用tailscale」), the VM joins the tailnet first and, when the variable TS_EXIT_NODE names
+# one, routes through that exit node; without the secret it downloads over the Mac's own network.
+name: video-snap
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['sessions/*/video/snap.txt', '.github/workflows/video-snap.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: video-snap-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  video-snap:
+    runs-on: [self-hosted, macbook]
+    timeout-minutes: 60
+    env:
+      TS_AUTHKEY: ${{ secrets.TS_AUTHKEY }}
+      TS_EXIT_NODE: ${{ vars.TS_EXIT_NODE }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Install ffmpeg and yt-dlp
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg python3-venv unzip
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q 'yt-dlp[default]'
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          # yt-dlp needs a JS runtime for YouTube's player (deno is its default); without one the
+          # first run (2026-12-12) saw no format 18 at all.
+          curl -fsSL https://deno.land/install.sh | DENO_INSTALL="$RUNNER_TEMP/deno" sh -s -- -y --no-modify-path
+          echo "$RUNNER_TEMP/deno/bin" >> "$GITHUB_PATH"
+
+      - name: Join the tailnet (only when the TS_AUTHKEY secret is set)
+        if: env.TS_AUTHKEY != ''
+        run: |
+          set -euo pipefail
+          curl -fsSL https://tailscale.com/install.sh | sh
+          sudo tailscale up --authkey="$TS_AUTHKEY" --hostname="gha-video-snap-${GITHUB_RUN_ID}" \
+            ${TS_EXIT_NODE:+--exit-node="$TS_EXIT_NODE" --exit-node-allow-lan-access}
+          tailscale status | head -5
+
+      - name: Snap and verify every night with a snap.txt
+        run: |
+          set -euo pipefail
+          for f in sessions/*/video/snap.txt; do
+            [ -e "$f" ] || continue
+            d=$(basename "$(dirname "$(dirname "$f")")")
+            id=$(tr -d '[:space:]' < "$f")
+            v="sessions/$d/video/video.json"
+            if [ -e "$v" ] && ! grep -q '"kind": "stream_clock"' "$v"; then
+              echo "$d already frame-snapped"; continue
+            fi
+            mp4="$RUNNER_TEMP/$d.mp4"
+            # 360p first: format 18 (muxed), else 134 (360p H.264 DASH, video only; snap and verify read
+            # frames only), else the nearest mp4 at or under 480p. A `post_live` VOD (YouTube not done
+            # processing) has no 18 and downloading it in one step gave 0 fragments on 2026-11-12, so
+            # extract the info first and download from it.
+            fmt='18/134/bv*[height<=360][ext=mp4]/bv*[height<=480][ext=mp4]'
+            info="$RUNNER_TEMP/$d.info.json"
+            yt-dlp --ignore-no-formats-error -J "https://www.youtube.com/watch?v=$id" > "$info"
+            yt-dlp -q --load-info-json "$info" -f "$fmt" -N 8 -o "$mp4" \
+              --print-to-file '%(format_id)s %(height)sp' "$RUNNER_TEMP/$d.fmt"
+            got=$(cat "$RUNNER_TEMP/$d.fmt")
+            # video_snap / video_verify read this channel's 640x360 layout; scale anything else to it.
+            if [ "$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 "$mp4")" != 360 ]; then
+              ffmpeg -v error -i "$mp4" -vf scale=640:360 -c:a copy "$RUNNER_TEMP/$d-360.mp4" && mv "$RUNNER_TEMP/$d-360.mp4" "$mp4"
+              got="$got scaled to 640x360"
+            fi
+            python3 -m pipeline.video_snap "sessions/$d" --video "$mp4" --id "$id" \
+              --format-note "mp4 format $got via yt-dlp on the MacBook runner" --write
+            python3 -m pipeline.video_verify "sessions/$d" --video "$mp4"
+          done
+
+      - name: Commit the frame-snapped video.json back to the branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sessions/*/video/video.json
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -q -m "feat(video): frame-snapped video.json (video-snap.yml)"
+          for i in 1 2 3; do git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0; sleep $((i*10)); git pull --rebase -q origin "$GITHUB_REF_NAME"; done
+          exit 1

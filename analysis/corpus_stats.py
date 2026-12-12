@@ -140,16 +140,21 @@ and both are established rather than hypothetical:
    +0.036 → +0.030, apm/duration -0.164 → -0.162, the cleared-per-received ratio +0.261 → +0.256
    and 食/intensity +0.116 → +0.113 — and left attack/duration (-0.168) where it was. It is 61
    rounds, and it moved the headline by 0.003.
+   2026-12-11 took it to thirty and 2147 rounds and moved every one a TWENTY-FOURTH time —
+   the headline +0.133 → +0.136, raw 清走 +0.132 → +0.137, the duration control
+   +0.030 → +0.029, apm/duration -0.162 → -0.163, attack/duration -0.168 → -0.169, the
+   cleared-per-received ratio +0.256 → +0.255 and 食/intensity +0.113 → +0.114. It is 55
+   rounds, and it moved the headline by 0.003.
    Seventeen increments; the headline's run of five inward moves (10-12, 10-20, 10-22, 10-29,
    11-01) ended in a step too small to print and 11-17 turns it outward, and the sign and ordering unmoved
    throughout: that is what a corpus statistic over a growing corpus looks like, and it is the
    reason none of these digits is a finding. That is the other half of the
-   same lesson, now twenty-three times over:
+   same lesson, now twenty-four times over:
    invariance to a re-source is not invariance to data, which is why the guard downstream
-   re-derives rather than counting sessions. As of the current corpus they read **+0.133**
-   (cleared_pp/intensity), **+0.132** (cleared/intensity), **+0.030** (cleared_pp/duration),
-   **-0.162** (apm/duration), **-0.168** (attack/duration), **+0.256**
-   (cleared_per_received/intensity) and **+0.113** (received/intensity). Nothing else in this
+   re-derives rather than counting sessions. As of the current corpus they read **+0.136**
+   (cleared_pp/intensity), **+0.137** (cleared/intensity), **+0.029** (cleared_pp/duration),
+   **-0.163** (apm/duration), **-0.169** (attack/duration), **+0.255**
+   (cleared_per_received/intensity) and **+0.114** (received/intensity). Nothing else in this
    repo needs them typed out again, and they are typed out here only because
    `pipeline/check_intense_corpus.DOCSTRING_OWES` names this file — a module that derives a
    figure and then quotes a DIFFERENT one is the state that gate exists to make impossible.
