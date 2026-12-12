@@ -1,0 +1,60 @@
+name: pc8-s2a
+
+# Blind redo with the fixed solver (2026-12-12, yachi chose it), tier A of S2.
+# Input: s1.txt.gz of run 48973061245 (pc8-s0.yml: Stage 0 with hold, S1 KEEP=2M placed + KEEPH=2M held,
+# lines `score hex` / `score hex:P`; S2IN reads the last token). Every one of the 4M boards is scored with
+# the cheap beam (K2=4, B2=400, same seed as the old run) so nothing is cut by S1's tie blocks; tier B
+# re-scores the top of this list at B2=4000. Season 1, no 180. C-Spin is a CHECK probe. NOT a gate.
+
+on:
+  # TEMP: push trigger so the branch can run it before the workflow exists on main; drop before merge.
+  push:
+    branches: [claude/project-thread-fufr8q]
+    paths: [.github/workflows/pc8-s2a.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  pc8-s2a-shard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Fetch S1 output
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          name: pc8-s0
+          path: s0
+          run-id: 48973061245
+          github-token: ${{ github.token }}
+
+      - name: Build the solver
+        run: cargo build --release --locked --manifest-path pipeline/sim/pc8-rs/Cargo.toml
+
+      - name: Score S2 tier A
+        run: |
+          mkdir -p out
+          zcat s0/s1.txt.gz | awk -v j=${{ matrix.job }} '(NR-1) % 32 == j' > out/mine.txt
+          wc -l out/mine.txt
+          S2PER=1 S2IN=out/mine.txt CHECK=40300f0793f7fb K2=4 B2=400 FINN=4 FINH=5 MC_SEED=20261500 MC_BUDGET=2000000 THREADS=4 \
+            S2OUT=out/s2a-${{ matrix.job }}.txt pipeline/sim/pc8-rs/target/release/pc8 2> out/log-${{ matrix.job }}.txt
+          tail -3 out/log-${{ matrix.job }}.txt
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc8-s2a-${{ matrix.job }}
+          path: |
+            out/s2a-*.txt
+            out/log-*.txt
+          retention-days: 7
