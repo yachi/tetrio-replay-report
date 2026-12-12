@@ -211,7 +211,7 @@ SEVEN, after a two-week gap. It is the thirtieth session in date order AND in ar
 scores are 6-7, 7-3, 7-5, 5-7 and 1-7: yachi took m2-m3 14:8 and pinglamb the last two 14:6, so the
 match margin is the last two matches. It was the first night built end to end on CI (new-session.yml,
 then a `rebuild.txt` pass that also folds the hand claims). Its stream is `SqvyET1DrmQ`; the committed
-`video/video.json` is `stream_clock` until video-snap.yml (now on the MacBook runner) frame-snaps it.
+`video/video.json` was frame-snapped by video-snap.yml on the MacBook runner (format 134, the 360p DASH stream: the VOD was still `post_live` and had no format 18), so the night left `video_clock.STREAMS`; a frame-snapped night must be removed from that list in the same pass, or `video_clock --check` fails it as stale.
 Its first `COLOUR_DISAGREE` entry in `mountainous2.test.ts` (m3r11 pinglamb) is a finding, not a recount.
 
 **2026-11-19, 2026-11-23, 2026-11-24, 2026-11-25, 2026-11-26, 2026-11-27 AND 2026-12-11 HAVE NOT BEEN FOLDED INTO THE HAND-MEASURED CORPUS PROSE BELOW, and every sentence that
