@@ -3,7 +3,7 @@
 Public repo: <https://github.com/yachi/tetrio-replay-report> · Site: <https://yachi.github.io/tetrio-replay-report/>
 
 Turns a batch of TETR.IO `.ttrm` replays into a Cantonese match report where every
-factual sentence is badge-linked to a Dafny-verified lemma. Thirty sessions so far
+factual sentence is badge-linked to a Dafny-verified lemma. Thirty-one sessions so far
 (2026-07-22: yachi 6:4 · 2026-07-24: pinglamb 4:3 · 2026-07-28: pinglamb 6:2 ·
 2026-08-01: yachi 4:3 · 2026-08-09: pinglamb 6:0 · 2026-08-14: pinglamb 7:4 ·
 2026-08-19: pinglamb 7:3 · 2026-08-25: pinglamb 5:4 · 2026-09-03: pinglamb 5:1 ·
@@ -11,7 +11,7 @@ factual sentence is badge-linked to a Dafny-verified lemma. Thirty sessions so f
 2026-09-18: pinglamb 11:7 · 2026-09-19: pinglamb 15:5 · 2026-10-03: pinglamb 14:6 ·
 2026-10-09: pinglamb 7:5 · 2026-10-12: pinglamb 5:3 · 2026-10-20: **drawn 2:2** ·
 2026-10-22: pinglamb 6:3 · 2026-10-29: pinglamb 6:3 · 2026-11-01: pinglamb 11:7 ·
-2026-11-05: pinglamb 6:2, replayed matches only · 2026-11-17: pinglamb 3:0 · 2026-11-19: pinglamb 3:1 · 2026-11-23: pinglamb 5:2 · 2026-11-24: pinglamb 5:1 · 2026-11-25: **yachi 3:2** · 2026-11-26: pinglamb 5:2 · 2026-11-27: **yachi 4:1** · 2026-12-11: pinglamb 3:2), 2147 rounds,
+2026-11-05: pinglamb 6:2, replayed matches only · 2026-11-17: pinglamb 3:0 · 2026-11-19: pinglamb 3:1 · 2026-11-23: pinglamb 5:2 · 2026-11-24: pinglamb 5:1 · 2026-11-25: **yachi 3:2** · 2026-11-26: pinglamb 5:2 · 2026-11-27: **yachi 4:1** · 2026-12-11: pinglamb 3:2 · 2026-12-12: pinglamb 6:4), 2264 rounds,
 2644 generated claims
 plus the hand ledgers — count those from `sessions/*/report/claims-narrative.json` and
 `claims-coaching.json` rather than from a total typed here, because hand prose lands after
@@ -214,7 +214,16 @@ then a `rebuild.txt` pass that also folds the hand claims). Its stream is `SqvyE
 `video/video.json` was frame-snapped by video-snap.yml on the MacBook runner (format 134, the 360p DASH stream: the VOD was still `post_live` and had no format 18), so the night left `video_clock.STREAMS`; a frame-snapped night must be removed from that list in the same pass, or `video_clock --check` fails it as stale.
 Its first `COLOUR_DISAGREE` entry in `mountainous2.test.ts` (m3r11 pinglamb) is a finding, not a recount.
 
-**2026-11-19, 2026-11-23, 2026-11-24, 2026-11-25, 2026-11-26, 2026-11-27 AND 2026-12-11 HAVE NOT BEEN FOLDED INTO THE HAND-MEASURED CORPUS PROSE BELOW, and every sentence that
+**2026-12-12 is pinglamb 6:4 in matches and 65:52 in rounds**, all ten matches played to SEVEN, the
+night after 12-11. It is the thirty-first session in date order AND in arrival, 117 rounds. The scores
+are 5-7, 7-6, 2-7, 3-7, 3-7, 6-7, 7-6, 7-6, 5-7 and 7-5: four went to the thirteenth round (m2, m6, m7,
+m8) and yachi won three of them; pinglamb took m3-m6 28:14 and yachi three of the last four 26:24.
+yachi placed 772 more pieces and landed 17 fewer lines of attack (7258 against 7275). It is the first
+night streamed in TWO videos (`hf7dehnsykI`, then `xNrZ3NZ6irk`): `video.json` carries the second in
+`more_videos` and each match names its stream with `video`, and `video_snap` / `video_verify` /
+video-snap.yml take one id per line of `snap.txt` and snap each stream's matches against its own file.
+
+**2026-11-19, 2026-11-23, 2026-11-24, 2026-11-25, 2026-11-26, 2026-11-27, 2026-12-11 AND 2026-12-12 HAVE NOT BEEN FOLDED INTO THE HAND-MEASURED CORPUS PROSE BELOW, and every sentence that
 says otherwise is wrong.** The marked fragments (`stat:`, `rate:`, `don:`, `dual:`, `app:`,
 `equiv:`, `round:`) are rendered over all twenty-nine sessions. Everything typed by hand — the
 per-session AUC rows and the pooled sign-test table, the KPP/COMBO/PC leave-one-out bullets, the
@@ -222,7 +231,7 @@ regime and separation series and their ranks, the topout series, the shortfall t
 rows, the per-match separation count (11-19 interleaves trivially: yachi's one win, m2, is the one
 match his APP leads, so 1/C(4,1) = 1 in 4, degenerate, no C007), the opener/donation/cave counts in
 prose, and every 「N of twenty-three」 — is still the twenty-three-session record. Re-measure it on
-the next pass; do not cite a hand-typed corpus figure from this file as including 11-19, 11-23, 11-24, 11-25, 11-26, 11-27 or 12-11 until then.
+the next pass; do not cite a hand-typed corpus figure from this file as including 11-19, 11-23, 11-24, 11-25, 11-26, 11-27, 12-11 or 12-12 until then.
 (The 24-session shortfall permutation p's were measured once, unpasted: 5.3e-21 two-sided on the
 rate axis, 1.1e-06 on the raw axis.)
 

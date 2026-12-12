@@ -63,6 +63,8 @@ jobs:
           tailscale status | head -5
 
       - name: Snap and verify every night with a snap.txt
+        env:
+          VIDEO_VERIFY_DEBUG: ${{ runner.temp }}/verify-debug
         run: |
           set -euo pipefail
           for f in sessions/*/video/snap.txt; do
@@ -92,6 +94,7 @@ jobs:
                 ffmpeg -v error -i "$mp4" -vf scale=640:360 -c:a copy "$RUNNER_TEMP/$d-$i-360.mp4" && mv "$RUNNER_TEMP/$d-$i-360.mp4" "$mp4"
                 got="$got scaled to 640x360"
               fi
+              echo "$d stream $i ($id): format $got"
               snap_args+=(--video "$mp4" --id "$id"); verify_args+=(--video "$mp4"); notes+=("$got")
             done
             # One format note for the file: the formats differ only if the streams did.
@@ -100,6 +103,15 @@ jobs:
               --format-note "mp4 format $note via yt-dlp on the MacBook runner" --write
             python3 -m pipeline.video_verify "sessions/$d" "${verify_args[@]}"
           done
+
+      - name: Upload the frames of failed openings (diagnosis only)
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: verify-debug
+          path: ${{ runner.temp }}/verify-debug
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Commit the frame-snapped video.json back to the branch
         run: |

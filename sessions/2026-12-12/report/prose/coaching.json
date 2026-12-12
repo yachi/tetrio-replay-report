@@ -1,26 +1,32 @@
 {
-  "eyebrow": "TODO · 教練分析",
-  "title": "俾兩位嘅建議",
-  "lede": "TODO：呢一段未寫。",
-  "columns": {
-    "yachi": {
-      "tagline": "TODO 風格未寫",
-      "profile": [
-        "TODO：yachi 嘅側寫未寫。"
-      ],
-      "recs": [
-        "TODO：yachi 嘅第一條建議未寫。"
-      ]
-    },
-    "pinglamb": {
-      "tagline": "TODO 風格未寫",
-      "profile": [
-        "TODO：pinglamb 嘅側寫未寫。"
-      ],
-      "recs": [
-        "TODO：pinglamb 嘅第一條建議未寫。"
-      ]
-    }
+ "eyebrow": "教練分析 · 兩邊",
+ "title": "俾兩位嘅建議",
+ "lede": "<strong>多疊 772 粒，總攻擊仲係少 17 條。</strong>yachi 粒數多<span class=\"badge\" data-claim=\"G029\"></span>，pinglamb 每粒方塊嘅攻擊高<span class=\"badge\" data-claim=\"G042\"></span>，兩邊總攻擊差唔多<span class=\"badge\" data-claim=\"G030\"></span>；個系列輸喺第三至第六場，局數 14 比 28<span class=\"badge\" data-claim=\"C010\"></span>。",
+ "columns": {
+  "yachi": {
+   "tagline": "快、疊得多 · 中段斷咗",
+   "profile": [
+    "十場每場 PPS 都高過對手<span class=\"badge\" data-claim=\"G052\"></span>，每局平均約1.499 對約1.424<span class=\"badge\" data-claim=\"G040\"></span>。",
+    "贏嗰啲局每粒方塊嘅攻擊約0.665，輸嗰啲約0.555<span class=\"badge\" data-claim=\"G070\"></span>；兩邊都係贏局每粒攻擊高過輸局<span class=\"badge\" data-claim=\"G076\"></span>。",
+    "每粒按掣數，贏輸差唔到 0.05，唔係關鍵<span class=\"badge\" data-claim=\"G072\"></span>。"
+   ],
+   "recs": [
+    "<strong>速度已經夠，要追每粒方塊嘅攻擊</strong><span class=\"badge\" data-claim=\"G042\"></span><span class=\"badge\" data-claim=\"G052\"></span>：你輸嗰啲局每粒攻擊約0.555，贏嗰啲約0.665<span class=\"badge\" data-claim=\"G070\"></span>。",
+    "<strong>領先之後唔好俾人追平</strong>：第二、七、八場你都領先過，三場都俾對手追到第十三局<span class=\"badge\" data-claim=\"G004\"></span><span class=\"badge\" data-claim=\"G009\"></span><span class=\"badge\" data-claim=\"G010\"></span><span class=\"badge\" data-claim=\"G013\"></span>。"
+   ]
   },
-  "versus_note": "TODO：呢一段總結未寫。"
+  "pinglamb": {
+   "tagline": "每粒重 · 中段收得快",
+   "profile": [
+    "每粒方塊嘅攻擊高過對手<span class=\"badge\" data-claim=\"G042\"></span>；贏嗰啲局約0.678，輸嗰啲約0.590<span class=\"badge\" data-claim=\"G071\"></span>。",
+    "有 12 條或以上單波嘅局 46 對 31<span class=\"badge\" data-claim=\"G055\"></span>；T-spin double 加 triple 606 對 578<span class=\"badge\" data-claim=\"G056\"></span>。",
+    "每粒按掣數，贏輸差唔到 0.08<span class=\"badge\" data-claim=\"G073\"></span>。"
+   ],
+   "recs": [
+    "<strong>粒數蝕咗都要守住總攻擊</strong>：全晚疊少 772 粒（11303 對 12075）<span class=\"badge\" data-claim=\"G029\"></span>，總攻擊淨係多 17 條（7275 對 7258）<span class=\"badge\" data-claim=\"G030\"></span>。",
+    "<strong>尾段頂住</strong>：連贏四場之後，尾四場你得一場<span class=\"badge\" data-claim=\"G009\"></span><span class=\"badge\" data-claim=\"G010\"></span><span class=\"badge\" data-claim=\"G011\"></span><span class=\"badge\" data-claim=\"G012\"></span>，局數 24 比 26<span class=\"badge\" data-claim=\"C010\"></span>。"
+   ]
+  }
+ },
+ "versus_note": "兩邊都係贏嗰啲局每粒攻擊高<span class=\"badge\" data-claim=\"G076\"></span>，按掣數贏輸都差唔多<span class=\"badge\" data-claim=\"G072\"></span><span class=\"badge\" data-claim=\"G073\"></span>——今晚分勝負嘅係每粒方塊打出幾多攻擊，同埋領先之後守唔守得住。"
 }

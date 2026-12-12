@@ -40,6 +40,7 @@ import argparse
 import base64
 import json
 import math
+import os
 import subprocess
 import sys
 import zlib
@@ -325,6 +326,25 @@ def _frame_at(video, t, w, h):
     return p.stdout[:size]
 
 
+def _dump_debug(video, w, h, t, label):
+    """If VIDEO_VERIFY_DEBUG names a directory, save frames around a failed opening as PPM.
+
+    Diagnosis only (the video-snap workflow uploads the directory when a run fails); it changes
+    no verdict.
+    """
+    out = os.environ.get("VIDEO_VERIFY_DEBUG")
+    if not out:
+        return
+    d = Path(out)
+    d.mkdir(parents=True, exist_ok=True)
+    for dt in (-0.25, -0.1, 0.0, 0.1, 0.25, 0.5):
+        try:
+            buf = _frame_at(video, max(0.0, t + dt), w, h)
+        except (subprocess.CalledProcessError, ValueError):
+            continue
+        (d / f"{label}_{dt:+.2f}.ppm").write_bytes(b"P6 %d %d 255\n" % (w, h) + buf)
+
+
 def _mapping(reads, expecteds, players):
     """A consistent (left_player, right_player) or None if none / both fit."""
     if len(players) != 2:
@@ -491,6 +511,7 @@ def verify(facts, data, video, session=None, repo=ROOT):
                 if seq is None:
                     bad.append(f"{label}: no seq in replay-facts.json")
                 elif not bag_ok:
+                    _dump_debug(path, w, h, t, label)
                     (Lc, Ln), (Rc, Rn) = opening
                     bad.append(
                         f"{label} @ {t:.2f}s: opening queue L={Lc}+{Ln} R={Rc}+{Rn} "
