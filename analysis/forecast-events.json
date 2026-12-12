@@ -513,6 +513,51 @@
    "separation": 2,
    "mechanism": "line-clear",
    "mechanism_step": 84
+  },
+  {
+   "session": "2026-12-12",
+   "file": "replay-2026-12-12-06.ttrm",
+   "round_index0": 12,
+   "match": 6,
+   "round": 13,
+   "player": "yachi",
+   "lock": 80,
+   "roof_lock": 77,
+   "lines": 2,
+   "kind": "forecast_lineclear",
+   "separation": 3,
+   "mechanism": "line-clear",
+   "mechanism_step": 79
+  },
+  {
+   "session": "2026-12-12",
+   "file": "replay-2026-12-12-07.ttrm",
+   "round_index0": 8,
+   "match": 7,
+   "round": 9,
+   "player": "yachi",
+   "lock": 39,
+   "roof_lock": 34,
+   "lines": 2,
+   "kind": "forecast_lineclear",
+   "separation": 5,
+   "mechanism": "line-clear",
+   "mechanism_step": 36
+  },
+  {
+   "session": "2026-12-12",
+   "file": "replay-2026-12-12-07.ttrm",
+   "round_index0": 12,
+   "match": 7,
+   "round": 13,
+   "player": "pinglamb",
+   "lock": 44,
+   "roof_lock": 41,
+   "lines": 2,
+   "kind": "forecast_lineclear",
+   "separation": 3,
+   "mechanism": "line-clear",
+   "mechanism_step": 43
   }
  ]
 }

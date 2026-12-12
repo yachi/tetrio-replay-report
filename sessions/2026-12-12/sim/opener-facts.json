@@ -1,0 +1,4773 @@
+{
+  "schema": "opener-facts/1",
+  "report_eligible": false,
+  "not_eligible_because": [
+    "simulator-derived: no second independent implementation (dual-extractor rule unmet)",
+    "the first-bag metric is bounded by CATALOGUE COVERAGE, not by the matcher: a null means \"not these catalogued pages\", never \"not this opener\"",
+    "the slot-geometry match is a SHAPE test, not an opener test: 88.5% of Triples match the wiki window against 12.1% of Doubles, over 1209 verified T-spins",
+    "the ordering metric is scored on 147 of 227 rounds — those holding both a T-spin Double and a T-spin Triple; rounds with only one of the two cannot show an order",
+    "the ordering metric names a CLASS, not an opener: harddrop files 38 openers under \"Triple Double openers\" — C-Spin, Honey Cup, Stray Cannon and Mountainous Stacking among them — and every one of them opens Triple-before-Double",
+    "the named-opener match is bounded by how each opener is DRAWN: 299 of 783 catalogue pages are free of a full row and so could ever equal a no-clear opening board; TKI-3 has 12 catalogue pages and none of them qualify, which is why harddrop's own diagrams are carried alongside",
+    "the donation metric is bounded by the oracle's GARBAGE HOLE COLUMNS: 31 of 32 donations here sit on a garbage-derived well, and the oracle keeps the engine's own seeded-RNG hole columns, which the replay does not record (oracle-source.ts) — so the shape is counted, but which column any one donation used is not established"
+  ],
+  "session": "2026-12-12",
+  "gate": "frame+amount+row (ige row oracle must agree)",
+  "board_source": "triangle-oracle (vendored @haelp/teto, byte-identical)",
+  "window_pieces": 21,
+  "near_cells": 4,
+  "definitions": {
+    "dt_order": "a T-spin Double before a T-spin Triple — DT Cannon (開幕DT砲) by definition",
+    "cspin_order": "a T-spin Triple before a T-spin Double — the C-Spin follow-up by definition"
+  },
+  "catalogue": {
+    "source": "https://github.com/swng/opener_db",
+    "commit": "b4a66878a47466b557165dec9171701bfeafab93",
+    "data_json_sha256": "d1fbade1f6df174766b5a354c6ab6d5be992e9c30cbaad3bc6ee1ba4a359a8bf",
+    "pages": 783,
+    "openers": 360,
+    "sets": {
+      "cspin": {
+        "label": "C-Spin (by name)",
+        "openers": 3,
+        "pages": 8,
+        "names": [
+          "Fake C-Spin {JP: 偽TKI}",
+          "Secspin {JP: None}",
+          "Single Double PC {Abbreviated: SDPC, Alt name: Singleyou, JP: SDパフェ} / Motchi PC {JP: もっちパフェ} / Stickspin {JP: None} / SDPC-Spin {JP: None} / SDPC Extension {JP: None} / Pyramid SDTD {JP: ピラミッドSDTD} / O Base SST {JP: O土台SST} / CHATEAUpener {JP: None}"
+        ]
+      },
+      "cspin_or_tki": {
+        "label": "C-Spin or TKI",
+        "openers": 6,
+        "pages": 24,
+        "names": [
+          "Fake C-Spin {JP: 偽TKI}",
+          "Secspin {JP: None}",
+          "Single Double PC {Abbreviated: SDPC, Alt name: Singleyou, JP: SDパフェ} / Motchi PC {JP: もっちパフェ} / Stickspin {JP: None} / SDPC-Spin {JP: None} / SDPC Extension {JP: None} / Pyramid SDTD {JP: ピラミッドSDTD} / O Base SST {JP: O土台SST} / CHATEAUpener {JP: None}",
+          "Amino TSD {JP: 開幕TSD亜種} / Kazu TKI {JP: None}",
+          "Trustworthy DT {JP: 信用可能DT, Alt: Snail TKI}",
+          "TKI-3 {Alt: TKI, JP: 開幕TSD, lit: TSD Opener / Amino TSD} / Perfect DT {JP: パーフェクトDT}"
+        ]
+      },
+      "dt_cannon": {
+        "label": "DT Cannon",
+        "openers": 6,
+        "pages": 12,
+        "names": [
+          "Center DT Cannon {JP: 確定DT砲}",
+          "DT Cannon {JP: 開幕DT砲} / Double Triple Cannon / Azunyan Cannon {JP: あずにゃん砲}",
+          "DT Cannon (TZ Base) {JP: None}",
+          "DT Cannon 2 {JP: 開幕DT砲2号}",
+          "DT Cannon Well n((( {JP: DT砲でよくn(((}",
+          "Super Speed DT Cannon {JP: 超DT}"
+        ]
+      },
+      "dt_family": {
+        "label": "DT family (widest)",
+        "openers": 48,
+        "pages": 115,
+        "names": [
+          "Soil MDDT {JP: None}",
+          "Bakkure SDT {JP: バックレSDT}",
+          "Chair SDT {JP: チェアSDT}",
+          "Dolphin {JP: None} / Misfire-Beta / Buhin SDT {JP: 舞浜SDT}",
+          "Juice ST {JP: ジュースST} / Deuru’s SDT {JP: でうる式SDT}",
+          "Pure SDT {JP: ピュアSDT}",
+          "SDDT Cannon {JP: SDDT砲}",
+          "SDT Cannon {JP: SDT砲}",
+          "SDT’s {JP: None}",
+          "SDTT {JP: None}",
+          "Single Double PC {Abbreviated: SDPC, Alt name: Singleyou, JP: SDパフェ} / Motchi PC {JP: もっちパフェ} / Stickspin {JP: None} / SDPC-Spin {JP: None} / SDPC Extension {JP: None} / Pyramid SDTD {JP: ピラミッドSDTD} / O Base SST {JP: O土台SST} / CHATEAUpener {JP: None}",
+          "Snail SDT {JP: スネイルSDT}",
+          "Flavor {JP: 風味} / Swift DTD {JP: スウィフトDTD}",
+          "Great DDT {JP: グレートDDT}",
+          "Pseudo 91 DT {JP: 杭DTもどき}",
+          "Variable DDT {JP: バリアブルDDT}",
+          "91DT {JP: 杭DT}",
+          "Trustworthy DT {JP: 信用可能DT, Alt: Snail TKI}",
+          "Fast DT {JP: ファーストDT}",
+          "TKI-3 {Alt: TKI, JP: 開幕TSD, lit: TSD Opener / Amino TSD} / Perfect DT {JP: パーフェクトDT}",
+          "Flamingo DT {JP: フラミンゴDT}",
+          "airDT {JP: none}",
+          "AntiRotationDT {JP: none}",
+          "Center DT Cannon {JP: 確定DT砲}",
+          "Crescent DT {JP: クレセントDT}",
+          "Cycle DT {JP: サイクルDT}",
+          "DDT Cannon {JP: DDT砲}",
+          "DT Cannon {JP: 開幕DT砲} / Double Triple Cannon / Azunyan Cannon {JP: あずにゃん砲}",
+          "DT Cannon (TZ Base) {JP: None}",
+          "DT Cannon 2 {JP: 開幕DT砲2号}",
+          "DT Cannon Well n((( {JP: DT砲でよくn(((}",
+          "Gill DT {JP: ジルDT}",
+          "Hijiki DT {JP: ひじきDT}",
+          "HOLE DTD {JP: none}",
+          "Illuminate DT {JP: イルミネイトDT}",
+          "Muko DT {JP: 婿DT}",
+          "NEWDT Cannon {JP: NEWDT砲}",
+          "Parallel DT {JP: パラレルDT}",
+          "Pyramid DT {JP: ピラミッドDT}",
+          "Risu DT {JP: りすDT}",
+          "Sharp Jasda Logistics DT {JP: シャープジャスダロジスティクスDT}",
+          "Speerde Stacking {JP: スピアード積み} / Oxygen DT PC {JP: 酸素DTパフェ} / Beacon 6-3 {JP: None}",
+          "Starlight DT {JP: スターライトDT}",
+          "Super Speed DT Cannon {JP: 超DT}",
+          "SZDT 2 {JP: SZDT改}",
+          "SZDT Cannon Opener {JP: 開幕SZDT砲}",
+          "Toro DTD {JP: トロDTD}",
+          "Unbalance DT {JP: アンバランスDT}"
+        ]
+      }
+    }
+  },
+  "wiki_cspin": {
+    "source": "harddrop.com/wiki/C-Spin",
+    "placements": 38,
+    "schema": "wiki-cspin-source/1",
+    "why": "the C-Spin section quotes harddrop in prose; a wiki sentence with no committed copy is a figure whose only home is prose, and nothing re-derives it.",
+    "provenance_standard": "Both revisions carry MediaWiki's OWN rev_sha1 AND a sha1 recomputed here from action=raw. Two independent authorities that agree — the cvc5 standard, not z3's trust-on-first-use. Reproduce: sha1 of the action=raw body, CRLF->LF, trailing newline stripped.",
+    "the_count_trap": "`replaces_the_double` is set by READING each continuation, never by counting headings. Counting them gave 'six non-Double continuations', which is false and shipped to seven reports before this file was written: LST Stacking and T-Spin Triple Tower both describe what happens AFTER a T-Spin Double, and Trinity / STSD branches on whether the TSD was already done, so all three still produce the Double the ordering metric counts. Of the 7 continuations, exactly 1 replaces it.",
+    "pages": [
+      {
+        "page": "C-Spin",
+        "url": "https://harddrop.com/wiki/C-Spin",
+        "raw": "https://harddrop.com/w/index.php?title=C-Spin&action=raw&oldid=42266",
+        "oldid": 42266,
+        "timestamp": "2025-01-30T09:17:20Z",
+        "bytes": 31806,
+        "rev_sha1": "0fa75e5a12a8a8a454907a11f1ea84ded0414d02",
+        "lead": "The C-Spin (TKI積み) is a kind of Triple Double Attack. It is invented by TKI. This name is given because of the \"C\" shape that is formed by the J and L. As the name suggests, it results in a T-Spin Triple which is usually followed by a T-Spin Double within three bags. As an opener, it is most often built with an ZST core whereas L and J are used to build the overhang.",
+        "continuations": [
+          {
+            "heading": "T-Spin Triple and Imperial Cross",
+            "first_sentence": "No matter how wide the gap between the overhang and the stack on the right is, you can replace the T-Spin Double with a T-Spin Triple or Imperial Cross after the T-Spin Triple from any C-Spin setup.",
+            "replaces_the_double": true
+          },
+          {
+            "heading": "STMB Cave",
+            "first_sentence": "The STMB Cave continuation will only work if the following cells in diagram 1 (marked with X's) are free.",
+            "replaces_the_double": false
+          },
+          {
+            "heading": "Trinity / STSD",
+            "first_sentence": "If you used a J piece as the overhang and there is an S piece or nothing on the overhang, you can make a Trinity (if the TSD is not done beforehand) or STSD (if the TSD is done beforehand) by placing an S piece on the overhang.",
+            "replaces_the_double": false
+          },
+          {
+            "heading": "Fractal",
+            "first_sentence": "If you have a 4-columns wide gap, you can place the third bag's Z and S pieces as the base, if the second Z piece was placed on the overhang.",
+            "replaces_the_double": false
+          },
+          {
+            "heading": "LST Stacking",
+            "first_sentence": "Generally, if you have a 2-columns wide gap, you can follow with LST Stacking by placing an L piece on the overhang.",
+            "replaces_the_double": false
+          },
+          {
+            "heading": "T-Spin Triple Tower",
+            "first_sentence": "If there is a Z piece on a J piece overhang, regardless if that Z piece is from the second or third bag, you can stack a T-Spin Triple Tower after a T-Spin Double.",
+            "replaces_the_double": false
+          },
+          {
+            "heading": "Perfect Clear",
+            "first_sentence": "",
+            "replaces_the_double": false
+          }
+        ]
+      },
+      {
+        "page": "Triple Double Attack Setups",
+        "url": "https://harddrop.com/wiki/Triple_Double_Attack_Setups",
+        "raw": "https://harddrop.com/w/index.php?title=Triple_Double_Attack_Setups&action=raw&oldid=42795",
+        "oldid": 42795,
+        "timestamp": "2025-05-21T11:04:04Z",
+        "bytes": 18082,
+        "rev_sha1": "7f141bd88c20f32226f298c5cfa421b37dde2239",
+        "lead": "The Triple Double attack, also known as Triple-Double, C-Spin, or abbreviated as TD, is a combo T-Spin setup that consists of a T-Spin Triple followed by a T-Spin Double.",
+        "empty_field": "Empty field Triple Double setups are also known as C-Spins."
+      }
+    ],
+    "the_tension": "the two pages do not agree. Triple_Double_Attack_Setups equates an empty-field Triple Double with a C-Spin outright, which would make the ordering metric the wiki's own definition; C-Spin attributes the name to the C shape formed by J and L, says the Double is 'usually' the follow-up, and gives one continuation that replaces it. So Triple-then-Double OVER-counts and UNDER-counts. Recorded, not resolved: a wiki contradicting itself is not a licence to adopt the reading that flatters the metric."
+  },
+  "first_bag": {
+    "rounds": 234,
+    "clean": 207,
+    "players": [
+      {
+        "user": "pinglamb",
+        "clean_first_bags": 110,
+        "exact_matches": [],
+        "nearest": {
+          "any": {
+            "min_cells": 4,
+            "within_threshold": 108,
+            "bands": {
+              "0": 0,
+              "1-2": 0,
+              "3-4": 108,
+              "5-8": 2,
+              "9-14": 0,
+              "15+": 0
+            }
+          },
+          "cspin": {
+            "min_cells": 6,
+            "within_threshold": 0,
+            "bands": {
+              "0": 0,
+              "1-2": 0,
+              "3-4": 0,
+              "5-8": 109,
+              "9-14": 1,
+              "15+": 0
+            }
+          },
+          "cspin_or_tki": {
+            "min_cells": 6,
+            "within_threshold": 0,
+            "bands": {
+              "0": 0,
+              "1-2": 0,
+              "3-4": 0,
+              "5-8": 110,
+              "9-14": 0,
+              "15+": 0
+            }
+          },
+          "dt_cannon": {
+            "min_cells": 8,
+            "within_threshold": 0,
+            "bands": {
+              "0": 0,
+              "1-2": 0,
+              "3-4": 0,
+              "5-8": 1,
+              "9-14": 109,
+              "15+": 0
+            }
+          },
+          "dt_family": {
+            "min_cells": 6,
+            "within_threshold": 0,
+            "bands": {
+              "0": 0,
+              "1-2": 0,
+              "3-4": 0,
+              "5-8": 109,
+              "9-14": 1,
+              "15+": 0
+            }
+          }
+        }
+      },
+      {
+        "user": "yachi",
+        "clean_first_bags": 97,
+        "exact_matches": [
+          {
+            "name": "Perfect Clear Opener {Abbr: PCO, JP: パフェクリテンプレ or 開幕パフェ積み}",
+            "rounds": 3
+          }
+        ],
+        "nearest": {
+          "any": {
+            "min_cells": 0,
+            "within_threshold": 66,
+            "bands": {
+              "0": 3,
+              "1-2": 0,
+              "3-4": 63,
+              "5-8": 29,
+              "9-14": 2,
+              "15+": 0
+            }
+          },
+          "cspin": {
+            "min_cells": 6,
+            "within_threshold": 0,
+            "bands": {
+              "0": 0,
+              "1-2": 0,
+              "3-4": 0,
+              "5-8": 67,
+              "9-14": 28,
+              "15+": 2
+            }
+          },
+          "cspin_or_tki": {
+            "min_cells": 6,
+            "within_threshold": 0,
+            "bands": {
+              "0": 0,
+              "1-2": 0,
+              "3-4": 0,
+              "5-8": 69,
+              "9-14": 26,
+              "15+": 2
+            }
+          },
+          "dt_cannon": {
+            "min_cells": 6,
+            "within_threshold": 0,
+            "bands": {
+              "0": 0,
+              "1-2": 0,
+              "3-4": 0,
+              "5-8": 3,
+              "9-14": 92,
+              "15+": 2
+            }
+          },
+          "dt_family": {
+            "min_cells": 6,
+            "within_threshold": 0,
+            "bands": {
+              "0": 0,
+              "1-2": 0,
+              "3-4": 0,
+              "5-8": 82,
+              "9-14": 15,
+              "15+": 0
+            }
+          }
+        }
+      }
+    ]
+  },
+  "ordering": {
+    "scope": "verified prefix",
+    "players": [
+      {
+        "user": "pinglamb",
+        "rounds_scored": 115,
+        "rounds_with_tspin_double": 70,
+        "rounds_with_tspin_triple": 105,
+        "rounds_with_both": 67,
+        "dt_order": 0,
+        "cspin_order": 67,
+        "dt_order_within_window": 0,
+        "cspin_order_within_window": 67,
+        "first_triple_lock": {
+          "min": 11,
+          "median": 13,
+          "max": 18
+        },
+        "mid_game": {
+          "rounds_with_both": 2,
+          "cspin_order": 2,
+          "dt_order": 0,
+          "means": "the same two orderings scored on spins AFTER the opener window, which is the control on the counts beside them: inside the window the corpus is unanimous, outside it the order goes both ways. Counts, never a rate — the whole corpus holds only a handful of rounds with both spin types this late"
+        }
+      },
+      {
+        "user": "yachi",
+        "rounds_scored": 112,
+        "rounds_with_tspin_double": 93,
+        "rounds_with_tspin_triple": 89,
+        "rounds_with_both": 80,
+        "dt_order": 4,
+        "cspin_order": 76,
+        "dt_order_within_window": 4,
+        "cspin_order_within_window": 76,
+        "first_triple_lock": {
+          "min": 12,
+          "median": 13,
+          "max": 20
+        },
+        "mid_game": {
+          "rounds_with_both": 5,
+          "cspin_order": 3,
+          "dt_order": 4,
+          "means": "the same two orderings scored on spins AFTER the opener window, which is the control on the counts beside them: inside the window the corpus is unanimous, outside it the order goes both ways. Counts, never a rate — the whole corpus holds only a handful of rounds with both spin types this late"
+        }
+      }
+    ],
+    "per_round": [
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 0,
+        "user": "yachi",
+        "verified": 48,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 3,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 0,
+        "user": "pinglamb",
+        "verified": 39,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 2,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 1,
+        "user": "pinglamb",
+        "verified": 40,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 2,
+        "tspin_doubles": 3,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 1,
+        "user": "yachi",
+        "verified": 33,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 2,
+        "user": "pinglamb",
+        "verified": 18,
+        "window_complete": false,
+        "cspin_order": null,
+        "dt_order": null,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 2,
+        "user": "yachi",
+        "verified": -1,
+        "window_complete": false,
+        "cspin_order": null,
+        "dt_order": null,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 0,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 3,
+        "user": "yachi",
+        "verified": 61,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 3,
+        "user": "pinglamb",
+        "verified": 27,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 4,
+        "user": "yachi",
+        "verified": 195,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 4,
+        "user": "pinglamb",
+        "verified": 14,
+        "window_complete": false,
+        "cspin_order": null,
+        "dt_order": null,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 5,
+        "user": "pinglamb",
+        "verified": 15,
+        "window_complete": false,
+        "cspin_order": 1,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 8,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 5,
+        "user": "yachi",
+        "verified": 163,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 10,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 6,
+        "user": "yachi",
+        "verified": 138,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 7,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 6,
+        "user": "pinglamb",
+        "verified": 14,
+        "window_complete": false,
+        "cspin_order": 1,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 7,
+        "user": "pinglamb",
+        "verified": 92,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 2,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 7,
+        "user": "yachi",
+        "verified": 96,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 8,
+        "user": "pinglamb",
+        "verified": 15,
+        "window_complete": false,
+        "cspin_order": 1,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 8,
+        "user": "yachi",
+        "verified": -1,
+        "window_complete": false,
+        "cspin_order": null,
+        "dt_order": null,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 0,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 9,
+        "user": "yachi",
+        "verified": 61,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 3,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 5,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 9,
+        "user": "pinglamb",
+        "verified": 47,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 10,
+        "user": "pinglamb",
+        "verified": 19,
+        "window_complete": false,
+        "cspin_order": 1,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 10,
+        "user": "yachi",
+        "verified": 6,
+        "window_complete": false,
+        "cspin_order": null,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 2,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 11,
+        "user": "pinglamb",
+        "verified": 32,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "round": 11,
+        "user": "yachi",
+        "verified": -1,
+        "window_complete": false,
+        "cspin_order": null,
+        "dt_order": null,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 0,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 0,
+        "user": "pinglamb",
+        "verified": 58,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 5,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 0,
+        "user": "yachi",
+        "verified": 55,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 0,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 1,
+        "user": "yachi",
+        "verified": 70,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 0,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 1,
+        "user": "pinglamb",
+        "verified": 34,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 2,
+        "user": "pinglamb",
+        "verified": 115,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 2,
+        "user": "yachi",
+        "verified": 106,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 6,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 3,
+        "user": "yachi",
+        "verified": 21,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 3,
+        "user": "pinglamb",
+        "verified": 13,
+        "window_complete": false,
+        "cspin_order": null,
+        "dt_order": null,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 0,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 4,
+        "user": "yachi",
+        "verified": 81,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 4,
+        "user": "pinglamb",
+        "verified": 59,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 5,
+        "user": "yachi",
+        "verified": -1,
+        "window_complete": false,
+        "cspin_order": null,
+        "dt_order": null,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 0,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 5,
+        "user": "pinglamb",
+        "verified": -1,
+        "window_complete": false,
+        "cspin_order": null,
+        "dt_order": null,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 0,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 6,
+        "user": "pinglamb",
+        "verified": 131,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 6,
+        "user": "yachi",
+        "verified": 123,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 8,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 7,
+        "user": "pinglamb",
+        "verified": 136,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 9,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 7,
+        "user": "yachi",
+        "verified": 130,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 7,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 8,
+        "user": "yachi",
+        "verified": 57,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 8,
+        "user": "pinglamb",
+        "verified": 17,
+        "window_complete": false,
+        "cspin_order": 1,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 9,
+        "user": "yachi",
+        "verified": -1,
+        "window_complete": false,
+        "cspin_order": null,
+        "dt_order": null,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 9,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 9,
+        "user": "pinglamb",
+        "verified": 122,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 10,
+        "user": "pinglamb",
+        "verified": 276,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 2,
+        "tspin_doubles": 11,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 10,
+        "user": "yachi",
+        "verified": 15,
+        "window_complete": false,
+        "cspin_order": 1,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 10,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 11,
+        "user": "pinglamb",
+        "verified": 234,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 6,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 11,
+        "user": "yachi",
+        "verified": 241,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 8,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 12,
+        "user": "yachi",
+        "verified": 72,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "round": 12,
+        "user": "pinglamb",
+        "verified": 48,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "round": 0,
+        "user": "yachi",
+        "verified": 33,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "round": 0,
+        "user": "pinglamb",
+        "verified": 21,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "round": 1,
+        "user": "pinglamb",
+        "verified": 74,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 2,
+        "tspin_doubles": 6,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "round": 1,
+        "user": "yachi",
+        "verified": 68,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "round": 2,
+        "user": "pinglamb",
+        "verified": 57,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "round": 2,
+        "user": "yachi",
+        "verified": 59,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "round": 3,
+        "user": "pinglamb",
+        "verified": 78,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 2,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "round": 3,
+        "user": "yachi",
+        "verified": 72,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 1,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 6,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "round": 4,
+        "user": "pinglamb",
+        "verified": 53,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "round": 4,
+        "user": "yachi",
+        "verified": 46,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 2,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 3,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "round": 5,
+        "user": "pinglamb",
+        "verified": 109,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 2,
+        "tspin_doubles": 5,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "round": 5,
+        "user": "yachi",
+        "verified": 95,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 2,
+        "tspin_doubles": 3,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "round": 6,
+        "user": "yachi",
+        "verified": 118,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "round": 6,
+        "user": "pinglamb",
+        "verified": 16,
+        "window_complete": false,
+        "cspin_order": null,
+        "dt_order": null,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "round": 7,
+        "user": "pinglamb",
+        "verified": 69,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "round": 7,
+        "user": "yachi",
+        "verified": 63,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "round": 8,
+        "user": "pinglamb",
+        "verified": 318,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 11,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "round": 8,
+        "user": "yachi",
+        "verified": 32,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 6,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 0,
+        "user": "pinglamb",
+        "verified": 108,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 0,
+        "user": "yachi",
+        "verified": 103,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 6,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 1,
+        "user": "yachi",
+        "verified": 130,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 6,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 1,
+        "user": "pinglamb",
+        "verified": 114,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 2,
+        "user": "pinglamb",
+        "verified": 136,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 6,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 2,
+        "user": "yachi",
+        "verified": 147,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 7,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 3,
+        "user": "yachi",
+        "verified": 60,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 3,
+        "user": "pinglamb",
+        "verified": 47,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 2,
+        "tspin_doubles": 1,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 4,
+        "user": "pinglamb",
+        "verified": 90,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 3,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 4,
+        "user": "yachi",
+        "verified": 83,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 1,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 5,
+        "user": "pinglamb",
+        "verified": 151,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 2,
+        "tspin_doubles": 6,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 5,
+        "user": "yachi",
+        "verified": 138,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 2,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 6,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 6,
+        "user": "pinglamb",
+        "verified": 64,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 7,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 6,
+        "user": "yachi",
+        "verified": 58,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 2,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 7,
+        "user": "yachi",
+        "verified": 92,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 6,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 7,
+        "user": "pinglamb",
+        "verified": 78,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 8,
+        "user": "pinglamb",
+        "verified": 81,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 8,
+        "user": "yachi",
+        "verified": 85,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 2,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 9,
+        "user": "pinglamb",
+        "verified": 57,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 2,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "round": 9,
+        "user": "yachi",
+        "verified": 54,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 0,
+        "user": "pinglamb",
+        "verified": 101,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 2,
+        "tspin_doubles": 3,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 0,
+        "user": "yachi",
+        "verified": 96,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 1,
+        "user": "pinglamb",
+        "verified": 52,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 1,
+        "user": "yachi",
+        "verified": 36,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 2,
+        "user": "yachi",
+        "verified": 35,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 2,
+        "user": "pinglamb",
+        "verified": 28,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 2,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 3,
+        "user": "yachi",
+        "verified": 68,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 3,
+        "user": "pinglamb",
+        "verified": 15,
+        "window_complete": false,
+        "cspin_order": 1,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 4,
+        "user": "yachi",
+        "verified": 193,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 8,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 4,
+        "user": "pinglamb",
+        "verified": 191,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 9,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 5,
+        "user": "pinglamb",
+        "verified": 47,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 4,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 5,
+        "user": "yachi",
+        "verified": 42,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 2,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 6,
+        "user": "pinglamb",
+        "verified": 74,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 6,
+        "user": "yachi",
+        "verified": 87,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 3,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 5,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 7,
+        "user": "pinglamb",
+        "verified": 60,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 2,
+        "tspin_doubles": 2,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 7,
+        "user": "yachi",
+        "verified": 58,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 8,
+        "user": "pinglamb",
+        "verified": 53,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 8,
+        "user": "yachi",
+        "verified": 39,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 9,
+        "user": "pinglamb",
+        "verified": 126,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 6,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "round": 9,
+        "user": "yachi",
+        "verified": 141,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 6,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 0,
+        "user": "pinglamb",
+        "verified": 51,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 0,
+        "user": "yachi",
+        "verified": 41,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 1,
+        "user": "pinglamb",
+        "verified": 20,
+        "window_complete": false,
+        "cspin_order": 1,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 1,
+        "user": "yachi",
+        "verified": 22,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 2,
+        "user": "yachi",
+        "verified": 64,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 2,
+        "user": "pinglamb",
+        "verified": 33,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 3,
+        "user": "yachi",
+        "verified": 50,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 3,
+        "user": "pinglamb",
+        "verified": 48,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 4,
+        "user": "pinglamb",
+        "verified": 97,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 2,
+        "tspin_doubles": 7,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 4,
+        "user": "yachi",
+        "verified": 97,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 3,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 5,
+        "user": "yachi",
+        "verified": 37,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 5,
+        "user": "pinglamb",
+        "verified": 32,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 6,
+        "user": "yachi",
+        "verified": 18,
+        "window_complete": false,
+        "cspin_order": null,
+        "dt_order": null,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 7,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 6,
+        "user": "pinglamb",
+        "verified": 237,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 14,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 7,
+        "user": "pinglamb",
+        "verified": 135,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 10,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 7,
+        "user": "yachi",
+        "verified": 17,
+        "window_complete": false,
+        "cspin_order": 1,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 9,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 8,
+        "user": "pinglamb",
+        "verified": 49,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 8,
+        "user": "yachi",
+        "verified": 39,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 9,
+        "user": "pinglamb",
+        "verified": 103,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 2,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 6,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 9,
+        "user": "yachi",
+        "verified": 92,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 10,
+        "user": "yachi",
+        "verified": 67,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 10,
+        "user": "pinglamb",
+        "verified": 18,
+        "window_complete": false,
+        "cspin_order": null,
+        "dt_order": null,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 11,
+        "user": "yachi",
+        "verified": 16,
+        "window_complete": false,
+        "cspin_order": 1,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 11,
+        "user": "pinglamb",
+        "verified": -1,
+        "window_complete": false,
+        "cspin_order": null,
+        "dt_order": null,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 0,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 12,
+        "user": "pinglamb",
+        "verified": 14,
+        "window_complete": false,
+        "cspin_order": 1,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 7,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "round": 12,
+        "user": "yachi",
+        "verified": 176,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 0,
+        "user": "yachi",
+        "verified": 181,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 2,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 0,
+        "user": "pinglamb",
+        "verified": 170,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 10,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 1,
+        "user": "yachi",
+        "verified": 82,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 8,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 1,
+        "user": "pinglamb",
+        "verified": 58,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 2,
+        "user": "pinglamb",
+        "verified": 103,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 6,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 2,
+        "user": "yachi",
+        "verified": 96,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 3,
+        "user": "yachi",
+        "verified": 73,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 3,
+        "user": "pinglamb",
+        "verified": 56,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 4,
+        "user": "yachi",
+        "verified": 42,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 4,
+        "user": "pinglamb",
+        "verified": 28,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 5,
+        "user": "yachi",
+        "verified": 55,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 5,
+        "user": "pinglamb",
+        "verified": 30,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 6,
+        "user": "pinglamb",
+        "verified": 146,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 8,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 6,
+        "user": "yachi",
+        "verified": 153,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 2,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 9,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 7,
+        "user": "pinglamb",
+        "verified": 66,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 7,
+        "user": "yachi",
+        "verified": 59,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 1,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 8,
+        "user": "yachi",
+        "verified": 150,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 10,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 8,
+        "user": "pinglamb",
+        "verified": 128,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 9,
+        "user": "pinglamb",
+        "verified": 88,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 7,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 9,
+        "user": "yachi",
+        "verified": 66,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 10,
+        "user": "pinglamb",
+        "verified": 119,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 10,
+        "user": "yachi",
+        "verified": 98,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 2,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 6,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 11,
+        "user": "pinglamb",
+        "verified": 139,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 9,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 11,
+        "user": "yachi",
+        "verified": 8,
+        "window_complete": false,
+        "cspin_order": null,
+        "dt_order": null,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 6,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 12,
+        "user": "yachi",
+        "verified": 105,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "round": 12,
+        "user": "pinglamb",
+        "verified": 96,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 2,
+        "tspin_doubles": 7,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 0,
+        "user": "pinglamb",
+        "verified": 42,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 0,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 0,
+        "user": "yachi",
+        "verified": 33,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 1,
+        "user": "pinglamb",
+        "verified": 121,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 1,
+        "user": "yachi",
+        "verified": 131,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 2,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 2,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 2,
+        "user": "yachi",
+        "verified": 90,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 2,
+        "user": "pinglamb",
+        "verified": 61,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 3,
+        "user": "yachi",
+        "verified": 159,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 8,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 3,
+        "user": "pinglamb",
+        "verified": 136,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 1,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 4,
+        "user": "yachi",
+        "verified": 72,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 1,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 4,
+        "user": "pinglamb",
+        "verified": 64,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 2,
+        "tspin_doubles": 2,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 5,
+        "user": "pinglamb",
+        "verified": 98,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 5,
+        "user": "yachi",
+        "verified": 106,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 7,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 6,
+        "user": "yachi",
+        "verified": 132,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 6,
+        "user": "pinglamb",
+        "verified": 103,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 2,
+        "tspin_doubles": 5,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 7,
+        "user": "pinglamb",
+        "verified": 119,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 7,
+        "user": "yachi",
+        "verified": 109,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 6,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 8,
+        "user": "yachi",
+        "verified": 20,
+        "window_complete": false,
+        "cspin_order": 1,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 8,
+        "user": "pinglamb",
+        "verified": 14,
+        "window_complete": false,
+        "cspin_order": 1,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 9,
+        "user": "yachi",
+        "verified": 14,
+        "window_complete": false,
+        "cspin_order": 1,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 9,
+        "user": "pinglamb",
+        "verified": 46,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 10,
+        "user": "pinglamb",
+        "verified": 305,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 6,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 10,
+        "user": "yachi",
+        "verified": 325,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 12,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 11,
+        "user": "pinglamb",
+        "verified": 47,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 11,
+        "user": "yachi",
+        "verified": 40,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 12,
+        "user": "yachi",
+        "verified": 14,
+        "window_complete": false,
+        "cspin_order": 1,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 6,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "round": 12,
+        "user": "pinglamb",
+        "verified": 94,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 0,
+        "user": "pinglamb",
+        "verified": 34,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 2,
+        "tspin_doubles": 1,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 0,
+        "user": "yachi",
+        "verified": 17,
+        "window_complete": false,
+        "cspin_order": 1,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 1,
+        "user": "yachi",
+        "verified": 165,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 1,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 15,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 1,
+        "user": "pinglamb",
+        "verified": 161,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 7,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 2,
+        "user": "yachi",
+        "verified": 58,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 2,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 2,
+        "user": "pinglamb",
+        "verified": 44,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 3,
+        "user": "pinglamb",
+        "verified": 22,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 2,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 3,
+        "user": "yachi",
+        "verified": 13,
+        "window_complete": false,
+        "cspin_order": null,
+        "dt_order": null,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 0,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 4,
+        "user": "pinglamb",
+        "verified": 46,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 4,
+        "user": "yachi",
+        "verified": 50,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 5,
+        "user": "pinglamb",
+        "verified": 363,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 14,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 5,
+        "user": "yachi",
+        "verified": 344,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 7,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 6,
+        "user": "yachi",
+        "verified": 44,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 6,
+        "user": "pinglamb",
+        "verified": 39,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 2,
+        "tspin_doubles": 2,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 7,
+        "user": "yachi",
+        "verified": 129,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 7,
+        "user": "pinglamb",
+        "verified": 16,
+        "window_complete": false,
+        "cspin_order": 1,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 7,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 8,
+        "user": "pinglamb",
+        "verified": 68,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 2,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 8,
+        "user": "yachi",
+        "verified": 72,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 9,
+        "user": "pinglamb",
+        "verified": 242,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 9,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 9,
+        "user": "yachi",
+        "verified": 273,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 10,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 10,
+        "user": "yachi",
+        "verified": 15,
+        "window_complete": false,
+        "cspin_order": 1,
+        "dt_order": null,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 10,
+        "user": "pinglamb",
+        "verified": 40,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 0,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 11,
+        "user": "pinglamb",
+        "verified": 167,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 7,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "round": 11,
+        "user": "yachi",
+        "verified": 167,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 0,
+        "user": "pinglamb",
+        "verified": 44,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 1,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 0,
+        "user": "yachi",
+        "verified": 42,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 2,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 1,
+        "user": "yachi",
+        "verified": 27,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 1,
+        "user": "pinglamb",
+        "verified": 93,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 2,
+        "user": "yachi",
+        "verified": 113,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 2,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 4,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 2,
+        "user": "pinglamb",
+        "verified": 95,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 3,
+        "user": "pinglamb",
+        "verified": 86,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 3,
+        "user": "yachi",
+        "verified": 87,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 6,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 4,
+        "user": "pinglamb",
+        "verified": 119,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 2,
+        "tspin_doubles": 9,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 4,
+        "user": "yachi",
+        "verified": 133,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 5,
+        "user": "yachi",
+        "verified": 21,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 1,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 5,
+        "user": "pinglamb",
+        "verified": 18,
+        "window_complete": false,
+        "cspin_order": null,
+        "dt_order": null,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 0,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 6,
+        "user": "yachi",
+        "verified": 183,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 9,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 6,
+        "user": "pinglamb",
+        "verified": 147,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 7,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 7,
+        "user": "pinglamb",
+        "verified": 44,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 7,
+        "user": "yachi",
+        "verified": 38,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 8,
+        "user": "pinglamb",
+        "verified": 50,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 3,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 8,
+        "user": "yachi",
+        "verified": 45,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 2,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 9,
+        "user": "yachi",
+        "verified": 163,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 4,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 9,
+        "user": "pinglamb",
+        "verified": 133,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 5,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 10,
+        "user": "yachi",
+        "verified": 198,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 6,
+        "tspin_triples": 1
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 10,
+        "user": "pinglamb",
+        "verified": 179,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 2,
+        "tspin_doubles": 10,
+        "tspin_triples": 2
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 11,
+        "user": "yachi",
+        "verified": 49,
+        "window_complete": true,
+        "cspin_order": 0,
+        "dt_order": 0,
+        "tspin_doubles_window": 0,
+        "tspin_triples_window": 0,
+        "tspin_doubles": 1,
+        "tspin_triples": 0
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "round": 11,
+        "user": "pinglamb",
+        "verified": 38,
+        "window_complete": true,
+        "cspin_order": 1,
+        "dt_order": 0,
+        "tspin_doubles_window": 1,
+        "tspin_triples_window": 1,
+        "tspin_doubles": 4,
+        "tspin_triples": 1
+      }
+    ],
+    "per_match": [
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "user": "yachi",
+        "rounds": 12,
+        "rounds_scored": 8,
+        "rounds_unscored": 4,
+        "cspin_order": 5,
+        "dt_order": 0,
+        "tspin_doubles_window": 10,
+        "tspin_triples_window": 6,
+        "tspin_doubles": 36,
+        "tspin_triples": 7
+      },
+      {
+        "file": "replay-2026-12-12-01.ttrm",
+        "user": "pinglamb",
+        "rounds": 12,
+        "rounds_scored": 10,
+        "rounds_unscored": 2,
+        "cspin_order": 8,
+        "dt_order": 0,
+        "tspin_doubles_window": 9,
+        "tspin_triples_window": 12,
+        "tspin_doubles": 38,
+        "tspin_triples": 12
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "user": "pinglamb",
+        "rounds": 13,
+        "rounds_scored": 11,
+        "rounds_unscored": 2,
+        "cspin_order": 7,
+        "dt_order": 0,
+        "tspin_doubles_window": 7,
+        "tspin_triples_window": 12,
+        "tspin_doubles": 48,
+        "tspin_triples": 13
+      },
+      {
+        "file": "replay-2026-12-12-02.ttrm",
+        "user": "yachi",
+        "rounds": 13,
+        "rounds_scored": 11,
+        "rounds_unscored": 2,
+        "cspin_order": 8,
+        "dt_order": 0,
+        "tspin_doubles_window": 8,
+        "tspin_triples_window": 10,
+        "tspin_doubles": 59,
+        "tspin_triples": 12
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "user": "yachi",
+        "rounds": 9,
+        "rounds_scored": 9,
+        "rounds_unscored": 0,
+        "cspin_order": 5,
+        "dt_order": 1,
+        "tspin_doubles_window": 8,
+        "tspin_triples_window": 9,
+        "tspin_doubles": 32,
+        "tspin_triples": 10
+      },
+      {
+        "file": "replay-2026-12-12-03.ttrm",
+        "user": "pinglamb",
+        "rounds": 9,
+        "rounds_scored": 8,
+        "rounds_unscored": 1,
+        "cspin_order": 5,
+        "dt_order": 0,
+        "tspin_doubles_window": 6,
+        "tspin_triples_window": 11,
+        "tspin_doubles": 40,
+        "tspin_triples": 12
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "user": "pinglamb",
+        "rounds": 10,
+        "rounds_scored": 10,
+        "rounds_unscored": 0,
+        "cspin_order": 5,
+        "dt_order": 0,
+        "tspin_doubles_window": 6,
+        "tspin_triples_window": 11,
+        "tspin_doubles": 42,
+        "tspin_triples": 11
+      },
+      {
+        "file": "replay-2026-12-12-04.ttrm",
+        "user": "yachi",
+        "rounds": 10,
+        "rounds_scored": 10,
+        "rounds_unscored": 0,
+        "cspin_order": 6,
+        "dt_order": 1,
+        "tspin_doubles_window": 10,
+        "tspin_triples_window": 7,
+        "tspin_doubles": 46,
+        "tspin_triples": 7
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "user": "pinglamb",
+        "rounds": 10,
+        "rounds_scored": 10,
+        "rounds_unscored": 0,
+        "cspin_order": 7,
+        "dt_order": 0,
+        "tspin_doubles_window": 9,
+        "tspin_triples_window": 11,
+        "tspin_doubles": 39,
+        "tspin_triples": 11
+      },
+      {
+        "file": "replay-2026-12-12-05.ttrm",
+        "user": "yachi",
+        "rounds": 10,
+        "rounds_scored": 10,
+        "rounds_unscored": 0,
+        "cspin_order": 6,
+        "dt_order": 0,
+        "tspin_doubles_window": 10,
+        "tspin_triples_window": 7,
+        "tspin_doubles": 38,
+        "tspin_triples": 8
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "user": "pinglamb",
+        "rounds": 13,
+        "rounds_scored": 11,
+        "rounds_unscored": 2,
+        "cspin_order": 9,
+        "dt_order": 0,
+        "tspin_doubles_window": 10,
+        "tspin_triples_window": 13,
+        "tspin_doubles": 59,
+        "tspin_triples": 15
+      },
+      {
+        "file": "replay-2026-12-12-06.ttrm",
+        "user": "yachi",
+        "rounds": 13,
+        "rounds_scored": 12,
+        "rounds_unscored": 1,
+        "cspin_order": 10,
+        "dt_order": 0,
+        "tspin_doubles_window": 10,
+        "tspin_triples_window": 12,
+        "tspin_doubles": 45,
+        "tspin_triples": 12
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "user": "yachi",
+        "rounds": 13,
+        "rounds_scored": 12,
+        "rounds_unscored": 1,
+        "cspin_order": 8,
+        "dt_order": 0,
+        "tspin_doubles_window": 13,
+        "tspin_triples_window": 8,
+        "tspin_doubles": 62,
+        "tspin_triples": 8
+      },
+      {
+        "file": "replay-2026-12-12-07.ttrm",
+        "user": "pinglamb",
+        "rounds": 13,
+        "rounds_scored": 13,
+        "rounds_unscored": 0,
+        "cspin_order": 8,
+        "dt_order": 0,
+        "tspin_doubles_window": 9,
+        "tspin_triples_window": 13,
+        "tspin_doubles": 65,
+        "tspin_triples": 13
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "user": "pinglamb",
+        "rounds": 13,
+        "rounds_scored": 13,
+        "rounds_unscored": 0,
+        "cspin_order": 5,
+        "dt_order": 0,
+        "tspin_doubles_window": 6,
+        "tspin_triples_window": 13,
+        "tspin_doubles": 40,
+        "tspin_triples": 13
+      },
+      {
+        "file": "replay-2026-12-12-08.ttrm",
+        "user": "yachi",
+        "rounds": 13,
+        "rounds_scored": 13,
+        "rounds_unscored": 0,
+        "cspin_order": 11,
+        "dt_order": 1,
+        "tspin_doubles_window": 14,
+        "tspin_triples_window": 12,
+        "tspin_doubles": 62,
+        "tspin_triples": 12
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "user": "pinglamb",
+        "rounds": 12,
+        "rounds_scored": 12,
+        "rounds_unscored": 0,
+        "cspin_order": 7,
+        "dt_order": 0,
+        "tspin_doubles_window": 9,
+        "tspin_triples_window": 12,
+        "tspin_doubles": 60,
+        "tspin_triples": 12
+      },
+      {
+        "file": "replay-2026-12-12-09.ttrm",
+        "user": "yachi",
+        "rounds": 12,
+        "rounds_scored": 11,
+        "rounds_unscored": 1,
+        "cspin_order": 8,
+        "dt_order": 1,
+        "tspin_doubles_window": 9,
+        "tspin_triples_window": 10,
+        "tspin_doubles": 56,
+        "tspin_triples": 11
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "user": "pinglamb",
+        "rounds": 12,
+        "rounds_scored": 11,
+        "rounds_unscored": 1,
+        "cspin_order": 6,
+        "dt_order": 0,
+        "tspin_doubles_window": 6,
+        "tspin_triples_window": 13,
+        "tspin_doubles": 49,
+        "tspin_triples": 14
+      },
+      {
+        "file": "replay-2026-12-12-10.ttrm",
+        "user": "yachi",
+        "rounds": 12,
+        "rounds_scored": 12,
+        "rounds_unscored": 0,
+        "cspin_order": 9,
+        "dt_order": 0,
+        "tspin_doubles_window": 12,
+        "tspin_triples_window": 9,
+        "tspin_doubles": 46,
+        "tspin_triples": 9
+      }
+    ],
+    "cell_legend": {
+      "0": "the window was verified to its end and the order did not happen",
+      "1": "a T-spin Triple then a T-spin Double, both inside the opener window, both observed",
+      "null": "the verified prefix ended before the window did and nothing was seen — UNKNOWN, not zero. A 1 needs no such caveat: an observed order cannot be undone by an unobserved remainder, so truncation loses C-Spins and never invents one"
+    },
+    "column_legend": {
+      "cspin_order": "the Triple-then-Double order. 0/1 on a per_round row (a round either showed it or did not); on a per_match row, how many of that match's SCORED rounds did",
+      "tspin_doubles_window": "T-spin Doubles at lock <= window_pieces — the population the order above is decided on, and NOT the round's T-spin count",
+      "tspin_triples_window": "the same, for Triples",
+      "tspin_doubles": "T-spin Doubles over the WHOLE round, from the replay's own results.stats.clears.tspindoubles — the twice-extracted field facts.json carries, which tspinCounterCheck proves this simulator reproduces on every round. null is UNKNOWN (the round carried no counter), never zero",
+      "tspin_triples": "the same, from results.stats.clears.tspintriples"
+    },
+    "denominators": "THE TWO SIDES OF A ROW ARE NOT THE SAME ROUNDS, and dividing one into the other is the mistake this note exists to stop. cspin_order sums over SCORED rounds only — a round whose opener window the verified prefix never reached is in rounds_unscored and contributes nothing — while the T-spin counters come from the replay and cover every round of the match. cspin_order <= min(tspin_doubles, tspin_triples) therefore still holds, because the C-Spin side can only lose rounds; \"this share of those spins were C-Spins\" does not follow and must not be printed. The bound is asserted at build time"
+  },
+  "ordering_full_round": {
+    "scope": "whole simulated round, verification NOT required",
+    "players": [
+      {
+        "user": "pinglamb",
+        "rounds_scored": 115,
+        "rounds_with_tspin_double": 70,
+        "rounds_with_tspin_triple": 105,
+        "rounds_with_both": 67,
+        "dt_order": 0,
+        "cspin_order": 67,
+        "dt_order_within_window": 0,
+        "cspin_order_within_window": 67,
+        "first_triple_lock": {
+          "min": 11,
+          "median": 13,
+          "max": 18
+        },
+        "mid_game": {
+          "rounds_with_both": 3,
+          "cspin_order": 3,
+          "dt_order": 1,
+          "means": "the same two orderings scored on spins AFTER the opener window, which is the control on the counts beside them: inside the window the corpus is unanimous, outside it the order goes both ways. Counts, never a rate — the whole corpus holds only a handful of rounds with both spin types this late"
+        }
+      },
+      {
+        "user": "yachi",
+        "rounds_scored": 112,
+        "rounds_with_tspin_double": 93,
+        "rounds_with_tspin_triple": 89,
+        "rounds_with_both": 80,
+        "dt_order": 4,
+        "cspin_order": 76,
+        "dt_order_within_window": 4,
+        "cspin_order_within_window": 76,
+        "first_triple_lock": {
+          "min": 12,
+          "median": 13,
+          "max": 20
+        },
+        "mid_game": {
+          "rounds_with_both": 5,
+          "cspin_order": 3,
+          "dt_order": 4,
+          "means": "the same two orderings scored on spins AFTER the opener window, which is the control on the counts beside them: inside the window the corpus is unanimous, outside it the order goes both ways. Counts, never a rate — the whole corpus holds only a handful of rounds with both spin types this late"
+        }
+      }
+    ]
+  },
+  "slot_geometry": {
+    "source": "harddrop.com/wiki/C-Spin",
+    "placements": 38,
+    "rows": [
+      {
+        "lines": 1,
+        "n": 124,
+        "drawn": 1,
+        "mirrored": 3,
+        "matched": 4,
+        "share_x1000": 32
+      },
+      {
+        "lines": 2,
+        "n": 866,
+        "drawn": 50,
+        "mirrored": 55,
+        "matched": 105,
+        "share_x1000": 121
+      },
+      {
+        "lines": 3,
+        "n": 219,
+        "drawn": 44,
+        "mirrored": 150,
+        "matched": 194,
+        "share_x1000": 885
+      }
+    ]
+  },
+  "ordering_class": {
+    "source": "https://harddrop.com/wiki/Category:Triple_Double_openers",
+    "name": "Triple Double openers",
+    "says": "openers that begin with a Triple Double Attack, or any variant thereof",
+    "openers": 38,
+    "members": [
+      "1-11th Compromise Cannon",
+      "1-5th End Cannon",
+      "Aitch Stacking",
+      "Azyara Spin",
+      "Bakery TD",
+      "C-Spin",
+      "Desert stacking",
+      "Donut Stacking",
+      "Dot Cannon",
+      "Gamushiro Stacking",
+      "Gravity TD",
+      "Hardtack Stacking",
+      "Honey Cup",
+      "Lime Stacking",
+      "Loyal TD",
+      "Magic TD",
+      "Manhole Stacking",
+      "Mountainous Stacking",
+      "OJI Honey Cup",
+      "Olive Stacking",
+      "Operability TD",
+      "PC-Spin",
+      "PC-Spin (Okey Version)",
+      "Pancake Stacking",
+      "Plate TD",
+      "Pseudo-PC",
+      "Rabbit Stacking",
+      "Ruby Stacking",
+      "SkTD",
+      "Solitary Moon Stacking",
+      "Stray Cannon",
+      "Tandoori Chicken Stacking",
+      "Triple Triple PC",
+      "Tsar Cannon",
+      "Waiting Moon Stacking",
+      "Yamaha Stacking",
+      "Yuchan Cannon",
+      "：-0 Stacking"
+    ],
+    "means": "a Triple-before-Double opening is the signature of this whole category, not of any one opener in it — the ordering metric cannot name which member was played"
+  },
+  "named_openers": {
+    "source": "harddrop.com/wiki",
+    "why_a_second_source": "opener_db draws 484 of its 783 pages on a filled base, and a page with a full row can never equal a no-clear opening field; four of these six openers have no clean catalogue page at all",
+    "provenance": [
+      {
+        "page": "Honey_Cup",
+        "url": "https://harddrop.com/wiki/Honey_Cup",
+        "oldid": 41477,
+        "sha256": "a12439a6f2747c3687b006c0aba9b2c334019d3e7b8ad375f377f388494d95b3",
+        "bytes": 599322
+      },
+      {
+        "page": "Mountainous_Stacking",
+        "url": "https://harddrop.com/wiki/Mountainous_Stacking",
+        "oldid": 43651,
+        "sha256": "f26c3cb05e02fbb58a49744df6e2dabb77135caeab2175a456a2bc3af4e055cc",
+        "bytes": 1941960
+      },
+      {
+        "page": "Perfect_Clear_Opener",
+        "url": "https://harddrop.com/wiki/Perfect_Clear_Opener",
+        "oldid": 43630,
+        "sha256": "e3be1c1272fcbbba196b45dc39b8583d5869318a37a1a3904b9f82de11d5ab13",
+        "bytes": 2209943
+      },
+      {
+        "page": "Stray_Cannon",
+        "url": "https://harddrop.com/wiki/Stray_Cannon",
+        "oldid": 41406,
+        "sha256": "5952028d6a1373593dfcc7d3d808e10283ec58dd59b21ddee36986edf628cdb3",
+        "bytes": 660851
+      },
+      {
+        "page": "TKI_3_Opening",
+        "url": "https://harddrop.com/wiki/TKI_3_Opening",
+        "oldid": 41439,
+        "sha256": "024520e28e69f4d56de2f01f15881baa136a499ae8ddc2aa9112aeb466c5938c",
+        "bytes": 2350135
+      }
+    ],
+    "catalogue_pages": 783,
+    "catalogue_pages_clean": 299,
+    "sampled_at_locks": [
+      6,
+      7
+    ],
+    "round_overlap": {
+      "mountainous_1": {
+        "mountainous_2": 12
+      },
+      "mountainous_2": {
+        "mountainous_1": 12
+      }
+    },
+    "boards": {
+      "total": 430,
+      "by_locks": {
+        "6": 223,
+        "7": 207
+      }
+    },
+    "openers": [
+      {
+        "key": "honey_cup",
+        "wiki": "Honey Cup",
+        "jp": "はちみつ砲",
+        "page": "Honey Cup",
+        "url": "https://harddrop.com/wiki/Honey_Cup",
+        "wiki_says": "a TST to TSD opener; the Perfect Clear rate is 90%",
+        "in_triple_double_category": true,
+        "occupancy_aliases": [],
+        "delivers": "a T-spin Triple before a T-spin Double within 21 pieces",
+        "drawn_at_locks": [
+          7
+        ],
+        "pages": {
+          "wiki_fields": 1,
+          "catalogue_named": 0,
+          "catalogue_clean": 0
+        },
+        "players": [
+          {
+            "user": "pinglamb",
+            "boards_scored": 110,
+            "exact": 23,
+            "min_cells": 0,
+            "within_threshold": 107,
+            "share_x1000": 972,
+            "bands": {
+              "0": 23,
+              "1-2": 84,
+              "3-4": 0,
+              "5-8": 2,
+              "9-14": 0,
+              "15+": 1
+            },
+            "baseline": {
+              "exact": 0,
+              "within_threshold": 108,
+              "pages": 224
+            },
+            "matched_rounds": 23,
+            "matched_and_delivered": 15
+          },
+          {
+            "user": "yachi",
+            "boards_scored": 97,
+            "exact": 1,
+            "min_cells": 0,
+            "within_threshold": 61,
+            "share_x1000": 628,
+            "bands": {
+              "0": 1,
+              "1-2": 60,
+              "3-4": 0,
+              "5-8": 3,
+              "9-14": 28,
+              "15+": 5
+            },
+            "baseline": {
+              "exact": 3,
+              "within_threshold": 65,
+              "pages": 224
+            },
+            "matched_rounds": 1,
+            "matched_and_delivered": 1
+          }
+        ]
+      },
+      {
+        "key": "stray_cannon",
+        "wiki": "Stray Cannon",
+        "jp": "迷走砲",
+        "page": "Stray Cannon",
+        "url": "https://harddrop.com/wiki/Stray_Cannon",
+        "wiki_says": "a TD opener; 75% build rate on bag 1 (90% with mirror) if S/Z is held",
+        "in_triple_double_category": true,
+        "occupancy_aliases": [],
+        "delivers": "a T-spin Triple before a T-spin Double within 21 pieces",
+        "drawn_at_locks": [
+          6
+        ],
+        "pages": {
+          "wiki_fields": 2,
+          "catalogue_named": 0,
+          "catalogue_clean": 0
+        },
+        "players": [
+          {
+            "user": "pinglamb",
+            "boards_scored": 112,
+            "exact": 54,
+            "min_cells": 0,
+            "within_threshold": 57,
+            "share_x1000": 508,
+            "bands": {
+              "0": 54,
+              "1-2": 3,
+              "3-4": 0,
+              "5-8": 49,
+              "9-14": 6,
+              "15+": 0
+            },
+            "baseline": {
+              "exact": 0,
+              "within_threshold": 27,
+              "pages": 75
+            },
+            "matched_rounds": 54,
+            "matched_and_delivered": 30
+          },
+          {
+            "user": "yachi",
+            "boards_scored": 111,
+            "exact": 59,
+            "min_cells": 0,
+            "within_threshold": 60,
+            "share_x1000": 540,
+            "bands": {
+              "0": 59,
+              "1-2": 0,
+              "3-4": 1,
+              "5-8": 18,
+              "9-14": 28,
+              "15+": 5
+            },
+            "baseline": {
+              "exact": 13,
+              "within_threshold": 31,
+              "pages": 75
+            },
+            "matched_rounds": 59,
+            "matched_and_delivered": 50
+          }
+        ]
+      },
+      {
+        "key": "mountainous_1",
+        "wiki": "Mountainous Stacking",
+        "jp": "山岳積み",
+        "page": "Mountainous Stacking",
+        "url": "https://harddrop.com/wiki/Mountainous_Stacking",
+        "wiki_says": "a Triple Double opener; T-Spin Triple in the second bag, Perfect Clear chance in the third; 53.33% setup rate counting the mirror",
+        "in_triple_double_category": true,
+        "occupancy_aliases": [
+          "Mountainous Stacking 2"
+        ],
+        "delivers": "a T-spin Triple before a T-spin Double within 21 pieces",
+        "drawn_at_locks": [
+          6
+        ],
+        "pages": {
+          "wiki_fields": 2,
+          "catalogue_named": 2,
+          "catalogue_clean": 2
+        },
+        "players": [
+          {
+            "user": "pinglamb",
+            "boards_scored": 112,
+            "exact": 0,
+            "min_cells": 2,
+            "within_threshold": 17,
+            "share_x1000": 151,
+            "bands": {
+              "0": 0,
+              "1-2": 17,
+              "3-4": 0,
+              "5-8": 75,
+              "9-14": 20,
+              "15+": 0
+            },
+            "baseline": {
+              "exact": 0,
+              "within_threshold": 27,
+              "pages": 73
+            },
+            "matched_rounds": 0,
+            "matched_and_delivered": 0
+          },
+          {
+            "user": "yachi",
+            "boards_scored": 111,
+            "exact": 12,
+            "min_cells": 0,
+            "within_threshold": 20,
+            "share_x1000": 180,
+            "bands": {
+              "0": 12,
+              "1-2": 1,
+              "3-4": 7,
+              "5-8": 66,
+              "9-14": 18,
+              "15+": 7
+            },
+            "baseline": {
+              "exact": 1,
+              "within_threshold": 31,
+              "pages": 73
+            },
+            "matched_rounds": 12,
+            "matched_and_delivered": 11
+          }
+        ]
+      },
+      {
+        "key": "mountainous_2",
+        "wiki": "Mountainous Stacking 2",
+        "jp": "山岳積み2",
+        "page": "Mountainous Stacking",
+        "url": "https://harddrop.com/wiki/Mountainous_Stacking",
+        "wiki_says": "successor to Mountainous Stacking; the L piece (J mirrored) is held until the second bag; 100% stack rate counting the mirror",
+        "in_triple_double_category": true,
+        "occupancy_aliases": [
+          "Mountainous Stacking"
+        ],
+        "delivers": "a T-spin Triple before a T-spin Double within 21 pieces",
+        "drawn_at_locks": [
+          6
+        ],
+        "pages": {
+          "wiki_fields": 2,
+          "catalogue_named": 0,
+          "catalogue_clean": 0
+        },
+        "players": [
+          {
+            "user": "pinglamb",
+            "boards_scored": 112,
+            "exact": 0,
+            "min_cells": 2,
+            "within_threshold": 17,
+            "share_x1000": 151,
+            "bands": {
+              "0": 0,
+              "1-2": 17,
+              "3-4": 0,
+              "5-8": 75,
+              "9-14": 20,
+              "15+": 0
+            },
+            "baseline": {
+              "exact": 0,
+              "within_threshold": 27,
+              "pages": 73
+            },
+            "matched_rounds": 0,
+            "matched_and_delivered": 0
+          },
+          {
+            "user": "yachi",
+            "boards_scored": 111,
+            "exact": 12,
+            "min_cells": 0,
+            "within_threshold": 20,
+            "share_x1000": 180,
+            "bands": {
+              "0": 12,
+              "1-2": 1,
+              "3-4": 7,
+              "5-8": 66,
+              "9-14": 18,
+              "15+": 7
+            },
+            "baseline": {
+              "exact": 1,
+              "within_threshold": 31,
+              "pages": 73
+            },
+            "matched_rounds": 12,
+            "matched_and_delivered": 11
+          }
+        ]
+      },
+      {
+        "key": "mountainous_3",
+        "wiki": "Mountainous Stacking 3",
+        "jp": "山岳積み3",
+        "page": "Mountainous Stacking",
+        "url": "https://harddrop.com/wiki/Mountainous_Stacking",
+        "wiki_says": "successor to Mountainous Stacking 2; the O piece is held; for a J/L start",
+        "in_triple_double_category": true,
+        "occupancy_aliases": [],
+        "delivers": "a T-spin Triple before a T-spin Double within 21 pieces",
+        "drawn_at_locks": [
+          6
+        ],
+        "pages": {
+          "wiki_fields": 2,
+          "catalogue_named": 0,
+          "catalogue_clean": 0
+        },
+        "players": [
+          {
+            "user": "pinglamb",
+            "boards_scored": 112,
+            "exact": 0,
+            "min_cells": 4,
+            "within_threshold": 26,
+            "share_x1000": 232,
+            "bands": {
+              "0": 0,
+              "1-2": 0,
+              "3-4": 26,
+              "5-8": 66,
+              "9-14": 20,
+              "15+": 0
+            },
+            "baseline": {
+              "exact": 0,
+              "within_threshold": 27,
+              "pages": 75
+            },
+            "matched_rounds": 0,
+            "matched_and_delivered": 0
+          },
+          {
+            "user": "yachi",
+            "boards_scored": 111,
+            "exact": 0,
+            "min_cells": 2,
+            "within_threshold": 21,
+            "share_x1000": 189,
+            "bands": {
+              "0": 0,
+              "1-2": 12,
+              "3-4": 9,
+              "5-8": 68,
+              "9-14": 13,
+              "15+": 9
+            },
+            "baseline": {
+              "exact": 13,
+              "within_threshold": 31,
+              "pages": 75
+            },
+            "matched_rounds": 0,
+            "matched_and_delivered": 0
+          }
+        ]
+      },
+      {
+        "key": "tki_3",
+        "wiki": "TKI 3 Opening",
+        "jp": "開幕TSD",
+        "page": "TKI 3 Opening",
+        "url": "https://harddrop.com/wiki/TKI_3_Opening",
+        "wiki_says": "three T-Spin Doubles and a T-Spin Triple to finish; the I piece comes before Z",
+        "in_triple_double_category": false,
+        "occupancy_aliases": [],
+        "delivers": "a T-spin Double within 21 pieces",
+        "drawn_at_locks": [
+          6
+        ],
+        "pages": {
+          "wiki_fields": 4,
+          "catalogue_named": 12,
+          "catalogue_clean": 0
+        },
+        "players": [
+          {
+            "user": "pinglamb",
+            "boards_scored": 112,
+            "exact": 0,
+            "min_cells": 10,
+            "within_threshold": 0,
+            "share_x1000": 0,
+            "bands": {
+              "0": 0,
+              "1-2": 0,
+              "3-4": 0,
+              "5-8": 0,
+              "9-14": 102,
+              "15+": 10
+            },
+            "baseline": {
+              "exact": 0,
+              "within_threshold": 27,
+              "pages": 75
+            },
+            "matched_rounds": 0,
+            "matched_and_delivered": 0
+          },
+          {
+            "user": "yachi",
+            "boards_scored": 111,
+            "exact": 6,
+            "min_cells": 0,
+            "within_threshold": 8,
+            "share_x1000": 72,
+            "bands": {
+              "0": 6,
+              "1-2": 0,
+              "3-4": 2,
+              "5-8": 2,
+              "9-14": 93,
+              "15+": 8
+            },
+            "baseline": {
+              "exact": 13,
+              "within_threshold": 31,
+              "pages": 75
+            },
+            "matched_rounds": 6,
+            "matched_and_delivered": 6
+          }
+        ]
+      },
+      {
+        "key": "pco",
+        "wiki": "Perfect Clear Opener",
+        "jp": "パフェクリテンプレ",
+        "page": "Perfect Clear Opener",
+        "url": "https://harddrop.com/wiki/Perfect_Clear_Opener",
+        "wiki_says": "the standard way to get a Perfect Clear in the first 4 lines (10 dropped pieces); 84.6% if the I piece is kept on hold, 61.2% if it is dropped",
+        "in_triple_double_category": false,
+        "occupancy_aliases": [],
+        "delivers": "a perfect clear within 10 locks",
+        "drawn_at_locks": [
+          6,
+          7
+        ],
+        "pages": {
+          "wiki_fields": 4,
+          "catalogue_named": 4,
+          "catalogue_clean": 4
+        },
+        "players": [
+          {
+            "user": "pinglamb",
+            "boards_scored": 222,
+            "exact": 0,
+            "min_cells": 4,
+            "within_threshold": 9,
+            "share_x1000": 40,
+            "bands": {
+              "0": 0,
+              "1-2": 0,
+              "3-4": 9,
+              "5-8": 1,
+              "9-14": 210,
+              "15+": 2
+            },
+            "baseline": {
+              "exact": 0,
+              "within_threshold": 134,
+              "pages": 295
+            },
+            "matched_rounds": 0,
+            "matched_and_delivered": 0
+          },
+          {
+            "user": "yachi",
+            "boards_scored": 208,
+            "exact": 4,
+            "min_cells": 0,
+            "within_threshold": 5,
+            "share_x1000": 24,
+            "bands": {
+              "0": 4,
+              "1-2": 0,
+              "3-4": 1,
+              "5-8": 5,
+              "9-14": 175,
+              "15+": 23
+            },
+            "baseline": {
+              "exact": 12,
+              "within_threshold": 96,
+              "pages": 295
+            },
+            "matched_rounds": 3,
+            "matched_and_delivered": 1
+          }
+        ]
+      }
+    ]
+  },
+  "session_perfect_clears": {
+    "source": "report/facts.json (clears.allclear, read independently by extract.py and extract2.ts)",
+    "means": "an upper bound on completed Perfect Clear Openers: a session cannot hold more completed PCOs than it holds perfect clears, whatever the opening fields looked like — and a session with none cannot hold one at all. Which of them arrived early enough to BE a PCO is `perfect_clear_timing`, and that answer comes from the simulator",
+    "per_player": {
+      "pinglamb": 21,
+      "yachi": 20
+    }
+  },
+  "perfect_clear_timing": {
+    "source": "the oracle board source (runCaseOracle), checked per round against the replay's own results.stats.clears.allclear — the field extract.py and extract2.ts read into facts.json",
+    "pco_window_locks": 10,
+    "check": {
+      "player_rounds": 234,
+      "checked": 234,
+      "unknown_rounds": 0,
+      "rounds_agreeing": 234,
+      "agrees": true,
+      "perfect_clears_sim": 41,
+      "perfect_clears_replay": 41
+    },
+    "players": [
+      {
+        "user": "pinglamb",
+        "perfect_clears": 21,
+        "rounds_with_one": 19,
+        "by_piece": {
+          "20": 18,
+          "21": 1,
+          "25": 1,
+          "35": 1
+        },
+        "median_piece": 20,
+        "within_pco_window": 0
+      },
+      {
+        "user": "yachi",
+        "perfect_clears": 20,
+        "rounds_with_one": 18,
+        "by_piece": {
+          "10": 2,
+          "15": 1,
+          "20": 16,
+          "35": 1
+        },
+        "median_piece": 20,
+        "within_pco_window": 2
+      }
+    ]
+  },
+  "donation": {
+    "source": "harddrop.com/wiki/Donation",
+    "definition": "plugging the well with a piece so a T-spin can clear the rows across it, the clear then re-opening the well surface-to-floor — the plug is a loan, not a wall",
+    "cavity_cells": 4,
+    "walled_deepest_rows": 4,
+    "scope": "verified prefix",
+    "check": {
+      "tspin_clears": 1209,
+      "reconstruction_agreed": 1209,
+      "reconstruction_disagreed": 0,
+      "agrees": true
+    },
+    "counter_anchor": {
+      "source": "the replay's own per-kind T-spin counters (results.stats.clears.tspindoubles and its seven siblings) — the fields extract.py and extract2.ts read into facts.json as tspin_doubles etc., so they are twice-extracted and inside the trust chain",
+      "covers": "the DENOMINATOR only. The tables' numerators — which of those clears was a donation or a cave — come from this simulator alone and stay quarantined",
+      "player_rounds": 234,
+      "checked": 234,
+      "unknown_rounds": 0,
+      "rounds_agreeing": 234,
+      "agrees": true,
+      "unclassified_sim_clears": 0,
+      "tspin_clears_sim": 1343,
+      "tspin_clears_replay": 1343,
+      "tspin_clears_scored": 1209,
+      "by_kind": {
+        "tspinsingles": {
+          "sim": 122,
+          "replay": 122,
+          "rounds_agreeing": 234
+        },
+        "tspindoubles": {
+          "sim": 962,
+          "replay": 962,
+          "rounds_agreeing": 234
+        },
+        "tspintriples": {
+          "sim": 222,
+          "replay": 222,
+          "rounds_agreeing": 234
+        },
+        "tspinquads": {
+          "sim": 0,
+          "replay": 0,
+          "rounds_agreeing": 234
+        },
+        "minitspinsingles": {
+          "sim": 37,
+          "replay": 37,
+          "rounds_agreeing": 234
+        },
+        "minitspindoubles": {
+          "sim": 0,
+          "replay": 0,
+          "rounds_agreeing": 234
+        },
+        "minitspintriples": {
+          "sim": 0,
+          "replay": 0,
+          "rounds_agreeing": 234
+        },
+        "minitspinquads": {
+          "sim": 0,
+          "replay": 0,
+          "rounds_agreeing": 234
+        }
+      }
+    },
+    "dual_engine": {
+      "engines": [
+        "runCaseOracle (vendored Triangle, clean-room)",
+        "runCase (hand-port, sim.ts)"
+      ],
+      "covers": "a CHECK on the verdicts, not a re-scoping of the tables — they still score the oracle's verified prefix. Read `agreement_on_positives`, never `agreement_overall`: both verdicts are rare, so the overall rate is negatives agreeing with negatives",
+      "locks_scored": 1209,
+      "prefix_locks": {
+        "rounds": 234,
+        "oracle_locks": 19610,
+        "hand_port_locks": 5881
+      },
+      "board_diff_hist": {
+        "2": 26,
+        "4": 10,
+        "6": 8,
+        "8": 17,
+        "10": 22,
+        "12": 82,
+        "14": 10,
+        "16": 2,
+        "18": 8,
+        "20": 10,
+        "22": 16,
+        "24": 4,
+        "26": 4
+      },
+      "locks_comparable": 499,
+      "locks_same_board": 280,
+      "board_split": {
+        "don": {
+          "positives_same_board": 3,
+          "positives_diff_board": 6,
+          "agree_same_board": 3,
+          "agree_diff_board": 0
+        },
+        "cave": {
+          "positives_same_board": 1,
+          "positives_diff_board": 4,
+          "agree_same_board": 1,
+          "agree_diff_board": 4
+        }
+      },
+      "donation": {
+        "both_yes": 3,
+        "oracle_only": 6,
+        "other_only": 11,
+        "both_no": 479,
+        "oracle_positives": 9,
+        "agreement_on_positives": [
+          3,
+          9
+        ],
+        "agreement_overall": [
+          482,
+          499
+        ]
+      },
+      "cave": {
+        "both_yes": 5,
+        "oracle_only": 0,
+        "other_only": 0,
+        "both_no": 494,
+        "oracle_positives": 5,
+        "agreement_on_positives": [
+          5,
+          5
+        ],
+        "agreement_overall": [
+          499,
+          499
+        ]
+      }
+    },
+    "players": [
+      {
+        "user": "pinglamb",
+        "tspin_clears_scored": 631,
+        "tspin_clears_replay": 689,
+        "donations": 19,
+        "self_built_well": 1,
+        "garbage_derived_well": 18,
+        "natural": 0,
+        "b2b_breaking": 0,
+        "plug_unknown": 19,
+        "in_opener": 4,
+        "mid_game": 15
+      },
+      {
+        "user": "yachi",
+        "tspin_clears_scored": 578,
+        "tspin_clears_replay": 654,
+        "donations": 13,
+        "self_built_well": 0,
+        "garbage_derived_well": 13,
+        "natural": 2,
+        "b2b_breaking": 0,
+        "plug_unknown": 11,
+        "in_opener": 6,
+        "mid_game": 7
+      }
+    ],
+    "opener_window_pieces": 21,
+    "ablation": {
+      "scored": 1209,
+      "counts": {
+        "shipped": 32,
+        "no_reopen": 33,
+        "cavity1_no_reopen": 240,
+        "naive": 1209
+      },
+      "rate_pct": {
+        "shipped": "2.65",
+        "no_reopen": "2.73",
+        "cavity1_no_reopen": "19.85",
+        "naive": "100.00"
+      }
+    },
+    "means": "how many verified T-spin clears were fired across a plugged well that the clear then re-opened — every filled cell of that column lay inside the cleared rows, with at least 4 empty cells walled beneath it, and that well already there when the plug's lowest piece locked (garbage rising under a plug later opens no well it covered). The naive reading of the technique (\"the well was filled through the cleared rows\") is FORCED BY ARITHMETIC — a full row requires every column filled — and so fires on 100% of all T-spin clears, which is proved rather than measured (NaiveClauseForced, spec/DonationCave.dfy); the same predicate at these thresholds without the re-opening clause fires on 2.73% of this session's 1209. That is barely above the full predicate because the well-came-first clause rejects nearly every column the re-opening clause does. Those two carry the discrimination, and the predicate with both is what is counted here. That figure is THIS SESSION's and no other: the corpus band belongs to whatever can see every session, which this file cannot",
+    "caveat": "the oracle board source keeps the engine's own seeded-RNG garbage hole columns, which the replay does not record (see oracle-source.ts). So the count says the board offered this shape that often; it does not establish WHICH column any one donation used, and it may never be read as \"this player donated into that well\". How many of THIS session's wells were garbage-derived is the per-player split beside it (garbage_derived_well / self_built_well) — read that, never a corpus absolute: this sentence said \"every donation in this corpus sits on a garbage-derived well\" until 2026-09-10, which held for nine sessions and then did not, and no per-session file can check a claim about the corpus. Same rule as the ablation band above"
+  },
+  "stmb_cave": {
+    "source": "harddrop.com/wiki/STMB_Cave",
+    "definition": "a floating T-spin Double placed over a cave at least three columns wide — the cave is OFFSET from the T, sharing two of its three columns, so the test is overlap with the T's span and never containment",
+    "min_width": 3,
+    "scope": "verified prefix",
+    "counter_anchor": {
+      "source": "the replay's own per-kind T-spin counters (results.stats.clears.tspindoubles and its seven siblings) — the fields extract.py and extract2.ts read into facts.json as tspin_doubles etc., so they are twice-extracted and inside the trust chain",
+      "covers": "the DENOMINATOR only. The tables' numerators — which of those clears was a donation or a cave — come from this simulator alone and stay quarantined",
+      "player_rounds": 234,
+      "checked": 234,
+      "unknown_rounds": 0,
+      "rounds_agreeing": 234,
+      "agrees": true,
+      "unclassified_sim_clears": 0,
+      "tspin_clears_sim": 1343,
+      "tspin_clears_replay": 1343,
+      "tspin_clears_scored": 1209,
+      "by_kind": {
+        "tspinsingles": {
+          "sim": 122,
+          "replay": 122,
+          "rounds_agreeing": 234
+        },
+        "tspindoubles": {
+          "sim": 962,
+          "replay": 962,
+          "rounds_agreeing": 234
+        },
+        "tspintriples": {
+          "sim": 222,
+          "replay": 222,
+          "rounds_agreeing": 234
+        },
+        "tspinquads": {
+          "sim": 0,
+          "replay": 0,
+          "rounds_agreeing": 234
+        },
+        "minitspinsingles": {
+          "sim": 37,
+          "replay": 37,
+          "rounds_agreeing": 234
+        },
+        "minitspindoubles": {
+          "sim": 0,
+          "replay": 0,
+          "rounds_agreeing": 234
+        },
+        "minitspintriples": {
+          "sim": 0,
+          "replay": 0,
+          "rounds_agreeing": 234
+        },
+        "minitspinquads": {
+          "sim": 0,
+          "replay": 0,
+          "rounds_agreeing": 234
+        }
+      }
+    },
+    "dual_engine": {
+      "engines": [
+        "runCaseOracle (vendored Triangle, clean-room)",
+        "runCase (hand-port, sim.ts)"
+      ],
+      "covers": "a CHECK on the verdicts, not a re-scoping of the tables — they still score the oracle's verified prefix. Read `agreement_on_positives`, never `agreement_overall`: both verdicts are rare, so the overall rate is negatives agreeing with negatives",
+      "locks_scored": 1209,
+      "prefix_locks": {
+        "rounds": 234,
+        "oracle_locks": 19610,
+        "hand_port_locks": 5881
+      },
+      "board_diff_hist": {
+        "2": 26,
+        "4": 10,
+        "6": 8,
+        "8": 17,
+        "10": 22,
+        "12": 82,
+        "14": 10,
+        "16": 2,
+        "18": 8,
+        "20": 10,
+        "22": 16,
+        "24": 4,
+        "26": 4
+      },
+      "locks_comparable": 499,
+      "locks_same_board": 280,
+      "board_split": {
+        "don": {
+          "positives_same_board": 3,
+          "positives_diff_board": 6,
+          "agree_same_board": 3,
+          "agree_diff_board": 0
+        },
+        "cave": {
+          "positives_same_board": 1,
+          "positives_diff_board": 4,
+          "agree_same_board": 1,
+          "agree_diff_board": 4
+        }
+      },
+      "donation": {
+        "both_yes": 3,
+        "oracle_only": 6,
+        "other_only": 11,
+        "both_no": 479,
+        "oracle_positives": 9,
+        "agreement_on_positives": [
+          3,
+          9
+        ],
+        "agreement_overall": [
+          482,
+          499
+        ]
+      },
+      "cave": {
+        "both_yes": 5,
+        "oracle_only": 0,
+        "other_only": 0,
+        "both_no": 494,
+        "oracle_positives": 5,
+        "agreement_on_positives": [
+          5,
+          5
+        ],
+        "agreement_overall": [
+          499,
+          499
+        ]
+      }
+    },
+    "players": [
+      {
+        "user": "pinglamb",
+        "tspin_doubles_scored": 440,
+        "tspin_doubles_replay": 480,
+        "width_ge_3": 2,
+        "min_depth_ge_2": 0,
+        "in_opener": 0,
+        "mid_game": 2
+      },
+      {
+        "user": "yachi",
+        "tspin_doubles_scored": 426,
+        "tspin_doubles_replay": 482,
+        "width_ge_3": 10,
+        "min_depth_ge_2": 0,
+        "in_opener": 0,
+        "mid_game": 10
+      }
+    ],
+    "opener_window_pieces": 21,
+    "width_histogram": {
+      "3": 12
+    },
+    "min_depth_histogram": {
+      "1": 12
+    },
+    "triple_control": {
+      "tspin_triples_scored": 219,
+      "tspin_triples_replay": 222,
+      "width_ge_3": 17
+    },
+    "means": "how many verified T-spin Doubles landed over a >= 3-wide gap overlapping the T's columns. Read it against BOTH controls beside it and never on its own: `min_depth_histogram` says how deep those gaps were, and a one-row-deep 3-wide gap is a dimple rather than a cave; `triple_control` counts the same shape under T-spin Triples, where it is ordinary TST residue"
+  }
+}
