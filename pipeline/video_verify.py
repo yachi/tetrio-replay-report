@@ -1,6 +1,6 @@
 """影片時間對分數 — check a night's video.json against the VOD's frames.
 
-    python3 -m pipeline.video_verify sessions/<date> --video <mp4>
+    python3 -m pipeline.video_verify sessions/<date> --video <mp4> [--video <mp4> ...]
     python3 -m pipeline.video_verify --selftest
 
 `pipeline/video_snap.py` snaps every round to a GO inside a 2 s window of its
@@ -377,14 +377,25 @@ def iter_moments(session, repo=ROOT):
     return out
 
 
-def verify_moments(facts, data, video, session, repo=ROOT, sides=None, w=None, h=None, dur=None):
+def _sources(data, video):
+    """{position: (path, w, h, dur)}: the VOD each match is in. `video` is one path, or a list
+    in the order of video.json's video + more_videos (a night streamed in several videos)."""
+    paths = [video] if isinstance(video, (str, Path)) else list(video)
+    n = 1 + len(data.get("more_videos") or [])
+    if len(paths) != n:
+        raise ValueError(f"video.json names {n} video(s); {len(paths)} file(s) given")
+    probed = [(p, *probe(p)) for p in paths]
+    return {m["position"]: probed[m.get("video", 0)] for m in data["matches"]}
+
+
+def verify_moments(facts, data, video, session, repo=ROOT, sides=None, src=None):
     """Raise ValueError if a mid-round moment link is in the wrong round or outside the round."""
     from pipeline.video_links import Video
     v = Video(data)
     exp = expected_scores(facts)
     players = list(facts["players"])
-    if w is None:
-        w, h, dur = probe(video)
+    if src is None:
+        src = _sources(data, video)
     starts = {(m["position"], r["round"]): r for m in data["matches"] for r in m["rounds"]}
     moments = iter_moments(session, repo)
     bad = []
@@ -402,10 +413,11 @@ def verify_moments(facts, data, video, session, repo=ROOT, sides=None, w=None, h
                 f"{mo['label']} {mo['player']} {mo['tech']}: T lock at {t_lock:.2f}s "
                 f"is outside the round ({rnd['play_start_s']:.2f}+{rnd['replay_s']:.2f})"
             )
+        path, w, h, dur = src[mo["match"]]
         if t < 0 or t >= dur:
             bad.append(f"{mo['label']} {mo['player']} {mo['tech']}: t={t}s is outside the video")
             continue
-        buf = _frame_at(video, t, w, h)
+        buf = _frame_at(path, t, w, h)
         got, why = read_score(buf, w, h)
         want = exp[key]
         reads.append((got, want, mo, t))
@@ -437,7 +449,7 @@ def verify_moments(facts, data, video, session, repo=ROOT, sides=None, w=None, h
 def verify(facts, data, video, session=None, repo=ROOT):
     """Raise ValueError naming every round (and, if session is set, every moment link) that fails."""
     check(facts, data)
-    w, h, dur = probe(video)
+    src = _sources(data, video)
     exp = expected_scores(facts)
     players = list(facts["players"])
     seqs = load_seqs(session, repo) if session is not None else None
@@ -453,10 +465,11 @@ def verify(facts, data, video, session=None, repo=ROOT):
         for r in m["rounds"]:
             t = r["play_start_s"]
             label = f"m{m['position']}r{r['round']}"
+            path, w, h, dur = src[m["position"]]
             if t < 0 or t >= dur:
                 bad.append(f"{label}: play_start_s {t} is outside the video (0–{dur:.2f})")
                 continue
-            buf = _frame_at(video, t, w, h)
+            buf = _frame_at(path, t, w, h)
             got, why = read_score(buf, w, h)
             fills = board_fill(buf, w, h)
             busy = max(fills) > BUSY
@@ -502,7 +515,7 @@ def verify(facts, data, video, session=None, repo=ROOT):
     moment_rows = []
     if session is not None:
         moment_rows = verify_moments(
-            facts, data, video, session, repo=repo, sides=sides, w=w, h=h, dur=dur)
+            facts, data, video, session, repo=repo, sides=sides, src=src)
     return rows, moment_rows
 
 
@@ -684,7 +697,8 @@ def selftest():
 def main(argv):
     ap = argparse.ArgumentParser(prog="python3 -m pipeline.video_verify")
     ap.add_argument("session", nargs="?")
-    ap.add_argument("--video")
+    ap.add_argument("--video", action="append", default=[],
+                    help="the VOD; repeat for each of video.json's video + more_videos, in order")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
     if a.selftest:
@@ -695,7 +709,8 @@ def main(argv):
     facts = json.loads((sess / "report" / "facts.json").read_text(encoding="utf-8"))
     data = json.loads((sess / "video" / "video.json").read_text(encoding="utf-8"))
     try:
-        rows, moments = verify(facts, data, a.video, session=sess.name)
+        rows, moments = verify(facts, data, a.video if len(a.video) > 1 else a.video[0],
+                               session=sess.name)
     except ValueError as e:
         print(e, file=sys.stderr)
         return 1

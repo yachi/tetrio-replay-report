@@ -7,7 +7,8 @@
 # video.json is committed back to the branch. Nothing of the video is committed.
 #
 # Trigger: push to a claude/** branch touching this file or sessions/*/video/snap.txt. snap.txt holds
-# one line, `<youtube id>`, naming the stream to snap for that night.
+# one `<youtube id>` per line, the night's streams in stream order (a night streamed in two videos,
+# 2026-12-12, lists both; video_snap then finds the one split of the matches between them that snaps).
 #
 # Runner: yachi's MacBook self-hosted runner (labels self-hosted, macbook; an ephemeral OrbStack
 # Linux arm64 VM), chosen by yachi on 2026-12-11 because YouTube's bot check refused the hosted
@@ -67,30 +68,37 @@ jobs:
           for f in sessions/*/video/snap.txt; do
             [ -e "$f" ] || continue
             d=$(basename "$(dirname "$(dirname "$f")")")
-            id=$(tr -d '[:space:]' < "$f")
+            ids=$(tr -s '[:space:]' '\n' < "$f" | sed '/^$/d')
             v="sessions/$d/video/video.json"
             if [ -e "$v" ] && ! grep -q '"kind": "stream_clock"' "$v"; then
               echo "$d already frame-snapped"; continue
             fi
-            mp4="$RUNNER_TEMP/$d.mp4"
-            # 360p first: format 18 (muxed), else 134 (360p H.264 DASH, video only; snap and verify read
-            # frames only), else the nearest mp4 at or under 480p. A `post_live` VOD (YouTube not done
-            # processing) has no 18 and downloading it in one step gave 0 fragments on 2026-11-12, so
-            # extract the info first and download from it.
-            fmt='18/134/bv*[height<=360][ext=mp4]/bv*[height<=480][ext=mp4]'
-            info="$RUNNER_TEMP/$d.info.json"
-            yt-dlp --ignore-no-formats-error -J "https://www.youtube.com/watch?v=$id" > "$info"
-            yt-dlp -q --load-info-json "$info" -f "$fmt" -N 8 -o "$mp4" \
-              --print-to-file '%(format_id)s %(height)sp' "$RUNNER_TEMP/$d.fmt"
-            got=$(cat "$RUNNER_TEMP/$d.fmt")
-            # video_snap / video_verify read this channel's 640x360 layout; scale anything else to it.
-            if [ "$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 "$mp4")" != 360 ]; then
-              ffmpeg -v error -i "$mp4" -vf scale=640:360 -c:a copy "$RUNNER_TEMP/$d-360.mp4" && mv "$RUNNER_TEMP/$d-360.mp4" "$mp4"
-              got="$got scaled to 640x360"
-            fi
-            python3 -m pipeline.video_snap "sessions/$d" --video "$mp4" --id "$id" \
-              --format-note "mp4 format $got via yt-dlp on the MacBook runner" --write
-            python3 -m pipeline.video_verify "sessions/$d" --video "$mp4"
+            snap_args=(); verify_args=(); notes=(); i=0
+            for id in $ids; do
+              i=$((i+1))
+              mp4="$RUNNER_TEMP/$d-$i.mp4"
+              # 360p first: format 18 (muxed), else 134 (360p H.264 DASH, video only; snap and verify
+              # read frames only), else the nearest mp4 at or under 480p. A `post_live` VOD (YouTube not
+              # done processing) has no 18 and downloading it in one step gave 0 fragments on
+              # 2026-11-12, so extract the info first and download from it.
+              fmt='18/134/bv*[height<=360][ext=mp4]/bv*[height<=480][ext=mp4]'
+              info="$RUNNER_TEMP/$d-$i.info.json"
+              yt-dlp --ignore-no-formats-error -J "https://www.youtube.com/watch?v=$id" > "$info"
+              yt-dlp -q --load-info-json "$info" -f "$fmt" -N 8 -o "$mp4" \
+                --print-to-file '%(format_id)s %(height)sp' "$RUNNER_TEMP/$d-$i.fmt"
+              got=$(cat "$RUNNER_TEMP/$d-$i.fmt")
+              # video_snap / video_verify read this channel's 640x360 layout; scale anything else to it.
+              if [ "$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 "$mp4")" != 360 ]; then
+                ffmpeg -v error -i "$mp4" -vf scale=640:360 -c:a copy "$RUNNER_TEMP/$d-$i-360.mp4" && mv "$RUNNER_TEMP/$d-$i-360.mp4" "$mp4"
+                got="$got scaled to 640x360"
+              fi
+              snap_args+=(--video "$mp4" --id "$id"); verify_args+=(--video "$mp4"); notes+=("$got")
+            done
+            # One format note for the file: the formats differ only if the streams did.
+            note=$(printf '%s\n' "${notes[@]}" | sort -u | paste -sd ';' -)
+            python3 -m pipeline.video_snap "sessions/$d" "${snap_args[@]}" \
+              --format-note "mp4 format $note via yt-dlp on the MacBook runner" --write
+            python3 -m pipeline.video_verify "sessions/$d" "${verify_args[@]}"
           done
 
       - name: Commit the frame-snapped video.json back to the branch
