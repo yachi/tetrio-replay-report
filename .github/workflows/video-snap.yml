@@ -73,10 +73,16 @@ jobs:
               echo "$d already frame-snapped"; continue
             fi
             mp4="$RUNNER_TEMP/$d.mp4"
-            # 360p mp4 first (format 18, as 11-26's check used); else the nearest mp4 at or under 480p.
-            fmt='18/b[height<=360][ext=mp4]/bv*[height<=360][ext=mp4]+ba[ext=m4a]/b[height<=480][ext=mp4]/bv*[height<=480]+ba'
-            yt-dlp -q -f "$fmt" --merge-output-format mp4 -o "$mp4" "https://www.youtube.com/watch?v=$id"
-            got=$(yt-dlp -q --skip-download -f "$fmt" --print '%(format_id)s %(height)sp' "https://www.youtube.com/watch?v=$id")
+            # 360p first: format 18 (muxed), else 134 (360p H.264 DASH, video only; snap and verify read
+            # frames only), else the nearest mp4 at or under 480p. A `post_live` VOD (YouTube not done
+            # processing) has no 18 and downloading it in one step gave 0 fragments on 2026-11-12, so
+            # extract the info first and download from it.
+            fmt='18/134/bv*[height<=360][ext=mp4]/bv*[height<=480][ext=mp4]'
+            info="$RUNNER_TEMP/$d.info.json"
+            yt-dlp --ignore-no-formats-error -J "https://www.youtube.com/watch?v=$id" > "$info"
+            yt-dlp -q --load-info-json "$info" -f "$fmt" -N 8 -o "$mp4" \
+              --print-to-file '%(format_id)s %(height)sp' "$RUNNER_TEMP/$d.fmt"
+            got=$(cat "$RUNNER_TEMP/$d.fmt")
             # video_snap / video_verify read this channel's 640x360 layout; scale anything else to it.
             if [ "$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 "$mp4")" != 360 ]; then
               ffmpeg -v error -i "$mp4" -vf scale=640:360 -c:a copy "$RUNNER_TEMP/$d-360.mp4" && mv "$RUNNER_TEMP/$d-360.mp4" "$mp4"
