@@ -1,0 +1,55 @@
+name: pc8-s0
+
+# Blind 8-line PC opener discovery, redo with the fixed solver (2026-12-12, yachi chose 「用修好嘅 solver 重新盲搜」).
+# Stage 0 with hold: pipeline/sim/pc8-rs STAGE0=1 S0HOLD=1 enumerates every bag-1 board (7 pieces placed, no 180,
+# HMAX rows, COV/COVI covered cells) AND every 6-piece board with the 7th piece held (hex:P). The old pool had no
+# held boards, which is why 迷走砲's Z-hold board was never generated.
+# Then S1 (template score) ranks both kinds; KEEPH keeps the held boards in their own list (they score lower).
+# Checks: C-Spin 40300f0793f7fb and 迷走砲 60797effdf / 301c97effdf must be generated, 497effdf:Z held. NOT a gate.
+
+on:
+  # TEMP: push trigger so the branch can run it before the workflow exists on main; drop before merge.
+  push:
+    branches: [claude/project-thread-fufr8q]
+    paths: [.github/workflows/pc8-s0.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pc8-s0:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Build the solver
+        run: cargo build --release --locked --manifest-path pipeline/sim/pc8-rs/Cargo.toml
+
+      - name: Stage 0 with hold
+        run: |
+          mkdir -p out
+          free -g
+          STAGE0=1 S0HOLD=1 HMAX=6 COVI=3 COV=3 CHECK=40300f0793f7fb,60797effdf,301c97effdf CHECKH=497effdf:Z \
+            S0OUT=out/s0.txt pipeline/sim/pc8-rs/target/release/pc8 2>&1 | tee out/log-s0.txt
+          wc -l out/s0.txt; grep -c : out/s0.txt
+
+      - name: S1 score
+        run: |
+          S1IN=out/s0.txt KEEP=2000000 KEEPH=2000000 THREADS=4 CHECK=40300f0793f7fb,60797effdf,301c97effdf,497effdf \
+            S1OUT=out/s1.txt pipeline/sim/pc8-rs/target/release/pc8 2>&1 | grep -v '^  ' | tee out/log-s1.txt
+          wc -l out/s1.txt
+          grep -n ' 497effdf:Z$' out/s1.txt || echo "497effdf:Z not kept"
+          gzip -9 out/s1.txt
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc8-s0
+          path: |
+            out/s1.txt.gz
+            out/log-*.txt
+          retention-days: 7
