@@ -225,15 +225,19 @@ def _hue_piece(r, g, b):
     deg = h * 360
     if deg < 15 or deg >= 345:
         return "Z"
-    if deg < 45:
+    # Boundaries sit halfway between the hue centres measured on this channel's
+    # minos (2026-12-12 frames: L ~20, O ~50, S ~80, I ~155, J ~255, T ~305).
+    # J's pixels spread over 245-265, so the old J/T cut at 255 read about half
+    # of a J as T and a J in the last NEXT slot could come out as T.
+    if deg < 40:
         return "L"
-    if deg < 75:
+    if deg < 65:
         return "O"
-    if deg < 150:
+    if deg < 118:
         return "S"
-    if deg < 200:
+    if deg < 205:
         return "I"
-    if deg < 255:
+    if deg < 280:
         return "J"
     return "T"
 
@@ -704,13 +708,23 @@ def selftest():
     if got_bar != tuple(opening_fix["bar"]["expected"]):
         bad.append(f"m7r10 GO fixture bar read {got_bar}, expected {opening_fix['bar']['expected']}")
 
+    # Hue edges measured on the 2026-12-12 stream's minos (the spread of each
+    # piece's pixels, not only its centre). The old J/T cut at 255 fails J 265.
+    for want, deg in (("L", 15), ("L", 35), ("O", 45), ("O", 60), ("S", 70), ("S", 85),
+                      ("I", 150), ("I", 165), ("J", 245), ("J", 265), ("T", 295),
+                      ("T", 325), ("Z", 0), ("Z", 350)):
+        r, g, b = (round(c * 255) for c in colorsys.hsv_to_rgb(deg / 360, 0.7, 0.8))
+        got = _hue_piece(r, g, b)
+        if got != want:
+            bad.append(f"mino hue {deg} read as {got}, expected {want}")
+
     for line in bad:
         print("FAIL", line)
     print(
         f"{'ok ' if not bad else 'FAIL'} video_verify selftest: {len(bars)} score-bar "
         f"fixtures read, {moment_ok} moment bars, wrong expected score refused, "
         f"wrong-round moment refused, mid-play boards flagged, opening sequence "
-        f"matched and wrong bag refused, {len(bank)} digit templates"
+        f"matched and wrong bag refused, 14 mino hue edges, {len(bank)} digit templates"
     )
     return 1 if bad else 0
 
