@@ -19,7 +19,7 @@
  },
  "inputs": {
   "pipeline/openers/cutcopy-technique.json": "baa922715bf9150a0ab6775fe35fe71a",
-  "analysis/cutcopy-facts.json": "47d2a9a10ee204031c65a304446e527a",
+  "analysis/cutcopy-facts.json": "7636f6dacdc76ea8f088816c14ff7f59",
   "analysis/cutcopy-selfplay.json": "ddfa3fcb80c842c98aefde3d50c5003a",
   "analysis/cutcopy-own.json": "afee139f6ee6ef07f04f99e8e3c13d45",
   "sessions/2026-10-20/sim/replay-facts.json": "4505c50f34a94541c2c0ee0c30f6c9f4",

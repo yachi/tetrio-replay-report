@@ -40,7 +40,7 @@ const ROOT = `${import.meta.dir}/../../sessions`;
 const SESSIONS = assertCorpusIsEverySessionOnDisk(ROOT,
   ['2026-07-22', '2026-07-24', '2026-07-28', '2026-08-01', '2026-08-09', '2026-08-14',
    '2026-08-19', '2026-08-25', '2026-09-03', '2026-09-10', '2026-09-11', '2026-09-17',
-   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11', '2026-12-12']);
+   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11', '2026-12-12', '2026-12-13']);
 const ART_PATH = `${import.meta.dir}/../../analysis/stsd-facts.json`;
 const TR = JSON.parse(readFileSync(STSD.transcriptionPath, 'utf8'));
 
@@ -91,6 +91,10 @@ const STSD_HITS: string[] = [
   "2026-12-12 m7r9 yachi lock 113 (mirrored)",
   "2026-12-12 m8r12 yachi lock 38 (mirrored)",
   "2026-12-12 m9r6 yachi lock 31 (mirrored)",
+  "2026-12-13 m1r3 pinglamb lock 24 (mirrored)",
+  "2026-12-13 m1r7 pinglamb lock 25 (mirrored)",
+  "2026-12-13 m3r10 yachi lock 268",
+  "2026-12-13 m6r5 yachi lock 116 (mirrored)",
 ];
 
 const FOLLOWUP_NOT_FIRED: string[] = [
@@ -159,19 +163,19 @@ const CROSS_ROUTE_UNSCORED: string[] = [
 ];
 
 /** Per player: the opportunity (scored full TSDs), split at the 0-based opener window. */
-const TSD_DENOM = { pinglamb: { all: 8892, in_opener: 1715, mid_game: 7177 },
-                    yachi: { all: 8139, in_opener: 2024, mid_game: 6115 } };
+const TSD_DENOM = { pinglamb: { all: 9302, in_opener: 1789, mid_game: 7513 },
+                    yachi: { all: 8560, in_opener: 2113, mid_game: 6447 } };
 /** Per player: hits, their split, the mirrored ones, the follow-ups that fired. */
-const HITS = { pinglamb: { all: 32, in_opener: 1, mid_game: 31, mirrored: 21, garbage_in_window: 0 },
-               yachi: { all: 82, in_opener: 3, mid_game: 79, mirrored: 44, garbage_in_window: 0 } };
-const FOLLOWUP_FIRED = { pinglamb: 24, yachi: 55 };
+const HITS = { pinglamb: { all: 34, in_opener: 1, mid_game: 33, mirrored: 23, garbage_in_window: 0 },
+               yachi: { all: 84, in_opener: 3, mid_game: 81, mirrored: 45, garbage_in_window: 0 } };
+const FOLLOWUP_FIRED = { pinglamb: 26, yachi: 57 };
 /** The controls (the same window at other spins; the ablations; the orientation baseline). */
 const CONTROLS = {
   under: { TSS: { pinglamb: 0, yachi: 4 }, TST: { pinglamb: 0, yachi: 0 },
            mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
-  ablation: { no_must_empty: { pinglamb: 67, yachi: 113 }, no_roof: { pinglamb: 32, yachi: 82 },
-              t_overlap: { pinglamb: 38, yachi: 86 } },
-  orientation_baseline: { pinglamb: 76, yachi: 119 },
+  ablation: { no_must_empty: { pinglamb: 69, yachi: 115 }, no_roof: { pinglamb: 34, yachi: 84 },
+              t_overlap: { pinglamb: 40, yachi: 89 } },
+  orientation_baseline: { pinglamb: 78, yachi: 122 },
 };
 
 /** Measured byte-identical on this corpus, each for its reason; asserted to STAY identical. */
@@ -201,7 +205,7 @@ test('quarantined: report_eligible false, no claim ids', () => {
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
   const n = checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT);
-  expect(n).toBe(24204);
+  expect(n).toBe(25352);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 
@@ -298,8 +302,8 @@ test('cross-route: the SDPC Spin rounds that reached its STMB Cave, from that ar
 
 test('the follow-up row map is verified against the engine at every step it uses', () => {
   const c = art().check;
-  expect(c.rowmap_unverified).toBe(41);
-  expect(c.rowmap_steps).toBe(433439);
+  expect(c.rowmap_unverified).toBe(42);
+  expect(c.rowmap_steps).toBe(454468);
   expect(art().hits.every((h: any) => h.followup.reason !== 'rowmap_unverified')).toBe(true);
 });
 

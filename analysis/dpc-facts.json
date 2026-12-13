@@ -10,12 +10,12 @@
  },
  "setups": 10,
  "pc_anchor": {
-  "rounds": 4528,
-  "rounds_agree": 4528,
-  "pcs_replay": 601,
+  "rounds": 4722,
+  "rounds_agree": 4722,
+  "pcs_replay": 641,
   "disagree": []
  },
- "sessions": 31,
+ "sessions": 32,
  "inputs": {
   "sessions": [
    {
@@ -172,6 +172,11 @@
     "session": "2026-12-12",
     "replays_md5": "e9c41b21a6e424e939af5b24a2daa6cd",
     "replay_facts_md5": "f9f23f5d9f63ddd1e6f7f99940a17bda"
+   },
+   {
+    "session": "2026-12-13",
+    "replays_md5": "54526f99847e4b2ef2cf5174d6520c16",
+    "replay_facts_md5": "00c1708b621d88418d19c1835f122691"
    }
   ],
   "setups_md5": "9841c283b049ee578b653492c366cc05",
@@ -179,15 +184,15 @@
  },
  "by_player": {
   "pinglamb": {
-   "pc_points": 352,
-   "no_tspin": 114,
+   "pc_points": 370,
+   "no_tspin": 118,
    "rounds_rowmap_stops": 0,
    "cases": {
-    "all": 238,
-    "verified": 71
+    "all": 252,
+    "verified": 75
    },
    "matched": {
-    "all": 108,
+    "all": 110,
     "verified": 31
    },
    "base_only": {
@@ -195,36 +200,36 @@
     "verified": 0
    },
    "unmatched": {
-    "all": 130,
-    "verified": 40
+    "all": 142,
+    "verified": 44
    },
    "next_pc": {
-    "all": 11,
+    "all": 12,
     "verified": 3
    }
   },
   "yachi": {
-   "pc_points": 249,
-   "no_tspin": 99,
-   "rounds_rowmap_stops": 38,
+   "pc_points": 271,
+   "no_tspin": 103,
+   "rounds_rowmap_stops": 39,
    "cases": {
-    "all": 150,
-    "verified": 39
+    "all": 168,
+    "verified": 44
    },
    "matched": {
-    "all": 28,
-    "verified": 9
+    "all": 34,
+    "verified": 10
    },
    "base_only": {
     "all": 0,
     "verified": 0
    },
    "unmatched": {
-    "all": 122,
-    "verified": 30
+    "all": 134,
+    "verified": 34
    },
    "next_pc": {
-    "all": 2,
+    "all": 3,
     "verified": 1
    }
   }
@@ -240,7 +245,7 @@
    ],
    "by_player": {
     "pinglamb": 52,
-    "yachi": 25
+    "yachi": 30
    }
   },
   "p07.000": {
@@ -249,7 +254,7 @@
     "p09.000"
    ],
    "by_player": {
-    "pinglamb": 56,
+    "pinglamb": 58,
     "yachi": 0
    }
   },
@@ -259,32 +264,36 @@
    ],
    "by_player": {
     "pinglamb": 0,
-    "yachi": 3
+    "yachi": 4
    }
   }
  },
  "unmatched_shapes": [
+  {"shape":["...x.xx..x","xxxxxx...x","xxxxxxx.xx"],"outcome":"unmatched","cases":13,"by_player":{"pinglamb":7,"yachi":6}},
   {"shape":["....xxx...","...xxxx..x","xxxxxx...x","xxxxxxx.xx"],"outcome":"unmatched","cases":11,"by_player":{"pinglamb":10,"yachi":1}},
-  {"shape":["...x.xx..x","xxxxxx...x","xxxxxxx.xx"],"outcome":"unmatched","cases":11,"by_player":{"pinglamb":6,"yachi":5}},
   {"shape":[".......x..","x..xx.xxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":8,"by_player":{"pinglamb":3,"yachi":5}},
-  {"shape":["......x...","...xxxxx..","x..xxxxx..","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":5,"by_player":{"pinglamb":4,"yachi":1}},
+  {"shape":["......x...","...xxxxx..","x..xxxxx..","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":7,"by_player":{"pinglamb":5,"yachi":2}},
+  {"shape":["........xx",".......xxx","x..xx.xxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":6,"by_player":{"pinglamb":3,"yachi":3}},
+  {"shape":["...xxx..xx","x..xxxx.xx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":5,"by_player":{"pinglamb":4,"yachi":1}},
   {"shape":["...xxxxx..","x..xxxxxx.","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":5,"by_player":{"pinglamb":4,"yachi":1}},
   {"shape":[".........x",".........x","...xxxxx.x","x..xxxxxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":4,"by_player":{"pinglamb":3,"yachi":1}},
-  {"shape":["........xx",".......xxx","x..xx.xxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":4,"by_player":{"pinglamb":2,"yachi":2}},
+  {"shape":[".......xx.",".......xxx","x..xx.xxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":4,"by_player":{"pinglamb":1,"yachi":3}},
   {"shape":["......xxxx","x..x..xxxx","xxxx...xxx","xxxxxx.xxx","xxxxx..xxx","xxxxxx.xxx","xxxxx.xxxx"],"outcome":"unmatched","cases":4,"by_player":{"pinglamb":3,"yachi":1}},
-  {"shape":["...xxx..xx","x..xxxx.xx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":4,"by_player":{"pinglamb":4,"yachi":0}},
   {"shape":[".......x..",".......xx.",".......xx.","x..xx.xxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":3,"by_player":{"pinglamb":3,"yachi":0}},
-  {"shape":[".......xx.",".......xxx","x..xx.xxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":3,"by_player":{"pinglamb":1,"yachi":2}},
   {"shape":[".....x....","..x..xx...","xxxxxxx..x","xxxxxx...x","xxxxxxx.xx"],"outcome":"unmatched","cases":3,"by_player":{"pinglamb":0,"yachi":3}},
   {"shape":[".x...xx..x","xxxxxx...x","xxxxxxx.xx"],"outcome":"unmatched","cases":3,"by_player":{"pinglamb":3,"yachi":0}},
   {"shape":[".........x",".........x","x..xx.x.xx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":2,"by_player":{"pinglamb":0,"yachi":2}},
   {"shape":[".........x","xxx.xx..xx","xxxxx...xx","xxxxxx.xxx"],"outcome":"unmatched","cases":2,"by_player":{"pinglamb":2,"yachi":0}},
   {"shape":[".......x..","x.....xx..","xxxxxxx...","xxxxxxxx.x","x.xx.xxxxx"],"outcome":"unmatched","cases":2,"by_player":{"pinglamb":2,"yachi":0}},
+  {"shape":[".......xx.","x......xx.","x.xx..xxx.","xxx...xxx.","xxx.xxxxxx","xxx..xxxxx","xxx.xxxxxx","xxxx.xxxxx"],"outcome":"unmatched","cases":2,"by_player":{"pinglamb":2,"yachi":0}},
   {"shape":["......xx..","x..xx.xxx.","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":2,"by_player":{"pinglamb":2,"yachi":0}},
+  {"shape":["......xxx.","......xxx.","x..xx.xxx.","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":2,"by_player":{"pinglamb":1,"yachi":1}},
   {"shape":["......xxxx","..xx..xxxx","xxxx...xxx","xxxxxx.xxx","xxxxx..xxx","xxxxxx.xxx","xxxxx.xxxx"],"outcome":"unmatched","cases":2,"by_player":{"pinglamb":2,"yachi":0}},
+  {"shape":[".....x....",".....x....","....xx....","xx...xxxxx","xxx.xxxxxx","xxx.xxxxx."],"outcome":"unmatched","cases":2,"by_player":{"pinglamb":1,"yachi":1}},
   {"shape":[".....x....","..x.xx....","xxxxxxx..x","xxxxxx...x","xxxxxxx.xx"],"outcome":"unmatched","cases":2,"by_player":{"pinglamb":2,"yachi":0}},
   {"shape":[".....xx...","....xx....","....xxx...","...xxxx..x","xxxxxx...x","xxxxxxx.xx"],"outcome":"unmatched","cases":2,"by_player":{"pinglamb":2,"yachi":0}},
   {"shape":["....xxxx..","...xxxxx..","...xxxxx..","x..xxxxx..","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":2,"by_player":{"pinglamb":0,"yachi":2}},
+  {"shape":["...x.xx...","x..xxxx...","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":2,"by_player":{"pinglamb":2,"yachi":0}},
   {"shape":[".........x",".........x",".........x",".........x",".........x","xxx..xx..x","xxx...xxxx","xxxx.xxxxx","xxxx.xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".........x",".........x",".........x",".........x",".x....x..x",".x....xx.x","xxxx...xxx","xxxxx.xxxx","xxxxx.xxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":[".........x",".........x",".........x",".........x","x....x...x","x....xxxxx","x.x...xxxx","xxxx.xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
@@ -316,12 +325,15 @@
   {"shape":[".........x","...x.....x","..xx...x.x","..xx...x.x","xxx...xxxx","xxxx.xxxxx","xxxx.xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".........x","...x...x.x","...x...xxx","...xx..xxx","xxxx...xxx",".xxxx.xxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".........x","..x......x","x.xxx....x","xxxx.....x","xxxxx.xxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
+  {"shape":[".........x","..xxx...xx","..xxxx..xx","xxxxxx...x","xxxxxxx.xx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".........x","..xxx.xxxx","...xxxxxxx","xx.xxxxxxx","x..xxxxxxx","x..xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".........x",".x.......x","xx.....xxx","x....xxxxx","xx.xxxxxxx","xxxx.xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".........x",".x.......x","xxxx...x.x","xxxx...xxx","xxxxx...xx","xxxxxx.xxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".........x",".xx....xxx","xxx..xxxxx","xxx..xxxxx","xx...xxxxx","xxx.xxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".........x","x........x","xx.....xxx","xx...xxxxx","xxx...xxxx","xxxx.xxxxx","xxxx.xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":[".........x","x..xx...xx","xx.xx...xx","xxxx...xxx","xxxxx.xxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
+  {"shape":[".........x","x..xx.xxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
+  {"shape":[".........x","xx..x...xx","xx..xx..xx","xxxxxx...x","xxxxxxx.xx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".........x","xxx......x","xxxxx..xxx","xxxxx..xxx","xxxxx...xx","xxxxxx.xxx","xxxx.xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".........x","xxxxxx..xx","xxxxx...xx","xxxxxx.x.x"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":["........x.","........xx","....xxxxxx","...xxxxxxx","x..xxxxxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
@@ -335,6 +347,7 @@
   {"shape":["........x.","...xx..xxx","xxxx...xxx","xxxxx.xxxx","xxxxx.xxxx","xxxxx..xxx","xxxxxx.xxx","xx.x.xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":["........x.","...xxxxxxx","x..xxxxxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":["........x.","x.......xx","x......xxx","x.x....xxx","xxx...xxxx","xx...xxxxx","xxx.xxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
+  {"shape":["........x.","x....x..xx","xx..xx..x.","xx..x...xx","xxxxx.xxxx","xxxxx..xxx","xxxxx.xxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":["........x.","xx......xx","xxx......x","xxxxxxx.xx","xxxx...xxx","xxxx..xxxx","xxxx...xxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":["........x.","xx....xxxx","xxxx...xxx","xxxxx.xxxx","xxxxx.xxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":["........xx","........xx","......xxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
@@ -352,6 +365,7 @@
   {"shape":[".......x..",".......xxx","xx.xx...xx","xxxxxx.xxx","xxxx.xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":[".......x..",".......xxx","xxxx....xx","xxxxxx.xxx","xxxx.xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".......x..",".......xxx","xxxxx...xx","xxxxxx.xxx",".xxxxx.xxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
+  {"shape":[".......x..",".......xxx","xxxxxx.xxx","xxxx.xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":[".......x..",".....x.xxx",".....xxxxx","xx...xxxxx","xxx..xxxxx","xxx...xxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":[".......x..","...x...x..","x..xx..xx.","x...xxxxxx","xx.xxxxxxx","xxxxxx.xx."],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":[".......x..","...x...xxx","x.xx...xxx","xxx...xxxx","xxxx.xxxxx","xxxxxx.xxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
@@ -368,7 +382,6 @@
   {"shape":[".......x.x",".......xxx",".......xxx","...x...xxx","xxxxx...xx","xxxxxx.xxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".......xx.","...xxx.xxx","x..xxxxxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":[".......xx.",".xx...xxxx","xxxx..xxxx","xxxx...xxx","xxxxx.xxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
-  {"shape":[".......xx.","x......xx.","x.xx..xxx.","xxx...xxx.","xxx.xxxxxx","xxx..xxxxx","xxx.xxxxxx","xxxx.xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":[".......xxx",".......xxx",".......xxx","x..xx.xxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".......xxx","......xxxx",".....xxxxx","x..xxxxxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".......xxx","xx.....xxx","xxxxx..xxx","xxxxx...xx","xxxxxxx.xx","xxxxxx...x","xxxxxxx.xx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
@@ -386,16 +399,17 @@
   {"shape":["......xx..",".....xxx..","x..xxxxxx.","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":["......xx..",".x....xx..","xx....xx..","xxx...xx..","xx...xxxxx","xxx.xxxxxx","xxx.xxxxxx",".xx.xxxxx."],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":["......xx..","x.x...xx.x","xxxx...xxx","xxxxx.xxxx","xxxxx.xxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
-  {"shape":["......xxx.","......xxx.","x..xx.xxx.","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":["......xxx.",".....xxxxx","x..xxxxxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":["......xxx.","...xxxxxx.","x..xxxxxx.","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
+  {"shape":["......xxx.",".xx..xxxx.","xx...xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
+  {"shape":["......xxxx","......xxxx","......xxxx","xxxx...xxx","xxxxx.xxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".....x....",".....x....",".....x.x..","x..xxxxxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
-  {"shape":[".....x....",".....x....","....xx....","xx...xxxxx","xxx.xxxxxx","xxx.xxxxx."],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":[".....x....",".....x....","x...xxxxxx","xx...xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".....x....",".....x..x.","xxx..x..xx","xxxxxx...x"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".....x....",".....xx.xx","...xxxxxxx","x..xxxxxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".....x....","....xx....","..xxxx....","xxxxxx....","xxxxxxx..x","xxxxxx...x",".xxxxxx.xx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":[".....x....","....xx..xx","....xx..xx","xxxxx...xx","xxxxxx.xxx",".xx..xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
+  {"shape":[".....x....","....xxxxxx","xx...xxxxx","xxx.xxxxxx","xxx.xxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".....x....","...xxx..xx","x..xxx...x","xxxxxxx.xx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":[".....x....","..xxxx....","...xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".....x....","x....xx...","xxx...xxxx","xxxx.xxxxx","xxxx.xxxxx","xxxx.xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
@@ -408,6 +422,7 @@
   {"shape":[".....x.x..",".....xxx..","xxx..xx...","xxxxxxxx.x","xxxx.xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":[".....x.xxx","x..xxxxxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".....xx...",".....xx...",".....xxxx.",".....xxxxx","....xxxxxx","....xxxxxx","x..xxxxxxx","x...xxxxxx","xx.xxxxx.x"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
+  {"shape":[".....xx...","....xxx...",".xxxxxx..x","xxxxxx...x","xxxxxxx.xx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":[".....xx...",".xxx.xx...","xxxx.x....","xxxxxxx.xx","xxxx.xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":[".....xxx..",".....xxx.x","x....xxx.x","x....xxxxx","xx....xxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":[".....xxxxx",".....xxxxx","....xxxxxx","x..xxxxxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
@@ -428,12 +443,13 @@
   {"shape":["...x...xx.","...xx..xxx","x..xxxxxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":["...x...xxx","xxxx...xxx","xxx....xx."],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":["...x...xxx","xxxxx..xxx","xxxxx..xxx","xxxx...xxx","xxxxx.xxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
-  {"shape":["...x.xx...","x..xxxx...","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
+  {"shape":["...x..x...","...xxxx...","..xxxxxxx.","...xxxxxxx","x.xxxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":["...xx..x..","xxxx...xxx","xxxxx.xxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":["...xx..x..","xxxxxxxx..","xxxxxxx..."],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":["...xx..x.x","....xx.xxx","...xxxxxxx","x..xxxxxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":["...xxx...x","x..xxxxxxx","x...xxxxxx","xx.xxxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":["...xxxx..x","xxxxxx...x","xx.xxxx.xx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
+  {"shape":["..x.....x.","xxx....xx.","xxxx...xx.","xxxxx...xx","xxxxxx.xxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":["..x....x..","..x...xx.x","xxxx..xxxx","xxxx...xxx","xxxxxx.xxx","xxxxx..xxx","xxxxxx.xxx","xxxxx.xxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":["..x....x..",".xx....xx.","xx...xxxxx","xxx.xxxxxx","xxx..xxxxx","xxx..xxxxx","xxx..xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":["..x....xxx","..xx..xxxx","..x...xxxx","xxxx.xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
@@ -450,6 +466,7 @@
   {"shape":[".xx...xxxx","xxxx..xxxx","xxxx...xxx","xxxxxx.xxx","xxxxx..xxx","xxxxxx.xxx","xxxxx.xxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":["x.......xx","x...xx.xxx","xx...xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":["x......xxx","x......xxx","x......xxx","x......xxx","x......xxx","xxxx..xxxx","xxxx..xxxx","xxx...xxxx","xxxx.xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
+  {"shape":["x......xxx","x..xxxxxxx","x...xxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":1,"yachi":0}},
   {"shape":["x......xxx","xxx....xxx","xxxx...xxx","xxx....xxx","xxxx.xxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":["x.....xxxx","x.....xxxx","x....xxxxx","x...xxxxxx","xx...xxxxx","xxx.xxxxxx","xxx.xxxxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}},
   {"shape":["xx....xxxx","xxx...xxxx","xxxx..xxxx","xxx...xxxx"],"outcome":"unmatched","cases":1,"by_player":{"pinglamb":0,"yachi":1}}
@@ -842,6 +859,38 @@
   {"session":"2026-12-12","file":"replay-2026-12-12-10.ttrm","round_index0":1,"match":10,"round":2,"player":"yachi","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":0,"garbage_in_board":false,"verified":true,"pc_verified":true,"outcome":"matched","setups":["p01.000","p02.000","p06.000","p08.000","p10.000"],"mirrored":false,"shape":".......x../.......xxx/xxxxx...xx/xxxxxx.xxx/.xxx.xxxxx","next_pc":34},
   {"session":"2026-12-12","file":"replay-2026-12-12-10.ttrm","round_index0":6,"match":10,"round":7,"player":"yachi","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":0,"garbage_in_board":false,"verified":true,"pc_verified":true,"outcome":"matched","setups":["p01.000","p02.000","p06.000","p08.000","p10.000"],"mirrored":false,"shape":".......x../.......xxx/xxxxx...xx/xxxxxx.xxx/.xxx.xxxxx","next_pc":null},
   {"session":"2026-12-12","file":"replay-2026-12-12-10.ttrm","round_index0":7,"match":10,"round":8,"player":"yachi","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":9,"garbage_in_board":false,"verified":true,"pc_verified":true,"outcome":"matched","setups":["p10.003"],"mirrored":false,"shape":".......x../.......xxx/xxxxx...xx/xxxxxx.xxx/xx.x.xxxxx","next_pc":null},
-  {"session":"2026-12-12","file":"replay-2026-12-12-10.ttrm","round_index0":11,"match":10,"round":12,"player":"pinglamb","pc_lock":19,"pc_lines":8,"lock":24,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":5,"garbage_in_board":false,"verified":true,"pc_verified":true,"outcome":"unmatched","setups":[],"mirrored":null,"shape":"........xx/xx..xx.xxx/xx...xxxxx","next_pc":null}
+  {"session":"2026-12-12","file":"replay-2026-12-12-10.ttrm","round_index0":11,"match":10,"round":12,"player":"pinglamb","pc_lock":19,"pc_lines":8,"lock":24,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":5,"garbage_in_board":false,"verified":true,"pc_verified":true,"outcome":"unmatched","setups":[],"mirrored":null,"shape":"........xx/xx..xx.xxx/xx...xxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-01.ttrm","round_index0":0,"match":1,"round":1,"player":"pinglamb","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":0,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"matched","setups":["p07.000","p09.000"],"mirrored":false,"shape":"......x.../.....xx..x/xxxxxx...x/xxxxxxx.xx/.xx.xxxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-01.ttrm","round_index0":3,"match":1,"round":4,"player":"yachi","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":0,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"unmatched","setups":[],"mirrored":null,"shape":".......xx./.......xxx/x..xx.xxxx/x...xxxxxx/xx.xxxxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-01.ttrm","round_index0":12,"match":1,"round":13,"player":"yachi","pc_lock":9,"pc_lines":4,"lock":17,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":0,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"unmatched","setups":[],"mirrored":null,"shape":"......x.../...xxxxx../x..xxxxx../x...xxxxxx/xx.xxxxxxx","next_pc":24},
+  {"session":"2026-12-13","file":"replay-2026-12-13-02.ttrm","round_index0":1,"match":2,"round":2,"player":"yachi","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":0,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"unmatched","setups":[],"mirrored":null,"shape":".........x/..xxx...xx/..xxxx..xx/xxxxxx...x/xxxxxxx.xx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-02.ttrm","round_index0":2,"match":2,"round":3,"player":"pinglamb","pc_lock":19,"pc_lines":8,"lock":25,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":0,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"unmatched","setups":[],"mirrored":null,"shape":"...x.xx..x/xxxxxx...x/xxxxxxx.xx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-02.ttrm","round_index0":2,"match":2,"round":3,"player":"yachi","pc_lock":19,"pc_lines":8,"lock":25,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":0,"garbage_in_board":false,"verified":true,"pc_verified":true,"outcome":"unmatched","setups":[],"mirrored":null,"shape":"...x.xx..x/xxxxxx...x/xxxxxxx.xx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-02.ttrm","round_index0":6,"match":2,"round":7,"player":"pinglamb","pc_lock":19,"pc_lines":8,"lock":26,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":4,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"unmatched","setups":[],"mirrored":null,"shape":"...x.xx.../x..xxxx.../x...xxxxxx/xx.xxxxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-02.ttrm","round_index0":7,"match":2,"round":8,"player":"pinglamb","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":0,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"matched","setups":["p07.000","p09.000"],"mirrored":false,"shape":"......x.../.....xx..x/xxxxxx...x/xxxxxxx.xx/.xx.xxxxxx","next_pc":34},
+  {"session":"2026-12-13","file":"replay-2026-12-13-02.ttrm","round_index0":7,"match":2,"round":8,"player":"pinglamb","pc_lock":34,"pc_lines":6,"lock":48,"spin":"full","lines":3,"cleared_before":0,"garbage_rows":8,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"unmatched","setups":[],"mirrored":null,"shape":".......xx./x......xx./x.xx..xxx./xxx...xxx./xxx.xxxxxx/xxx..xxxxx/xxx.xxxxxx/xxxx.xxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-03.ttrm","round_index0":3,"match":3,"round":4,"player":"yachi","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":1,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"matched","setups":["p01.000","p02.000","p06.000","p08.000","p10.000"],"mirrored":false,"shape":".......x../.......xxx/xxxxx...xx/xxxxxx.xxx/.xxx.xxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-03.ttrm","round_index0":6,"match":3,"round":7,"player":"pinglamb","pc_lock":19,"pc_lines":8,"lock":24,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":7,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"unmatched","setups":[],"mirrored":null,"shape":"......xxx./.xx..xxxx./xx...xxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-03.ttrm","round_index0":7,"match":3,"round":8,"player":"pinglamb","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":1,"garbage_in_board":false,"verified":true,"pc_verified":true,"outcome":"unmatched","setups":[],"mirrored":null,"shape":"......x.../...xxxxx../x..xxxxx../x...xxxxxx/xx.xxxxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-04.ttrm","round_index0":2,"match":4,"round":3,"player":"yachi","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":5,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"unmatched","setups":[],"mirrored":null,"shape":".....x..../.....x..../....xx..../xx...xxxxx/xxx.xxxxxx/xxx.xxxxx.","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-04.ttrm","round_index0":4,"match":4,"round":5,"player":"yachi","pc_lock":9,"pc_lines":4,"lock":21,"spin":"full","lines":3,"cleared_before":3,"garbage_rows":10,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"unmatched","setups":[],"mirrored":null,"shape":"........x./x....x..xx/xx..xx..x./xx..x...xx/xxxxx.xxxx/xxxxx..xxx/xxxxx.xxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-04.ttrm","round_index0":8,"match":4,"round":9,"player":"pinglamb","pc_lock":19,"pc_lines":8,"lock":30,"spin":"full","lines":2,"cleared_before":2,"garbage_rows":7,"garbage_in_board":false,"verified":true,"pc_verified":true,"outcome":"unmatched","setups":[],"mirrored":null,"shape":"...x..x.../...xxxx.../..xxxxxxx./...xxxxxxx/x.xxxxxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-05.ttrm","round_index0":3,"match":5,"round":4,"player":"pinglamb","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":0,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"unmatched","setups":[],"mirrored":null,"shape":".....xx.../....xxx.../.xxxxxx..x/xxxxxx...x/xxxxxxx.xx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-05.ttrm","round_index0":7,"match":5,"round":8,"player":"pinglamb","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":1,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"unmatched","setups":[],"mirrored":null,"shape":"........xx/.......xxx/x..xx.xxxx/x...xxxxxx/xx.xxxxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-05.ttrm","round_index0":7,"match":5,"round":8,"player":"yachi","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":0,"garbage_in_board":false,"verified":true,"pc_verified":true,"outcome":"unmatched","setups":[],"mirrored":null,"shape":"...xxx..xx/x..xxxx.xx/x...xxxxxx/xx.xxxxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-06.ttrm","round_index0":0,"match":6,"round":1,"player":"yachi","pc_lock":9,"pc_lines":4,"lock":17,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":1,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"unmatched","setups":[],"mirrored":null,"shape":"........xx/.......xxx/x..xx.xxxx/x...xxxxxx/xx.xxxxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-06.ttrm","round_index0":4,"match":6,"round":5,"player":"yachi","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":1,"garbage_in_board":false,"verified":true,"pc_verified":true,"outcome":"matched","setups":["p01.000","p02.000","p06.000","p08.000","p10.000"],"mirrored":false,"shape":".......x../.......xxx/xxxxx...xx/xxxxxx.xxx/.xxx.xxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-07.ttrm","round_index0":0,"match":7,"round":1,"player":"yachi","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":1,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"matched","setups":["p01.000","p02.000","p06.000","p08.000","p10.000"],"mirrored":false,"shape":".......x../.......xxx/xxxxx...xx/xxxxxx.xxx/.xxx.xxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-07.ttrm","round_index0":2,"match":7,"round":3,"player":"pinglamb","pc_lock":19,"pc_lines":8,"lock":25,"spin":"mini","lines":1,"cleared_before":1,"garbage_rows":7,"garbage_in_board":false,"verified":true,"pc_verified":true,"outcome":"unmatched","setups":[],"mirrored":null,"shape":"x......xxx/x..xxxxxxx/x...xxxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-07.ttrm","round_index0":3,"match":7,"round":4,"player":"yachi","pc_lock":19,"pc_lines":8,"lock":28,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":5,"garbage_in_board":false,"verified":true,"pc_verified":true,"outcome":"unmatched","setups":[],"mirrored":null,"shape":".....x..../....xxxxxx/xx...xxxxx/xxx.xxxxxx/xxx.xxxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-07.ttrm","round_index0":6,"match":7,"round":7,"player":"yachi","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":7,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"matched","setups":["p01.000","p02.000","p06.000","p08.000","p10.000"],"mirrored":false,"shape":".......x../.......xxx/xxxxx...xx/xxxxxx.xxx/.xxx.xxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-07.ttrm","round_index0":8,"match":7,"round":9,"player":"pinglamb","pc_lock":19,"pc_lines":8,"lock":33,"spin":"mini","lines":1,"cleared_before":3,"garbage_rows":10,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"unmatched","setups":[],"mirrored":null,"shape":".......x../.......xxx/xxxxxx.xxx/xxxx.xxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-07.ttrm","round_index0":11,"match":7,"round":12,"player":"yachi","pc_lock":9,"pc_lines":4,"lock":16,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":6,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"unmatched","setups":[],"mirrored":null,"shape":".........x/x..xx.xxxx/x...xxxxxx/xx.xxxxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-09.ttrm","round_index0":1,"match":9,"round":2,"player":"yachi","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":0,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"matched","setups":["p10.003"],"mirrored":false,"shape":".......x../.......xxx/xxxxx...xx/xxxxxx.xxx/xx.x.xxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-09.ttrm","round_index0":2,"match":9,"round":3,"player":"yachi","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":0,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"unmatched","setups":[],"mirrored":null,"shape":".........x/xx..x...xx/xx..xx..xx/xxxxxx...x/xxxxxxx.xx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-09.ttrm","round_index0":3,"match":9,"round":4,"player":"yachi","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":0,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"matched","setups":["p01.000","p02.000","p06.000","p08.000","p10.000"],"mirrored":false,"shape":".......x../.......xxx/xxxxx...xx/xxxxxx.xxx/.xxx.xxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-09.ttrm","round_index0":6,"match":9,"round":7,"player":"pinglamb","pc_lock":19,"pc_lines":8,"lock":33,"spin":"full","lines":2,"cleared_before":5,"garbage_rows":9,"garbage_in_board":false,"verified":true,"pc_verified":true,"outcome":"unmatched","setups":[],"mirrored":null,"shape":"..x.....x./xxx....xx./xxxx...xx./xxxxx...xx/xxxxxx.xxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-09.ttrm","round_index0":8,"match":9,"round":9,"player":"pinglamb","pc_lock":19,"pc_lines":8,"lock":27,"spin":"full","lines":2,"cleared_before":0,"garbage_rows":2,"garbage_in_board":false,"verified":false,"pc_verified":false,"outcome":"unmatched","setups":[],"mirrored":null,"shape":"......xxx./......xxx./x..xx.xxx./x...xxxxxx/xx.xxxxxxx","next_pc":null},
+  {"session":"2026-12-13","file":"replay-2026-12-13-09.ttrm","round_index0":12,"match":9,"round":13,"player":"yachi","pc_lock":19,"pc_lines":8,"lock":32,"spin":"full","lines":2,"cleared_before":2,"garbage_rows":9,"garbage_in_board":false,"verified":true,"pc_verified":true,"outcome":"unmatched","setups":[],"mirrored":null,"shape":"......xxxx/......xxxx/......xxxx/xxxx...xxx/xxxxx.xxxx","next_pc":null}
  ]
 }

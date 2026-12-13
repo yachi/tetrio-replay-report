@@ -50,7 +50,8 @@
   "2026-11-26",
   "2026-11-27",
   "2026-12-11",
-  "2026-12-12"
+  "2026-12-12",
+  "2026-12-13"
  ],
  "nodes": [
   {
@@ -307,6 +308,104 @@
    "snapshots": [],
    "deepest": "bag1.nessie",
    "deepest_lock": 6
+  },
+  {
+   "session": "2026-12-13",
+   "file": "replay-2026-12-13-04.ttrm",
+   "round_index0": 1,
+   "match": 4,
+   "round": 2,
+   "player": "yachi",
+   "verified_to": 120,
+   "board": "t556",
+   "bag1": {
+    "node": "bag1.nessie",
+    "mirrored": false,
+    "lock": 6,
+    "matched_variants": [
+     "bag1.nessie @6"
+    ]
+   },
+   "bag2": null,
+   "pc": null,
+   "snapshots": [],
+   "deepest": "bag1.nessie",
+   "deepest_lock": 6
+  },
+  {
+   "session": "2026-12-13",
+   "file": "replay-2026-12-13-04.ttrm",
+   "round_index0": 8,
+   "match": 4,
+   "round": 9,
+   "player": "yachi",
+   "verified_to": 226,
+   "board": "t571",
+   "bag1": {
+    "node": "bag1.nessie",
+    "mirrored": true,
+    "lock": 6,
+    "matched_variants": [
+     "bag1.nessie (mirrored) @6"
+    ]
+   },
+   "bag2": null,
+   "pc": null,
+   "snapshots": [],
+   "deepest": "bag1.nessie",
+   "deepest_lock": 6
+  },
+  {
+   "session": "2026-12-13",
+   "file": "replay-2026-12-13-09.ttrm",
+   "round_index0": 6,
+   "match": 9,
+   "round": 7,
+   "player": "yachi",
+   "verified_to": 148,
+   "board": "t556",
+   "bag1": {
+    "node": "bag1.nessie",
+    "mirrored": false,
+    "lock": 6,
+    "matched_variants": [
+     "bag1.nessie @6"
+    ]
+   },
+   "bag2": null,
+   "pc": null,
+   "snapshots": [],
+   "deepest": "bag1.nessie",
+   "deepest_lock": 6
+  },
+  {
+   "session": "2026-12-13",
+   "file": "replay-2026-12-13-09.ttrm",
+   "round_index0": 11,
+   "match": 9,
+   "round": 12,
+   "player": "yachi",
+   "verified_to": 136,
+   "board": "t571",
+   "bag1": {
+    "node": "bag1.nessie",
+    "mirrored": true,
+    "lock": 6,
+    "matched_variants": [
+     "bag1.nessie (mirrored) @6"
+    ]
+   },
+   "bag2": {
+    "node": "2.ending4",
+    "lock": 11,
+    "mirrored": true,
+    "garbage_rows_stripped": 0,
+    "verified": true
+   },
+   "pc": null,
+   "snapshots": [],
+   "deepest": "2.ending4",
+   "deepest_lock": 11
   }
  ]
 }

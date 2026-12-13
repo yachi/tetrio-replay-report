@@ -40,7 +40,7 @@ const ROOT = `${import.meta.dir}/../../sessions`;
 const SESSIONS = assertCorpusIsEverySessionOnDisk(ROOT,
   ['2026-07-22', '2026-07-24', '2026-07-28', '2026-08-01', '2026-08-09', '2026-08-14',
    '2026-08-19', '2026-08-25', '2026-09-03', '2026-09-10', '2026-09-11', '2026-09-17',
-   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11', '2026-12-12']);
+   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11', '2026-12-12', '2026-12-13']);
 const ART_PATH = `${import.meta.dir}/../../analysis/doubledagger-facts.json`;
 const TR = JSON.parse(readFileSync(DOUBLEDAGGER.transcriptionPath, 'utf8'));
 const H = 40;
@@ -72,6 +72,7 @@ const DOUBLEDAGGER_HITS: string[] = [
   "2026-11-25 m1r11 yachi lock 40",
   "2026-11-26 m6r5 pinglamb lock 123 (mirrored)",
   "2026-12-11 m1r3 yachi lock 54 (mirrored)", "2026-12-11 m1r3 yachi lock 81 (mirrored)", "2026-12-11 m5r6 pinglamb lock 34",
+  "2026-12-13 m2r6 yachi lock 82 (mirrored)", "2026-12-13 m6r4 pinglamb lock 34", "2026-12-13 m9r8 yachi lock 23",
 ];
 const FOLLOWUP_NOT_FIRED: string[] = [
   "2026-08-01 m3r8 pinglamb lock 34 (slot_filled_before_t at lock 38)",
@@ -85,6 +86,7 @@ const FOLLOWUP_NOT_FIRED: string[] = [
   "2026-10-29 m9r4 yachi lock 73 (round_ended)",
   "2026-11-01 m7r6 yachi lock 60 (slot_filled_before_t at lock 61)",
   "2026-11-17 m2r4 yachi lock 37 (slot_filled_before_t at lock 38)",
+  "2026-12-13 m9r8 yachi lock 23 (slot_filled_before_t at lock 26)",
 ];
 const GARBAGE_IN_WINDOW: string[] = [
   "2026-07-24 m2r3 pinglamb lock 131", "2026-08-09 m6r2 pinglamb lock 82", "2026-08-14 m3r4 yachi lock 208",
@@ -96,7 +98,7 @@ const GARBAGE_IN_WINDOW: string[] = [
 const DOUBLEDAGGER_IN_OPENER: string[] = [];
 const RECON_DROPPED_TSD: string[] = [];
 /** window_off_board, per player: a count with a property check, not a list (see the header). */
-const WINDOW_OFF_BOARD = { pinglamb: 2239, yachi: 2214 };
+const WINDOW_OFF_BOARD = { pinglamb: 2364, yachi: 2331 };
 
 /** The one SDPC Spin round that reached the second C-Spin build (`3.second`), measured over the bag harddrop
  *  draws the Double Dagger boards in. */
@@ -105,26 +107,26 @@ const SDPC_SECOND_ROUNDS: string[] = [
 ];
 
 /** Per player: the opportunity (scored full TSDs), split at the 0-based opener window. */
-const TSD_DENOM = { pinglamb: { all: 8892, in_opener: 1715, mid_game: 7177 },
-                    yachi: { all: 8139, in_opener: 2024, mid_game: 6115 } };
+const TSD_DENOM = { pinglamb: { all: 9302, in_opener: 1789, mid_game: 7513 },
+                    yachi: { all: 8560, in_opener: 2113, mid_game: 6447 } };
 /** Per player: hits, their split, the mirrored ones, the follow-ups that fired. */
-const HITS = { pinglamb: { all: 35, in_opener: 0, mid_game: 35, mirrored: 21, garbage_in_window: 7 },
-               yachi: { all: 22, in_opener: 0, mid_game: 22, mirrored: 16, garbage_in_window: 5 } };
-const FOLLOWUP_FIRED = { pinglamb: 31, yachi: 15 };
+const HITS = { pinglamb: { all: 36, in_opener: 0, mid_game: 36, mirrored: 21, garbage_in_window: 7 },
+               yachi: { all: 24, in_opener: 0, mid_game: 24, mirrored: 17, garbage_in_window: 5 } };
+const FOLLOWUP_FIRED = { pinglamb: 32, yachi: 16 };
 /** The controls (the same window at other spins; the ablations; the orientation baseline). */
 const CONTROLS = {
   under: { TSS: { pinglamb: 3, yachi: 2 }, TST: { pinglamb: 0, yachi: 0 },
            mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
-  ablation: { no_must_empty: { pinglamb: 5384, yachi: 4758 }, no_roof: { pinglamb: 35, yachi: 22 },
-              t_overlap: { pinglamb: 51, yachi: 25 } },
-  orientation_baseline: { pinglamb: 76, yachi: 119 },
+  ablation: { no_must_empty: { pinglamb: 5631, yachi: 5017 }, no_roof: { pinglamb: 36, yachi: 24 },
+              t_overlap: { pinglamb: 52, yachi: 27 } },
+  orientation_baseline: { pinglamb: 78, yachi: 122 },
 };
 /** What discriminates, measured: full TSDs (not only hits) whose anchored T meets ONE part of the window —
  *  the two cleared rows, the overhang row above them, or the lower slot under them. The lower slot alone gives
  *  exactly the headline's hits; the cleared rows (entailed by the clear) and the overhang row (which a TSD slot
  *  nearly always has) admit almost every full TSD. The overhang still has work to do: it is what tells the two
  *  hands apart (the `noRoof` mutant makes a lock match both, and the matcher refuses it). */
-const PART_ONLY = { cleared: 16836, overhang: 16832, lower: 57 };
+const PART_ONLY = { cleared: 17662, overhang: 17658, lower: 60 };
 
 /** Measured byte-identical on this corpus, each for its reason; asserted to STAY identical. */
 const EQUIVALENT: Record<string, string> = {
@@ -183,7 +185,7 @@ test('quarantined: report_eligible false, no claim ids', () => {
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
   const n = checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT);
-  expect(n).toBe(24204);
+  expect(n).toBe(25352);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 
@@ -346,8 +348,8 @@ test('cross-check: the SDPC Spin round that reached the second C-Spin build, ove
 
 test('the follow-up row map is verified against the engine at every step it uses', () => {
   const c = art().check;
-  expect(c.rowmap_unverified).toBe(41);
-  expect(c.rowmap_steps).toBe(433439);
+  expect(c.rowmap_unverified).toBe(42);
+  expect(c.rowmap_steps).toBe(454468);
   expect(art().hits.every((h: any) => h.followup.reason !== 'rowmap_unverified')).toBe(true);
 });
 

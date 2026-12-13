@@ -168,6 +168,11 @@
     "session": "2026-12-12",
     "replays_md5": "e9c41b21a6e424e939af5b24a2daa6cd",
     "replay_facts_md5": "f9f23f5d9f63ddd1e6f7f99940a17bda"
+   },
+   {
+    "session": "2026-12-13",
+    "replays_md5": "54526f99847e4b2ef2cf5174d6520c16",
+    "replay_facts_md5": "00c1708b621d88418d19c1835f122691"
    }
   ],
   "transcription_md5": "83bec10683013e5b9924bd75402f7991",
@@ -204,7 +209,8 @@
   "2026-11-26",
   "2026-11-27",
   "2026-12-11",
-  "2026-12-12"
+  "2026-12-12",
+  "2026-12-13"
  ],
  "window_pieces": 21,
  "window_rule": "0-based lock index <= 21 is in_opener (emit-opener-facts.ts's convention; emit-attack-facts.ts counts from 1)",
@@ -212,24 +218,24 @@
  "denominators": {
   "pinglamb": {
    "TSD": {
-    "all": 8892,
-    "in_opener": 1715,
-    "mid_game": 7177
+    "all": 9302,
+    "in_opener": 1789,
+    "mid_game": 7513
    },
    "TSS": {
-    "all": 1007,
-    "in_opener": 150,
-    "mid_game": 857
+    "all": 1053,
+    "in_opener": 160,
+    "mid_game": 893
    },
    "TST": {
-    "all": 2333,
-    "in_opener": 2278,
-    "mid_game": 55
+    "all": 2424,
+    "in_opener": 2367,
+    "mid_game": 57
    },
    "mini_TSS": {
-    "all": 540,
+    "all": 568,
     "in_opener": 19,
-    "mid_game": 521
+    "mid_game": 549
    },
    "mini_TSD": {
     "all": 0,
@@ -238,28 +244,28 @@
    },
    "other_scored": 0,
    "recon_disagreed": 0,
-   "unscored_past_prefix": 1132
+   "unscored_past_prefix": 1188
   },
   "yachi": {
    "TSD": {
-    "all": 8139,
-    "in_opener": 2024,
-    "mid_game": 6115
+    "all": 8560,
+    "in_opener": 2113,
+    "mid_game": 6447
    },
    "TSS": {
-    "all": 1667,
-    "in_opener": 381,
-    "mid_game": 1286
+    "all": 1732,
+    "in_opener": 396,
+    "mid_game": 1336
    },
    "TST": {
-    "all": 1477,
-    "in_opener": 1396,
-    "mid_game": 81
+    "all": 1550,
+    "in_opener": 1464,
+    "mid_game": 86
    },
    "mini_TSS": {
-    "all": 149,
+    "all": 163,
     "in_opener": 19,
-    "mid_game": 130
+    "mid_game": 144
    },
    "mini_TSD": {
     "all": 0,
@@ -268,15 +274,15 @@
    },
    "other_scored": 0,
    "recon_disagreed": 0,
-   "unscored_past_prefix": 844
+   "unscored_past_prefix": 906
   }
  },
  "check": {
-  "tspin_clears_scored": 24204,
-  "reconstruction_agreed": 24204,
+  "tspin_clears_scored": 25352,
+  "reconstruction_agreed": 25352,
   "reconstruction_disagreed": 0,
-  "rowmap_steps": 433439,
-  "rowmap_unverified": 41,
+  "rowmap_steps": 454468,
+  "rowmap_unverified": 42,
   "by_session": {
    "2026-07-22": {
     "tspin_clears": 795,
@@ -525,6 +531,14 @@
      "pinglamb": 631,
      "yachi": 578
     }
+   },
+   "2026-12-13": {
+    "tspin_clears": 1148,
+    "reconstruction_disagreed": 0,
+    "players": {
+     "pinglamb": 575,
+     "yachi": 573
+    }
    }
   }
  },
@@ -532,47 +546,47 @@
   "kaidan": {
    "hits_by_player": {
     "pinglamb": {
-     "all": 103,
+     "all": 109,
      "in_opener": 1,
-     "mid_game": 102,
-     "mirrored": 60,
-     "garbage_in_window": 77
+     "mid_game": 108,
+     "mirrored": 63,
+     "garbage_in_window": 83
     },
     "yachi": {
-     "all": 182,
+     "all": 194,
      "in_opener": 7,
-     "mid_game": 175,
-     "mirrored": 94,
-     "garbage_in_window": 114
+     "mid_game": 187,
+     "mirrored": 98,
+     "garbage_in_window": 122
     }
    },
    "followup_by_player": {
     "pinglamb": {
-     "fired": 62,
+     "fired": 65,
      "not_fired": {
       "i_in_well_not_quad": 10,
       "past_verified": 1,
-      "round_ended": 3,
+      "round_ended": 4,
       "well_covered": 11,
-      "well_filled_not_i": 16
+      "well_filled_not_i": 18
      }
     },
     "yachi": {
-     "fired": 74,
+     "fired": 82,
      "not_fired": {
-      "i_in_well_not_quad": 11,
+      "i_in_well_not_quad": 12,
       "past_verified": 4,
       "round_ended": 5,
-      "well_covered": 39,
-      "well_filled_not_i": 49
+      "well_covered": 41,
+      "well_filled_not_i": 50
      }
     }
    },
    "controls": {
     "under": {
      "TSS": {
-      "pinglamb": 5,
-      "yachi": 12
+      "pinglamb": 7,
+      "yachi": 13
      },
      "TST": {
       "pinglamb": 0,
@@ -589,21 +603,21 @@
     },
     "ablation": {
      "no_must_empty": {
-      "pinglamb": 1630,
-      "yachi": 1334
+      "pinglamb": 1705,
+      "yachi": 1397
      },
      "no_roof": {
-      "pinglamb": 436,
-      "yachi": 413
+      "pinglamb": 453,
+      "yachi": 434
      },
      "t_overlap": {
-      "pinglamb": 426,
-      "yachi": 526
+      "pinglamb": 446,
+      "yachi": 559
      }
     },
     "orientation_baseline": {
-     "pinglamb": 76,
-     "yachi": 119
+     "pinglamb": 78,
+     "yachi": 122
     }
    }
   }
@@ -621,21 +635,21 @@
   ],
   "by_player": {
    "pinglamb": {
-    "qualified": 34,
+    "qualified": 35,
     "not_qualified": {
-     "fragment": 58,
-     "garbage_in_shape": 69,
-     "z_not_one_piece": 69
+     "fragment": 63,
+     "garbage_in_shape": 74,
+     "z_not_one_piece": 74
     }
    },
    "yachi": {
-    "qualified": 56,
+    "qualified": 60,
     "not_qualified": {
      "dpc": 1,
-     "fragment": 82,
-     "garbage_in_shape": 87,
+     "fragment": 90,
+     "garbage_in_shape": 95,
      "ownership_unverified": 2,
-     "z_not_one_piece": 124
+     "z_not_one_piece": 132
     }
    }
   }
@@ -926,7 +940,25 @@
    "2026-12-12 m9r10 yachi lock 88 (mirrored)",
    "2026-12-12 m9r12 yachi lock 166 (mirrored)",
    "2026-12-12 m10r4 yachi lock 23",
-   "2026-12-12 m10r5 pinglamb lock 82 (mirrored)"
+   "2026-12-12 m10r5 pinglamb lock 82 (mirrored)",
+   "2026-12-13 m1r3 pinglamb lock 89 (mirrored)",
+   "2026-12-13 m1r6 yachi lock 306 (mirrored)",
+   "2026-12-13 m1r9 yachi lock 38",
+   "2026-12-13 m2r10 yachi lock 31",
+   "2026-12-13 m3r10 yachi lock 107",
+   "2026-12-13 m4r7 pinglamb lock 64",
+   "2026-12-13 m4r8 yachi lock 66 (mirrored)",
+   "2026-12-13 m4r9 pinglamb lock 78 (mirrored)",
+   "2026-12-13 m4r10 yachi lock 136 (mirrored)",
+   "2026-12-13 m6r3 yachi lock 62",
+   "2026-12-13 m6r6 yachi lock 158",
+   "2026-12-13 m6r7 yachi lock 171",
+   "2026-12-13 m7r8 pinglamb lock 159 (mirrored)",
+   "2026-12-13 m7r12 pinglamb lock 237",
+   "2026-12-13 m8r3 yachi lock 57",
+   "2026-12-13 m8r10 yachi lock 140",
+   "2026-12-13 m9r6 pinglamb lock 60",
+   "2026-12-13 m9r6 yachi lock 62 (mirrored)"
   ],
   "payoff_not_fired": [
    "2026-07-22 m1r5 yachi lock 93 (well_covered at lock 101)",
@@ -1077,7 +1109,14 @@
    "2026-12-12 m8r5 yachi lock 58 (well_covered at lock 59)",
    "2026-12-12 m9r8 yachi lock 88 (well_covered at lock 91)",
    "2026-12-12 m9r10 yachi lock 88 (well_covered at lock 95)",
-   "2026-12-12 m10r4 yachi lock 23 (well_filled_not_i at lock 31)"
+   "2026-12-12 m10r4 yachi lock 23 (well_filled_not_i at lock 31)",
+   "2026-12-13 m1r9 yachi lock 38 (well_covered at lock 40)",
+   "2026-12-13 m4r9 pinglamb lock 78 (well_filled_not_i at lock 79)",
+   "2026-12-13 m4r10 yachi lock 136 (i_in_well_not_quad at lock 138)",
+   "2026-12-13 m6r6 yachi lock 158 (well_filled_not_i at lock 161)",
+   "2026-12-13 m7r12 pinglamb lock 237 (round_ended)",
+   "2026-12-13 m8r3 yachi lock 57 (well_covered at lock 65)",
+   "2026-12-13 m9r6 pinglamb lock 60 (well_filled_not_i at lock 61)"
   ],
   "garbage_in_window": [
    "2026-07-22 m1r5 yachi lock 93",
@@ -1270,7 +1309,21 @@
    "2026-12-12 m9r10 yachi lock 88",
    "2026-12-12 m9r12 yachi lock 166",
    "2026-12-12 m10r4 yachi lock 23",
-   "2026-12-12 m10r5 pinglamb lock 82"
+   "2026-12-12 m10r5 pinglamb lock 82",
+   "2026-12-13 m1r3 pinglamb lock 89",
+   "2026-12-13 m1r9 yachi lock 38",
+   "2026-12-13 m2r10 yachi lock 31",
+   "2026-12-13 m3r10 yachi lock 107",
+   "2026-12-13 m4r7 pinglamb lock 64",
+   "2026-12-13 m4r8 yachi lock 66",
+   "2026-12-13 m4r9 pinglamb lock 78",
+   "2026-12-13 m4r10 yachi lock 136",
+   "2026-12-13 m6r3 yachi lock 62",
+   "2026-12-13 m6r6 yachi lock 158",
+   "2026-12-13 m7r8 pinglamb lock 159",
+   "2026-12-13 m7r12 pinglamb lock 237",
+   "2026-12-13 m9r6 pinglamb lock 60",
+   "2026-12-13 m9r6 yachi lock 62"
   ],
   "kaidan_in_opener": [
    "2026-08-19 m6r5 yachi lock 13",
@@ -1415,7 +1468,15 @@
    "2026-12-12 m7r13 pinglamb lock 44 (2 deep)",
    "2026-12-12 m8r4 yachi lock 70 (3 deep)",
    "2026-12-12 m8r5 yachi lock 58 (3 deep)",
-   "2026-12-12 m10r4 yachi lock 23 (2 deep)"
+   "2026-12-12 m10r4 yachi lock 23 (2 deep)",
+   "2026-12-13 m1r6 yachi lock 306 (3 deep)",
+   "2026-12-13 m3r10 yachi lock 107 (2 deep)",
+   "2026-12-13 m4r9 pinglamb lock 78 (2 deep)",
+   "2026-12-13 m4r10 yachi lock 136 (2 deep)",
+   "2026-12-13 m7r12 pinglamb lock 237 (3 deep)",
+   "2026-12-13 m8r3 yachi lock 57 (3 deep)",
+   "2026-12-13 m9r6 pinglamb lock 60 (2 deep)",
+   "2026-12-13 m9r6 yachi lock 62 (2 deep)"
   ],
   "qualified_hits": [
    "2026-07-22 m3r1 yachi lock 41",
@@ -1507,7 +1568,12 @@
    "2026-12-12 m2r7 yachi lock 33",
    "2026-12-12 m3r3 yachi lock 36",
    "2026-12-12 m4r1 yachi lock 97",
-   "2026-12-12 m5r4 yachi lock 47"
+   "2026-12-12 m5r4 yachi lock 47",
+   "2026-12-13 m1r6 yachi lock 306",
+   "2026-12-13 m4r9 pinglamb lock 78",
+   "2026-12-13 m6r7 yachi lock 171",
+   "2026-12-13 m8r3 yachi lock 57",
+   "2026-12-13 m8r10 yachi lock 140"
   ],
   "not_qualified": [
    "2026-07-22 m1r5 yachi lock 93 (fragment, garbage_in_shape, z_not_one_piece)",
@@ -1704,7 +1770,20 @@
    "2026-12-12 m9r10 yachi lock 88 (fragment, garbage_in_shape, z_not_one_piece)",
    "2026-12-12 m9r12 yachi lock 166 (garbage_in_shape, z_not_one_piece)",
    "2026-12-12 m10r4 yachi lock 23 (fragment, z_not_one_piece)",
-   "2026-12-12 m10r5 pinglamb lock 82 (fragment, garbage_in_shape, z_not_one_piece)"
+   "2026-12-12 m10r5 pinglamb lock 82 (fragment, garbage_in_shape, z_not_one_piece)",
+   "2026-12-13 m1r3 pinglamb lock 89 (fragment, garbage_in_shape, z_not_one_piece)",
+   "2026-12-13 m1r9 yachi lock 38 (fragment, garbage_in_shape, z_not_one_piece)",
+   "2026-12-13 m2r10 yachi lock 31 (fragment, garbage_in_shape, z_not_one_piece)",
+   "2026-12-13 m3r10 yachi lock 107 (fragment, garbage_in_shape, z_not_one_piece)",
+   "2026-12-13 m4r7 pinglamb lock 64 (fragment, garbage_in_shape, z_not_one_piece)",
+   "2026-12-13 m4r8 yachi lock 66 (fragment, garbage_in_shape, z_not_one_piece)",
+   "2026-12-13 m4r10 yachi lock 136 (fragment, garbage_in_shape, z_not_one_piece)",
+   "2026-12-13 m6r3 yachi lock 62 (fragment, garbage_in_shape, z_not_one_piece)",
+   "2026-12-13 m6r6 yachi lock 158 (fragment, garbage_in_shape, z_not_one_piece)",
+   "2026-12-13 m7r8 pinglamb lock 159 (fragment, garbage_in_shape, z_not_one_piece)",
+   "2026-12-13 m7r12 pinglamb lock 237 (fragment, garbage_in_shape, z_not_one_piece)",
+   "2026-12-13 m9r6 pinglamb lock 60 (fragment, garbage_in_shape, z_not_one_piece)",
+   "2026-12-13 m9r6 yachi lock 62 (fragment, garbage_in_shape, z_not_one_piece)"
   ],
   "window_off_board": [
    "2026-07-22 m1r1 pinglamb lock 20",
@@ -4039,7 +4118,157 @@
    "2026-12-12 m10r7 pinglamb lock 120",
    "2026-12-12 m10r7 pinglamb lock 130",
    "2026-12-12 m10r11 pinglamb lock 138",
-   "2026-12-12 m10r12 yachi lock 48"
+   "2026-12-12 m10r12 yachi lock 48",
+   "2026-12-13 m1r1 yachi lock 48",
+   "2026-12-13 m1r2 yachi lock 71",
+   "2026-12-13 m1r2 pinglamb lock 80",
+   "2026-12-13 m1r2 pinglamb lock 129",
+   "2026-12-13 m1r3 yachi lock 86",
+   "2026-12-13 m1r3 pinglamb lock 101",
+   "2026-12-13 m1r4 pinglamb lock 67",
+   "2026-12-13 m1r4 pinglamb lock 97",
+   "2026-12-13 m1r6 pinglamb lock 153",
+   "2026-12-13 m1r6 yachi lock 187",
+   "2026-12-13 m1r7 pinglamb lock 120",
+   "2026-12-13 m1r7 yachi lock 25",
+   "2026-12-13 m1r9 pinglamb lock 47",
+   "2026-12-13 m1r10 pinglamb lock 32",
+   "2026-12-13 m1r10 pinglamb lock 50",
+   "2026-12-13 m1r12 yachi lock 68",
+   "2026-12-13 m2r2 pinglamb lock 101",
+   "2026-12-13 m2r3 yachi lock 33",
+   "2026-12-13 m2r3 yachi lock 105",
+   "2026-12-13 m2r6 yachi lock 32",
+   "2026-12-13 m2r8 yachi lock 27",
+   "2026-12-13 m2r8 yachi lock 50",
+   "2026-12-13 m2r8 yachi lock 63",
+   "2026-12-13 m2r8 yachi lock 77",
+   "2026-12-13 m2r10 pinglamb lock 33",
+   "2026-12-13 m2r10 pinglamb lock 69",
+   "2026-12-13 m2r10 pinglamb lock 78",
+   "2026-12-13 m3r1 yachi lock 25",
+   "2026-12-13 m3r3 yachi lock 12",
+   "2026-12-13 m3r3 yachi lock 21",
+   "2026-12-13 m3r3 yachi lock 27",
+   "2026-12-13 m3r4 pinglamb lock 24",
+   "2026-12-13 m3r4 pinglamb lock 35",
+   "2026-12-13 m3r5 pinglamb lock 34",
+   "2026-12-13 m3r6 pinglamb lock 39",
+   "2026-12-13 m3r7 yachi lock 12",
+   "2026-12-13 m3r10 pinglamb lock 85",
+   "2026-12-13 m3r10 pinglamb lock 103",
+   "2026-12-13 m3r10 pinglamb lock 111",
+   "2026-12-13 m3r10 pinglamb lock 286",
+   "2026-12-13 m3r10 pinglamb lock 294",
+   "2026-12-13 m3r10 pinglamb lock 342",
+   "2026-12-13 m3r10 pinglamb lock 368",
+   "2026-12-13 m3r10 yachi lock 271",
+   "2026-12-13 m4r2 pinglamb lock 27",
+   "2026-12-13 m4r3 pinglamb lock 42",
+   "2026-12-13 m4r4 yachi lock 120",
+   "2026-12-13 m4r4 yachi lock 130",
+   "2026-12-13 m4r4 pinglamb lock 94",
+   "2026-12-13 m4r5 pinglamb lock 80",
+   "2026-12-13 m4r5 pinglamb lock 96",
+   "2026-12-13 m4r6 yachi lock 41",
+   "2026-12-13 m4r6 pinglamb lock 88",
+   "2026-12-13 m4r7 pinglamb lock 92",
+   "2026-12-13 m4r7 yachi lock 72",
+   "2026-12-13 m4r8 yachi lock 35",
+   "2026-12-13 m4r8 yachi lock 106",
+   "2026-12-13 m4r9 pinglamb lock 30",
+   "2026-12-13 m4r9 pinglamb lock 63",
+   "2026-12-13 m4r9 yachi lock 149",
+   "2026-12-13 m4r10 pinglamb lock 131",
+   "2026-12-13 m4r10 pinglamb lock 143",
+   "2026-12-13 m4r10 pinglamb lock 175",
+   "2026-12-13 m4r10 pinglamb lock 189",
+   "2026-12-13 m4r10 pinglamb lock 201",
+   "2026-12-13 m4r10 pinglamb lock 242",
+   "2026-12-13 m4r10 yachi lock 40",
+   "2026-12-13 m4r10 yachi lock 151",
+   "2026-12-13 m5r1 yachi lock 24",
+   "2026-12-13 m5r2 pinglamb lock 33",
+   "2026-12-13 m5r3 yachi lock 183",
+   "2026-12-13 m5r3 yachi lock 198",
+   "2026-12-13 m5r3 pinglamb lock 41",
+   "2026-12-13 m5r3 pinglamb lock 69",
+   "2026-12-13 m5r3 pinglamb lock 181",
+   "2026-12-13 m5r4 yachi lock 68",
+   "2026-12-13 m5r4 yachi lock 139",
+   "2026-12-13 m5r4 yachi lock 146",
+   "2026-12-13 m5r5 pinglamb lock 87",
+   "2026-12-13 m5r6 pinglamb lock 40",
+   "2026-12-13 m5r6 pinglamb lock 100",
+   "2026-12-13 m5r6 pinglamb lock 130",
+   "2026-12-13 m5r6 pinglamb lock 137",
+   "2026-12-13 m5r6 pinglamb lock 179",
+   "2026-12-13 m5r6 pinglamb lock 226",
+   "2026-12-13 m5r6 pinglamb lock 271",
+   "2026-12-13 m5r6 yachi lock 13",
+   "2026-12-13 m5r6 yachi lock 147",
+   "2026-12-13 m5r6 yachi lock 167",
+   "2026-12-13 m5r9 yachi lock 30",
+   "2026-12-13 m6r2 pinglamb lock 49",
+   "2026-12-13 m6r2 yachi lock 40",
+   "2026-12-13 m6r3 yachi lock 80",
+   "2026-12-13 m6r3 yachi lock 146",
+   "2026-12-13 m6r3 yachi lock 155",
+   "2026-12-13 m6r3 yachi lock 172",
+   "2026-12-13 m6r3 pinglamb lock 62",
+   "2026-12-13 m6r4 pinglamb lock 98",
+   "2026-12-13 m6r4 pinglamb lock 131",
+   "2026-12-13 m6r4 pinglamb lock 142",
+   "2026-12-13 m6r5 yachi lock 123",
+   "2026-12-13 m6r5 pinglamb lock 57",
+   "2026-12-13 m6r5 pinglamb lock 84",
+   "2026-12-13 m6r6 pinglamb lock 26",
+   "2026-12-13 m6r6 pinglamb lock 32",
+   "2026-12-13 m6r7 yachi lock 141",
+   "2026-12-13 m6r7 pinglamb lock 103",
+   "2026-12-13 m7r1 pinglamb lock 61",
+   "2026-12-13 m7r2 yachi lock 12",
+   "2026-12-13 m7r2 yachi lock 22",
+   "2026-12-13 m7r2 yachi lock 90",
+   "2026-12-13 m7r2 pinglamb lock 13",
+   "2026-12-13 m7r2 pinglamb lock 33",
+   "2026-12-13 m7r6 yachi lock 28",
+   "2026-12-13 m7r8 yachi lock 12",
+   "2026-12-13 m7r8 yachi lock 29",
+   "2026-12-13 m7r8 yachi lock 99",
+   "2026-12-13 m7r8 yachi lock 217",
+   "2026-12-13 m7r8 pinglamb lock 46",
+   "2026-12-13 m7r11 pinglamb lock 120",
+   "2026-12-13 m7r11 pinglamb lock 132",
+   "2026-12-13 m7r11 pinglamb lock 172",
+   "2026-12-13 m7r11 yachi lock 158",
+   "2026-12-13 m7r12 pinglamb lock 43",
+   "2026-12-13 m7r12 pinglamb lock 152",
+   "2026-12-13 m7r13 yachi lock 52",
+   "2026-12-13 m8r1 pinglamb lock 57",
+   "2026-12-13 m8r1 pinglamb lock 72",
+   "2026-12-13 m8r3 yachi lock 9",
+   "2026-12-13 m8r4 yachi lock 47",
+   "2026-12-13 m8r4 yachi lock 54",
+   "2026-12-13 m8r6 pinglamb lock 61",
+   "2026-12-13 m8r6 pinglamb lock 67",
+   "2026-12-13 m8r8 yachi lock 59",
+   "2026-12-13 m8r8 pinglamb lock 43",
+   "2026-12-13 m8r10 yachi lock 95",
+   "2026-12-13 m8r10 pinglamb lock 207",
+   "2026-12-13 m9r1 pinglamb lock 33",
+   "2026-12-13 m9r3 pinglamb lock 32",
+   "2026-12-13 m9r5 yachi lock 12",
+   "2026-12-13 m9r6 yachi lock 77",
+   "2026-12-13 m9r7 yachi lock 25",
+   "2026-12-13 m9r7 yachi lock 68",
+   "2026-12-13 m9r7 pinglamb lock 116",
+   "2026-12-13 m9r8 pinglamb lock 30",
+   "2026-12-13 m9r11 pinglamb lock 145",
+   "2026-12-13 m9r11 yachi lock 139",
+   "2026-12-13 m9r13 yachi lock 46",
+   "2026-12-13 m9r13 pinglamb lock 24",
+   "2026-12-13 m9r13 pinglamb lock 49"
   ],
   "recon_dropped_tsd": []
  },
@@ -4328,6 +4557,24 @@
   {"session":"2026-12-12","file":"replay-2026-12-12-09.ttrm","round_index0":9,"match":9,"round":10,"player":"yachi","variant":"kaidan","lock":88,"in_opener":false,"mirrored":true,"garbage_in_window":true,"window_letters":["...ZI","S...I","SS.ZI",".GGGG",".GGGG"],"verified_to":273,"followup":{"lock":95,"fired":false,"reason":"well_covered"},"well_depth":5,"qualifies":false,"not_qualified":["fragment","garbage_in_shape","z_not_one_piece"]},
   {"session":"2026-12-12","file":"replay-2026-12-12-09.ttrm","round_index0":11,"match":9,"round":12,"player":"yachi","variant":"kaidan","lock":166,"in_opener":false,"mirrored":true,"garbage_in_window":true,"window_letters":["...SS","Z...S","ZZ.OO",".GGGG",".GGGG"],"verified_to":167,"followup":{"lock":167,"fired":true,"reason":null},"well_depth":5,"qualifies":false,"not_qualified":["garbage_in_shape","z_not_one_piece"]},
   {"session":"2026-12-12","file":"replay-2026-12-12-10.ttrm","round_index0":3,"match":10,"round":4,"player":"yachi","variant":"kaidan","lock":23,"in_opener":false,"mirrored":false,"garbage_in_window":true,"window_letters":["LS...","L...S","II.SS","OOOO.","GGGG."],"verified_to":87,"followup":{"lock":31,"fired":false,"reason":"well_filled_not_i"},"well_depth":2,"qualifies":false,"not_qualified":["fragment","z_not_one_piece"]},
-  {"session":"2026-12-12","file":"replay-2026-12-12-10.ttrm","round_index0":4,"match":10,"round":5,"player":"pinglamb","variant":"kaidan","lock":82,"in_opener":false,"mirrored":true,"garbage_in_window":true,"window_letters":["...ZZ","T...Z","GG.GG",".GGGG",".GGGG"],"verified_to":119,"followup":{"lock":86,"fired":true,"reason":null},"well_depth":5,"qualifies":false,"not_qualified":["fragment","garbage_in_shape","z_not_one_piece"]}
+  {"session":"2026-12-12","file":"replay-2026-12-12-10.ttrm","round_index0":4,"match":10,"round":5,"player":"pinglamb","variant":"kaidan","lock":82,"in_opener":false,"mirrored":true,"garbage_in_window":true,"window_letters":["...ZZ","T...Z","GG.GG",".GGGG",".GGGG"],"verified_to":119,"followup":{"lock":86,"fired":true,"reason":null},"well_depth":5,"qualifies":false,"not_qualified":["fragment","garbage_in_shape","z_not_one_piece"]},
+  {"session":"2026-12-13","file":"replay-2026-12-13-01.ttrm","round_index0":2,"match":1,"round":3,"player":"pinglamb","variant":"kaidan","lock":89,"in_opener":false,"mirrored":true,"garbage_in_window":true,"window_letters":["...JJ","L...S","OO.SS",".GGGG",".GGGG"],"verified_to":104,"followup":{"lock":95,"fired":true,"reason":null},"well_depth":5,"qualifies":false,"not_qualified":["fragment","garbage_in_shape","z_not_one_piece"]},
+  {"session":"2026-12-13","file":"replay-2026-12-13-01.ttrm","round_index0":5,"match":1,"round":6,"player":"yachi","variant":"kaidan","lock":306,"in_opener":false,"mirrored":true,"garbage_in_window":false,"window_letters":["...SS","S...S","SS.TI",".SZTT",".ZZTL"],"verified_to":338,"followup":{"lock":313,"fired":true,"reason":null},"well_depth":3,"qualifies":true,"not_qualified":[]},
+  {"session":"2026-12-13","file":"replay-2026-12-13-01.ttrm","round_index0":8,"match":1,"round":9,"player":"yachi","variant":"kaidan","lock":38,"in_opener":false,"mirrored":false,"garbage_in_window":true,"window_letters":["LS...","L...Z","LL.ZZ","GGGG.","GGGG."],"verified_to":137,"followup":{"lock":40,"fired":false,"reason":"well_covered"},"well_depth":5,"qualifies":false,"not_qualified":["fragment","garbage_in_shape","z_not_one_piece"]},
+  {"session":"2026-12-13","file":"replay-2026-12-13-02.ttrm","round_index0":9,"match":2,"round":10,"player":"yachi","variant":"kaidan","lock":31,"in_opener":false,"mirrored":false,"garbage_in_window":true,"window_letters":["SS...","S...O","LJ.ZO","GGGG.","GGGG."],"verified_to":101,"followup":{"lock":32,"fired":true,"reason":null},"well_depth":5,"qualifies":false,"not_qualified":["fragment","garbage_in_shape","z_not_one_piece"]},
+  {"session":"2026-12-13","file":"replay-2026-12-13-03.ttrm","round_index0":9,"match":3,"round":10,"player":"yachi","variant":"kaidan","lock":107,"in_opener":false,"mirrored":false,"garbage_in_window":true,"window_letters":["JJ...","S...J","SS.SL","GGGG.","GGGG."],"verified_to":348,"followup":{"lock":113,"fired":true,"reason":null},"well_depth":2,"qualifies":false,"not_qualified":["fragment","garbage_in_shape","z_not_one_piece"]},
+  {"session":"2026-12-13","file":"replay-2026-12-13-04.ttrm","round_index0":6,"match":4,"round":7,"player":"pinglamb","variant":"kaidan","lock":64,"in_opener":false,"mirrored":false,"garbage_in_window":true,"window_letters":["LL...","S...Z","SL.ZZ","GGGG.","GGGG."],"verified_to":97,"followup":{"lock":67,"fired":true,"reason":null},"well_depth":5,"qualifies":false,"not_qualified":["fragment","garbage_in_shape","z_not_one_piece"]},
+  {"session":"2026-12-13","file":"replay-2026-12-13-04.ttrm","round_index0":7,"match":4,"round":8,"player":"yachi","variant":"kaidan","lock":66,"in_opener":false,"mirrored":true,"garbage_in_window":true,"window_letters":["...JJ","O...Z","OZ.ZZ",".GGGG",".GGGG"],"verified_to":129,"followup":{"lock":67,"fired":true,"reason":null},"well_depth":5,"qualifies":false,"not_qualified":["fragment","garbage_in_shape","z_not_one_piece"]},
+  {"session":"2026-12-13","file":"replay-2026-12-13-04.ttrm","round_index0":8,"match":4,"round":9,"player":"pinglamb","variant":"kaidan","lock":78,"in_opener":false,"mirrored":true,"garbage_in_window":true,"window_letters":["...SS","S...S","SS.TZ",".SZTT",".GGGG"],"verified_to":225,"followup":{"lock":79,"fired":false,"reason":"well_filled_not_i"},"well_depth":2,"qualifies":true,"not_qualified":[]},
+  {"session":"2026-12-13","file":"replay-2026-12-13-04.ttrm","round_index0":9,"match":4,"round":10,"player":"yachi","variant":"kaidan","lock":136,"in_opener":false,"mirrored":true,"garbage_in_window":true,"window_letters":["...ZZ","T...Z","TT.LO",".GGGG",".GGGG"],"verified_to":237,"followup":{"lock":138,"fired":false,"reason":"i_in_well_not_quad"},"well_depth":2,"qualifies":false,"not_qualified":["fragment","garbage_in_shape","z_not_one_piece"]},
+  {"session":"2026-12-13","file":"replay-2026-12-13-06.ttrm","round_index0":2,"match":6,"round":3,"player":"yachi","variant":"kaidan","lock":62,"in_opener":false,"mirrored":false,"garbage_in_window":true,"window_letters":["JJ...","T...L","TT.ZZ","GGGG.","GGGG."],"verified_to":182,"followup":{"lock":63,"fired":true,"reason":null},"well_depth":6,"qualifies":false,"not_qualified":["fragment","garbage_in_shape","z_not_one_piece"]},
+  {"session":"2026-12-13","file":"replay-2026-12-13-06.ttrm","round_index0":5,"match":6,"round":6,"player":"yachi","variant":"kaidan","lock":158,"in_opener":false,"mirrored":false,"garbage_in_window":true,"window_letters":["ZZ...","Z...T","GG.GG","GGGG.","GGGG."],"verified_to":190,"followup":{"lock":161,"fired":false,"reason":"well_filled_not_i"},"well_depth":5,"qualifies":false,"not_qualified":["fragment","garbage_in_shape","z_not_one_piece"]},
+  {"session":"2026-12-13","file":"replay-2026-12-13-06.ttrm","round_index0":6,"match":6,"round":7,"player":"yachi","variant":"kaidan","lock":171,"in_opener":false,"mirrored":false,"garbage_in_window":false,"window_letters":["LL...","Z...Z","ZT.ZZ","ZTTZ.","ZTLS."],"verified_to":177,"followup":{"lock":173,"fired":true,"reason":null},"well_depth":7,"qualifies":true,"not_qualified":[]},
+  {"session":"2026-12-13","file":"replay-2026-12-13-07.ttrm","round_index0":7,"match":7,"round":8,"player":"pinglamb","variant":"kaidan","lock":159,"in_opener":false,"mirrored":true,"garbage_in_window":true,"window_letters":["...SS","Z...S","ZT.ZJ",".GGGG",".GGGG"],"verified_to":209,"followup":{"lock":160,"fired":true,"reason":null},"well_depth":6,"qualifies":false,"not_qualified":["fragment","garbage_in_shape","z_not_one_piece"]},
+  {"session":"2026-12-13","file":"replay-2026-12-13-07.ttrm","round_index0":11,"match":7,"round":12,"player":"pinglamb","variant":"kaidan","lock":237,"in_opener":false,"mirrored":false,"garbage_in_window":true,"window_letters":["LS...","L...Z","LL.ZZ","GGGG.","GGGG."],"verified_to":237,"followup":{"lock":null,"fired":false,"reason":"round_ended"},"well_depth":3,"qualifies":false,"not_qualified":["fragment","garbage_in_shape","z_not_one_piece"]},
+  {"session":"2026-12-13","file":"replay-2026-12-13-08.ttrm","round_index0":2,"match":8,"round":3,"player":"yachi","variant":"kaidan","lock":57,"in_opener":false,"mirrored":false,"garbage_in_window":false,"window_letters":["OO...","S...Z","ST.ZZ","STTZ.","STOO."],"verified_to":78,"followup":{"lock":65,"fired":false,"reason":"well_covered"},"well_depth":3,"qualifies":true,"not_qualified":[]},
+  {"session":"2026-12-13","file":"replay-2026-12-13-08.ttrm","round_index0":9,"match":8,"round":10,"player":"yachi","variant":"kaidan","lock":140,"in_opener":false,"mirrored":false,"garbage_in_window":false,"window_letters":["OO...","L...Z","LT.ZZ","TTTZ.","ZJJJ."],"verified_to":221,"followup":{"lock":144,"fired":true,"reason":null},"well_depth":5,"qualifies":true,"not_qualified":[]},
+  {"session":"2026-12-13","file":"replay-2026-12-13-09.ttrm","round_index0":5,"match":9,"round":6,"player":"pinglamb","variant":"kaidan","lock":60,"in_opener":false,"mirrored":false,"garbage_in_window":true,"window_letters":["ZZ...","Z...T","GG.GG","GGGG.","GGGG."],"verified_to":65,"followup":{"lock":61,"fired":false,"reason":"well_filled_not_i"},"well_depth":2,"qualifies":false,"not_qualified":["fragment","garbage_in_shape","z_not_one_piece"]},
+  {"session":"2026-12-13","file":"replay-2026-12-13-09.ttrm","round_index0":5,"match":9,"round":6,"player":"yachi","variant":"kaidan","lock":62,"in_opener":false,"mirrored":true,"garbage_in_window":true,"window_letters":["...SS","O...S","OS.LL",".GGGG",".GGGG"],"verified_to":87,"followup":{"lock":74,"fired":true,"reason":null},"well_depth":2,"qualifies":false,"not_qualified":["fragment","garbage_in_shape","z_not_one_piece"]}
  ]
 }

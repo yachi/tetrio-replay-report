@@ -26,7 +26,7 @@ const SESSIONS = assertCorpusIsEverySessionOnDisk(ROOT,
   ['2026-07-22', '2026-07-24', '2026-07-28', '2026-08-01', '2026-08-09', '2026-08-14',
    '2026-08-19', '2026-08-25', '2026-09-03', '2026-09-10', '2026-09-11', '2026-09-17',
    '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22',
-   '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11', '2026-12-12']);
+   '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11', '2026-12-12', '2026-12-13']);
 
 /** Bag 1 matched the 6-lock field, the lock-7 piece was NOT the (mirror-aware) bag-1 Z: a hold. */
 const Z_HOLD_BAG1 = [
@@ -77,6 +77,7 @@ const TST_DONATE_CASES = [
   '2026-12-12 m3r2 pinglamb',
   '2026-12-12 m7r13 pinglamb',
   '2026-12-12 m9r7 pinglamb',
+  '2026-12-13 m1r8 pinglamb',
 ];
 /** 8-line PCs that are not on the page, named with the node they stop under. */
 const PC_OFF_PAGE = [
@@ -96,6 +97,8 @@ const PC_OFF_PAGE = [
   '2026-12-11 m4r11 pinglamb under 2.ideal.other',
   '2026-12-11 m4r12 pinglamb under 2.ideal.other',
   '2026-12-12 m6r12 yachi under bag1.z_right.other',
+  '2026-12-13 m2r8 pinglamb under 2.ideal.other',
+  '2026-12-13 m9r13 yachi under 2.ideal.other',
 ];
 /** A PC that matches patterns of two branches by colour; its own bag-2 branch decides. */
 const MULTI_COLOUR_RESOLVED_BY_BRANCH = ['2026-09-17 m4r2 pinglamb'];
@@ -127,9 +130,9 @@ const PC_GARBAGE_IN_WINDOW: string[] = [];
 // 2.normal_OS (all under its own) and 1 to 2.normal_SO (under its own), three entries to
 // TST_DONATE_CASES (m2r1, m2r2, m2r5) and one to PC_OFF_PAGE (m1r3).
 const CONDITIONS = {
-  '2.ideal': { '2.ideal': 692, '2.normal_OS': 87, '2.normal_SO': 30 },
-  '2.normal_OS': { '2.ideal': 1, '2.normal_OS': 243, '2.normal_SO': 46 },
-  '2.normal_SO': { '2.ideal': 16, '2.normal_OS': 1, '2.normal_SO': 71 },
+  '2.ideal': { '2.ideal': 732, '2.normal_OS': 94, '2.normal_SO': 33 },
+  '2.normal_OS': { '2.ideal': 1, '2.normal_OS': 254, '2.normal_SO': 48 },
+  '2.normal_SO': { '2.ideal': 19, '2.normal_OS': 1, '2.normal_SO': 75 },
   '2.i_early': { '2.normal_OS': 1 },
 };
 

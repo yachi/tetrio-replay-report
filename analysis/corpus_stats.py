@@ -150,16 +150,21 @@ and both are established rather than hypothetical:
    -0.163 → -0.166, attack/duration -0.169 → -0.171, the cleared-per-received ratio
    +0.255 → +0.256 and 食/intensity +0.114 → +0.112 — and left the headline (+0.136) where it
    was. It is 117 rounds.
+   2026-12-13 took it to thirty-two and 2361 rounds and moved all seven a TWENTY-SIXTH time —
+   the headline +0.136 → +0.138, raw 清走 +0.139 → +0.140, the duration control
+   +0.026 → +0.018, apm/duration -0.166 → -0.168, attack/duration -0.171 → -0.170, the
+   cleared-per-received ratio +0.256 → +0.252 and 食/intensity +0.112 → +0.109. It is 97
+   rounds.
    Seventeen increments; the headline's run of five inward moves (10-12, 10-20, 10-22, 10-29,
    11-01) ended in a step too small to print and 11-17 turns it outward, and the sign and ordering unmoved
    throughout: that is what a corpus statistic over a growing corpus looks like, and it is the
    reason none of these digits is a finding. That is the other half of the
-   same lesson, now twenty-five times over:
+   same lesson, now twenty-six times over:
    invariance to a re-source is not invariance to data, which is why the guard downstream
-   re-derives rather than counting sessions. As of the current corpus they read **+0.136**
-   (cleared_pp/intensity), **+0.139** (cleared/intensity), **+0.026** (cleared_pp/duration),
-   **-0.166** (apm/duration), **-0.171** (attack/duration), **+0.256**
-   (cleared_per_received/intensity) and **+0.112** (received/intensity). Nothing else in this
+   re-derives rather than counting sessions. As of the current corpus they read **+0.138**
+   (cleared_pp/intensity), **+0.140** (cleared/intensity), **+0.018** (cleared_pp/duration),
+   **-0.168** (apm/duration), **-0.170** (attack/duration), **+0.252**
+   (cleared_per_received/intensity) and **+0.109** (received/intensity). Nothing else in this
    repo needs them typed out again, and they are typed out here only because
    `pipeline/check_intense_corpus.DOCSTRING_OWES` names this file — a module that derives a
    figure and then quotes a DIFFERENT one is the state that gate exists to make impossible.

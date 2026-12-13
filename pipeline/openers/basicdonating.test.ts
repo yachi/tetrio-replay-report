@@ -35,31 +35,31 @@ const ROOT = `${import.meta.dir}/../../sessions`;
 const SESSIONS = assertCorpusIsEverySessionOnDisk(ROOT,
   ['2026-07-22', '2026-07-24', '2026-07-28', '2026-08-01', '2026-08-09', '2026-08-14',
    '2026-08-19', '2026-08-25', '2026-09-03', '2026-09-10', '2026-09-11', '2026-09-17',
-   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11', '2026-12-12']);
+   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11', '2026-12-12', '2026-12-13']);
 const ART_PATH = `${import.meta.dir}/../../analysis/basicdonating-facts.json`;
 const TR = JSON.parse(readFileSync(BASICDONATING.transcriptionPath, 'utf8'));
 const USERS = ['pinglamb', 'yachi'] as const;
 const H = 40, W = 10;
 
 /** Per player: the opportunities (scored full TSDs), split at the 0-based opener window. */
-const DENOM: Record<string, any> = {"pinglamb":{"all":8892,"in_opener":1715,"mid_game":7177},"yachi":{"all":8139,"in_opener":2024,"mid_game":6115}};
+const DENOM: Record<string, any> = {"pinglamb":{"all":9302,"in_opener":1789,"mid_game":7513},"yachi":{"all":8560,"in_opener":2113,"mid_game":6447}};
 /** The same for the TSS variant (scored full TSSs). */
-const DENOM_TSS: Record<string, any> = {"pinglamb":{"all":1007,"in_opener":150,"mid_game":857},"yachi":{"all":1667,"in_opener":381,"mid_game":1286}};
-const HITS: Record<string, any> = {"rule":{"pinglamb":{"all":573,"in_opener":193,"mid_game":380,"mirrored":0,"garbage_in_window":167},"yachi":{"all":536,"in_opener":63,"mid_game":473,"mirrored":0,"garbage_in_window":210}},"rule_tss":{"pinglamb":{"all":45,"in_opener":9,"mid_game":36,"mirrored":0,"garbage_in_window":12},"yachi":{"all":201,"in_opener":119,"mid_game":82,"mirrored":0,"garbage_in_window":34}}};
+const DENOM_TSS: Record<string, any> = {"pinglamb":{"all":1053,"in_opener":160,"mid_game":893},"yachi":{"all":1732,"in_opener":396,"mid_game":1336}};
+const HITS: Record<string, any> = {"rule":{"pinglamb":{"all":595,"in_opener":204,"mid_game":391,"mirrored":0,"garbage_in_window":173},"yachi":{"all":567,"in_opener":67,"mid_game":500,"mirrored":0,"garbage_in_window":224}},"rule_tss":{"pinglamb":{"all":45,"in_opener":9,"mid_game":36,"mirrored":0,"garbage_in_window":12},"yachi":{"all":208,"in_opener":123,"mid_game":85,"mirrored":0,"garbage_in_window":35}}};
 /** The payoff (stored under `followup_by_player`, the shared artefact key). */
-const PAYOFF: Record<string, any> = {"rule":{"pinglamb":{"fired":50,"not_fired":{"i_in_well_not_quad":28,"past_verified":16,"round_ended":12,"well_covered":36,"well_filled_not_i":431}},"yachi":{"fired":94,"not_fired":{"i_in_well_not_quad":39,"past_verified":18,"round_ended":17,"well_covered":64,"well_filled_not_i":304}}},"rule_tss":{"pinglamb":{"fired":3,"not_fired":{"i_in_well_not_quad":3,"well_covered":10,"well_filled_not_i":29}},"yachi":{"fired":34,"not_fired":{"i_in_well_not_quad":16,"past_verified":10,"well_covered":16,"well_filled_not_i":125}}}};
+const PAYOFF: Record<string, any> = {"rule":{"pinglamb":{"fired":52,"not_fired":{"i_in_well_not_quad":30,"past_verified":16,"round_ended":13,"well_covered":36,"well_filled_not_i":448}},"yachi":{"fired":101,"not_fired":{"i_in_well_not_quad":41,"past_verified":19,"round_ended":19,"well_covered":70,"well_filled_not_i":317}}},"rule_tss":{"pinglamb":{"fired":3,"not_fired":{"i_in_well_not_quad":3,"well_covered":10,"well_filled_not_i":29}},"yachi":{"fired":36,"not_fired":{"i_in_well_not_quad":17,"past_verified":10,"well_covered":17,"well_filled_not_i":128}}}};
 /** The same rule at the other scored spins, and with each clause dropped at the opportunity. */
-const CONTROLS: Record<string, any> = {"rule":{"under":{"TSS":{"pinglamb":45,"yachi":201},"TST":{"pinglamb":2275,"yachi":1306},"mini_TSS":{"pinglamb":10,"yachi":4},"mini_TSD":{"pinglamb":0,"yachi":0}},"ablation":{"allow_t_nub":{"pinglamb":573,"yachi":536},"allow_fragment":{"pinglamb":641,"yachi":611},"no_reopen":{"pinglamb":653,"yachi":732},"allow_late_hole":{"pinglamb":717,"yachi":689}},"orientation_baseline":{"pinglamb":76,"yachi":119}},"rule_tss":{"under":{"TSD":{"pinglamb":573,"yachi":536},"TST":{"pinglamb":2275,"yachi":1306},"mini_TSS":{"pinglamb":10,"yachi":4},"mini_TSD":{"pinglamb":0,"yachi":0}},"ablation":{"allow_t_nub":{"pinglamb":45,"yachi":201},"allow_fragment":{"pinglamb":70,"yachi":271},"no_reopen":{"pinglamb":84,"yachi":267},"allow_late_hole":{"pinglamb":74,"yachi":255}},"orientation_baseline":{"pinglamb":230,"yachi":674}}};
-const QUALIFY: Record<string, any> = {"pinglamb":{"qualified":247,"not_qualified":{"opener_route":222,"opener_spin":4,"other_page":163}},"yachi":{"qualified":319,"not_qualified":{"opener_route":46,"opener_spin":104,"other_page":387}}};
+const CONTROLS: Record<string, any> = {"rule":{"under":{"TSS":{"pinglamb":45,"yachi":208},"TST":{"pinglamb":2364,"yachi":1372},"mini_TSS":{"pinglamb":10,"yachi":4},"mini_TSD":{"pinglamb":0,"yachi":0}},"ablation":{"allow_t_nub":{"pinglamb":595,"yachi":567},"allow_fragment":{"pinglamb":668,"yachi":643},"no_reopen":{"pinglamb":677,"yachi":770},"allow_late_hole":{"pinglamb":747,"yachi":726}},"orientation_baseline":{"pinglamb":78,"yachi":122}},"rule_tss":{"under":{"TSD":{"pinglamb":595,"yachi":567},"TST":{"pinglamb":2364,"yachi":1372},"mini_TSS":{"pinglamb":10,"yachi":4},"mini_TSD":{"pinglamb":0,"yachi":0}},"ablation":{"allow_t_nub":{"pinglamb":45,"yachi":208},"allow_fragment":{"pinglamb":71,"yachi":279},"no_reopen":{"pinglamb":85,"yachi":277},"allow_late_hole":{"pinglamb":75,"yachi":265}},"orientation_baseline":{"pinglamb":240,"yachi":703}}};
+const QUALIFY: Record<string, any> = {"pinglamb":{"qualified":254,"not_qualified":{"opener_route":234,"opener_spin":4,"other_page":167}},"yachi":{"qualified":339,"not_qualified":{"opener_route":47,"opener_spin":108,"other_page":405}}};
 /** Qualifying hits per session (the list itself is `lists.qualified_hits`, held to `hits` below). */
-const QUALIFIED_BY_SESSION: Record<string, number> = {'2026-07-22': 14, '2026-07-24': 15, '2026-07-28': 14, '2026-08-01': 25, '2026-08-09': 18, '2026-08-14': 23, '2026-08-19': 25, '2026-08-25': 21, '2026-09-03': 9, '2026-09-10': 17, '2026-09-11': 10, '2026-09-17': 12, '2026-09-18': 30, '2026-09-19': 51, '2026-10-03': 42, '2026-10-09': 34, '2026-10-12': 13, '2026-10-20': 8, '2026-10-22': 4, '2026-10-29': 16, '2026-11-01': 26, '2026-11-05': 13, '2026-11-17': 7, '2026-11-19': 7, '2026-11-23': 17, '2026-11-24': 18, '2026-11-25': 14, '2026-11-26': 16, '2026-11-27': 11, '2026-12-11': 14, '2026-12-12': 22,};
+const QUALIFIED_BY_SESSION: Record<string, number> = {'2026-07-22': 14, '2026-07-24': 15, '2026-07-28': 14, '2026-08-01': 25, '2026-08-09': 18, '2026-08-14': 23, '2026-08-19': 25, '2026-08-25': 21, '2026-09-03': 9, '2026-09-10': 17, '2026-09-11': 10, '2026-09-17': 12, '2026-09-18': 30, '2026-09-19': 51, '2026-10-03': 42, '2026-10-09': 34, '2026-10-12': 13, '2026-10-20': 8, '2026-10-22': 4, '2026-10-29': 16, '2026-11-01': 26, '2026-11-05': 13, '2026-11-17': 7, '2026-11-19': 7, '2026-11-23': 17, '2026-11-24': 18, '2026-11-25': 14, '2026-11-26': 16, '2026-11-27': 11, '2026-12-11': 14, '2026-12-12': 22, '2026-12-13': 27,};
 /** How many donating columns a hit has, and how each column's covering pieces sit (inside the cleared rows or not). */
-const COLUMNS = { per_hit: {1: 1005, 2: 235, 3: 115 }, cover: { cleared: 654, kept: 1166 } };
+const COLUMNS = { per_hit: {1: 1055, 2: 241, 3: 119 }, cover: { cleared: 682, kept: 1212 } };
 /** Per other technique artefact: [its T's that are a donation here, its T's]. None is contained whole: a page's
  *  window does not read the ownership of its covering cells, and many of its hits cover with garbage or a fragment. */
 const COMMON: Record<string, [number, number]> = {
-  stsd: [0, 114], stmbcave: [179, 184], imperialcross: [9, 14], doubledagger: [51, 57], btcannon: [0, 0],
-  cutcopy: [1, 3], shachikutrain: [75, 169], parapet: [23, 411], kaidan: [124, 285], dtcannon: [0, 38], hamburger: [123, 272],
+  stsd: [0, 118], stmbcave: [186, 191], imperialcross: [10, 15], doubledagger: [53, 60], btcannon: [0, 0],
+  cutcopy: [1, 3], shachikutrain: [78, 181], parapet: [23, 429], kaidan: [129, 303], dtcannon: [0, 38], hamburger: [127, 278],
 };
 
 let DIGESTS: TechDigest[] | null = null;
@@ -127,10 +127,10 @@ test('quarantined: report_eligible false, no claim ids, two rule variants (TSD, 
 });
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
-  expect(checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT)).toBe(24204);
+  expect(checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT)).toBe(25352);
   expect(art().check.reconstruction_disagreed).toBe(0);
-  expect(art().check.rowmap_unverified).toBe(41);
-  expect(art().check.rowmap_steps).toBe(433439);
+  expect(art().check.rowmap_unverified).toBe(42);
+  expect(art().check.rowmap_steps).toBe(454468);
 });
 
 test('the Python twin on the drawings: the rule fires where the gate records it, with its holes, and nowhere else', () => {

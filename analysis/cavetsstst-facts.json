@@ -168,6 +168,11 @@
     "session": "2026-12-12",
     "replays_md5": "e9c41b21a6e424e939af5b24a2daa6cd",
     "replay_facts_md5": "f9f23f5d9f63ddd1e6f7f99940a17bda"
+   },
+   {
+    "session": "2026-12-13",
+    "replays_md5": "54526f99847e4b2ef2cf5174d6520c16",
+    "replay_facts_md5": "00c1708b621d88418d19c1835f122691"
    }
   ],
   "transcription_md5": "5dd25a2b0b6ddcb417f881ce395443d8",
@@ -204,7 +209,8 @@
   "2026-11-26",
   "2026-11-27",
   "2026-12-11",
-  "2026-12-12"
+  "2026-12-12",
+  "2026-12-13"
  ],
  "window_pieces": 21,
  "window_rule": "0-based lock index <= 21 is in_opener (emit-opener-facts.ts's convention; emit-attack-facts.ts counts from 1)",
@@ -212,24 +218,24 @@
  "denominators": {
   "pinglamb": {
    "mini_TSS": {
-    "all": 540,
+    "all": 568,
     "in_opener": 19,
-    "mid_game": 521
+    "mid_game": 549
    },
    "TSS": {
-    "all": 1007,
-    "in_opener": 150,
-    "mid_game": 857
+    "all": 1053,
+    "in_opener": 160,
+    "mid_game": 893
    },
    "TSD": {
-    "all": 8892,
-    "in_opener": 1715,
-    "mid_game": 7177
+    "all": 9302,
+    "in_opener": 1789,
+    "mid_game": 7513
    },
    "TST": {
-    "all": 2333,
-    "in_opener": 2278,
-    "mid_game": 55
+    "all": 2424,
+    "in_opener": 2367,
+    "mid_game": 57
    },
    "mini_TSD": {
     "all": 0,
@@ -238,28 +244,28 @@
    },
    "other_scored": 0,
    "recon_disagreed": 0,
-   "unscored_past_prefix": 1132
+   "unscored_past_prefix": 1188
   },
   "yachi": {
    "mini_TSS": {
-    "all": 149,
+    "all": 163,
     "in_opener": 19,
-    "mid_game": 130
+    "mid_game": 144
    },
    "TSS": {
-    "all": 1667,
-    "in_opener": 381,
-    "mid_game": 1286
+    "all": 1732,
+    "in_opener": 396,
+    "mid_game": 1336
    },
    "TSD": {
-    "all": 8139,
-    "in_opener": 2024,
-    "mid_game": 6115
+    "all": 8560,
+    "in_opener": 2113,
+    "mid_game": 6447
    },
    "TST": {
-    "all": 1477,
-    "in_opener": 1396,
-    "mid_game": 81
+    "all": 1550,
+    "in_opener": 1464,
+    "mid_game": 86
    },
    "mini_TSD": {
     "all": 0,
@@ -268,15 +274,15 @@
    },
    "other_scored": 0,
    "recon_disagreed": 0,
-   "unscored_past_prefix": 844
+   "unscored_past_prefix": 906
   }
  },
  "check": {
-  "tspin_clears_scored": 24204,
-  "reconstruction_agreed": 24204,
+  "tspin_clears_scored": 25352,
+  "reconstruction_agreed": 25352,
   "reconstruction_disagreed": 0,
-  "rowmap_steps": 433439,
-  "rowmap_unverified": 41,
+  "rowmap_steps": 454468,
+  "rowmap_unverified": 42,
   "by_session": {
    "2026-07-22": {
     "tspin_clears": 795,
@@ -525,6 +531,14 @@
      "pinglamb": 631,
      "yachi": 578
     }
+   },
+   "2026-12-13": {
+    "tspin_clears": 1148,
+    "reconstruction_disagreed": 0,
+    "players": {
+     "pinglamb": 575,
+     "yachi": 573
+    }
    }
   }
  },
@@ -583,8 +597,8 @@
       "yachi": 0
      },
      "no_roof": {
-      "pinglamb": 238,
-      "yachi": 20
+      "pinglamb": 245,
+      "yachi": 24
      },
      "t_overlap": {
       "pinglamb": 2,
@@ -592,8 +606,8 @@
      }
     },
     "orientation_baseline": {
-     "pinglamb": 495,
-     "yachi": 127
+     "pinglamb": 518,
+     "yachi": 141
     }
    }
   }
@@ -993,7 +1007,33 @@
    "2026-12-12 m9r12 pinglamb lock 81",
    "2026-12-12 m10r4 pinglamb lock 71",
    "2026-12-12 m10r4 yachi lock 73",
-   "2026-12-12 m10r5 yachi lock 75"
+   "2026-12-12 m10r5 yachi lock 75",
+   "2026-12-13 m1r5 yachi lock 81",
+   "2026-12-13 m1r6 yachi lock 120",
+   "2026-12-13 m1r7 pinglamb lock 56",
+   "2026-12-13 m1r7 pinglamb lock 75",
+   "2026-12-13 m1r8 yachi lock 53",
+   "2026-12-13 m2r8 yachi lock 135",
+   "2026-12-13 m3r10 pinglamb lock 137",
+   "2026-12-13 m3r10 pinglamb lock 198",
+   "2026-12-13 m3r10 yachi lock 171",
+   "2026-12-13 m4r5 pinglamb lock 57",
+   "2026-12-13 m4r5 pinglamb lock 108",
+   "2026-12-13 m4r7 pinglamb lock 61",
+   "2026-12-13 m4r8 pinglamb lock 37",
+   "2026-12-13 m4r8 yachi lock 101",
+   "2026-12-13 m4r10 yachi lock 130",
+   "2026-12-13 m4r10 yachi lock 188",
+   "2026-12-13 m5r3 pinglamb lock 87",
+   "2026-12-13 m5r5 pinglamb lock 44",
+   "2026-12-13 m5r6 pinglamb lock 262",
+   "2026-12-13 m6r6 pinglamb lock 79",
+   "2026-12-13 m6r7 yachi lock 115",
+   "2026-12-13 m7r2 pinglamb lock 60",
+   "2026-12-13 m7r11 pinglamb lock 162",
+   "2026-12-13 m7r11 yachi lock 201",
+   "2026-12-13 m8r10 pinglamb lock 97",
+   "2026-12-13 m9r7 pinglamb lock 104"
   ],
   "recon_dropped_tsd": []
  },

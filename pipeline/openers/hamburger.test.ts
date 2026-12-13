@@ -34,7 +34,7 @@ const ROOT = `${import.meta.dir}/../../sessions`;
 const SESSIONS = assertCorpusIsEverySessionOnDisk(ROOT,
   ['2026-07-22', '2026-07-24', '2026-07-28', '2026-08-01', '2026-08-09', '2026-08-14',
    '2026-08-19', '2026-08-25', '2026-09-03', '2026-09-10', '2026-09-11', '2026-09-17',
-   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11', '2026-12-12']);
+   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11', '2026-12-12', '2026-12-13']);
 const ART_PATH = `${import.meta.dir}/../../analysis/hamburger-facts.json`;
 const TR = JSON.parse(readFileSync(HAMBURGER.transcriptionPath, 'utf8'));
 const H = 40;
@@ -150,6 +150,10 @@ const OPENER_ROUTE_HITS: string[] = [
   '2026-12-12 m4r5 yachi lock 6 (sdpcspin+stickspin)',
   '2026-12-12 m8r5 yachi lock 6 (sdpcspin+stickspin)',
   '2026-12-12 m9r2 yachi lock 6 (sdpcspin+stickspin)',
+  '2026-12-13 m2r9 yachi lock 6 (sdpcspin+stickspin)',
+  '2026-12-13 m2r11 yachi lock 6 (sdpcspin+stickspin)',
+  '2026-12-13 m5r1 yachi lock 6 (sdpcspin)',
+  '2026-12-13 m8r4 yachi lock 6 (sdpcspin+stickspin)',
 ];
 const OPENER_OTHER_HITS: string[] = [
   '2026-08-09 m6r7 yachi lock 19',
@@ -193,25 +197,25 @@ const AT_VERIFIED_EDGE: string[] = [
 ];
 const QUALIFIED_PAYOFF_FIRED: string[] = [];
 
-const OPP_DENOM = { pinglamb: { all: 1007, in_opener: 150, mid_game: 857 }, yachi: { all: 1667, in_opener: 381, mid_game: 1286 } };
+const OPP_DENOM = { pinglamb: { all: 1053, in_opener: 160, mid_game: 893 }, yachi: { all: 1732, in_opener: 396, mid_game: 1336 } };
 const HITS = { pinglamb: { all: 49, in_opener: 5, mid_game: 44, mirrored: 17, garbage_in_window: 39 },
-               yachi: { all: 223, in_opener: 110, mid_game: 113, mirrored: 165, garbage_in_window: 90 } };
+               yachi: { all: 229, in_opener: 114, mid_game: 115, mirrored: 169, garbage_in_window: 92 } };
 /** the payoff: `well_covered` / `well_filled_not_i` are another layer of the stacking (the page's Repeat) */
 const PAYOFF = { pinglamb: { fired: 26, not_fired: { i_in_well_not_quad: 5, well_covered: 6, well_filled_not_i: 12 } },
-                 yachi: { fired: 46, not_fired: { i_in_well_not_quad: 19, past_verified: 8, round_ended: 1, well_covered: 24, well_filled_not_i: 125 } } };
+                 yachi: { fired: 48, not_fired: { i_in_well_not_quad: 19, past_verified: 8, round_ended: 1, well_covered: 25, well_filled_not_i: 128 } } };
 const QUALIFY = { pinglamb: { qualified: 0, not_qualified: { dpc: 1, fragment: 33, garbage_in_shape: 8, in_opener: 5, not_stacked: 49 } },
-                  yachi: { qualified: 0, not_qualified: { dpc: 2, fragment: 90, garbage_in_shape: 15, in_opener: 110, not_stacked: 222, ownership_unverified: 3 } } };
+                  yachi: { qualified: 0, not_qualified: { dpc: 2, fragment: 91, garbage_in_shape: 16, in_opener: 114, not_stacked: 228, ownership_unverified: 3 } } };
 /** cover kind per player, over every hit and over the qualifying ones */
 const COVER: Record<string, any> = {
   pinglamb: { all: { complete_pieces: 2, not_complete: 40, one_sz: 7 }, qualified: {} },
-  yachi: { all: { complete_pieces: 2, not_complete: 105, null: 3, one_sz: 113 }, qualified: {} },
+  yachi: { all: { complete_pieces: 2, not_complete: 107, null: 3, one_sz: 117 }, qualified: {} },
 };
-const CONTROLS = {under: {TSD: {pinglamb: 0, yachi: 0}, TST: {pinglamb: 0, yachi: 0}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 416, yachi: 621}, no_roof: {pinglamb: 49, yachi: 224}, t_overlap: {pinglamb: 54, yachi: 228}}, orientation_baseline: {pinglamb: 230, yachi: 674}};
+const CONTROLS = {under: {TSD: {pinglamb: 0, yachi: 0}, TST: {pinglamb: 0, yachi: 0}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 430, yachi: 644}, no_roof: {pinglamb: 49, yachi: 230}, t_overlap: {pinglamb: 55, yachi: 234}}, orientation_baseline: {pinglamb: 240, yachi: 703}};
 /** full TSSs whose anchored T meets ONE row of the window: `above` the row over the arms, `arms` the T's arm row,
  *  `cleared` the row the TSS clears (the cover and the nub), `below` the hole row under it */
-const PART_ONLY: Record<string, number> = { above: 1070, arms: 637, cleared: 1573, below: 351 };
+const PART_ONLY: Record<string, number> = { above: 1109, arms: 652, cleared: 1635, below: 361 };
 /** [this page's hits that are hits there, this page's hits], per other technique artefact that shares any */
-const COMMON: Record<string, number> = { basicdonating: 123 };
+const COMMON: Record<string, number> = { basicdonating: 127 };
 
 const EQUIVALENT: Record<string, string> = {
   noRecon: 'the corpus has no reconstruction disagreement (check.reconstruction_disagreed is 0)',
@@ -278,7 +282,7 @@ test('quarantined: report_eligible false, no claim ids, one variant, a payoff an
 });
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
-  expect(checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT)).toBe(24204);
+  expect(checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT)).toBe(25352);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 

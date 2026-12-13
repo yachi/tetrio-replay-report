@@ -56,7 +56,7 @@ const ROOT = `${import.meta.dir}/../../sessions`;
 const SESSIONS = assertCorpusIsEverySessionOnDisk(ROOT,
   ['2026-07-22', '2026-07-24', '2026-07-28', '2026-08-01', '2026-08-09', '2026-08-14',
    '2026-08-19', '2026-08-25', '2026-09-03', '2026-09-10', '2026-09-11', '2026-09-17',
-   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11', '2026-12-12']);
+   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11', '2026-12-12', '2026-12-13']);
 const ART_PATH = `${import.meta.dir}/../../analysis/shachikutrain-facts.json`;
 const TR = JSON.parse(readFileSync(SHACHIKUTRAIN.transcriptionPath, 'utf8'));
 const STMB_TR = JSON.parse(readFileSync(STMBCAVE.transcriptionPath, 'utf8'));
@@ -159,6 +159,18 @@ const SHACHIKUTRAIN_HITS: string[] = [
   "2026-12-12 m8r11 yachi lock 271",
   "2026-12-12 m8r4 yachi lock 70 (mirrored)",
   "2026-12-12 m9r12 yachi lock 166 (mirrored)",
+  "2026-12-13 m2r10 yachi lock 31",
+  "2026-12-13 m2r11 yachi lock 13",
+  "2026-12-13 m4r7 pinglamb lock 64",
+  "2026-12-13 m4r8 yachi lock 66 (mirrored)",
+  "2026-12-13 m5r2 pinglamb lock 22 (mirrored)",
+  "2026-12-13 m6r3 pinglamb lock 87 (mirrored)",
+  "2026-12-13 m6r3 yachi lock 62",
+  "2026-12-13 m6r5 yachi lock 27",
+  "2026-12-13 m6r6 yachi lock 158",
+  "2026-12-13 m7r8 pinglamb lock 159 (mirrored)",
+  "2026-12-13 m8r8 yachi lock 23",
+  "2026-12-13 m9r6 yachi lock 62 (mirrored)",
   "2026-11-27 m5r3 yachi lock 68",
 ];
 const FOLLOWUP_NOT_FIRED: string[] = [
@@ -265,6 +277,15 @@ const FOLLOWUP_NOT_FIRED: string[] = [
   "2026-12-12 m8r1 yachi lock 27 (next_t_elsewhere at lock 33)",
   "2026-12-12 m8r11 yachi lock 271 (slot_filled_before_t at lock 272)",
   "2026-12-12 m9r12 yachi lock 166 (past_verified at lock 174)",
+  "2026-12-13 m2r10 yachi lock 31 (slot_filled_before_t at lock 38)",
+  "2026-12-13 m4r7 pinglamb lock 64 (slot_filled_before_t at lock 68)",
+  "2026-12-13 m4r8 yachi lock 66 (slot_filled_before_t at lock 68)",
+  "2026-12-13 m6r3 pinglamb lock 87 (slot_filled_before_t at lock 88)",
+  "2026-12-13 m6r3 yachi lock 62 (slot_filled_before_t at lock 64)",
+  "2026-12-13 m6r6 yachi lock 158 (t_in_slot_not_tsd at lock 161)",
+  "2026-12-13 m7r8 pinglamb lock 159 (slot_filled_before_t at lock 162)",
+  "2026-12-13 m8r8 yachi lock 23 (slot_filled_before_t at lock 25)",
+  "2026-12-13 m9r6 yachi lock 62 (slot_filled_before_t at lock 64)",
 ];
 const GARBAGE_IN_WINDOW: string[] = [
   "2026-07-22 m4r4 yachi lock 110", "2026-07-22 m9r2 yachi lock 24", "2026-07-22 m10r8 yachi lock 31",
@@ -316,30 +337,39 @@ const GARBAGE_IN_WINDOW: string[] = [
   "2026-12-12 m7r2 yachi lock 50",
   "2026-12-12 m8r4 yachi lock 70",
   "2026-12-12 m9r12 yachi lock 166",
+  "2026-12-13 m2r10 yachi lock 31",
+  "2026-12-13 m4r7 pinglamb lock 64",
+  "2026-12-13 m4r8 yachi lock 66",
+  "2026-12-13 m6r3 pinglamb lock 87",
+  "2026-12-13 m6r3 yachi lock 62",
+  "2026-12-13 m6r6 yachi lock 158",
+  "2026-12-13 m7r8 pinglamb lock 159",
+  "2026-12-13 m9r6 yachi lock 62",
 ];
 const SHACHIKUTRAIN_IN_OPENER: string[] = [
   "2026-08-19 m10r5 yachi lock 16", "2026-08-25 m1r6 pinglamb lock 21", "2026-09-03 m5r3 yachi lock 20",
   "2026-09-19 m12r3 pinglamb lock 14", "2026-10-09 m7r6 yachi lock 11", "2026-11-27 m1r10 yachi lock 13",
+  "2026-12-13 m2r11 yachi lock 13",
 ];
 const RECON_DROPPED_TSD: string[] = [];
 /** window_off_board, per player: a count with a property check, not a list (see the header). */
-const WINDOW_OFF_BOARD = { pinglamb: 1563, yachi: 1307 };
+const WINDOW_OFF_BOARD = { pinglamb: 1661, yachi: 1382 };
 
 /** Per player: the opportunity (scored full TSDs), split at the 0-based opener window. */
-const TSD_DENOM = { pinglamb: { all: 8892, in_opener: 1715, mid_game: 7177 },
-                    yachi: { all: 8139, in_opener: 2024, mid_game: 6115 } };
+const TSD_DENOM = { pinglamb: { all: 9302, in_opener: 1789, mid_game: 7513 },
+                    yachi: { all: 8560, in_opener: 2113, mid_game: 6447 } };
 /** Per player: hits, their split, the mirrored ones, the ones with garbage in the window, the follow-ups. */
-const HITS = { pinglamb: { all: 61, in_opener: 2, mid_game: 59, mirrored: 36, garbage_in_window: 41 },
-               yachi: { all: 108, in_opener: 4, mid_game: 104, mirrored: 49, garbage_in_window: 52 } };
+const HITS = { pinglamb: { all: 65, in_opener: 2, mid_game: 63, mirrored: 39, garbage_in_window: 44 },
+               yachi: { all: 116, in_opener: 5, mid_game: 111, mirrored: 51, garbage_in_window: 57 } };
 const FOLLOWUP = {
-  pinglamb: { fired: 21, not_fired: { next_t_elsewhere: 2, slot_filled_before_t: 34, t_in_slot_not_tsd: 4 } },
-  yachi: { fired: 40, not_fired: { next_t_elsewhere: 12, past_verified: 2, round_ended: 4, slot_filled_before_t: 44, t_in_slot_not_tsd: 6 } },
+  pinglamb: { fired: 22, not_fired: { next_t_elsewhere: 2, slot_filled_before_t: 37, t_in_slot_not_tsd: 4 } },
+  yachi: { fired: 42, not_fired: { next_t_elsewhere: 12, past_verified: 2, round_ended: 4, slot_filled_before_t: 49, t_in_slot_not_tsd: 7 } },
 };
 /** The controls (the same window at other spins; the ablations; the orientation baseline). */
 const CONTROLS = {
   under: { TSS: { pinglamb: 5, yachi: 2 }, TST: { pinglamb: 0, yachi: 0 }, mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
-  ablation: { no_must_empty: { pinglamb: 1456, yachi: 1262 }, no_roof: { pinglamb: 528, yachi: 636 }, t_overlap: { pinglamb: 100, yachi: 132 } },
-  orientation_baseline: { pinglamb: 76, yachi: 119 },
+  ablation: { no_must_empty: { pinglamb: 1522, yachi: 1317 }, no_roof: { pinglamb: 556, yachi: 664 }, t_overlap: { pinglamb: 105, yachi: 142 } },
+  orientation_baseline: { pinglamb: 78, yachi: 122 },
 };
 /** What discriminates, measured: full TSDs (not only hits) whose anchored T meets ONE part of the window — the
  *  row above the T (the roof over its near end and the cell beyond it, the cell over its middle and the second
@@ -349,7 +379,7 @@ const CONTROLS = {
  *  the row below each cut that down — the row below by at least ten times, the row above by less (both asserted
  *  where PART_ONLY is checked) — and neither alone reaches the headline, so those two are what discriminate. The
  *  `no_roof` ablation (the window less the row above the T) is exactly `below`. */
-const PART_ONLY = { above: 1942, cleared: 14801, below: 1164 };
+const PART_ONLY = { above: 2047, cleared: 15494, below: 1220 };
 
 /** Measured byte-identical on this corpus, each for its reason; asserted to STAY identical. */
 const EQUIVALENT: Record<string, string> = {
@@ -431,7 +461,7 @@ test('quarantined: report_eligible false, no claim ids', () => {
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
   const n = checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT);
-  expect(n).toBe(24204);
+  expect(n).toBe(25352);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 
@@ -617,8 +647,8 @@ test('what discriminates: each part of the window alone, with the T anchored, ag
 
 test('the follow-up row map is verified against the engine at every step it uses', () => {
   const c = art().check;
-  expect(c.rowmap_unverified).toBe(41);
-  expect(c.rowmap_steps).toBe(433439);
+  expect(c.rowmap_unverified).toBe(42);
+  expect(c.rowmap_steps).toBe(454468);
   expect(art().hits.every((h: any) => h.followup.reason !== 'rowmap_unverified')).toBe(true);
 });
 
@@ -693,7 +723,8 @@ test('mutants: each rule turned off turns this red with its own symptom, or is n
 
 /** The hits that qualify (`shachikutrain-qualify.ts`): none. Every hit whose shape was built from whole pieces,
  *  with no garbage in its S and L and no Kaidan window at the same T, is a DPC (DPC_ONLY). */
-const QUALIFIED_HITS: string[] = ['2026-11-23 m2r10 yachi lock 48', '2026-11-25 m2r8 yachi lock 95'];
+const QUALIFIED_HITS: string[] = ['2026-11-23 m2r10 yachi lock 48', '2026-11-25 m2r8 yachi lock 95',
+  '2026-12-13 m5r2 pinglamb lock 22'];
 /** Hits failing `dpc` and nothing else: fifteen emptied the board at lock 19 (the 20th piece) and fired the TSD
  *  eight to ten pieces later, the DPC setup; none reached its second Perfect Clear. DPC_AFTER are the two whose
  *  board is also emptied after the T (2026-11-01 m8r1: Perfect Clear at lock 19, TSD at 27, the next Perfect Clear
@@ -709,12 +740,13 @@ const DPC_ONLY = [
   '2026-11-24 m4r11 pinglamb lock 27',
   '2026-11-26 m7r3 pinglamb lock 27',
   '2026-12-12 m6r3 pinglamb lock 27', '2026-12-12 m6r3 yachi lock 27', '2026-12-12 m8r1 yachi lock 27',
-  '2026-12-12 m10r2 yachi lock 27', '2026-12-12 m10r7 yachi lock 27', '2026-12-12 m10r8 yachi lock 27'];
+  '2026-12-12 m10r2 yachi lock 27', '2026-12-12 m10r7 yachi lock 27', '2026-12-12 m10r8 yachi lock 27',
+  '2026-12-13 m6r5 yachi lock 27'];
 const DPC_AFTER = ['2026-09-11 m1r4 pinglamb lock 27', '2026-11-01 m8r1 pinglamb lock 27',
                    '2026-12-12 m6r3 pinglamb lock 27', '2026-12-12 m10r2 yachi lock 27'];
 const QUALIFY_BY_PLAYER = {
-  pinglamb: { qualified: 0, not_qualified: { dpc: 16, fragment: 43, garbage_in_shape: 41, kaidan_window: 34 } },
-  yachi: { qualified: 2, not_qualified: { dpc: 12, fragment: 76, garbage_in_shape: 52, kaidan_window: 63 } },
+  pinglamb: { qualified: 1, not_qualified: { dpc: 16, fragment: 46, garbage_in_shape: 44, kaidan_window: 36 } },
+  yachi: { qualified: 2, not_qualified: { dpc: 13, fragment: 83, garbage_in_shape: 57, kaidan_window: 68 } },
 };
 const hitName = (h: any) => `${h.session} m${h.match}r${h.round} ${h.player} lock ${h.lock}`;
 

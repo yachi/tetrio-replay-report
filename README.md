@@ -251,6 +251,7 @@ unless it is:
 | 2026-11-27 | 12 of 16 testable — **75%** | 10 of 16 — **62%** | 10 of 16 — **62%** |
 | 2026-12-11 | 12 of 16 testable — **75%** | 10 of 16 — **62%** | 10 of 16 — **62%** |
 | 2026-12-12 | 17 of 21 testable — **81%** | 15 of 21 — **71%** | 15 of 21 — **71%** |
+| 2026-12-13 | 17 of 21 testable — **81%** | 14 of 21 — **67%** | 14 of 21 — **67%** |
 
 Every figure above is measured, and `pipeline/claims/check_equiv_coverage.py` re-derives
 them on push. **Until 2026-08-15 none of that was true**: three of the six sessions had
@@ -261,8 +262,8 @@ the denominator moving too. Enumerating every kind costs ~5× the wall clock and
 that session at 81%. A figure that moved with an argument nobody varied had been reading as
 a property of the data.
 
-The **≥85%** acceptance gate P4 declared is missed by <!--equiv:gate-count-->24 of the 31<!--/equiv:gate-count-->
-rows above (<!--equiv:gate-sessions-->2026-07-22, 08-09, 08-14, 08-19, 08-25, 09-03, 09-10, 09-11, 09-17, 10-09, 10-12, 10-20, 10-22, 10-29, 11-05, 11-17, 11-19, 11-23, 11-24, 11-25, 11-26, 11-27, 12-11 and 12-12<!--/equiv:gate-sessions-->), and
+The **≥85%** acceptance gate P4 declared is missed by <!--equiv:gate-count-->25 of the 32<!--/equiv:gate-count-->
+rows above (<!--equiv:gate-sessions-->2026-07-22, 08-09, 08-14, 08-19, 08-25, 09-03, 09-10, 09-11, 09-17, 10-09, 10-12, 10-20, 10-22, 10-29, 11-05, 11-17, 11-19, 11-23, 11-24, 11-25, 11-26, 11-27, 12-11, 12-12 and 12-13<!--/equiv:gate-sessions-->), and
 2026-07-22 — the session the gate was declared on — is one of them at 81%. That is reported rather than enforced: one hand claim is worth 10.0
 points on 2026-07-28, so no threshold exists that is both honest and stable, and a floor all
 twenty-four pass would sit at 60% and bless that session's artefact by definition. The gate compares

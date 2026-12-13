@@ -558,6 +558,36 @@
    "separation": 3,
    "mechanism": "line-clear",
    "mechanism_step": 43
+  },
+  {
+   "session": "2026-12-13",
+   "file": "replay-2026-12-13-02.ttrm",
+   "round_index0": 9,
+   "match": 2,
+   "round": 10,
+   "player": "yachi",
+   "lock": 20,
+   "roof_lock": 15,
+   "lines": 2,
+   "kind": "forecast_lineclear",
+   "separation": 5,
+   "mechanism": "line-clear",
+   "mechanism_step": 18
+  },
+  {
+   "session": "2026-12-13",
+   "file": "replay-2026-12-13-03.ttrm",
+   "round_index0": 9,
+   "match": 3,
+   "round": 10,
+   "player": "pinglamb",
+   "lock": 242,
+   "roof_lock": 233,
+   "lines": 2,
+   "kind": "forecast_lineclear",
+   "separation": 9,
+   "mechanism": "line-clear",
+   "mechanism_step": 235
   }
  ]
 }
