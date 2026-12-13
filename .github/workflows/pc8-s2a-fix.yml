@@ -1,7 +1,7 @@
 name: pc8-s2a-fix
 
 # Rescue for pc8-s2a shards cut by the 355-min timeout: each listed shard (same (NR-1)%32 split) is
-# re-scored in two halves. Same settings and seed, so the merged lines equal what the shard would print.
+# re-scored in nparts parts (default two halves; 4 when halves too are slow). Same settings and seed, so the merged lines equal what the shard would print.
 # Blind redo with the fixed solver (2026-12-12, yachi chose it), tier A of S2.
 # Input: s1.txt.gz of run 48973061245 (pc8-s0.yml: Stage 0 with hold, S1 KEEP=2M placed + KEEPH=2M held,
 # lines `score hex` / `score hex:P`; S2IN reads the last token). Every one of the 4M boards is scored with
@@ -19,6 +19,9 @@ on:
         description: JSON array of shard ids to redo
         required: true
         default: '[]'
+      nparts:
+        description: split each shard into this many parts
+        default: '2'
 
 permissions:
   contents: read
@@ -32,7 +35,7 @@ jobs:
       fail-fast: false
       matrix:
         job: ${{ fromJSON(github.event.inputs.shards || '[]') }}
-        half: [0, 1]
+        half: ${{ fromJSON(format('[{0}]', github.event.inputs.nparts == '4' && '0,1,2,3' || github.event.inputs.nparts == '3' && '0,1,2' || '0,1')) }}
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
@@ -51,17 +54,17 @@ jobs:
       - name: Score S2 tier A
         run: |
           mkdir -p out
-          zcat s0/s1.txt.gz | awk -v j=${{ matrix.job }} '(NR-1) % 32 == j' | awk -v h=${{ matrix.half }} '(NR-1) % 2 == h' > out/mine.txt
+          zcat s0/s1.txt.gz | awk -v j=${{ matrix.job }} '(NR-1) % 32 == j' | awk -v h=${{ matrix.half }} -v n=${{ github.event.inputs.nparts || '2' }} '(NR-1) % n == h' > out/mine.txt
           wc -l out/mine.txt
           S2PER=1 S2IN=out/mine.txt CHECK=40300f0793f7fb K2=4 B2=400 FINN=4 FINH=5 MC_SEED=20261500 MC_BUDGET=2000000 THREADS=4 \
-            S2OUT=out/s2a-${{ matrix.job }}h${{ matrix.half }}.txt pipeline/sim/pc8-rs/target/release/pc8 2> out/log-${{ matrix.job }}h${{ matrix.half }}.txt
-          tail -3 out/log-${{ matrix.job }}h${{ matrix.half }}.txt
+            S2OUT=out/s2a-${{ matrix.job }}${{ github.event.inputs.nparts != '2' && format('p{0}-', github.event.inputs.nparts) || 'h' }}${{ matrix.half }}.txt pipeline/sim/pc8-rs/target/release/pc8 2> out/log-${{ matrix.job }}${{ github.event.inputs.nparts != '2' && format('p{0}-', github.event.inputs.nparts) || 'h' }}${{ matrix.half }}.txt
+          tail -3 out/log-${{ matrix.job }}${{ github.event.inputs.nparts != '2' && format('p{0}-', github.event.inputs.nparts) || 'h' }}${{ matrix.half }}.txt
 
       - name: Upload
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
-          name: pc8-s2a-fix-${{ matrix.job }}h${{ matrix.half }}
+          name: pc8-s2a-fix-${{ matrix.job }}${{ github.event.inputs.nparts != '2' && format('p{0}-', github.event.inputs.nparts) || 'h' }}${{ matrix.half }}
           path: |
             out/s2a-*.txt
             out/log-*.txt

@@ -20,6 +20,9 @@ on:
       maxa:
         description: also keep every board with a single deal at or above this attack
         default: '20'
+      fixruns:
+        description: space-separated pc8-s2a-fix run ids
+        default: '49013447973 49039416376'
 
 permissions:
   contents: read
@@ -41,27 +44,18 @@ jobs:
           path: a
           run-id: 48977100515
           github-token: ${{ github.token }}
-      - name: Fetch tier A rescue
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with:
-          pattern: pc8-s2a-fix-*
-          merge-multiple: true
-          path: f
-          run-id: 49013447973
-          github-token: ${{ github.token }}
-      - name: Fetch tier A second rescue (shard 23)
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with:
-          pattern: pc8-s2a-fix-*
-          merge-multiple: true
-          path: f2
-          run-id: 49039416376
-          github-token: ${{ github.token }}
+      - name: Fetch tier A rescues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p f
+          for r in ${{ inputs.fixruns }}; do gh run download $r -R ${{ github.repository }} -p 'pc8-s2a-fix-*' -D f/$r; done
+          find f -name 's2a-*.txt' | wc -l
       - name: Select
         run: |
           mkdir -p sel
           # one line per board (a cancelled shard's partial file may repeat boards the rescue scored)
-          cat a/s2a-*.txt f/s2a-*.txt f2/s2a-*.txt | awk 'NF>=5 && !seen[$2]++' > sel/all.txt
+          { cat a/s2a-*.txt; find f -name 's2a-*.txt' -exec cat {} +; } | awk 'NF>=5 && !seen[$2]++' > sel/all.txt
           wc -l sel/all.txt
           sort -k1,1nr -s sel/all.txt | head -n ${{ inputs.topn }} | awk '{print $2}' > sel/top.txt
           awk -v m=${{ inputs.maxa }} '{n=split($5,d,","); b=0; for(i=1;i<=n;i++){v=d[i]; sub(/p/,"",v); if(v+0>b)b=v+0} if(b>=m)print $2}' sel/all.txt > sel/ceil.txt
