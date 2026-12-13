@@ -1883,7 +1883,9 @@ won-gap 收窄、lost-gap 擴闊，24 局嘅一晚兩個尺寸都係一局話事
 won-gap（留一局：抽走 m3r10，數字變 +1.66%，即係郁 2.19 pp），
 lost-gap（留一局：抽走 m4r10，數字變 +0.83%，即係郁 2.08 pp）——兩個抽走之後都更窄，正負號唔變：m3r10 係 yachi 用 288 粒、.5000 每粒贏落嚟嘅長局，m4r10 係 pinglamb 用 211 粒、.7393 每粒輸嗰局。12-11 個 won-gap 都要 annotation
 （留一局：抽走 m2r7，數字變 +5.00%，即係郁 1.66 pp），
-抽走之後更闊，正負號唔變：m2r7 係 pinglamb 用 215 粒、.5628 每粒贏落嚟，每粒仲低過 yachi 同一局。Two consequences worth
+抽走之後更闊，正負號唔變：m2r7 係 pinglamb 用 215 粒、.5628 每粒贏落嚟，每粒仲低過 yachi 同一局。12-12 個 won-gap 都要 annotation
+（留一局：抽走 m1r7，數字變 +3.13%，即係郁 1.06 pp），
+抽走之後更闊，正負號唔變：m1r7 係 yachi 用 142 粒、.9014 每粒贏落嚟，係佢嗰晚一百粒以上嘅贏局入面每粒最高。Two consequences worth
 knowing before writing another report:
 
 - **The volume route is not a law.** 08-01's headline was that 326 extra pieces bought back a

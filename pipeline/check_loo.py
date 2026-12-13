@@ -685,12 +685,23 @@ PUBLISHED = (
     #     app_gap_lost    +9.9430 pp   m3r11 -> +12.8016 rel 0.287  1.19x
     ("2026-12-11", "app_gap_won", "series"),
     ("2026-12-11", "app_gap_lost", "series"),
+# 2026-12-12 takes ONE `ANNOTATED` entry, the won-regime gap. Over 117 rounds:
+#     app_gap_won     +2.0700 pp   m1r7  -> +3.1311  rel 0.513  1.04x the next of 117
+#     app_gap_lost    +6.3934 pp   m6r7  -> +4.8202  rel 0.246  1.61x
+("2026-12-12", "app_gap_won", "series"),
+("2026-12-12", "app_gap_lost", "series"),
 )
 
 # The named exception list: every (session, figure) already investigated, with the reason it
 # crosses. Named, not a raised threshold — a sixth case must be looked at, and a case that
 # stops crossing must be taken off the list and out of the prose.
 ANNOTATED = {
+    ("2026-12-12", "app_gap_won"): (
+        "the won-regime gap is +2.0700 pp and m1r7 alone takes it to +3.1311 — WIDER, by "
+        "1.0611, the sign surviving. m1r7 is a round yachi won at .9014 attack per piece over "
+        "142 pieces, 2.8% of his 5048-piece winning-round pool, the highest rate of any win "
+        "of his over 100 pieces that night; without that high-efficiency win his winning rounds sit "
+        "further below pinglamb's. `rel` 0.513, the next round 1.04x below it."),
     ("2026-12-11", "app_gap_won"): (
         "the won-regime gap is +3.3336 pp and m2r7 alone takes it to +5.0024 — WIDER, by "
         "1.6688, the sign surviving. m2r7 is a round pinglamb won at .5628 attack per piece "
