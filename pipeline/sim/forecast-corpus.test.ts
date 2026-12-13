@@ -196,6 +196,7 @@ const PINNED_TOTALS: Record<string, Totals> = {
   '2026-11-27': { forecast_garbage: 0, forecast_lineclear: 2, path_opened: 1, self_built: 294, reactive: 359, unattributed: 0 },
   '2026-12-11': { forecast_garbage: 0, forecast_lineclear: 0, path_opened: 0, self_built: 252, reactive: 296, unattributed: 0 },
   '2026-12-12': { forecast_garbage: 0, forecast_lineclear: 7, path_opened: 0, self_built: 534, reactive: 646, unattributed: 0 },
+  '2026-12-13': { forecast_garbage: 0, forecast_lineclear: 3, path_opened: 0, self_built: 458, reactive: 650, unattributed: 0 },
 };
 
 const PINNED_FLOORS: Record<string, Floors> = {
@@ -234,6 +235,7 @@ const PINNED_FLOORS: Record<string, Floors> = {
   '2026-11-27': { 'pre-existed': 548, 'arrived-later': 52, undetermined: 56 },
   '2026-12-11': { 'pre-existed': 467, 'arrived-later': 46, undetermined: 35 },
   '2026-12-12': { 'pre-existed': 1006, 'arrived-later': 95, undetermined: 86 },
+  '2026-12-13': { 'pre-existed': 936, 'arrived-later': 87, undetermined: 88 },
 };
 
 // Population of "a T-spin trailing a C-Spin triple" per session — pinned alongside the verdict so a
@@ -250,6 +252,7 @@ const PINNED_CSPIN: Record<string, number> = {
   '2026-11-27': 91,
   '2026-12-11': 74,
   '2026-12-12': 159,
+  '2026-12-13': 139,
 };
 
 /** Reactive events on which the EXECUTION-TIME garbage counterfactual fires, per session.
@@ -443,6 +446,10 @@ const PINNED_FORECASTS: Record<string, string[]> = {
     'yachi replay-2026-12-12-07.ttrm r8 lock 39 forecast_lineclear roof 34 0->2',
     'pinglamb replay-2026-12-12-07.ttrm r12 lock 44 forecast_lineclear roof 41 0->2',
   ],
+  '2026-12-13': [
+    'yachi replay-2026-12-13-02.ttrm r9 lock 20 forecast_lineclear roof 15 0->2',
+    'pinglamb replay-2026-12-13-03.ttrm r9 lock 242 forecast_lineclear roof 233 0->2',
+  ],
 };
 
 const PINNED_MECHANISM_ONLY: Record<string, string[]> = {
@@ -607,6 +614,11 @@ const PINNED_MECHANISM_ONLY: Record<string, string[]> = {
     'yachi replay-2026-12-12-07.ttrm r8 lock 39 forecast_lineclear floor pre-existed from -1 roof 34',
     'pinglamb replay-2026-12-12-07.ttrm r12 lock 44 forecast_lineclear floor pre-existed from -1 roof 41',
     'yachi replay-2026-12-12-09.ttrm r5 lock 154 forecast_lineclear floor pre-existed from -1 roof 145',
+  ],
+  '2026-12-13': [
+    'yachi replay-2026-12-13-01.ttrm r6 lock 120 forecast_lineclear floor undetermined from -1 roof 117',
+    'yachi replay-2026-12-13-02.ttrm r9 lock 20 forecast_lineclear floor pre-existed from 12 roof 15',
+    'pinglamb replay-2026-12-13-03.ttrm r9 lock 242 forecast_lineclear floor pre-existed from -1 roof 233',
   ],
 };
 
