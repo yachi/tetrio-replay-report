@@ -96,6 +96,8 @@ EXCLUDED = {
                                 'run (dispatch only, hours of CPU); constructed, never re-emitted here',
     'tst-openers-tp-no180-orig.json': 'written by `NO180=1 python3 pipeline/sim/emit-tst-openers-tp.py --orig-merge` '
                                       'from the tst-recount.yml CI run (no 180 rotation); constructed, never re-emitted here',
+    'nessie-facts.json': 'written by `PYTHONPATH=. python3 pipeline/sim/emit-nessie-facts.py` (Python over the replay '
+                         'page decoder, not a bun emitter); re-run and byte-compared by its own `--check` in verify.yml',
     'pc6-openers.json': 'written from the pc6.yml CI run (Rust, dispatch only, hours of CPU); constructed, never re-emitted '
                         'here; checked by its own tests',
     'pc6-openers-setups.json': 'written by `python3 pipeline/sim/emit-pc6-setups.py` from the pc6-setups.yml CI run '

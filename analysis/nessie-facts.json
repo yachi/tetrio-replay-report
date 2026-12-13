@@ -1,0 +1,312 @@
+{
+ "schema": "nessie-facts/1",
+ "report_eligible": false,
+ "means": "which corpus rounds opened with ネッシー砲 (t556 / t571) and how far each went",
+ "not_eligible_because": "one decoder over one simulator's boards; the opener is constructed, no web page draws it",
+ "rules": {
+  "bag1_locks": 6,
+  "bag1_match": "cell for cell, colour too, as drawn or mirrored",
+  "bag2_locks": [
+   6,
+   19
+  ],
+  "bag2_garbage": "refuse",
+  "bag2_match": "by occupancy, no garbage, in the bag-1 hand",
+  "pc_window": 14
+ },
+ "inputs": {
+  "analysis/tst-openers-tp-no180.json": "565b21c0c26673e88d355f713524fe29",
+  "analysis/tst-openers-tp-builds-no180.json": "56afd5fb604fdd600c92596ee0b1a19f",
+  "pipeline/sim/emit-nessie-facts.py": "6e3dd57d6b0c105dc0aec7e6db16188b"
+ },
+ "sessions": [
+  "2026-07-22",
+  "2026-07-24",
+  "2026-07-28",
+  "2026-08-01",
+  "2026-08-09",
+  "2026-08-14",
+  "2026-08-19",
+  "2026-08-25",
+  "2026-09-03",
+  "2026-09-10",
+  "2026-09-11",
+  "2026-09-17",
+  "2026-09-18",
+  "2026-09-19",
+  "2026-10-03",
+  "2026-10-09",
+  "2026-10-12",
+  "2026-10-20",
+  "2026-10-22",
+  "2026-10-29",
+  "2026-11-01",
+  "2026-11-05",
+  "2026-11-17",
+  "2026-11-19",
+  "2026-11-23",
+  "2026-11-24",
+  "2026-11-25",
+  "2026-11-26",
+  "2026-11-27",
+  "2026-12-11",
+  "2026-12-12"
+ ],
+ "nodes": [
+  {
+   "id": "bag1.nessie",
+   "bag": 1,
+   "parent": null,
+   "locks": 6,
+   "label": "bag 1: t556 (S held); t571 (Z held) is its mirror",
+   "rows": [
+    "i------oo-",
+    "i----tloo-",
+    "ij--ttlzz-",
+    "ijjj-tllzz"
+   ],
+   "grid": {
+    "0": "I",
+    "1": "J",
+    "2": "J",
+    "3": "J",
+    "5": "T",
+    "6": "L",
+    "7": "L",
+    "8": "Z",
+    "9": "Z",
+    "10": "I",
+    "11": "J",
+    "14": "T",
+    "15": "T",
+    "16": "L",
+    "17": "Z",
+    "18": "Z",
+    "20": "I",
+    "25": "T",
+    "26": "L",
+    "27": "O",
+    "28": "O",
+    "30": "I",
+    "37": "O",
+    "38": "O"
+   }
+  },
+  {
+   "id": "2.ending2",
+   "bag": 2,
+   "parent": "bag1.nessie",
+   "locks": 13,
+   "label": "bag 2: ending 2, the TST slot open (t556#2 of analysis/tst-openers-tp-builds-no180.json)",
+   "rows": [
+    "jjoo------",
+    "jsoo--zz--",
+    "jss---lzzi",
+    "iss-lllooi",
+    "iss--tlooi",
+    "ijs-ttlzzi",
+    "ijjj-tllzz"
+   ]
+  },
+  {
+   "id": "2.ending4",
+   "bag": 2,
+   "parent": "bag1.nessie",
+   "locks": 12,
+   "label": "bag 2: ending 4, the TST slot open (t556#4 of analysis/tst-openers-tp-builds-no180.json)",
+   "rows": [
+    "oojj--zz--",
+    "ooj---lzzi",
+    "isj-lllooi",
+    "iss--tlooi",
+    "ijs-ttlzzi",
+    "ijjj-tllzz"
+   ]
+  },
+  {
+   "id": "2.ending5",
+   "bag": 2,
+   "parent": "bag1.nessie",
+   "locks": 13,
+   "label": "bag 2: ending 5, the TST slot open (t556#5 of analysis/tst-openers-tp-builds-no180.json)",
+   "rows": [
+    "-------s--",
+    "-------ss-",
+    "oojj--zzs-",
+    "ooj---lzzi",
+    "isj-lllooi",
+    "iss--tlooi",
+    "ijs-ttlzzi",
+    "ijjj-tllzz"
+   ]
+  },
+  {
+   "id": "2.ending8",
+   "bag": 2,
+   "parent": "bag1.nessie",
+   "locks": 13,
+   "label": "bag 2: ending 8, the TST slot open (t556#8 of analysis/tst-openers-tp-builds-no180.json)",
+   "rows": [
+    "------s--z",
+    "oojj--sszz",
+    "ooj---lszi",
+    "isj-lllooi",
+    "iss--tlooi",
+    "ijs-ttlzzi",
+    "ijjj-tllzz"
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "session": "2026-12-11",
+   "file": "replay-2026-12-11-02.ttrm",
+   "round_index0": 1,
+   "match": 2,
+   "round": 2,
+   "player": "yachi",
+   "verified_to": 30,
+   "board": "t571",
+   "bag1": {
+    "node": "bag1.nessie",
+    "mirrored": true,
+    "lock": 6,
+    "matched_variants": [
+     "bag1.nessie (mirrored) @6"
+    ]
+   },
+   "bag2": null,
+   "pc": null,
+   "snapshots": [],
+   "deepest": "bag1.nessie",
+   "deepest_lock": 6
+  },
+  {
+   "session": "2026-12-11",
+   "file": "replay-2026-12-11-03.ttrm",
+   "round_index0": 9,
+   "match": 3,
+   "round": 10,
+   "player": "yachi",
+   "verified_to": 76,
+   "board": "t556",
+   "bag1": {
+    "node": "bag1.nessie",
+    "mirrored": false,
+    "lock": 6,
+    "matched_variants": [
+     "bag1.nessie @6"
+    ]
+   },
+   "bag2": null,
+   "pc": null,
+   "snapshots": [],
+   "deepest": "bag1.nessie",
+   "deepest_lock": 6
+  },
+  {
+   "session": "2026-12-12",
+   "file": "replay-2026-12-12-01.ttrm",
+   "round_index0": 8,
+   "match": 1,
+   "round": 9,
+   "player": "yachi",
+   "verified_to": -1,
+   "board": "t556",
+   "bag1": {
+    "node": "bag1.nessie",
+    "mirrored": false,
+    "lock": 6,
+    "matched_variants": [
+     "bag1.nessie @6"
+    ]
+   },
+   "bag2": null,
+   "pc": null,
+   "snapshots": [],
+   "deepest": "bag1.nessie",
+   "deepest_lock": 6
+  },
+  {
+   "session": "2026-12-12",
+   "file": "replay-2026-12-12-04.ttrm",
+   "round_index0": 2,
+   "match": 4,
+   "round": 3,
+   "player": "yachi",
+   "verified_to": 147,
+   "board": "t556",
+   "bag1": {
+    "node": "bag1.nessie",
+    "mirrored": false,
+    "lock": 6,
+    "matched_variants": [
+     "bag1.nessie @6"
+    ]
+   },
+   "bag2": {
+    "node": "2.ending2",
+    "lock": 12,
+    "mirrored": false,
+    "garbage_rows_stripped": 0,
+    "verified": true
+   },
+   "pc": null,
+   "snapshots": [],
+   "deepest": "2.ending2",
+   "deepest_lock": 12
+  },
+  {
+   "session": "2026-12-12",
+   "file": "replay-2026-12-12-08.ttrm",
+   "round_index0": 6,
+   "match": 8,
+   "round": 7,
+   "player": "yachi",
+   "verified_to": 132,
+   "board": "t571",
+   "bag1": {
+    "node": "bag1.nessie",
+    "mirrored": true,
+    "lock": 6,
+    "matched_variants": [
+     "bag1.nessie (mirrored) @6"
+    ]
+   },
+   "bag2": {
+    "node": "2.ending2",
+    "lock": 12,
+    "mirrored": true,
+    "garbage_rows_stripped": 0,
+    "verified": true
+   },
+   "pc": null,
+   "snapshots": [],
+   "deepest": "2.ending2",
+   "deepest_lock": 12
+  },
+  {
+   "session": "2026-12-12",
+   "file": "replay-2026-12-12-09.ttrm",
+   "round_index0": 7,
+   "match": 9,
+   "round": 8,
+   "player": "yachi",
+   "verified_to": 129,
+   "board": "t571",
+   "bag1": {
+    "node": "bag1.nessie",
+    "mirrored": true,
+    "lock": 6,
+    "matched_variants": [
+     "bag1.nessie (mirrored) @6"
+    ]
+   },
+   "bag2": null,
+   "pc": null,
+   "snapshots": [],
+   "deepest": "bag1.nessie",
+   "deepest_lock": 6
+  }
+ ]
+}
