@@ -3,7 +3,7 @@
 Public repo: <https://github.com/yachi/tetrio-replay-report> · Site: <https://yachi.github.io/tetrio-replay-report/>
 
 Turns a batch of TETR.IO `.ttrm` replays into a Cantonese match report where every
-factual sentence is badge-linked to a Dafny-verified lemma. Thirty-one sessions so far
+factual sentence is badge-linked to a Dafny-verified lemma. Thirty-two sessions so far
 (2026-07-22: yachi 6:4 · 2026-07-24: pinglamb 4:3 · 2026-07-28: pinglamb 6:2 ·
 2026-08-01: yachi 4:3 · 2026-08-09: pinglamb 6:0 · 2026-08-14: pinglamb 7:4 ·
 2026-08-19: pinglamb 7:3 · 2026-08-25: pinglamb 5:4 · 2026-09-03: pinglamb 5:1 ·
@@ -11,7 +11,7 @@ factual sentence is badge-linked to a Dafny-verified lemma. Thirty-one sessions 
 2026-09-18: pinglamb 11:7 · 2026-09-19: pinglamb 15:5 · 2026-10-03: pinglamb 14:6 ·
 2026-10-09: pinglamb 7:5 · 2026-10-12: pinglamb 5:3 · 2026-10-20: **drawn 2:2** ·
 2026-10-22: pinglamb 6:3 · 2026-10-29: pinglamb 6:3 · 2026-11-01: pinglamb 11:7 ·
-2026-11-05: pinglamb 6:2, replayed matches only · 2026-11-17: pinglamb 3:0 · 2026-11-19: pinglamb 3:1 · 2026-11-23: pinglamb 5:2 · 2026-11-24: pinglamb 5:1 · 2026-11-25: **yachi 3:2** · 2026-11-26: pinglamb 5:2 · 2026-11-27: **yachi 4:1** · 2026-12-11: pinglamb 3:2 · 2026-12-12: pinglamb 6:4), 2264 rounds,
+2026-11-05: pinglamb 6:2, replayed matches only · 2026-11-17: pinglamb 3:0 · 2026-11-19: pinglamb 3:1 · 2026-11-23: pinglamb 5:2 · 2026-11-24: pinglamb 5:1 · 2026-11-25: **yachi 3:2** · 2026-11-26: pinglamb 5:2 · 2026-11-27: **yachi 4:1** · 2026-12-11: pinglamb 3:2 · 2026-12-12: pinglamb 6:4 · 2026-12-13: **yachi 5:4**), 2361 rounds,
 2644 generated claims
 plus the hand ledgers — count those from `sessions/*/report/claims-narrative.json` and
 `claims-coaching.json` rather than from a total typed here, because hand prose lands after
@@ -223,7 +223,17 @@ night streamed in TWO videos (`hf7dehnsykI`, then `xNrZ3NZ6irk`): `video.json` c
 `more_videos` and each match names its stream with `video`, and `video_snap` / `video_verify` /
 video-snap.yml take one id per line of `snap.txt` and snap each stream's matches against its own file.
 
-**2026-11-19, 2026-11-23, 2026-11-24, 2026-11-25, 2026-11-26, 2026-11-27, 2026-12-11 AND 2026-12-12 HAVE NOT BEEN FOLDED INTO THE HAND-MEASURED CORPUS PROSE BELOW, and every sentence that
+**2026-12-13 is yachi 5:4 in matches and 49:48 in rounds — his first series win since 11-27**, all nine matches played to SEVEN, the night after 12-12. It is the thirty-second session
+in date order AND in arrival, 97 rounds. The scores are 7-6, 7-4, 3-7, 3-7, 2-7, 7-1, 6-7, 7-3 and 7-6:
+three went to the thirteenth round (m1, m7, m9) and yachi won two of them; he took m1-m2, pinglamb
+m3-m5 21:8, and yachi three of the last four 27:17. **The volume route covered the gap a sixth time**:
+a 5.46% piece surplus (10794 against 10235) against a 2.06% APP gap, and yachi landed 220 more lines of
+attack (6821 against 6601); the attack total decided 8 of the 9 matches. The per-match APP ordering
+separates the match winners and mints a C007 at 1 in 126 (five yachi wins among nine). Both regime gaps
+carry a round-level leave-one-out annotation, and the lost-gap's sign is one round's (m6r4, the regime
+paragraph). Its stream is `rAxwZqNa-c4`, frame-snapped by video-snap.yml on the MacBook runner.
+
+**2026-11-19, 2026-11-23, 2026-11-24, 2026-11-25, 2026-11-26, 2026-11-27, 2026-12-11, 2026-12-12 AND 2026-12-13 HAVE NOT BEEN FOLDED INTO THE HAND-MEASURED CORPUS PROSE BELOW, and every sentence that
 says otherwise is wrong.** The marked fragments (`stat:`, `rate:`, `don:`, `dual:`, `app:`,
 `equiv:`, `round:`) are rendered over all twenty-nine sessions. Everything typed by hand — the
 per-session AUC rows and the pooled sign-test table, the KPP/COMBO/PC leave-one-out bullets, the
@@ -231,7 +241,7 @@ regime and separation series and their ranks, the topout series, the shortfall t
 rows, the per-match separation count (11-19 interleaves trivially: yachi's one win, m2, is the one
 match his APP leads, so 1/C(4,1) = 1 in 4, degenerate, no C007), the opener/donation/cave counts in
 prose, and every 「N of twenty-three」 — is still the twenty-three-session record. Re-measure it on
-the next pass; do not cite a hand-typed corpus figure from this file as including 11-19, 11-23, 11-24, 11-25, 11-26, 11-27, 12-11 or 12-12 until then.
+the next pass; do not cite a hand-typed corpus figure from this file as including 11-19, 11-23, 11-24, 11-25, 11-26, 11-27, 12-11, 12-12 or 12-13 until then.
 (The 24-session shortfall permutation p's were measured once, unpasted: 5.3e-21 two-sided on the
 rate axis, 1.1e-06 on the raw axis.)
 
@@ -1885,7 +1895,9 @@ lost-gap（留一局：抽走 m4r10，數字變 +0.83%，即係郁 2.08 pp）—
 （留一局：抽走 m2r7，數字變 +5.00%，即係郁 1.66 pp），
 抽走之後更闊，正負號唔變：m2r7 係 pinglamb 用 215 粒、.5628 每粒贏落嚟，每粒仲低過 yachi 同一局。12-12 個 won-gap 都要 annotation
 （留一局：抽走 m1r7，數字變 +3.13%，即係郁 1.06 pp），
-抽走之後更闊，正負號唔變：m1r7 係 yachi 用 142 粒、.9014 每粒贏落嚟，係佢嗰晚一百粒以上嘅贏局入面每粒最高。Two consequences worth
+抽走之後更闊，正負號唔變：m1r7 係 yachi 用 142 粒、.9014 每粒贏落嚟，係佢嗰晚一百粒以上嘅贏局入面每粒最高。12-13 兩個數都要 annotation：
+won-gap（留一局：抽走 m3r10，數字變 +1.47%，即係郁 0.84 pp），
+lost-gap（留一局：抽走 m6r4，數字變 -1.59%，即係郁 1.62 pp）——後者連正負號都反轉，同 10-20 一樣：lost-gap 本身得 +0.03，貼住零，m6r4 係 pinglamb 用 163 粒、.8405 每粒輸嗰局；m3r10 係嗰晚最長嗰局，pinglamb 用 377 粒、.6074 每粒贏落嚟。Two consequences worth
 knowing before writing another report:
 
 - **The volume route is not a law.** 08-01's headline was that 326 extra pieces bought back a
@@ -3008,15 +3020,15 @@ as 60%.** A windowed claim shares its rounds with the session total meant to imp
 pieces from a match-3 round to a match-1 round keeps `total_pieces`, `total_garbage_attack`
 and C008 true while flipping C005 false. The second family does exactly that, and the four
 claims that drop out (C002, C004, C005, C006) are precisely 07-28's windowed ones.
-Measured with `--two-site round`. Per-session: 07-22 81% → **79%**, 07-24 96% → **94%**, 07-28 100% → **60%**, 08-01 100% → **92%**, 08-09 82% → **73%**, 08-14 84% → **68%**, 08-19 82% → **76%**, 08-25 82% → **76%**, 09-03 81% → **69%**, 09-10 81% → **81%**, 09-11 80% → **80%**, 09-17 81% → **75%**, 09-18 89% → **89%**, 09-19 89% → **89%**, 10-03 87% → **83%**, 10-09 83% → **74%**, 10-12 79% → **68%**, 10-20 71% → **64%**, 10-22 84% → **74%**, 10-29 84% → **74%**, 11-01 86% → **83%**, 11-05 83% → **72%**, 11-17 77% → **62%**, 11-19 73% → **60%**, 11-23 78% → **67%**, 11-24 76% → **65%**, 11-25 75% → **62%**, 11-26 78% → **67%**, 11-27 75% → **62%**, 12-11 75% → **62%**, 12-12 81% → **71%**.
+Measured with `--two-site round`. Per-session: 07-22 81% → **79%**, 07-24 96% → **94%**, 07-28 100% → **60%**, 08-01 100% → **92%**, 08-09 82% → **73%**, 08-14 84% → **68%**, 08-19 82% → **76%**, 08-25 82% → **76%**, 09-03 81% → **69%**, 09-10 81% → **81%**, 09-11 80% → **80%**, 09-17 81% → **75%**, 09-18 89% → **89%**, 09-19 89% → **89%**, 10-03 87% → **83%**, 10-09 83% → **74%**, 10-12 79% → **68%**, 10-20 71% → **64%**, 10-22 84% → **74%**, 10-29 84% → **74%**, 11-01 86% → **83%**, 11-05 83% → **72%**, 11-17 77% → **62%**, 11-19 73% → **60%**, 11-23 78% → **67%**, 11-24 76% → **65%**, 11-25 75% → **62%**, 11-26 78% → **67%**, 11-27 75% → **62%**, 12-11 75% → **62%**, 12-12 81% → **71%**, 12-13 81% → **67%**.
 
-**07-28 is not the exception — <!--equiv:sf-match-->26 of the 31<!--/equiv:sf-match--> measured sessions lose coverage
+**07-28 is not the exception — <!--equiv:sf-match-->27 of the 32<!--/equiv:sf-match--> measured sessions lose coverage
 to the second family**, and
 every claim that drops is windowed or per-match (08-01 C002, 08-09 C005, 08-14 C007/C019/C020,
 08-19 C007, **09-17 C007**, **10-03 C007**, **10-09 C024/C025**, **10-12 C007/C020**, **10-20 C016**, **10-22 C020/C021**, **10-29 C020/C021**, **11-01 C030**, **11-05 C019/C020**). **That count used to be at `match` granularity only, and `match` used
 to be the only reading on which any session was exempt**: 07-24 loses nothing there (48 → 48) but
 loses R018 at `round`, so for nine sessions the `round` count was every session measured. At eighteen
-it is **<!--equiv:sf-round-->27 of the 31<!--/equiv:sf-round-->**, because 2026-09-10,
+it is **<!--equiv:sf-round-->28 of the 32<!--/equiv:sf-round-->**, because 2026-09-10,
 2026-09-11, 2026-09-18 and 2026-09-19 are the four that lose nothing at EITHER
 granularity — 13 of 16, 12 of 15, 24 of 27 and 25 of 28 at all three, the same covered
 set each time.

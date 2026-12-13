@@ -690,12 +690,29 @@ PUBLISHED = (
 #     app_gap_lost    +6.3934 pp   m6r7  -> +4.8202  rel 0.246  1.61x
 ("2026-12-12", "app_gap_won", "series"),
 ("2026-12-12", "app_gap_lost", "series"),
+# 2026-12-13: both regime gaps carry a round-level ANNOTATED entry. Over 97 rounds:
+#     app_gap_won     +0.6261 pp   m3r10 -> +1.4733  rel 1.353  1.11x the next of 97
+#     app_gap_lost    +0.0353 pp   m6r4  -> -1.5913  rel 46.07  1.16x
+("2026-12-13", "app_gap_won", "series"),
+("2026-12-13", "app_gap_lost", "series"),
 )
 
 # The named exception list: every (session, figure) already investigated, with the reason it
 # crosses. Named, not a raised threshold — a sixth case must be looked at, and a case that
 # stops crossing must be taken off the list and out of the prose.
 ANNOTATED = {
+    ("2026-12-13", "app_gap_won"): (
+        "the won-regime gap is +0.6261 pp and m3r10 alone takes it to +1.4733 — WIDER, by "
+        "0.8472, the sign surviving. m3r10 is the night's longest round (about 262 s), a round "
+        "pinglamb won at .6074 attack per piece over 377 pieces, 6.6% of his 5745-piece "
+        "winning-round pool; without that low-efficiency long win his winning rounds sit "
+        "further above yachi's. `rel` 1.353, the next round 1.11x below it."),
+    ("2026-12-13", "app_gap_lost"): (
+        "the lost-regime gap is +0.0353 pp and m6r4 alone takes it to -1.5913 — the SIGN "
+        "flips, 10-20's case. m6r4 is a round pinglamb lost at .8405 attack per piece over 163 "
+        "pieces, 3.6% of his 4490-piece losing-round pool; without that high-efficiency loss "
+        "his losing rounds sit below yachi's. The figure is near zero, so `rel` 46.07 is the "
+        "kind check_loo's header calls correctly the most fragile; the next round 1.16x below it."),
     ("2026-12-12", "app_gap_won"): (
         "the won-regime gap is +2.0700 pp and m1r7 alone takes it to +3.1311 — WIDER, by "
         "1.0611, the sign surviving. m1r7 is a round yachi won at .9014 attack per piece over "

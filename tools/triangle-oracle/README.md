@@ -96,7 +96,7 @@ bun cross-extract.mjs   # how much of each quarantined section two engines agree
 `scan-firstdiv` showed the remaining divergences are dominated by garbage-insertion TIMING, not
 placement — no second `hoisted` to find. `cross-extract` then measured Triangle as a SECOND EXTRACTOR:
 over the verified prefix, sim and Triangle agree bit-exact on **96.9%** of locks, backing **96.8%** of
-forecast events and **95.7%** of opener rounds with an independent engine — the dual-implementation
+forecast events and **95.6%** of opener rounds with an independent engine — the dual-implementation
 evidence the quarantined sections are missing. Building that check exposed the oracle's own hole-pairing
 bug (the FIFO-vs-iid issue fixed above): before it, the one surviving forecast (`forecast_lineclear`)
 was flagged non-dual purely because the oracle mis-paired a garbage hole. The sim matched ground truth
@@ -154,6 +154,7 @@ Three separate staleness deltas had stacked up behind it, and the prose above qu
 | 16 | 11-26 added (75 rounds; 3413 of its 3559 prefix locks bit-exact, 95.8% — below the pool; its 127 of 136 opener rounds, 93.3%, lower the opener figure to 95.4%), then 11-27 (61 rounds; 3083 of its 3176, 97.0%, leave the lock figure at 96.8%; its 275 of 286 forecast events, 96.1%, leave the forecast figure at 96.7%, and its 112 of 115 opener rounds, 97.3%, lift the opener figure to 95.5%) | → 96.8% |
 | 17 | 12-11 added (55 rounds; 2833 of its 2861 prefix locks bit-exact, 99.0% — above the pool, so it lifts the lock figure a tenth to 96.9%; its 233 of 240 forecast events, 97.1%, leave the forecast figure at 96.7%, and its 103 of 106 opener rounds, 97.2%, leave the opener figure at 95.5%) | → 96.9% |
 | 18 | 12-12 added (117 rounds; 5749 of its 5881 prefix locks bit-exact, 97.7% — above the pool, so it leaves the lock figure at 96.9%; its 510 of 522 forecast events, 97.7%, lift the forecast figure to 96.8%, and its 215 of 219 opener rounds, 98.2%, lift the opener figure to 95.7%) | → 96.9% |
+| 19 | 12-13 added (97 rounds; 4520 of its 4638 prefix locks bit-exact, 97.5% — above the pool, so it leaves the lock figure at 96.9%; its 419 of 432 forecast events, 97.0%, leave the forecast figure at 96.8%, and its 172 of 182 opener rounds, 94.5%, lower the opener figure to 95.6%) | → 96.9% |
 
 Only delta 3 is the one a "new session" checklist would catch. Delta 1 is prose left behind by a
 regeneration, delta 2 is an artefact left behind by a *source* change — and delta 2 is the large one.

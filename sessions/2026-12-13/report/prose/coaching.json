@@ -1,26 +1,39 @@
 {
-  "eyebrow": "TODO · 教練分析",
+  "eyebrow": "教練分析 · 兩邊",
   "title": "俾兩位嘅建議",
-  "lede": "TODO：呢一段未寫。",
+  "lede": "<strong>每粒方塊嘅攻擊低少少，就用粒數補返。</strong>pinglamb 每粒方塊嘅攻擊高<span class=\"badge\" data-claim=\"G041\"></span>，但成晚淨係高 2.06%<span class=\"badge\" data-claim=\"C004\"></span>；yachi 多疊 559 粒，總攻擊多 220 條<span class=\"badge\" data-claim=\"C005\"></span>，系列 5 比 4<span class=\"badge\" data-claim=\"G001\"></span>。",
   "columns": {
     "yachi": {
-      "tagline": "TODO 風格未寫",
+      "tagline": "快、疊得多 · 中段斷咗",
       "profile": [
-        "TODO：yachi 嘅側寫未寫。"
+        "九場每場 PPS 都高過對手<span class=\"badge\" data-claim=\"G051\"></span>，每局平均約1.486 對約1.413<span class=\"badge\" data-claim=\"G039\"></span>。",
+        "贏嗰啲局每粒方塊嘅攻擊約0.685，輸嗰啲約0.586<span class=\"badge\" data-claim=\"G068\"></span>；兩邊都係贏局每粒攻擊高過輸局<span class=\"badge\" data-claim=\"G073\"></span>。",
+        "40 秒以內完嘅局，你贏 17 局、對手贏 11 局<span class=\"badge\" data-claim=\"G046\"></span>。"
       ],
       "recs": [
-        "TODO：yachi 嘅第一條建議未寫。"
+        "<strong>粒數係你嘅路，但唔好以為次次夠</strong>：今晚粒數多 5.46%，蓋過每粒攻擊 2.06% 嘅差距<span class=\"badge\" data-claim=\"C009\"></span>，所以總攻擊高<span class=\"badge\" data-claim=\"C005\"></span>。",
+        "<strong>領先之後唔好俾人追</strong>：第七場你 6 比 3 領先，對手連贏尾四局<span class=\"badge\" data-claim=\"C017\"></span>——嗰場係今晚唯一一場總攻擊多都輸<span class=\"badge\" data-claim=\"C022\"></span>。",
+        "<strong>中段頂住</strong>：第三至第五場局數 8 比 21<span class=\"badge\" data-claim=\"C010\"></span>。"
+      ],
+      "sim_recs": [
+        "<strong>基本的なドネイト（TSD）17 次，接到 Tetris 4 次</strong>，有 5 次條井俾 I 以外嘅棋填咗；STMB Cave 6 次，接到第二個 T-spin 0 次，4 次個位俾其他棋填咗。（<a href=\"basicdonating.html\">基本的なドネイト頁</a>同<a href=\"stmbcave.html\">STMB Cave 頁</a>有圖）"
       ]
     },
     "pinglamb": {
-      "tagline": "TODO 風格未寫",
+      "tagline": "每粒重 · 粒數唔夠",
       "profile": [
-        "TODO：pinglamb 嘅側寫未寫。"
+        "每粒方塊嘅攻擊高過對手<span class=\"badge\" data-claim=\"G041\"></span>；贏嗰啲局約0.690，輸嗰啲約0.587<span class=\"badge\" data-claim=\"G069\"></span>。",
+        "有 12 條或以上單波嘅局 34 對 23<span class=\"badge\" data-claim=\"G054\"></span>。",
+        "每粒按掣數，贏輸差唔到 0.04，唔係關鍵<span class=\"badge\" data-claim=\"G070\"></span>。"
       ],
       "recs": [
-        "TODO：pinglamb 嘅第一條建議未寫。"
+        "<strong>每粒攻擊嘅優勢太薄，要守住粒數</strong>：兩邊贏局每粒攻擊淨係高 0.62%，輸局 0.03%<span class=\"badge\" data-claim=\"C002\"></span>；全晚疊少 559 粒（10235 對 10794）<span class=\"badge\" data-claim=\"G028\"></span>。",
+        "<strong>中段贏得，尾段要收</strong>：第三至第五場局數 21 比 8，尾四場 17 比 27<span class=\"badge\" data-claim=\"C010\"></span>。"
+      ],
+      "sim_recs": [
+        "<strong>迷走砲 60 局有 45 局行到第二巡、4 局打出全消</strong>；基本的なドネイト（TSD）7 次，接到 Tetris 2 次，3 次條井俾 I 以外嘅棋填咗。（<a href=\"basicdonating.html\">基本的なドネイト頁</a>有圖）"
       ]
     }
   },
-  "versus_note": "TODO：呢一段總結未寫。"
+  "versus_note": "兩邊都係贏嗰啲局每粒攻擊高<span class=\"badge\" data-claim=\"G073\"></span>，而每粒攻擊兩邊差唔多<span class=\"badge\" data-claim=\"C002\"></span>——今晚分勝負嘅係粒數<span class=\"badge\" data-claim=\"C009\"></span>，同埋第七場嗰四局。"
 }
