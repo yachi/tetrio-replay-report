@@ -66,13 +66,10 @@ jobs:
           "$HOME/bin/z3" --version
       - name: Verify 2026-12-12 claims (timed)
         run: |
-          set -u
+          set -euo pipefail
           D=sessions/2026-12-12/report/dafny
-          for opt in "" "--allow-warnings"; do
-            echo "== dafny verify $opt --solver-path $HOME/bin/z3"
-            /usr/bin/time -v dafny verify $D/Facts.dfy $D/Claims.dfy --cores 4 --solver-path "$HOME/bin/z3" $opt 2>&1 | tail -25 && break
-          done
+          time dafny verify $D/Facts.dfy $D/Claims.dfy --cores 4 --solver-path "$HOME/bin/z3" 2>&1 | tail -15
       - name: Verify spec/DonationCave.dfy (timed)
         run: |
-          set -u
-          /usr/bin/time -v dafny verify spec/DonationCave.dfy --cores 4 --solver-path "$HOME/bin/z3" 2>&1 | tail -25
+          set -euo pipefail
+          time dafny verify spec/DonationCave.dfy --cores 4 --solver-path "$HOME/bin/z3" 2>&1 | tail -15
