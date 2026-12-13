@@ -140,6 +140,9 @@ jobs:
         run: |
           set -o pipefail
           bin/emit-corpus --jobs 4 2>&1 | tee "$RUNNER_TEMP/logs/emit-corpus.log"
+          # not a bun emitter, so emit-corpus excludes it; the report's 定式路線 region refuses a night
+          # it does not cover (2026-12-13's build failed on exactly that)
+          PYTHONPATH=. python3 pipeline/sim/emit-nessie-facts.py --out analysis/nessie-facts.json 2>&1 | tee -a "$RUNNER_TEMP/logs/emit-corpus.log"
 
       - name: Cross-extract (dual-backed.json) and rate records
         if: env.DATES != ''
