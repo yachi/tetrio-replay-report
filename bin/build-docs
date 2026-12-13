@@ -57,7 +57,7 @@ def _root(session):
 
 sys.path.insert(0, str(REPO))
 from pipeline import docs_gate, forecast_pooled, replay_page, replay_section, route_page  # noqa: E402
-from pipeline import cspin_miss_page, cutcopy_practice_page, dpc_page, forecast_page, pc_miss_page, sdpc_loop_page, tst_openers_page, tst_openers_tp_page, tst_learn_page, tst_drill_page, tst_nessie_page, pc6_page, replay_labels, replay_links, secondpc_page, section_anchors, site_nav, technique_page, video_links  # noqa: E402
+from pipeline import cspin_miss_page, cutcopy_practice_page, dpc_page, progress_page, forecast_page, pc_miss_page, sdpc_loop_page, tst_openers_page, tst_openers_tp_page, tst_learn_page, tst_drill_page, tst_nessie_page, pc6_page, replay_labels, replay_links, secondpc_page, section_anchors, site_nav, technique_page, video_links  # noqa: E402
 from pipeline.sites import INDEX_ROUTE_SITES, TECHNIQUE_SITES  # noqa: E402
 
 # (session dir, artefact subdir, output name, label, blurb)
@@ -301,7 +301,7 @@ def _older(n):
             "<div class='grid'>")
 
 
-def render_index(cards, totals, pooled_html=None, replays=(), openers=None, techniques=None):
+def render_index(cards, totals, pooled_html=None, replays=(), openers=None, techniques=None, progress=None):
     parts = [
         '<!doctype html><html lang="zh-HK"><head><meta charset="utf-8">',
         "<title>TETR.IO 對戰戰報 — 每個數字都有證明</title>",
@@ -318,8 +318,12 @@ def render_index(cards, totals, pooled_html=None, replays=(), openers=None, tech
         f"<strong>{totals['rounds']}</strong> 局 · "
         f"<strong>{totals['claims']}</strong> 條已驗證 claim</p>",
         JUMP,
-        "<h2 id='reports'>戰報</h2><div class='grid'>",
+        "<h2 id='reports'>戰報</h2>",
     ]
+    if progress:
+        parts.append(f"<p class='lede'><a href='{escape(progress['href'])}'>{escape(progress['title'])}</a>："
+                     f"{progress['nights']} 晚嘅數據排埋一齊睇。</p>")
+    parts.append("<div class='grid'>")
     # Newest first: ARTEFACTS is kept in date order, the page lists the latest night at the top.
     # Only the newest SHOWN nights are open; the rest sit in one folded <details> under them.
     for i, c in enumerate(sorted(cards, key=lambda c: c["date"], reverse=True)):
@@ -400,6 +404,12 @@ def render_index(cards, totals, pooled_html=None, replays=(), openers=None, tech
         "<span class='pill'>影片抽取 · 唔喺證明鏈入面</span></a>")
     parts.append("</div>")
     parts.append("<h2 id='tools'>工具</h2><div class='grid'>")
+    if progress:
+        parts.append(
+            f"<a class='card' href='{escape(progress['href'])}'>"
+            f"<div class='date'>{escape(progress['kicker'])}</div><div class='title'>{escape(progress['title'])}</div>"
+            f"<p class='blurb'>{escape(progress['blurb'])}</p>"
+            "<span class='pill'>由 facts.json 計 · 冇證明</span></a>")
     parts.append(
         "<a class='card' href='analyzer.html'>"
         "<div class='date'>TOOL</div><div class='title'>Replay 分析器</div>"
@@ -638,7 +648,7 @@ def main(argv=None):
     # not produce is drift, exactly as for *-replay.html — none of these names ends in -replay.html,
     # and no opener's prefix is a prefix of another's, so one site's glob never sees another's pages.
     openers = []
-    prefixes = [site.p.prefix for site in INDEX_ROUTE_SITES + TECHNIQUE_SITES] + [dpc_page.PREFIX, secondpc_page.PREFIX, forecast_page.PREFIX, pc_miss_page.PREFIX, cspin_miss_page.PREFIX, sdpc_loop_page.PREFIX, tst_openers_page.PREFIX, pc6_page.PREFIX, cutcopy_practice_page.PREFIX]
+    prefixes = [site.p.prefix for site in INDEX_ROUTE_SITES + TECHNIQUE_SITES] + [dpc_page.PREFIX, secondpc_page.PREFIX, forecast_page.PREFIX, pc_miss_page.PREFIX, cspin_miss_page.PREFIX, sdpc_loop_page.PREFIX, tst_openers_page.PREFIX, pc6_page.PREFIX, cutcopy_practice_page.PREFIX, progress_page.PREFIX]
     for a in prefixes:
         if any(b != a and b.startswith(a) for b in prefixes):
             print(f"FAIL route page prefix {a!r} is a prefix of another site's", file=sys.stderr)
@@ -792,6 +802,20 @@ def main(argv=None):
                 print(f"  removed docs/{stale.name} (the cspin-miss renderer does not produce it)")
     techniques.append(cspin_miss_page.site_card(cm_arts))
 
+    # 兩個人點變: every night's facts.json, pooled per night and drawn as a trend; measured, not
+    # proved, the same render-and-byte-compare. Its card leads the 工具 group.
+    pg_pages = progress_page.render_all(str(REPO))
+    for name, page in pg_pages.items():
+        pending.append((name, page, f"docs/{name} differs from what facts.json renders"))
+    for stale in sorted(DOCS.glob(f"{progress_page.PREFIX}*.html")):
+        if stale.name not in pg_pages:
+            if check:
+                drift.append(f"docs/{stale.name} is published but the progress renderer does not produce it")
+            else:
+                stale.unlink()
+                print(f"  removed docs/{stale.name} (the progress renderer does not produce it)")
+    progress_card = progress_page.site_card(str(REPO))
+
     # The 千鳥格子 practice page: constructed drills, quarantined, the same render-and-byte-compare.
     # No index card: the only link to it is on the 千鳥格子 page itself.
     pr_site = cutcopy_practice_page.PracticeSite()
@@ -829,7 +853,7 @@ def main(argv=None):
             print(f"FAIL {p}", file=sys.stderr)
         return 1
 
-    tools = [("analyzer.html", "Replay 分析器")] + [
+    tools = [(progress_page.OVERVIEW, progress_page.TITLE), ("analyzer.html", "Replay 分析器")] + [
         (name, title) for name, title, _ in CC_PAGES
         if (REPO / "tools" / "cc-coach" / "pages" / name).exists()]
     nav_prefixes = {p: "openers" for p in
@@ -858,7 +882,7 @@ def main(argv=None):
     if not check:
         print(f"  wrote {len(pending)} pages with the shared site header")
 
-    index = render_index(cards, totals, pooled_html, replays, openers, techniques)
+    index = render_index(cards, totals, pooled_html, replays, openers, techniques, progress_card)
     if check:
         cur = (DOCS / "index.html").read_text(encoding="utf-8") if (DOCS / "index.html").exists() else None
         if cur != index:
