@@ -1,0 +1,78 @@
+name: mac-dafny-probe
+
+# yachi 2026-12-13 「go try dotnet」: can Dafny run on the MacBook runner (an OrbStack
+# Ubuntu 24.04 arm64 VM)? Dafny publishes no linux-arm64 zip, so this installs it as a
+# .NET global tool and tries arm64 z3 builds, then verifies the 2026-12-12 claims and
+# one spec file, timing each. It reports; it gates nothing and changes no other workflow.
+#
+# Runs only on a push to this branch that changes this file, and on dispatch: never on
+# pull_request (public repo; a fork PR must never reach the Mac).
+
+on:
+  push:
+    branches: [claude/project-thread-qmhc9p]
+    paths: [.github/workflows/mac-dafny-probe.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DAFNY_VERSION: 4.11.0
+  Z3_VERSION: 4.16.0
+
+jobs:
+  probe:
+    runs-on: [self-hosted, macbook]
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Machine
+        run: |
+          uname -a; nproc; free -h | head -2; df -h / | tail -1
+      - name: Install .NET 8 SDK (arm64)
+        run: |
+          set -eu
+          curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --channel 8.0 --install-dir "$HOME/.dotnet"
+          echo "$HOME/.dotnet" >> "$GITHUB_PATH"
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+          echo "DOTNET_ROOT=$HOME/.dotnet" >> "$GITHUB_ENV"
+      - name: Install Dafny ${{ env.DAFNY_VERSION }} as a dotnet tool
+        run: |
+          set -eu
+          dotnet --info | head -20
+          time dotnet tool install --global dafny --version "$DAFNY_VERSION"
+          dafny --version
+      - name: List z3 arm64 Linux assets
+        run: |
+          curl -fsSL "https://api.github.com/repos/Z3Prover/z3/releases/tags/z3-${Z3_VERSION}" \
+            | python3 -c 'import json,sys; [print(a["name"], a.get("digest")) for a in json.load(sys.stdin)["assets"]]'
+      - name: Install z3 ${{ env.Z3_VERSION }} arm64
+        run: |
+          set -eu
+          name=$(curl -fsSL "https://api.github.com/repos/Z3Prover/z3/releases/tags/z3-${Z3_VERSION}" \
+            | python3 -c 'import json,sys; n=[a["name"] for a in json.load(sys.stdin)["assets"] if "arm64" in a["name"] and "glibc" in a["name"]]; print(n[0] if n else "")')
+          echo "asset: ${name:-none}"
+          if [ -n "$name" ]; then
+            curl -fsSL "https://github.com/Z3Prover/z3/releases/download/z3-${Z3_VERSION}/$name" -o z3.zip
+            unzip -q z3.zip -d "$HOME/z3-dist"
+            mkdir -p "$HOME/bin"; cp "$HOME"/z3-dist/*/bin/z3 "$HOME/bin/z3"
+          else
+            sudo apt-get install -y z3
+            ln -sf "$(command -v z3)" "$HOME/bin/z3" || { mkdir -p "$HOME/bin"; ln -sf /usr/bin/z3 "$HOME/bin/z3"; }
+          fi
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          "$HOME/bin/z3" --version
+      - name: Verify 2026-12-12 claims (timed)
+        run: |
+          set -u
+          D=sessions/2026-12-12/report/dafny
+          for opt in "" "--allow-warnings"; do
+            echo "== dafny verify $opt --solver-path $HOME/bin/z3"
+            /usr/bin/time -v dafny verify $D/Facts.dfy $D/Claims.dfy --cores 4 --solver-path "$HOME/bin/z3" $opt 2>&1 | tail -25 && break
+          done
+      - name: Verify spec/DonationCave.dfy (timed)
+        run: |
+          set -u
+          /usr/bin/time -v dafny verify spec/DonationCave.dfy --cores 4 --solver-path "$HOME/bin/z3" 2>&1 | tail -25
