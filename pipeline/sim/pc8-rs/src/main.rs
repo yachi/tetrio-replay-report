@@ -2332,20 +2332,23 @@ fn x_kids(ctx: &mut Ctx, tab: &AtkTab, walls: bool, k: Key, pd: u8, spin_old: bo
     out
 }
 /// S2PATH: walk back from the best Perfect Clear through the stored layers and print the line as JSON on stderr.
-fn x_path(ctx: &mut Ctx, layers: &[std::path::PathBuf], pcd: &[i32], pc: i32, seq: &[u8; 14], walls: bool, spin_old: bool) {
+fn x_path(ctx: &mut Ctx, layers: &[Vec<std::path::PathBuf>], pcd: &[i32], pc: i32, seq: &[u8; 14], walls: bool, spin_old: bool) {
     let tab = AtkTab::new();
     let Some(dstar) = pcd.iter().position(|&x| x == pc) else { eprintln!("PATH none"); return; };
     let mut steps: Vec<String> = Vec::new();
     let mut target: Option<(Key, i32)> = None; // None = the PC child
     for d in (0..=dstar).rev() {
         let mut found = None;
-        let lay = xun(&xload(&layers[d]));
-        for &(k, a) in &lay {
-            for (ck, la, p, cells, kind, l, s) in x_kids(ctx, &tab, walls, k, seq[d], spin_old) {
-                let ok = match target { None => ck.is_none() && a + la == pc, Some((tk, ta)) => ck == Some(tk) && a + la == ta };
-                if ok { found = Some((k, a, la, p, cells, kind, l, s)); break; }
+        // one bucket file at a time, so no whole layer is held in memory
+        'files: for fl in &layers[d] {
+            let lay = xun(&xload(fl));
+            for &(k, a) in &lay {
+                for (ck, la, p, cells, kind, l, s) in x_kids(ctx, &tab, walls, k, seq[d], spin_old) {
+                    let ok = match target { None => ck.is_none() && a + la == pc, Some((tk, ta)) => ck == Some(tk) && a + la == ta };
+                    if ok { found = Some((k, a, la, p, cells, kind, l, s)); break; }
+                }
+                if found.is_some() { break 'files; }
             }
-            if found.is_some() { break; }
         }
         let (k, a, la, p, cells, kind, l, s) = found.expect("PATH backtrack failed");
         let rows: Vec<String> = (0..8).map(|y| format!("{}", k >> (10 * y) & 0x3ff)).collect();
@@ -2378,14 +2381,14 @@ fn s2x(ctx: &mut Ctx, start: Key, seq: &[u8; 14], lb0: i32) -> i32 {
     let spin_old = std::env::var("SPINOLD").is_ok(); let spin_check = std::env::var("SPINCHECK").is_ok();
     let mut cur: Vec<u128> = vec![xpk(start, 0)];
     let mut pc = -1i32;
-    let want_path = envc("S2PATH"); let mut layers: Vec<std::path::PathBuf> = Vec::new(); let mut pcd: Vec<i32> = Vec::new();
+    let want_path = envc("S2PATH"); let mut layers: Vec<Vec<std::path::PathBuf>> = Vec::new(); let mut pcd: Vec<i32> = Vec::new();
     const BM: u128 = (1u128 << 84) - 1;
     for d in 0..14 {
         cur.sort_unstable_by_key(|x| (x >> 8) & BM);
         let mut bounds: Vec<usize> = Vec::new();
         let mut i = 0; while i < cur.len() { bounds.push(i); let g = (cur[i] >> 8) & BM; while i < cur.len() && (cur[i] >> 8) & BM == g { i += 1; } } bounds.push(cur.len());
         let ng = bounds.len() - 1;
-        if want_path { layers.push(xsave(&cur, d)); }
+        if want_path { layers.push(vec![xsave(&cur, d)]); }
         let mut tot = XStat { pc: -1, ..Default::default() };
         let lb = if envc("S2XUB") { lb0.max(pc) } else { -1 };
         let mut shards: Vec<Vec<XMap>>;
@@ -2457,7 +2460,7 @@ fn s2x(ctx: &mut Ctx, start: Key, seq: &[u8; 14], lb0: i32) -> i32 {
         if cur.is_empty() { break; }
     }
     if want_path && pc >= 0 { x_path(ctx, &layers, &pcd, pc, seq, walls, spin_old); }
-    for f in &layers { let _ = std::fs::remove_file(f); }
+    for f in layers.iter().flatten() { let _ = std::fs::remove_file(f); }
     pc
 }
 /// S2XDISK=nb: the same exact layered DP with each layer kept on disk in nb buckets by (board, h), so a bucket holds
@@ -2492,6 +2495,9 @@ fn s2x_disk(ctx: &mut Ctx, start: Key, seq: &[u8; 14]) -> i32 {
             nraw += cur.len() as u64;
             xcompact(&mut cur);
             if !want_path { let _ = std::fs::remove_file(fname(d, ib)); }
+            else { // keep the bucket for the backtrack, compacted (a full key always lands in one bucket, so this is its max)
+                let mut by: Vec<u8> = Vec::with_capacity(cur.len() * 16); for x in &cur { by.extend_from_slice(&x.to_le_bytes()); }
+                std::fs::write(fname(d, ib), &by).expect("s2xd rewrite"); }
             if cur.is_empty() { continue; }
             npar += cur.len() as u64;
             cur.sort_unstable_by_key(|x| (x >> 8) & BM);
@@ -2538,11 +2544,9 @@ fn s2x_disk(ctx: &mut Ctx, start: Key, seq: &[u8; 14]) -> i32 {
         if nout == 0 { break; }
     }
     if want_path && pc >= 0 {
-        // compact each depth's buckets into one layer file for x_path (dedup restores max atk per key)
-        let mut layers: Vec<std::path::PathBuf> = Vec::new();
-        for d in 0..pcd.len() { let mut v: Vec<u128> = Vec::new(); for b in 0..nb { v.extend(xload(&fname(d, b))); } xcompact(&mut v); layers.push(xsave(&v, d)); }
+        // every depth's buckets were rewritten compacted when read; x_path scans them one at a time
+        let layers: Vec<Vec<std::path::PathBuf>> = (0..pcd.len()).map(|d| (0..nb).map(|b| fname(d, b)).collect()).collect();
         x_path(ctx, &layers, &pcd, pc, seq, walls, spin_old);
-        for f in &layers { let _ = std::fs::remove_file(f); }
     }
     for d in 0..=last { for b in 0..nb { let _ = std::fs::remove_file(fname(d, b)); } }
     pc
