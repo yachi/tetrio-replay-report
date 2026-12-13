@@ -11607,16 +11607,16 @@ table.rt-tbl tbody tr:last-child td { border-bottom: none; }
     #appendix .ap-fold[open] > .ap-summary { margin-bottom: 1rem; }
     </style>
     <details class="ap-fold" id="appendix-fold">
-      <summary class="ap-summary">撳開睇證明附錄：資料點樣核對、90 條 claim 逐條嘅 Dafny 引理同狀態（數據對質用，教打 Tetris 唔使睇）</summary>
+      <summary class="ap-summary">撳開睇證明附錄：資料點樣核對、112 條 claim 逐條嘅 Dafny 引理同狀態（數據對質用，教打 Tetris 唔使睇）</summary>
     <div class="method-note">
       <p>呢份報告入面，每一句數得出嚟嘅嘢背後都有一條信任鏈：</p>
       <div class="chain">
         <div class="chain-step"><div class="n">1</div><div>數據由兩個獨立嘅 parser（extract.py 同 extract2.ts）各自由 10 個 replay 檔案（.ttrm）入面抽 facts，兩份輸出逐個欄位比對完全一致先算過關。</div></div>
-        <div class="chain-step"><div class="n">2</div><div>每一條 claim（下面表入面嘅 90 條）都會有一條 Dafny 引理做形式驗證，證實個講法喺數學上一定成立——唔係跑幾個 sample 就話啱，而係窮舉證明。</div></div>
+        <div class="chain-step"><div class="n">2</div><div>每一條 claim（下面表入面嘅 112 條）都會有一條 Dafny 引理做形式驗證，證實個講法喺數學上一定成立——唔係跑幾個 sample 就話啱，而係窮舉證明。</div></div>
         <div class="chain-step"><div class="n">3</div><div>仲會做 mutation test：刻意將條引理嘅 guard/前提拆走，睇下會唔會有 test 應聲斷——如果冧唔到，即係話條 guard 得個樣冇實際用，要補返。</div></div>
       </div>
-      <p id="method-status-text">呢一版報告出爐嗰陣，claims-proof-map.json 已經落地，下面 90 條 claim 全部搵到對應嘅 Dafny 引理，逐條窮舉驗證完，加埋 mutation test 確認條 guard 唔係擺個樣——所以下面啲狀態全部顯示「已驗證」✓。呢個信任鏈以後如果重新驗證，淨係要再行一次 <code>python3 -m pipeline.build_report &lt;report dir&gt;</code> 就會自動同步，唔使再改呢份 HTML。</p>
-      <div id="status-line" class="mono" data-all-verified="true">proof-map 已載入 · 已驗證 90 / 90</div>
+      <p id="method-status-text">呢一版報告出爐嗰陣，claims-proof-map.json 已經落地，下面 112 條 claim 全部搵到對應嘅 Dafny 引理，逐條窮舉驗證完，加埋 mutation test 確認條 guard 唔係擺個樣——所以下面啲狀態全部顯示「已驗證」✓。呢個信任鏈以後如果重新驗證，淨係要再行一次 <code>python3 -m pipeline.build_report &lt;report dir&gt;</code> 就會自動同步，唔使再改呢份 HTML。</p>
+      <div id="status-line" class="mono" data-all-verified="true">proof-map 已載入 · 已驗證 112 / 112</div>
     </div>
 
     <div class="scroll-x">
@@ -12261,6 +12261,160 @@ table.rt-tbl tbody tr:last-child td { border-bottom: none; }
             <td class="lemma-cell">G090_m1r7_pinglamb_vs_splits_into_attack_112_9_downstack_38_0_residual_unde</td>
             <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
           </tr>
+          <tr id="claim-C001">
+            <td class="id-cell">C001</td>
+            <td class="canto-cell">十場 match 全部打到先贏七局：yachi 贏第二、七、八、十場，其餘六場 pinglamb 贏；比數係 5:7、7:6、2:7、3:7、3:7、6:7、7:6、7:6、5:7、7:5</td>
+            <td class="gloss-cell">all ten matches were first to seven; yachi won matches 2, 7, 8 and 10 and pinglamb the other six; the scores were 5-7, 7-6, 2-7, 3-7, 3-7, 6-7, 7-6, 7-6, 5-7 and 7-5</td>
+            <td class="lemma-cell">C001_all_ten_matches_were_first_to_seven_yachi_won_matches_2_7_8_and_10_and</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C002">
+            <td class="id-cell">C002</td>
+            <td class="canto-cell">拆開贏同輸嘅局嚟睇，兩邊都係 pinglamb 每粒方塊嘅攻擊高：贏嗰啲局高 2.06%，輸嗰啲局高 6.39%</td>
+            <td class="gloss-cell">pinglamb&#x27;s attack per piece is the higher in both regimes: 2.06 percent above yachi&#x27;s in the rounds each won and 6.39 percent in the rounds each lost</td>
+            <td class="lemma-cell">C002_pinglamb_s_attack_per_piece_is_the_higher_in_both_regimes_2_06_percent</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C003">
+            <td class="id-cell">C003</td>
+            <td class="canto-cell">喺一個人自己身上講：兩個人贏嗰啲局每粒方塊嘅攻擊都高過自己輸嗰啲局——yachi 高 19.79%，pinglamb 高 14.92%</td>
+            <td class="gloss-cell">each player&#x27;s attack per piece is higher in the rounds he won than in the rounds he lost — yachi by 19.79 percent and pinglamb by 14.92 percent</td>
+            <td class="lemma-cell">C003_each_player_s_attack_per_piece_is_higher_in_the_rounds_he_won_than_in</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C004">
+            <td class="id-cell">C004</td>
+            <td class="canto-cell">成晚夾埋計，pinglamb 每粒方塊嘅攻擊高過 yachi 7.08%</td>
+            <td class="gloss-cell">over the whole session pinglamb&#x27;s attack per piece is 7.08 percent above yachi&#x27;s</td>
+            <td class="lemma-cell">C004_over_the_whole_session_pinglamb_s_attack_per_piece_is_7_08_percent_abo</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C005">
+            <td class="id-cell">C005</td>
+            <td class="canto-cell">yachi 全晚多疊咗 772 粒方塊，總攻擊仲少過 pinglamb 17 條，即係 pinglamb 總攻擊嘅 0.23%</td>
+            <td class="gloss-cell">yachi placed 772 more pieces than pinglamb and landed 17 fewer lines of attack, 0.23 percent of pinglamb&#x27;s total</td>
+            <td class="lemma-cell">C005_yachi_placed_772_more_pieces_than_pinglamb_and_landed_17_fewer_lines_o</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C006">
+            <td class="id-cell">C006</td>
+            <td class="canto-cell">全晚有 18 局頂到上天花板收場：yachi 10 局，pinglamb 8 局</td>
+            <td class="gloss-cell">eighteen rounds ended in a topout: ten yachi&#x27;s, eight pinglamb&#x27;s</td>
+            <td class="lemma-cell">C006_eighteen_rounds_ended_in_a_topout_ten_yachi_s_eight_pinglamb_s</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C008">
+            <td class="id-cell">C008</td>
+            <td class="canto-cell">每粒方塊要按幾多下（KPP）兩個人差唔多：yachi 3.589 下，pinglamb 3.600 下</td>
+            <td class="gloss-cell">keypresses per piece are close: yachi 3.589 and pinglamb 3.600</td>
+            <td class="lemma-cell">C008_keypresses_per_piece_are_close_yachi_3_589_and_pinglamb_3_600</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C009">
+            <td class="id-cell">C009</td>
+            <td class="canto-cell">yachi 嗰 772 粒方塊盈餘，即係多過 pinglamb 6.83%——換返做每粒方塊嘅攻擊，呢條路最多填返 6.83 個百分點，細過 C004 個 7.08% 窿</td>
+            <td class="gloss-cell">yachi&#x27;s piece count is 6.83 percent above pinglamb&#x27;s, below the 7.08 percent attack-per-piece gap C004 pins</td>
+            <td class="lemma-cell">C009_yachi_s_piece_count_is_6_83_percent_above_pinglamb_s_below_the_7_08_pe</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C010">
+            <td class="id-cell">C010</td>
+            <td class="canto-cell">逐局計 pinglamb 65 比 52。頭兩場 match 局數 yachi 12 比 13；第三至第六場 pinglamb 28 比 14；最後四場 yachi 26 比 24</td>
+            <td class="gloss-cell">pinglamb won the rounds 65 to 52; matches 1-2 went 12-13, matches 3-6 went 28-14 to pinglamb and matches 7-10 went 26-24 to yachi</td>
+            <td class="lemma-cell">C010_pinglamb_won_the_rounds_65_to_52_matches_1_2_went_12_13_matches_3_6_we</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C011">
+            <td class="id-cell">C011</td>
+            <td class="canto-cell">第一場打到 5 比 5，pinglamb 贏最後兩局，5 比 7</td>
+            <td class="gloss-cell">match 1: level at 5-5, pinglamb won the last two rounds, 5-7</td>
+            <td class="lemma-cell">C011_match_1_level_at_5_5_pinglamb_won_the_last_two_rounds_5_7</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C012">
+            <td class="id-cell">C012</td>
+            <td class="canto-cell">第二場 yachi 6 比 4 領先，俾 pinglamb 追和 6 比 6，第十三局贏，7 比 6</td>
+            <td class="gloss-cell">match 2: yachi led 6-4, was caught at 6-6 and won the thirteenth round, 7-6</td>
+            <td class="lemma-cell">C012_match_2_yachi_led_6_4_was_caught_at_6_6_and_won_the_thirteenth_round_7</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C013">
+            <td class="id-cell">C013</td>
+            <td class="canto-cell">第三場 yachi 贏第一局之後，pinglamb 連贏五局，2 比 7</td>
+            <td class="gloss-cell">match 3: after yachi won the first round pinglamb won five in a row, 2-7</td>
+            <td class="lemma-cell">C013_match_3_after_yachi_won_the_first_round_pinglamb_won_five_in_a_row_2_7</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C014">
+            <td class="id-cell">C014</td>
+            <td class="canto-cell">第四場打到 2 比 2，pinglamb 連贏三局，3 比 7</td>
+            <td class="gloss-cell">match 4: level at 2-2, pinglamb won three in a row, 3-7</td>
+            <td class="lemma-cell">C014_match_4_level_at_2_2_pinglamb_won_three_in_a_row_3_7</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C015">
+            <td class="id-cell">C015</td>
+            <td class="canto-cell">第五場 yachi 3 比 2 領先，pinglamb 最後五局全贏，3 比 7</td>
+            <td class="gloss-cell">match 5: yachi led 3-2 and pinglamb won the last five rounds, 3-7</td>
+            <td class="lemma-cell">C015_match_5_yachi_led_3_2_and_pinglamb_won_the_last_five_rounds_3_7</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C016">
+            <td class="id-cell">C016</td>
+            <td class="canto-cell">第六場 yachi 4 比 6 落後，連贏兩局追和 6 比 6，第十三局輸，6 比 7</td>
+            <td class="gloss-cell">match 6: yachi trailed 4-6, won two in a row to 6-6 and lost the thirteenth round, 6-7</td>
+            <td class="lemma-cell">C016_match_6_yachi_trailed_4_6_won_two_in_a_row_to_6_6_and_lost_the_thirtee</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C017">
+            <td class="id-cell">C017</td>
+            <td class="canto-cell">第七場 yachi 5 比 1 領先，俾 pinglamb 追和 6 比 6，第十三局贏，7 比 6</td>
+            <td class="gloss-cell">match 7: yachi led 5-1, was caught at 6-6 and won the thirteenth round, 7-6</td>
+            <td class="lemma-cell">C017_match_7_yachi_led_5_1_was_caught_at_6_6_and_won_the_thirteenth_round_7</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C018">
+            <td class="id-cell">C018</td>
+            <td class="canto-cell">第八場 yachi 6 比 4 領先，俾 pinglamb 追和 6 比 6，第十三局贏，7 比 6</td>
+            <td class="gloss-cell">match 8: yachi led 6-4, was caught at 6-6 and won the thirteenth round, 7-6</td>
+            <td class="lemma-cell">C018_match_8_yachi_led_6_4_was_caught_at_6_6_and_won_the_thirteenth_round_7</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C019">
+            <td class="id-cell">C019</td>
+            <td class="canto-cell">第九場打到 4 比 4，pinglamb 贏兩局，5 比 7</td>
+            <td class="gloss-cell">match 9: level at 4-4, pinglamb won two rounds, 5-7</td>
+            <td class="lemma-cell">C019_match_9_level_at_4_4_pinglamb_won_two_rounds_5_7</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C020">
+            <td class="id-cell">C020</td>
+            <td class="canto-cell">第十場 yachi 4 比 5 落後，最後三局連贏，7 比 5</td>
+            <td class="gloss-cell">match 10: yachi trailed 4-5 and won the last three rounds, 7-5</td>
+            <td class="lemma-cell">C020_match_10_yachi_trailed_4_5_and_won_the_last_three_rounds_7_5</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C021">
+            <td class="id-cell">C021</td>
+            <td class="canto-cell">逐場計每粒方塊嘅攻擊，除咗第二同第八場 yachi 高，其餘八場都係 pinglamb 高——即係 yachi 贏嘅第七同第十場每粒攻擊都低過對手</td>
+            <td class="gloss-cell">per match, pinglamb&#x27;s attack per piece is the higher in every match but matches 2 and 8, so yachi won matches 7 and 10 with the lower attack per piece</td>
+            <td class="lemma-cell">C021_per_match_pinglamb_s_attack_per_piece_is_the_higher_in_every_match_but</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C022">
+            <td class="id-cell">C022</td>
+            <td class="canto-cell">逐場計總攻擊，十場全部係打得多嗰個贏</td>
+            <td class="gloss-cell">the player with more attack won all ten matches</td>
+            <td class="lemma-cell">C022_the_player_with_more_attack_won_all_ten_matches</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
+          <tr id="claim-C023">
+            <td class="id-cell">C023</td>
+            <td class="canto-cell">yachi 全晚清咗 6523 行，多過 pinglamb 嘅 6482 行 41 行</td>
+            <td class="gloss-cell">yachi cleared 41 more lines than pinglamb, 6523 to 6482</td>
+            <td class="lemma-cell">C023_yachi_cleared_41_more_lines_than_pinglamb_6523_to_6482</td>
+            <td><span class="status-pill" data-status="verified">✓ 已驗證</span></td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -12306,8 +12460,8 @@ table.rt-tbl tbody tr:last-child td { border-bottom: none; }
 <script type="application/json" id="claims-data">
 {
   "proof_map_available": true,
-  "total_claims": 90,
-  "verified_count": 90,
+  "total_claims": 112,
+  "verified_count": 112,
   "claims": [
     {
       "id": "G001",
@@ -13206,6 +13360,226 @@ table.rt-tbl tbody tr:last-child td { border-bottom: none; }
       "english_gloss": "m1r7 pinglamb VS splits into attack 112.9 + downstack 38.0, residual under 0.01",
       "category": "pace",
       "lemma": "G090_m1r7_pinglamb_vs_splits_into_attack_112_9_downstack_38_0_residual_unde",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C001",
+      "source": "narrative",
+      "canto": "十場 match 全部打到先贏七局：yachi 贏第二、七、八、十場，其餘六場 pinglamb 贏；比數係 5:7、7:6、2:7、3:7、3:7、6:7、7:6、7:6、5:7、7:5",
+      "english_gloss": "all ten matches were first to seven; yachi won matches 2, 7, 8 and 10 and pinglamb the other six; the scores were 5-7, 7-6, 2-7, 3-7, 3-7, 6-7, 7-6, 7-6, 5-7 and 7-5",
+      "category": "score",
+      "lemma": "C001_all_ten_matches_were_first_to_seven_yachi_won_matches_2_7_8_and_10_and",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C002",
+      "source": "narrative",
+      "canto": "拆開贏同輸嘅局嚟睇，兩邊都係 pinglamb 每粒方塊嘅攻擊高：贏嗰啲局高 2.06%，輸嗰啲局高 6.39%",
+      "english_gloss": "pinglamb's attack per piece is the higher in both regimes: 2.06 percent above yachi's in the rounds each won and 6.39 percent in the rounds each lost",
+      "category": "style",
+      "lemma": "C002_pinglamb_s_attack_per_piece_is_the_higher_in_both_regimes_2_06_percent",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C003",
+      "source": "narrative",
+      "canto": "喺一個人自己身上講：兩個人贏嗰啲局每粒方塊嘅攻擊都高過自己輸嗰啲局——yachi 高 19.79%，pinglamb 高 14.92%",
+      "english_gloss": "each player's attack per piece is higher in the rounds he won than in the rounds he lost — yachi by 19.79 percent and pinglamb by 14.92 percent",
+      "category": "style",
+      "lemma": "C003_each_player_s_attack_per_piece_is_higher_in_the_rounds_he_won_than_in",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C004",
+      "source": "narrative",
+      "canto": "成晚夾埋計，pinglamb 每粒方塊嘅攻擊高過 yachi 7.08%",
+      "english_gloss": "over the whole session pinglamb's attack per piece is 7.08 percent above yachi's",
+      "category": "style",
+      "lemma": "C004_over_the_whole_session_pinglamb_s_attack_per_piece_is_7_08_percent_abo",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C005",
+      "source": "narrative",
+      "canto": "yachi 全晚多疊咗 772 粒方塊，總攻擊仲少過 pinglamb 17 條，即係 pinglamb 總攻擊嘅 0.23%",
+      "english_gloss": "yachi placed 772 more pieces than pinglamb and landed 17 fewer lines of attack, 0.23 percent of pinglamb's total",
+      "category": "style",
+      "lemma": "C005_yachi_placed_772_more_pieces_than_pinglamb_and_landed_17_fewer_lines_o",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C006",
+      "source": "narrative",
+      "canto": "全晚有 18 局頂到上天花板收場：yachi 10 局，pinglamb 8 局",
+      "english_gloss": "eighteen rounds ended in a topout: ten yachi's, eight pinglamb's",
+      "category": "style",
+      "lemma": "C006_eighteen_rounds_ended_in_a_topout_ten_yachi_s_eight_pinglamb_s",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C008",
+      "source": "narrative",
+      "canto": "每粒方塊要按幾多下（KPP）兩個人差唔多：yachi 3.589 下，pinglamb 3.600 下",
+      "english_gloss": "keypresses per piece are close: yachi 3.589 and pinglamb 3.600",
+      "category": "style",
+      "lemma": "C008_keypresses_per_piece_are_close_yachi_3_589_and_pinglamb_3_600",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C009",
+      "source": "narrative",
+      "canto": "yachi 嗰 772 粒方塊盈餘，即係多過 pinglamb 6.83%——換返做每粒方塊嘅攻擊，呢條路最多填返 6.83 個百分點，細過 C004 個 7.08% 窿",
+      "english_gloss": "yachi's piece count is 6.83 percent above pinglamb's, below the 7.08 percent attack-per-piece gap C004 pins",
+      "category": "style",
+      "lemma": "C009_yachi_s_piece_count_is_6_83_percent_above_pinglamb_s_below_the_7_08_pe",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C010",
+      "source": "narrative",
+      "canto": "逐局計 pinglamb 65 比 52。頭兩場 match 局數 yachi 12 比 13；第三至第六場 pinglamb 28 比 14；最後四場 yachi 26 比 24",
+      "english_gloss": "pinglamb won the rounds 65 to 52; matches 1-2 went 12-13, matches 3-6 went 28-14 to pinglamb and matches 7-10 went 26-24 to yachi",
+      "category": "score",
+      "lemma": "C010_pinglamb_won_the_rounds_65_to_52_matches_1_2_went_12_13_matches_3_6_we",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C011",
+      "source": "narrative",
+      "canto": "第一場打到 5 比 5，pinglamb 贏最後兩局，5 比 7",
+      "english_gloss": "match 1: level at 5-5, pinglamb won the last two rounds, 5-7",
+      "category": "moment",
+      "lemma": "C011_match_1_level_at_5_5_pinglamb_won_the_last_two_rounds_5_7",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C012",
+      "source": "narrative",
+      "canto": "第二場 yachi 6 比 4 領先，俾 pinglamb 追和 6 比 6，第十三局贏，7 比 6",
+      "english_gloss": "match 2: yachi led 6-4, was caught at 6-6 and won the thirteenth round, 7-6",
+      "category": "moment",
+      "lemma": "C012_match_2_yachi_led_6_4_was_caught_at_6_6_and_won_the_thirteenth_round_7",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C013",
+      "source": "narrative",
+      "canto": "第三場 yachi 贏第一局之後，pinglamb 連贏五局，2 比 7",
+      "english_gloss": "match 3: after yachi won the first round pinglamb won five in a row, 2-7",
+      "category": "moment",
+      "lemma": "C013_match_3_after_yachi_won_the_first_round_pinglamb_won_five_in_a_row_2_7",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C014",
+      "source": "narrative",
+      "canto": "第四場打到 2 比 2，pinglamb 連贏三局，3 比 7",
+      "english_gloss": "match 4: level at 2-2, pinglamb won three in a row, 3-7",
+      "category": "moment",
+      "lemma": "C014_match_4_level_at_2_2_pinglamb_won_three_in_a_row_3_7",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C015",
+      "source": "narrative",
+      "canto": "第五場 yachi 3 比 2 領先，pinglamb 最後五局全贏，3 比 7",
+      "english_gloss": "match 5: yachi led 3-2 and pinglamb won the last five rounds, 3-7",
+      "category": "moment",
+      "lemma": "C015_match_5_yachi_led_3_2_and_pinglamb_won_the_last_five_rounds_3_7",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C016",
+      "source": "narrative",
+      "canto": "第六場 yachi 4 比 6 落後，連贏兩局追和 6 比 6，第十三局輸，6 比 7",
+      "english_gloss": "match 6: yachi trailed 4-6, won two in a row to 6-6 and lost the thirteenth round, 6-7",
+      "category": "moment",
+      "lemma": "C016_match_6_yachi_trailed_4_6_won_two_in_a_row_to_6_6_and_lost_the_thirtee",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C017",
+      "source": "narrative",
+      "canto": "第七場 yachi 5 比 1 領先，俾 pinglamb 追和 6 比 6，第十三局贏，7 比 6",
+      "english_gloss": "match 7: yachi led 5-1, was caught at 6-6 and won the thirteenth round, 7-6",
+      "category": "moment",
+      "lemma": "C017_match_7_yachi_led_5_1_was_caught_at_6_6_and_won_the_thirteenth_round_7",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C018",
+      "source": "narrative",
+      "canto": "第八場 yachi 6 比 4 領先，俾 pinglamb 追和 6 比 6，第十三局贏，7 比 6",
+      "english_gloss": "match 8: yachi led 6-4, was caught at 6-6 and won the thirteenth round, 7-6",
+      "category": "moment",
+      "lemma": "C018_match_8_yachi_led_6_4_was_caught_at_6_6_and_won_the_thirteenth_round_7",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C019",
+      "source": "narrative",
+      "canto": "第九場打到 4 比 4，pinglamb 贏兩局，5 比 7",
+      "english_gloss": "match 9: level at 4-4, pinglamb won two rounds, 5-7",
+      "category": "moment",
+      "lemma": "C019_match_9_level_at_4_4_pinglamb_won_two_rounds_5_7",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C020",
+      "source": "narrative",
+      "canto": "第十場 yachi 4 比 5 落後，最後三局連贏，7 比 5",
+      "english_gloss": "match 10: yachi trailed 4-5 and won the last three rounds, 7-5",
+      "category": "moment",
+      "lemma": "C020_match_10_yachi_trailed_4_5_and_won_the_last_three_rounds_7_5",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C021",
+      "source": "narrative",
+      "canto": "逐場計每粒方塊嘅攻擊，除咗第二同第八場 yachi 高，其餘八場都係 pinglamb 高——即係 yachi 贏嘅第七同第十場每粒攻擊都低過對手",
+      "english_gloss": "per match, pinglamb's attack per piece is the higher in every match but matches 2 and 8, so yachi won matches 7 and 10 with the lower attack per piece",
+      "category": "style",
+      "lemma": "C021_per_match_pinglamb_s_attack_per_piece_is_the_higher_in_every_match_but",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C022",
+      "source": "narrative",
+      "canto": "逐場計總攻擊，十場全部係打得多嗰個贏",
+      "english_gloss": "the player with more attack won all ten matches",
+      "category": "style",
+      "lemma": "C022_the_player_with_more_attack_won_all_ten_matches",
+      "status": "verified",
+      "status_label": "已驗證"
+    },
+    {
+      "id": "C023",
+      "source": "narrative",
+      "canto": "yachi 全晚清咗 6523 行，多過 pinglamb 嘅 6482 行 41 行",
+      "english_gloss": "yachi cleared 41 more lines than pinglamb, 6523 to 6482",
+      "category": "style",
+      "lemma": "C023_yachi_cleared_41_more_lines_than_pinglamb_6523_to_6482",
       "status": "verified",
       "status_label": "已驗證"
     }
