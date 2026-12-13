@@ -59,7 +59,7 @@ const HITS = { pinglamb: { all: 1, in_opener: 0, mid_game: 1, mirrored: 1, garba
 const FOLLOWUP_FIRED = { pinglamb: 0, yachi: 0 };
 const QUALIFIED = { pinglamb: 1, yachi: 0 };
 /** The controls (the same window at other spins; the ablations; the orientation baseline). */
-const CONTROLS = {under: {TSS: {pinglamb: 0, yachi: 0}, TSD: {pinglamb: 0, yachi: 0}, TST: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 1, yachi: 0}, no_roof: {pinglamb: 232, yachi: 20}, t_overlap: {pinglamb: 2, yachi: 0}}, orientation_baseline: {pinglamb: 495, yachi: 127}};
+const CONTROLS = {under: {TSS: {pinglamb: 0, yachi: 0}, TSD: {pinglamb: 0, yachi: 0}, TST: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 1, yachi: 0}, no_roof: {pinglamb: 238, yachi: 20}, t_overlap: {pinglamb: 2, yachi: 0}}, orientation_baseline: {pinglamb: 495, yachi: 127}};
 /** What discriminates, measured: mini TSSs whose anchored T meets ONE part of the window. `overhang` is the row
  *  over the T (the L laid over the cave); `beside` the T's two upper rows (the cave's wall and the open cells
  *  where the TST goes); `cleared` the row the TSS clears. */

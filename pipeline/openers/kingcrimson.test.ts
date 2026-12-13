@@ -63,7 +63,7 @@ const HITS = { pinglamb: { all: 1, in_opener: 0, mid_game: 1, mirrored: 1, garba
 const FOLLOWUP_FIRED = { pinglamb: 1, yachi: 0 };
 const QUALIFIED = { pinglamb: 1, yachi: 0 };
 /** The controls (the same window at other spins; the ablations; the orientation baseline). */
-const CONTROLS = {under: {TSS: {pinglamb: 0, yachi: 0}, TSD: {pinglamb: 0, yachi: 0}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 24, yachi: 44}, no_roof: {pinglamb: 1, yachi: 0}, t_overlap: {pinglamb: 1, yachi: 0}}, orientation_baseline: {pinglamb: 2333, yachi: 1477}};
+const CONTROLS = {under: {TSS: {pinglamb: 0, yachi: 0}, TSD: {pinglamb: 0, yachi: 0}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 26, yachi: 46}, no_roof: {pinglamb: 1, yachi: 0}, t_overlap: {pinglamb: 1, yachi: 0}}, orientation_baseline: {pinglamb: 2333, yachi: 1477}};
 /** What discriminates, measured: full TSTs whose anchored T meets ONE part of the window. `above` is the two
  *  rows over the T (the overhang over the well, then the wall and the open well under it), of which `overhang` is
  *  the top row and `wall` the next; `cleared` the three rows the TST clears; `below` the STSD slot's three rows. */

@@ -160,18 +160,18 @@ const CROSS_ROUTE_UNSCORED: string[] = [
 
 /** Per player: the opportunity (scored full TSDs), split at the 0-based opener window. */
 const TSD_DENOM = { pinglamb: { all: 8892, in_opener: 1715, mid_game: 7177 },
-                    yachi: { all: 7713, in_opener: 1920, mid_game: 5793 } };
+                    yachi: { all: 8139, in_opener: 2024, mid_game: 6115 } };
 /** Per player: hits, their split, the mirrored ones, the follow-ups that fired. */
 const HITS = { pinglamb: { all: 32, in_opener: 1, mid_game: 31, mirrored: 21, garbage_in_window: 0 },
-               yachi: { all: 79, in_opener: 3, mid_game: 76, mirrored: 41, garbage_in_window: 0 } };
-const FOLLOWUP_FIRED = { pinglamb: 24, yachi: 52 };
+               yachi: { all: 82, in_opener: 3, mid_game: 79, mirrored: 44, garbage_in_window: 0 } };
+const FOLLOWUP_FIRED = { pinglamb: 24, yachi: 55 };
 /** The controls (the same window at other spins; the ablations; the orientation baseline). */
 const CONTROLS = {
   under: { TSS: { pinglamb: 0, yachi: 4 }, TST: { pinglamb: 0, yachi: 0 },
            mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
-  ablation: { no_must_empty: { pinglamb: 64, yachi: 106 }, no_roof: { pinglamb: 31, yachi: 79 },
-              t_overlap: { pinglamb: 37, yachi: 82 } },
-  orientation_baseline: { pinglamb: 73, yachi: 112 },
+  ablation: { no_must_empty: { pinglamb: 67, yachi: 113 }, no_roof: { pinglamb: 32, yachi: 82 },
+              t_overlap: { pinglamb: 38, yachi: 86 } },
+  orientation_baseline: { pinglamb: 76, yachi: 119 },
 };
 
 /** Measured byte-identical on this corpus, each for its reason; asserted to STAY identical. */

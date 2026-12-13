@@ -89,7 +89,7 @@ const UNCUT_HITS: string[] = [
 const FOLLOWUP_IS_A_HIT: string[] = [];
 /** window_off_board, per variant and player: a count with a property check, not a list (see the header). */
 const WINDOW_OFF_BOARD: Record<string, Record<string, number>> = {
-  cutcopy: { pinglamb: 2797, yachi: 2793 }, uncut: { pinglamb: 3441, yachi: 3293 },
+  cutcopy: { pinglamb: 2797, yachi: 2793 }, uncut: { pinglamb: 3441, yachi: 3457 },
 };
 
 /** Per player: the opportunity (scored full TSDs), split at the 0-based opener window. */
@@ -106,8 +106,8 @@ const FOLLOWUP = {
 const CONTROLS = {
   under: { TSS: { pinglamb: 0, yachi: 0 }, TST: { pinglamb: 0, yachi: 0 },
            mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
-  ablation: { no_must_empty: {pinglamb:  441,  yachi:  271}, no_roof: {pinglamb:  628,  yachi:  537},
-              t_overlap: {pinglamb:  11,  yachi:  10} },
+  ablation: { no_must_empty: {pinglamb:  459,  yachi:  290}, no_roof: {pinglamb:  662,  yachi:  570},
+              t_overlap: {pinglamb:  12,  yachi:  12} },
   orientation_baseline: { pinglamb: 76, yachi: 119 },
 };
 /** What discriminates, measured: full TSDs (not only hits) whose anchored T meets ONE part of the window — the
@@ -128,7 +128,7 @@ const FOLLOWUP_UNCUT = { pinglamb: { fired: 0, not_fired: {} }, yachi: { fired: 
 const CONTROLS_UNCUT = {
   under: { TSS: { pinglamb: 0, yachi: 0 }, TST: { pinglamb: 0, yachi: 0 },
            mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
-  ablation: { no_must_empty: { pinglamb: 1066, yachi: 709 }, no_roof: { pinglamb: 2, yachi: 9 },
+  ablation: { no_must_empty: { pinglamb: 1121, yachi: 753 }, no_roof: { pinglamb: 2, yachi: 9 },
               t_overlap: { pinglamb: 23, yachi: 11 } },
   orientation_baseline: { pinglamb: 76, yachi: 119 },
 };

@@ -305,15 +305,15 @@ const TSD_DENOM = { pinglamb: { all: 8892, in_opener: 1715, mid_game: 7177 },
                     yachi: { all: 8139, in_opener: 2024, mid_game: 6115 } };
 /** Per player: hits, their split, the mirrored ones, the follow-ups that fired. */
 const HITS = { pinglamb: { all: 64, in_opener: 1, mid_game: 63, mirrored: 37, garbage_in_window: 0 },
-               yachi: { all: 110, in_opener: 4, mid_game: 106, mirrored: 37, garbage_in_window: 0 } };
+               yachi: { all: 120, in_opener: 4, mid_game: 116, mirrored: 42, garbage_in_window: 0 } };
 const FOLLOWUP_FIRED = { pinglamb: 2, yachi: 4 };
 /** The controls (the same window at other spins; the ablations; the orientation baseline). */
 const CONTROLS = {
   under: { TSS: { pinglamb: 6, yachi: 0 }, TST: { pinglamb: 0, yachi: 0 },
            mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
-  ablation: { no_must_empty: { pinglamb: 5941, yachi: 5214 }, no_roof: { pinglamb: 63, yachi: 110 },
-              t_overlap: { pinglamb: 119, yachi: 140 } },
-  orientation_baseline: { pinglamb: 73, yachi: 112 },
+  ablation: { no_must_empty: { pinglamb: 6265, yachi: 5511 }, no_roof: { pinglamb: 64, yachi: 120 },
+              t_overlap: { pinglamb: 123, yachi: 151 } },
+  orientation_baseline: { pinglamb: 76, yachi: 119 },
 };
 /** window_off_board, per player: a count with a property check, not a list (see the header). */
 const WINDOW_OFF_BOARD = { pinglamb: 3721, yachi: 3660 };

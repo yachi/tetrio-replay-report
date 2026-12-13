@@ -131,10 +131,10 @@ const WINDOW_OFF_BOARD = { pinglamb: 1170, yachi: 865 };
 const TSD_DENOM = { pinglamb: { all: 8892, in_opener: 1715, mid_game: 7177 },
                     yachi: { all: 8139, in_opener: 2024, mid_game: 6115 } };
 const HITS = {pinglamb: {all: 0, in_opener: 0, mid_game: 0, mirrored: 0, garbage_in_window: 0}, yachi: {all: 38, in_opener: 5, mid_game: 33, mirrored: 14, garbage_in_window: 19}};
-const FOLLOWUP_FIRED = { pinglamb: 0, yachi: 31 };
-const QUALIFIED = { pinglamb: 0, yachi: 34 };
+const FOLLOWUP_FIRED = { pinglamb: 0, yachi: 34 };
+const QUALIFIED = { pinglamb: 0, yachi: 37 };
 /** The controls (the same window at other spins; the ablations; the orientation baseline). */
-const CONTROLS = {under: {TSS: {pinglamb: 0, yachi: 0}, TST: {pinglamb: 0, yachi: 0}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 0, yachi: 36}, no_roof: {pinglamb: 3549, yachi: 3339}, t_overlap: {pinglamb: 0, yachi: 35}}, orientation_baseline: {pinglamb: 73, yachi: 112}};
+const CONTROLS = {under: {TSS: {pinglamb: 0, yachi: 0}, TST: {pinglamb: 0, yachi: 0}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 0, yachi: 39}, no_roof: {pinglamb: 3751, yachi: 3529}, t_overlap: {pinglamb: 0, yachi: 38}}, orientation_baseline: {pinglamb: 76, yachi: 119}};
 /** What discriminates, measured: full TSDs whose anchored T meets ONE part of the window. `above` is the four
  *  rows over the T (the overhang over the TST stem, its second cell, the stem walled both sides, the nub row of
  *  the TST slot), of which `overhang` is the top two and `tst_side` the next two; `cleared` the two rows the TSD

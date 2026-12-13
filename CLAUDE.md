@@ -4751,6 +4751,9 @@ WINNER entries of `KNOCKOUT_EXCEPTIONS`, all of `attack-facts.test.ts`'s anchor 
 fourteen of `finesse-facts.test.ts`'s went with the change. The 28 `topout` deaths the engine survives
 remain, unexplained. `tools/cc-coach/extract-positions.ts` carries its own copy with `clutch: false`
 and was not changed: it feeds the bot, not a published figure.
+**2026-12-12 holds the first exception since then**: yachi's m2r7 (`replay-2026-12-12-02.ttrm` round 6) counts
+one hold more in the engine than in the replay (50 against 49) at a topout the engine reproduces (`engine_knockout`
+agrees). It is named in `replay.test.ts`'s `ADMISSION_EXCEPTIONS`, not explained.
 
 The engine hooks the emitter needs are **opt-in**. `createEngine`'s `date` defaults to the wall clock
 as before, and `TL_DEFAULTS` is only exported, so every pre-existing `sim/*.json` re-emits

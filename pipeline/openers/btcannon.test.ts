@@ -67,8 +67,8 @@ const HITS = { pinglamb: { all: 0, in_opener: 0, mid_game: 0, mirrored: 0, garba
 const CONTROLS = {
   under: { TSS: { pinglamb: 0, yachi: 0 }, TST: { pinglamb: 0, yachi: 0 },
            mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
-  ablation: { no_must_empty: { pinglamb: 0, yachi: 0 }, no_roof: { pinglamb: 772, yachi: 635 },
-              t_overlap: { pinglamb: 0, yachi: 35 } },
+  ablation: { no_must_empty: { pinglamb: 0, yachi: 0 }, no_roof: { pinglamb: 816, yachi: 672 },
+              t_overlap: { pinglamb: 0, yachi: 38 } },
   orientation_baseline: { pinglamb: 76, yachi: 119 },
 };
 /** What discriminates, measured: full TSDs whose anchored T meets ONE part of the window. `above` is rows 0-3

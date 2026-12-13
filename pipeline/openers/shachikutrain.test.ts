@@ -327,19 +327,19 @@ const WINDOW_OFF_BOARD = { pinglamb: 1563, yachi: 1307 };
 
 /** Per player: the opportunity (scored full TSDs), split at the 0-based opener window. */
 const TSD_DENOM = { pinglamb: { all: 8892, in_opener: 1715, mid_game: 7177 },
-                    yachi: { all: 7713, in_opener: 1920, mid_game: 5793 } };
+                    yachi: { all: 8139, in_opener: 2024, mid_game: 6115 } };
 /** Per player: hits, their split, the mirrored ones, the ones with garbage in the window, the follow-ups. */
 const HITS = { pinglamb: { all: 61, in_opener: 2, mid_game: 59, mirrored: 36, garbage_in_window: 41 },
-               yachi: { all: 95, in_opener: 4, mid_game: 91, mirrored: 43, garbage_in_window: 46 } };
+               yachi: { all: 108, in_opener: 4, mid_game: 104, mirrored: 49, garbage_in_window: 52 } };
 const FOLLOWUP = {
   pinglamb: { fired: 21, not_fired: { next_t_elsewhere: 2, slot_filled_before_t: 34, t_in_slot_not_tsd: 4 } },
-  yachi: { fired: 37, not_fired: { next_t_elsewhere: 10, past_verified: 1, round_ended: 4, slot_filled_before_t: 37, t_in_slot_not_tsd: 6 } },
+  yachi: { fired: 40, not_fired: { next_t_elsewhere: 12, past_verified: 2, round_ended: 4, slot_filled_before_t: 44, t_in_slot_not_tsd: 6 } },
 };
 /** The controls (the same window at other spins; the ablations; the orientation baseline). */
 const CONTROLS = {
   under: { TSS: { pinglamb: 5, yachi: 2 }, TST: { pinglamb: 0, yachi: 0 }, mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
-  ablation: { no_must_empty: { pinglamb: 1389, yachi: 1188 }, no_roof: { pinglamb: 496, yachi: 597 }, t_overlap: { pinglamb: 95, yachi: 118 } },
-  orientation_baseline: { pinglamb: 73, yachi: 112 },
+  ablation: { no_must_empty: { pinglamb: 1456, yachi: 1262 }, no_roof: { pinglamb: 528, yachi: 636 }, t_overlap: { pinglamb: 100, yachi: 132 } },
+  orientation_baseline: { pinglamb: 76, yachi: 119 },
 };
 /** What discriminates, measured: full TSDs (not only hits) whose anchored T meets ONE part of the window — the
  *  row above the T (the roof over its near end and the cell beyond it, the cell over its middle and the second
@@ -710,7 +710,8 @@ const DPC_ONLY = [
   '2026-11-26 m7r3 pinglamb lock 27',
   '2026-12-12 m6r3 pinglamb lock 27', '2026-12-12 m6r3 yachi lock 27', '2026-12-12 m8r1 yachi lock 27',
   '2026-12-12 m10r2 yachi lock 27', '2026-12-12 m10r7 yachi lock 27', '2026-12-12 m10r8 yachi lock 27'];
-const DPC_AFTER = ['2026-09-11 m1r4 pinglamb lock 27', '2026-11-01 m8r1 pinglamb lock 27'];
+const DPC_AFTER = ['2026-09-11 m1r4 pinglamb lock 27', '2026-11-01 m8r1 pinglamb lock 27',
+                   '2026-12-12 m6r3 pinglamb lock 27', '2026-12-12 m10r2 yachi lock 27'];
 const QUALIFY_BY_PLAYER = {
   pinglamb: { qualified: 0, not_qualified: { dpc: 16, fragment: 43, garbage_in_shape: 41, kaidan_window: 34 } },
   yachi: { qualified: 2, not_qualified: { dpc: 12, fragment: 76, garbage_in_shape: 52, kaidan_window: 63 } },

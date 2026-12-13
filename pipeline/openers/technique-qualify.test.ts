@@ -33,16 +33,16 @@ const KEYS = ['stsd', 'stmbcave', 'imperialcross', 'doubledagger', 'btcannon', '
 
 const BY_PLAYER: Record<string, any> = {
   stsd: { pinglamb: { qualified: 32, not_qualified: {} }, yachi: { qualified: 78, not_qualified: { dpc: 1, fragment: 2, ownership_unverified: 1 } } },
-  stmbcave: { pinglamb: { qualified: 62, not_qualified: { not_whole_shape: 1 } }, yachi: { qualified: 115, not_qualified: { dpc: 1, not_whole_shape: 4 } } },
+  stmbcave: { pinglamb: { qualified: 63, not_qualified: { not_whole_shape: 1 } }, yachi: { qualified: 115, not_qualified: { dpc: 1, not_whole_shape: 4 } } },
   imperialcross: { pinglamb: { qualified: 9, not_qualified: {} }, yachi: { qualified: 4, not_qualified: { fragment: 1 } } },
   doubledagger: { pinglamb: { qualified: 35, not_qualified: {} }, yachi: { qualified: 22, not_qualified: {} } },
   btcannon: { pinglamb: { qualified: 0, not_qualified: {} }, yachi: { qualified: 0, not_qualified: {} } },
   cutcopy: { pinglamb: { qualified: 0, not_qualified: {} }, yachi: { qualified: 2, not_qualified: { fragment: 1 } } },
-  kaidan: { pinglamb: { qualified: 34, not_qualified: { fragment: 52, garbage_in_shape: 62, z_not_one_piece: 62 } }, yachi: { qualified: 52, not_qualified: { dpc: 1, fragment: 74, garbage_in_shape: 76, ownership_unverified: 2, z_not_one_piece: 112 } } },
-  dtcannon: { pinglamb: { qualified: 0, not_qualified: {} }, yachi: { qualified: 34, not_qualified: { ownership_unverified: 1 } } },
+  kaidan: { pinglamb: { qualified: 34, not_qualified: { fragment: 58, garbage_in_shape: 69, z_not_one_piece: 69 } }, yachi: { qualified: 56, not_qualified: { dpc: 1, fragment: 82, garbage_in_shape: 87, ownership_unverified: 2, z_not_one_piece: 124 } } },
+  dtcannon: { pinglamb: { qualified: 0, not_qualified: {} }, yachi: { qualified: 37, not_qualified: { ownership_unverified: 1 } } },
   kingcrimson: { pinglamb: { qualified: 1, not_qualified: {} }, yachi: { qualified: 0, not_qualified: {} } },
   cavetsstst: { pinglamb: { qualified: 1, not_qualified: {} }, yachi: { qualified: 0, not_qualified: {} } },
-  hamburger: { pinglamb: { qualified: 0, not_qualified: { dpc: 1, fragment: 33, garbage_in_shape: 8, in_opener: 5, not_stacked: 49 } }, yachi: { qualified: 0, not_qualified: { dpc: 2, fragment: 83, garbage_in_shape: 14, in_opener: 106, not_stacked: 209, ownership_unverified: 2 } } },
+  hamburger: { pinglamb: { qualified: 0, not_qualified: { dpc: 1, fragment: 33, garbage_in_shape: 8, in_opener: 5, not_stacked: 49 } }, yachi: { qualified: 0, not_qualified: { dpc: 2, fragment: 90, garbage_in_shape: 15, in_opener: 110, not_stacked: 222, ownership_unverified: 3 } } },
 };
 
 /** every hit that does not qualify, with its reasons (階段のドネイト and ハンバーガー: the tally above only) */
@@ -59,6 +59,7 @@ const NOT_QUALIFIED: Record<string, string[]> = {
     "2026-10-03 m2r3 yachi lock 21 (stmbcave): not_whole_shape",
     "2026-10-03 m6r7 yachi lock 286 (stmbcave): not_whole_shape",
     "2026-11-23 m5r5 yachi lock 32 (stmbcave): dpc",
+    "2026-12-12 m5r5 yachi lock 38 (stmbcave): not_whole_shape",
   ],
   imperialcross: [
     "2026-08-14 m8r1 yachi lock 38 (imperialcross): fragment",

@@ -115,8 +115,8 @@ const FOLLOWUP_FIRED = { pinglamb: 31, yachi: 15 };
 const CONTROLS = {
   under: { TSS: { pinglamb: 3, yachi: 2 }, TST: { pinglamb: 0, yachi: 0 },
            mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
-  ablation: { no_must_empty: { pinglamb: 5102, yachi: 4492 }, no_roof: { pinglamb: 35, yachi: 22 },
-              t_overlap: { pinglamb: 49, yachi: 24 } },
+  ablation: { no_must_empty: { pinglamb: 5384, yachi: 4758 }, no_roof: { pinglamb: 35, yachi: 22 },
+              t_overlap: { pinglamb: 51, yachi: 25 } },
   orientation_baseline: { pinglamb: 76, yachi: 119 },
 };
 /** What discriminates, measured: full TSDs (not only hits) whose anchored T meets ONE part of the window —

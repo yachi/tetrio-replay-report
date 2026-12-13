@@ -198,15 +198,15 @@ const HITS = { pinglamb: { all: 49, in_opener: 5, mid_game: 44, mirrored: 17, ga
                yachi: { all: 223, in_opener: 110, mid_game: 113, mirrored: 165, garbage_in_window: 90 } };
 /** the payoff: `well_covered` / `well_filled_not_i` are another layer of the stacking (the page's Repeat) */
 const PAYOFF = { pinglamb: { fired: 26, not_fired: { i_in_well_not_quad: 5, well_covered: 6, well_filled_not_i: 12 } },
-                 yachi: { fired: 42, not_fired: { i_in_well_not_quad: 18, past_verified: 8, round_ended: 1, well_covered: 20, well_filled_not_i: 121 } } };
+                 yachi: { fired: 46, not_fired: { i_in_well_not_quad: 19, past_verified: 8, round_ended: 1, well_covered: 24, well_filled_not_i: 125 } } };
 const QUALIFY = { pinglamb: { qualified: 0, not_qualified: { dpc: 1, fragment: 33, garbage_in_shape: 8, in_opener: 5, not_stacked: 49 } },
-                  yachi: { qualified: 0, not_qualified: { dpc: 2, fragment: 83, garbage_in_shape: 14, in_opener: 110, not_stacked: 209, ownership_unverified: 2 } } };
+                  yachi: { qualified: 0, not_qualified: { dpc: 2, fragment: 90, garbage_in_shape: 15, in_opener: 110, not_stacked: 222, ownership_unverified: 3 } } };
 /** cover kind per player, over every hit and over the qualifying ones */
 const COVER: Record<string, any> = {
   pinglamb: { all: { complete_pieces: 2, not_complete: 40, one_sz: 7 }, qualified: {} },
   yachi: { all: { complete_pieces: 2, not_complete: 105, null: 3, one_sz: 113 }, qualified: {} },
 };
-const CONTROLS = {under: {TSD: {pinglamb: 0, yachi: 0}, TST: {pinglamb: 0, yachi: 0}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 402, yachi: 594}, no_roof: {pinglamb: 49, yachi: 211}, t_overlap: {pinglamb: 53, yachi: 215}}, orientation_baseline: {pinglamb: 217, yachi: 657}};
+const CONTROLS = {under: {TSD: {pinglamb: 0, yachi: 0}, TST: {pinglamb: 0, yachi: 0}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 416, yachi: 621}, no_roof: {pinglamb: 49, yachi: 224}, t_overlap: {pinglamb: 54, yachi: 228}}, orientation_baseline: {pinglamb: 230, yachi: 674}};
 /** full TSSs whose anchored T meets ONE row of the window: `above` the row over the arms, `arms` the T's arm row,
  *  `cleared` the row the TSS clears (the cover and the nub), `below` the hole row under it */
 const PART_ONLY: Record<string, number> = { above: 1070, arms: 637, cleared: 1573, below: 351 };

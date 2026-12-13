@@ -1053,7 +1053,7 @@ test('the second engine agrees on every cave and on under a third of the donatio
   // THE TWO CORPUS FIGURES, and the gap between them is the finding.
   expect([caveHit, cavePos]).toEqual([102, 102]);      // every cave in range, both engines
   expect([donHit, donPos]).toEqual([36, 129]);         // seven donations in ten disagree
-  expect([comparable, scored]).toEqual([9515, 22995]);
+  expect([comparable, scored]).toEqual([10014, 24204]);
 
   // …and the reason neither number may be quoted as an overall rate: the donation's 96.7% is
   // almost entirely two engines agreeing that nothing happened. Asserted rather than commented,
@@ -1065,7 +1065,7 @@ test('the second engine agrees on every cave and on under a third of the donatio
   // The cave result is REAL but PARTIAL, and the second half is what keeps it in quarantine: the
   // corpus holds 210 wide gaps and only 85 are reachable by a second engine.
   const allCaves = sum(SESSIONS.map(s => sum(facts(s).stmb_cave.players.map((p: any) => p.width_ge_3))));
-  expect(allCaves).toBe(239);
+  expect(allCaves).toBe(251);
   expect(cavePos).toBeLessThan(allCaves);
 });
 
@@ -1105,7 +1105,7 @@ test('the board split is what makes the donation split readable, and it is not t
   // THE CAVE: a different statement, and it must not be worded like the donation's. Its verdict
   // survives boards that differ (73 of 73 at twenty-two sessions), which is ROBUSTNESS — consistent with the drift sitting
   // in low garbage rows while the cave is local to the spin. It is not evidence of correctness.
-  expect(agg.cave).toEqual([16, 81, 16, 81]);
+  expect(agg.cave).toEqual([17, 85, 17, 85]);
   expect(agg.cave[3]).toBe(agg.cave[1]);
 });
 

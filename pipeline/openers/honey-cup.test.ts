@@ -362,6 +362,7 @@ const BAG2_NONE_EXTRA_PIECE: string[] = [
   "2026-11-24 m6r12 yachi under 2.ideal + IL",
   "2026-11-25 m1r9 pinglamb under 2.ideal + L",
   "2026-11-25 m3r11 pinglamb under 2.compromise + JLO",
+  "2026-12-12 m2r10 pinglamb under 2.ideal + J",
 ];
 /** No bag-2 match: the board before the TST is a bag-2 board with one piece's four cells elsewhere. MEASURED. */
 const BAG2_NONE_MOVED_PIECE: string[] = [
@@ -427,6 +428,12 @@ const BAG2_NONE_MOVED_PIECE: string[] = [
   "2026-11-26 m7r9 pinglamb under 2.compromise, O moved",
   "2026-11-26 m7r10 pinglamb under 2.ideal, L moved",
   '2026-12-11 m5r4 pinglamb under 2.compromise, O moved',
+  '2026-12-12 m3r9 pinglamb under 2.ideal, J moved',
+  '2026-12-12 m4r1 pinglamb under 2.ideal, J moved',
+  '2026-12-12 m4r2 pinglamb under 2.compromise, O moved',
+  '2026-12-12 m4r7 pinglamb under 2.ideal, L moved',
+  '2026-12-12 m5r7 pinglamb under 2.ideal, J moved',
+  '2026-12-12 m7r12 pinglamb under 2.ideal, J moved',
 ];
 /** 8-line PCs that are on no drawn pattern, named with the node they stop under. The compromise ones are
  *  NOT filed under the page source's hidden compromise list (html_comment_boards): nothing classifies against it. */
@@ -498,7 +505,7 @@ const NODE_CASES: Record<string, number> = {
 /** The compromise form's condition (the page's example, など) against the form actually built, in the
  *  handedness the page draws. It holds for a minority of the compromise rounds: never the reason. */
 const CONDITIONS = {
-  '2.compromise': { '(none)': 244, '2.compromise': 42 },
+  '2.compromise': { '(none)': 251, '2.compromise': 42 },
   '2.ideal#3': { '(none)': 40, '2.compromise': 11 },
   '2.ideal#4': { '(none)': 197, '2.compromise': 23 },
   '2.ideal#5': { '(none)': 67, '2.compromise': 17 },

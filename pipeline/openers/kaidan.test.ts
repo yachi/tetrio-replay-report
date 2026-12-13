@@ -570,6 +570,16 @@ const WELL_DEPTH_LT4: string[] = [
   "2026-11-27 m4r10 yachi lock 183 (3 deep)",
   "2026-11-27 m5r8 yachi lock 34 (3 deep)",
   "2026-12-11 m3r4 yachi lock 157 (2 deep)", "2026-12-11 m4r1 yachi lock 62 (2 deep)", "2026-12-11 m4r5 yachi lock 96 (2 deep)",
+  "2026-12-12 m10r4 yachi lock 23 (2 deep)",
+  "2026-12-12 m2r7 yachi lock 33 (3 deep)",
+  "2026-12-12 m4r1 yachi lock 97 (3 deep)",
+  "2026-12-12 m4r3 pinglamb lock 133 (3 deep)",
+  "2026-12-12 m4r8 yachi lock 88 (3 deep)",
+  "2026-12-12 m7r13 pinglamb lock 44 (2 deep)",
+  "2026-12-12 m7r2 pinglamb lock 36 (2 deep)",
+  "2026-12-12 m7r9 yachi lock 150 (2 deep)",
+  "2026-12-12 m8r4 yachi lock 70 (3 deep)",
+  "2026-12-12 m8r5 yachi lock 58 (3 deep)",
 ];
 
 const RECON_DROPPED_TSD: string[] = [];
@@ -906,22 +916,22 @@ const WINDOW_OFF_BOARD = { pinglamb: 1316, yachi: 1017 };
 /** Per player: the opportunities (scored full TSDs), split at the 0-based opener window. */
 const DENOM = {
   pinglamb: { all: 8892, in_opener: 1715, mid_game: 7177 },
-  yachi: { all: 7713, in_opener: 1920, mid_game: 5793 },
+  yachi: { all: 8139, in_opener: 2024, mid_game: 6115 },
 };
 /** Per player: hits, their split, mirrored, garbage in the window. */
 const HITS = {
   pinglamb: { all: 103, in_opener: 1, mid_game: 102, mirrored: 60, garbage_in_window: 77 },
-  yachi: { all: 166, in_opener: 7, mid_game: 159, mirrored: 87, garbage_in_window: 99 },
+  yachi: { all: 182, in_opener: 7, mid_game: 175, mirrored: 94, garbage_in_window: 114 },
 };
 /** Per player: the payoff (stored under `followup_by_player`, the shared artefact key). */
 const PAYOFF = {
   pinglamb: { fired: 62, not_fired: { i_in_well_not_quad: 10, past_verified: 1, round_ended: 3, well_covered: 11, well_filled_not_i: 16 } },
-  yachi: { fired: 65, not_fired: { i_in_well_not_quad: 11, past_verified: 4, round_ended: 4, well_covered: 36, well_filled_not_i: 46 } },
+  yachi: { fired: 74, not_fired: { i_in_well_not_quad: 11, past_verified: 4, round_ended: 5, well_covered: 39, well_filled_not_i: 49 } },
 };
 const CONTROLS = {
   under: { TSS: { pinglamb: 5, yachi: 12 }, TST: { pinglamb: 0, yachi: 0 }, mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
-  ablation: { no_must_empty: { pinglamb: 1550, yachi: 1267 }, no_roof: { pinglamb: 412, yachi: 389 }, t_overlap: { pinglamb: 406, yachi: 491 } },
-  orientation_baseline: { pinglamb: 73, yachi: 112 },
+  ablation: { no_must_empty: { pinglamb: 1630, yachi: 1334 }, no_roof: { pinglamb: 436, yachi: 413 }, t_overlap: { pinglamb: 426, yachi: 526 } },
+  orientation_baseline: { pinglamb: 76, yachi: 119 },
 };
 /** What discriminates, measured: full TSDs (not only hits) whose anchored flat T meets ONE part of the window — the
  *  roof row above the cleared rows, the cleared rows, the well rows under them. The cleared rows are entailed by the

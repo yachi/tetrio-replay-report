@@ -50,21 +50,21 @@ const GARBAGE_IN_WINDOW: string[] = [
   '2026-11-26 m2r7 yachi lock 74', '2026-11-27 m1r13 yachi lock 120', '2026-11-27 m4r5 pinglamb lock 25',
   '2026-12-11 m4r1 yachi lock 171',
 ];
-const WINDOW_OFF_BOARD = { pinglamb: 8, yachi: 6 };
+const WINDOW_OFF_BOARD = { pinglamb: 8, yachi: 7 };
 
 const TST_DENOM = { pinglamb: { all: 2333, in_opener: 2278, mid_game: 55 },
-                    yachi: { all: 1382, in_opener: 1306, mid_game: 76 } };
+                    yachi: { all: 1477, in_opener: 1396, mid_game: 81 } };
 const HITS = { pinglamb: { all: 2006, in_opener: 1998, mid_game: 8, mirrored: 1628, garbage_in_window: 6 },
-               yachi: { all: 1308, in_opener: 1385, mid_game: 12, mirrored: 687, garbage_in_window: 10 } };
+               yachi: { all: 1397, in_opener: 1385, mid_game: 12, mirrored: 736, garbage_in_window: 10 } };
 const FOLLOWUP = {
   pinglamb: { fired: 1313, not_fired: { next_t_elsewhere: 499, past_verified: 47, round_ended: 7, slot_filled_before_t: 19, t_in_slot_not_tsd: 121 } },
-  yachi: { fired: 1033, not_fired: { next_t_elsewhere: 187, past_verified: 16, round_ended: 2, rowmap_unverified: 1, slot_filled_before_t: 25, t_in_slot_not_tsd: 44 } },
+  yachi: { fired: 1111, not_fired: { next_t_elsewhere: 192, past_verified: 17, round_ended: 2, rowmap_unverified: 2, slot_filled_before_t: 28, t_in_slot_not_tsd: 45 } },
 };
 const QUALIFY = {
   pinglamb: { qualified: 7, not_qualified: { dpc: 321, fragment: 1, in_opener: 1998 } },
-  yachi: { qualified: 12, not_qualified: { dpc: 172, in_opener: 1385 } },
+  yachi: { qualified: 12, not_qualified: { dpc: 187, in_opener: 1385 } },
 };
-const CONTROLS = {under: {TSS: {pinglamb: 1, yachi: 9}, TSD: {pinglamb: 13, yachi: 23}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 1925, yachi: 1336}, no_roof: {pinglamb: 1901, yachi: 1308}, t_overlap: {pinglamb: 1901, yachi: 1308}}, orientation_baseline: {pinglamb: 2209, yachi: 1382}};
+const CONTROLS = {under: {TSS: {pinglamb: 1, yachi: 9}, TSD: {pinglamb: 13, yachi: 23}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 2032, yachi: 1427}, no_roof: {pinglamb: 2006, yachi: 1397}, t_overlap: {pinglamb: 2006, yachi: 1397}}, orientation_baseline: {pinglamb: 2333, yachi: 1477}};
 
 /** Measured byte-identical on this corpus, each for its reason; asserted to STAY identical. */
 const EQUIVALENT: Record<string, string> = {
