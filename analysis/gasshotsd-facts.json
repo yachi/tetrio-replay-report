@@ -191,6 +191,11 @@
     "session": "2026-12-12",
     "replays_md5": "e9c41b21a6e424e939af5b24a2daa6cd",
     "replay_facts_md5": "f9f23f5d9f63ddd1e6f7f99940a17bda"
+   },
+   {
+    "session": "2026-12-13",
+    "replays_md5": "54526f99847e4b2ef2cf5174d6520c16",
+    "replay_facts_md5": "00c1708b621d88418d19c1835f122691"
    }
   ],
   "routes_md5": "b5f8218f119ed62fb5f92e2af40cc754",
@@ -227,7 +232,8 @@
   "2026-11-26",
   "2026-11-27",
   "2026-12-11",
-  "2026-12-12"
+  "2026-12-12",
+  "2026-12-13"
  ],
  "outcomes": [],
  "nodes": [
@@ -240,10 +246,10 @@
     "pinglamb": 0,
     "yachi": 0
    },
-   "opportunities": 3789,
+   "opportunities": 3957,
    "opportunities_by_player": {
-    "pinglamb": 2081,
-    "yachi": 1708
+    "pinglamb": 2171,
+    "yachi": 1786
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
