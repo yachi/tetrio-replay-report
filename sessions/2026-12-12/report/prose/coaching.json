@@ -13,6 +13,9 @@
    "recs": [
     "<strong>速度已經夠，要追每粒方塊嘅攻擊</strong><span class=\"badge\" data-claim=\"G042\"></span><span class=\"badge\" data-claim=\"G052\"></span>：你輸嗰啲局每粒攻擊約0.555，贏嗰啲約0.665<span class=\"badge\" data-claim=\"G070\"></span>。",
     "<strong>領先之後唔好俾人追平</strong>：第二、七、八場你都領先過，三場都俾對手追到第十三局<span class=\"badge\" data-claim=\"G004\"></span><span class=\"badge\" data-claim=\"G009\"></span><span class=\"badge\" data-claim=\"G010\"></span><span class=\"badge\" data-claim=\"G013\"></span>。"
+   ],
+   "sim_recs": [
+    "<strong>基本的なドネイト（TSD）11 次，接到 Tetris 5 次</strong>，有 3 次條井俾 I 以外嘅棋填咗——捐完個窿，留條井俾 I。迷走砲 61 局有 31 局行到第二巡、5 局打出全消。（<a href=\"basicdonating.html\">基本的なドネイト頁</a>有圖）"
    ]
   },
   "pinglamb": {
@@ -25,6 +28,9 @@
    "recs": [
     "<strong>粒數蝕咗都要守住總攻擊</strong>：全晚疊少 772 粒（11303 對 12075）<span class=\"badge\" data-claim=\"G029\"></span>，總攻擊淨係多 17 條（7275 對 7258）<span class=\"badge\" data-claim=\"G030\"></span>。",
     "<strong>尾段頂住</strong>：連贏四場之後，尾四場你得一場<span class=\"badge\" data-claim=\"G009\"></span><span class=\"badge\" data-claim=\"G010\"></span><span class=\"badge\" data-claim=\"G011\"></span><span class=\"badge\" data-claim=\"G012\"></span>，局數 24 比 26<span class=\"badge\" data-claim=\"C010\"></span>。"
+   ],
+   "sim_recs": [
+    "<strong>基本的なドネイト（TSD）6 次，接到 Tetris 0 次</strong>，6 次都係條井俾 I 以外嘅棋填咗。迷走砲 84 局有 63 局行到第二巡、8 局打出全消。（<a href=\"basicdonating.html\">基本的なドネイト頁</a>有圖）"
    ]
   }
  },
