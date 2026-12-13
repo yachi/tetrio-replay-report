@@ -38,6 +38,7 @@ const QUALIFIED_HITS: string[] = [
   '2026-11-05 m3r1 yachi lock 197', '2026-11-05 m8r8 pinglamb lock 25', '2026-11-24 m5r1 yachi lock 42',
   '2026-11-26 m2r7 yachi lock 74', '2026-11-27 m1r13 yachi lock 120', '2026-11-27 m4r5 pinglamb lock 25',
   '2026-12-11 m4r1 yachi lock 171',
+  '2026-12-13 m1r10 yachi lock 44', '2026-12-13 m4r7 yachi lock 71',
 ];
 /** Mid-game, and fails a build rule (measured: the board empties within 14 locks, a DPC). */
 const MID_GAME_NOT_QUALIFIED: Record<string, string[]> = { '2026-09-11 m1r4 pinglamb lock 48': ['dpc'] };
@@ -49,22 +50,23 @@ const GARBAGE_IN_WINDOW: string[] = [
   '2026-11-05 m3r1 yachi lock 197', '2026-11-05 m8r8 pinglamb lock 25', '2026-11-24 m5r1 yachi lock 42',
   '2026-11-26 m2r7 yachi lock 74', '2026-11-27 m1r13 yachi lock 120', '2026-11-27 m4r5 pinglamb lock 25',
   '2026-12-11 m4r1 yachi lock 171',
+  '2026-12-13 m1r10 yachi lock 44', '2026-12-13 m4r7 yachi lock 71',
 ];
-const WINDOW_OFF_BOARD = { pinglamb: 8, yachi: 7 };
+const WINDOW_OFF_BOARD = { pinglamb: 9, yachi: 7 };
 
-const TST_DENOM = { pinglamb: { all: 2333, in_opener: 2278, mid_game: 55 },
-                    yachi: { all: 1477, in_opener: 1396, mid_game: 81 } };
-const HITS = { pinglamb: { all: 2006, in_opener: 1998, mid_game: 8, mirrored: 1628, garbage_in_window: 6 },
-               yachi: { all: 1397, in_opener: 1385, mid_game: 12, mirrored: 736, garbage_in_window: 10 } };
+const TST_DENOM = { pinglamb: { all: 2424, in_opener: 2367, mid_game: 57 },
+                    yachi: { all: 1550, in_opener: 1464, mid_game: 86 } };
+const HITS = { pinglamb: { all: 2090, in_opener: 2082, mid_game: 8, mirrored: 1709, garbage_in_window: 6 },
+               yachi: { all: 1466, in_opener: 1452, mid_game: 14, mirrored: 768, garbage_in_window: 12 } };
 const FOLLOWUP = {
-  pinglamb: { fired: 1313, not_fired: { next_t_elsewhere: 499, past_verified: 47, round_ended: 7, slot_filled_before_t: 19, t_in_slot_not_tsd: 121 } },
-  yachi: { fired: 1111, not_fired: { next_t_elsewhere: 192, past_verified: 17, round_ended: 2, rowmap_unverified: 2, slot_filled_before_t: 28, t_in_slot_not_tsd: 45 } },
+  pinglamb: { fired: 1369, not_fired: { next_t_elsewhere: 516, past_verified: 48, round_ended: 8, slot_filled_before_t: 19, t_in_slot_not_tsd: 130 } },
+  yachi: { fired: 1169, not_fired: { next_t_elsewhere: 200, past_verified: 19, round_ended: 2, rowmap_unverified: 2, slot_filled_before_t: 28, t_in_slot_not_tsd: 46 } },
 };
 const QUALIFY = {
-  pinglamb: { qualified: 7, not_qualified: { dpc: 321, fragment: 1, in_opener: 1998 } },
-  yachi: { qualified: 12, not_qualified: { dpc: 187, in_opener: 1385 } },
+  pinglamb: { qualified: 7, not_qualified: { dpc: 338, fragment: 1, in_opener: 2082 } },
+  yachi: { qualified: 14, not_qualified: { dpc: 204, in_opener: 1452 } },
 };
-const CONTROLS = {under: {TSS: {pinglamb: 1, yachi: 9}, TSD: {pinglamb: 13, yachi: 23}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 2032, yachi: 1427}, no_roof: {pinglamb: 2006, yachi: 1397}, t_overlap: {pinglamb: 2006, yachi: 1397}}, orientation_baseline: {pinglamb: 2333, yachi: 1477}};
+const CONTROLS = {under: {TSS: {pinglamb: 1, yachi: 9}, TSD: {pinglamb: 13, yachi: 23}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 2116, yachi: 1498}, no_roof: {pinglamb: 2090, yachi: 1466}, t_overlap: {pinglamb: 2090, yachi: 1466}}, orientation_baseline: {pinglamb: 2424, yachi: 1550}};
 
 /** Measured byte-identical on this corpus, each for its reason; asserted to STAY identical. */
 const EQUIVALENT: Record<string, string> = {
@@ -93,7 +95,7 @@ test('quarantined: report_eligible false, no claim ids', () => {
 });
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
-  expect(checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT)).toBe(24204);
+  expect(checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT)).toBe(25352);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 

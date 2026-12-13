@@ -127,6 +127,7 @@ const ADMISSION: Record<string, [number, number]> = {
   '2026-11-27': [122, 122],
   '2026-12-11': [110, 110],
   '2026-12-12': [233, 234],
+  '2026-12-13': [194, 194],
 };
 
 /** Every player-round whose engine totals disagree with facts.json. EMPTY since 2026-10-31, and kept
@@ -242,7 +243,10 @@ test('admission counts are pinned per session, and the exceptions are exactly th
  *
  *  2026-12-12 adds THREE, the same class: yachi's round 1 of replay-2026-12-12-03.ttrm, pinglamb's
  *  round 7 of -04 and round 2 of -06; 12-12 admits 233 of 234 (see ADMISSION_EXCEPTIONS), so the
- *  list is 53. */
+ *  list is 53.
+ *
+ *  2026-12-13 adds TWO, the same class, both yachi's: round 3 of replay-2026-12-13-02.ttrm and
+ *  round 0 of -09; 12-13 admits 194 of 194, so the list is 55. */
 const KNOCKOUT_EXCEPTIONS = [
   { session: '2026-07-22', file: 'replay-2026-07-22-2.ttrm', round: 1, user: 'yachi', ending: 'topout', lock: null },
   { session: '2026-07-22', file: 'replay-2026-07-22-7.ttrm', round: 5, user: 'pinglamb', ending: 'topout', lock: null },
@@ -297,6 +301,8 @@ const KNOCKOUT_EXCEPTIONS = [
   { session: '2026-12-12', file: 'replay-2026-12-12-03.ttrm', round: 1, user: 'yachi', ending: 'topout', lock: null },
   { session: '2026-12-12', file: 'replay-2026-12-12-04.ttrm', round: 7, user: 'pinglamb', ending: 'topout', lock: null },
   { session: '2026-12-12', file: 'replay-2026-12-12-06.ttrm', round: 2, user: 'pinglamb', ending: 'topout', lock: null },
+  { session: '2026-12-13', file: 'replay-2026-12-13-02.ttrm', round: 3, user: 'yachi', ending: 'topout', lock: null },
+  { session: '2026-12-13', file: 'replay-2026-12-13-09.ttrm', round: 0, user: 'yachi', ending: 'topout', lock: null },
 ];
 
 test('engine_knockout is consistent with its own definition, and its disagreements are exactly the named list', () => {

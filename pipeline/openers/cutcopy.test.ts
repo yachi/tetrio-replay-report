@@ -89,12 +89,12 @@ const UNCUT_HITS: string[] = [
 const FOLLOWUP_IS_A_HIT: string[] = [];
 /** window_off_board, per variant and player: a count with a property check, not a list (see the header). */
 const WINDOW_OFF_BOARD: Record<string, Record<string, number>> = {
-  cutcopy: { pinglamb: 2797, yachi: 2793 }, uncut: { pinglamb: 3441, yachi: 3457 },
+  cutcopy: { pinglamb: 2949, yachi: 2936 }, uncut: { pinglamb: 3620, yachi: 3626 },
 };
 
 /** Per player: the opportunity (scored full TSDs), split at the 0-based opener window. */
-const TSD_DENOM = { pinglamb: { all: 8892, in_opener: 1715, mid_game: 7177 },
-                    yachi: { all: 8139, in_opener: 2024, mid_game: 6115 } };
+const TSD_DENOM = { pinglamb: { all: 9302, in_opener: 1789, mid_game: 7513 },
+                    yachi: { all: 8560, in_opener: 2113, mid_game: 6447 } };
 /** Per player: hits, their split, the mirrored ones, the ones with garbage in the window, the follow-ups. */
 const HITS = { pinglamb: {all:  0,  in_opener:  0,  mid_game:  0,  mirrored:  0,  garbage_in_window:  0},
                yachi: {all:  2,  in_opener:  0,  mid_game:  2,  mirrored:  1,  garbage_in_window:  1} };
@@ -106,9 +106,9 @@ const FOLLOWUP = {
 const CONTROLS = {
   under: { TSS: { pinglamb: 0, yachi: 0 }, TST: { pinglamb: 0, yachi: 0 },
            mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
-  ablation: { no_must_empty: {pinglamb:  459,  yachi:  290}, no_roof: {pinglamb:  662,  yachi:  570},
-              t_overlap: {pinglamb:  12,  yachi:  12} },
-  orientation_baseline: { pinglamb: 76, yachi: 119 },
+  ablation: { no_must_empty: {pinglamb:  479,  yachi:  297}, no_roof: {pinglamb:  686,  yachi:  593},
+              t_overlap: {pinglamb:  13,  yachi:  12} },
+  orientation_baseline: { pinglamb: 78, yachi: 122 },
 };
 /** What discriminates, measured: full TSDs (not only hits) whose anchored T meets ONE part of the window — the
  *  row above the T (the outer slot's arms, the wall beside them, the roof and the cell beyond it) with the
@@ -118,7 +118,7 @@ const CONTROLS = {
  *  overhang among them) by at least ten times more again (both asserted where PART_ONLY is checked); neither alone
  *  reaches the headline, so those two are what discriminate. The
  *  `no_roof` ablation (the window less the row above the T) is exactly `below`. */
-const PART_ONLY = { above: 39, cleared: 14801, below: 1232 };
+const PART_ONLY = { above: 42, cleared: 15494, below: 1279 };
 /** The second variant (harddrop's second type), pinned the same way: its hits (none), its follow-ups, its controls,
  *  and the full TSDs each part of its window admits with the T anchored (the row above the T, the cleared rows, the
  *  two rows of the second slot under them). */
@@ -128,11 +128,11 @@ const FOLLOWUP_UNCUT = { pinglamb: { fired: 0, not_fired: {} }, yachi: { fired: 
 const CONTROLS_UNCUT = {
   under: { TSS: { pinglamb: 0, yachi: 0 }, TST: { pinglamb: 0, yachi: 0 },
            mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
-  ablation: { no_must_empty: { pinglamb: 1121, yachi: 753 }, no_roof: { pinglamb: 2, yachi: 9 },
-              t_overlap: { pinglamb: 23, yachi: 11 } },
-  orientation_baseline: { pinglamb: 76, yachi: 119 },
+  ablation: { no_must_empty: { pinglamb: 1167, yachi: 781 }, no_roof: { pinglamb: 2, yachi: 9 },
+              t_overlap: { pinglamb: 24, yachi: 13 } },
+  orientation_baseline: { pinglamb: 78, yachi: 122 },
 };
-const PART_ONLY_UNCUT = { above: 7195, cleared: 14801, below: 11 };
+const PART_ONLY_UNCUT = { above: 7537, cleared: 15494, below: 11 };
 /** The second type and STMB Cave are a RELATION, not a clash: anchored on the same flat T in OPPOSITE hands their
  *  windows agree on every cell both read (the STMB Cave page's own 「連続してTSD」 board is the second type, mirrored).
  *  The corpus locks that are hits of both: measured, none through twenty sessions (the second type had no hit);
@@ -225,7 +225,7 @@ test('quarantined: report_eligible false, no claim ids', () => {
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
   const n = checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT);
-  expect(n).toBe(24204);
+  expect(n).toBe(25352);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 
@@ -536,8 +536,8 @@ test('what discriminates: each part of the window alone, with the T anchored, ag
 
 test('the follow-up row map is verified against the engine at every step it uses', () => {
   const c = art().check;
-  expect(c.rowmap_unverified).toBe(41);
-  expect(c.rowmap_steps).toBe(433439);
+  expect(c.rowmap_unverified).toBe(42);
+  expect(c.rowmap_steps).toBe(454468);
   expect(art().hits.every((h: any) => h.followup.reason !== 'rowmap_unverified')).toBe(true);
 });
 

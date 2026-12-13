@@ -48,13 +48,15 @@ const IMPERIALCROSS_HITS: string[] = [
   "2026-11-01 m2r4 pinglamb lock 59",
   "2026-11-19 m4r8 yachi lock 40",
   "2026-11-23 m4r8 pinglamb lock 48 (mirrored)",
+  "2026-12-13 m8r5 yachi lock 13 (mirrored)",
 ];
 const FOLLOWUP_NOT_FIRED: string[] = [
   "2026-08-19 m6r1 pinglamb lock 24 (slot_filled_before_t at lock 25)", "2026-08-19 m10r5 pinglamb lock 25 (round_ended)",
   "2026-09-18 m18r3 pinglamb lock 22 (slot_filled_before_t at lock 29)",
   "2026-10-29 m4r8 yachi lock 25 (slot_filled_before_t at lock 29)",
+  "2026-12-13 m8r5 yachi lock 13 (next_t_elsewhere at lock 14)",
 ];
-const IMPERIALCROSS_IN_OPENER: string[] = ["2026-08-14 m8r3 yachi lock 17", "2026-09-18 m11r1 pinglamb lock 17"];
+const IMPERIALCROSS_IN_OPENER: string[] = ["2026-08-14 m8r3 yachi lock 17", "2026-09-18 m11r1 pinglamb lock 17", "2026-12-13 m8r5 yachi lock 13"];
 const GARBAGE_IN_WINDOW: string[] = ["2026-08-14 m8r1 yachi lock 38"];
 const RECON_DROPPED_TSD: string[] = [];
 /** The full TSDs whose stood T fits the window's T but whose window leaves the board before a cell of it
@@ -87,19 +89,19 @@ const SDPC_THIRD_ROUNDS: string[] = [
 ];
 
 /** Per player: the opportunity (scored full TSDs), split at the 0-based opener window. */
-const TSD_DENOM = { pinglamb: { all: 8892, in_opener: 1715, mid_game: 7177 },
-                    yachi: { all: 8139, in_opener: 2024, mid_game: 6115 } };
+const TSD_DENOM = { pinglamb: { all: 9302, in_opener: 1789, mid_game: 7513 },
+                    yachi: { all: 8560, in_opener: 2113, mid_game: 6447 } };
 /** Per player: hits, their split, the mirrored ones, the follow-ups that fired. */
 const HITS = { pinglamb: { all: 9, in_opener: 1, mid_game: 8, mirrored: 6, garbage_in_window: 0 },
-               yachi: { all: 5, in_opener: 1, mid_game: 4, mirrored: 3, garbage_in_window: 1 } };
+               yachi: { all: 6, in_opener: 2, mid_game: 4, mirrored: 4, garbage_in_window: 1 } };
 const FOLLOWUP_FIRED = { pinglamb: 6, yachi: 4 };
 /** The controls (the same window at other spins; the ablations; the orientation baseline). */
 const CONTROLS = {
   under: { TSS: { pinglamb: 1, yachi: 1 }, TST: { pinglamb: 0, yachi: 0 },
            mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
-  ablation: { no_must_empty: { pinglamb: 9, yachi: 5 }, no_roof: { pinglamb: 9, yachi: 5 },
-              t_overlap: { pinglamb: 9, yachi: 5 } },
-  orientation_baseline: { pinglamb: 76, yachi: 119 },
+  ablation: { no_must_empty: { pinglamb: 9, yachi: 6 }, no_roof: { pinglamb: 9, yachi: 6 },
+              t_overlap: { pinglamb: 9, yachi: 6 } },
+  orientation_baseline: { pinglamb: 78, yachi: 122 },
 };
 /** What discriminates: the T anchored plus only the filled cells of the cross's three rows admits this many
  *  full TSDs that are not hits. The no_roof ablation (the cross's rows with the empty arm) and the
@@ -168,7 +170,7 @@ test('quarantined: report_eligible false, no claim ids', () => {
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
   const n = checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT);
-  expect(n).toBe(24204);
+  expect(n).toBe(25352);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 
@@ -346,8 +348,8 @@ test('cross-check: the route artefacts\' rounds that reached an Imperial Cross n
 
 test('the follow-up row map is verified against the engine at every step it uses', () => {
   const c = art().check;
-  expect(c.rowmap_unverified).toBe(41);
-  expect(c.rowmap_steps).toBe(433439);
+  expect(c.rowmap_unverified).toBe(42);
+  expect(c.rowmap_steps).toBe(454468);
   expect(art().hits.every((h: any) => h.followup.reason !== 'rowmap_unverified')).toBe(true);
 });
 

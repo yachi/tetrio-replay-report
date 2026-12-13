@@ -174,7 +174,8 @@ test('no round comes within four cells of a catalogued C-Spin', () => {
   // 2026-11-27 takes it 3368 -> 3482 (114 clean first bags), the list below unchanged at twenty-eight.
   // 2026-12-11 takes it 3482 -> 3582 (100 clean first bags), the list below unchanged.
   // 2026-12-12 takes it 3582 -> 3789 (207 clean first bags: pinglamb 110, yachi 97), the list below unchanged.
-  expect(clean.length).toBe(3789);
+  // 2026-12-13 takes it 3789 -> 3957 (168 clean first bags), the list below unchanged.
+  expect(clean.length).toBe(3957);
   // THE ZERO WAS AN ABSOLUTE FOR SIXTEEN SESSIONS AND 2026-10-12 BREAKS IT WITH ONE BOARD, so it is
   // a named list now and not `toHaveLength(0)` — the DT_ORDER_IN_OPENER rule. Every earlier
   // session's nearest C-Spin page sat at 6 cells for both players (opener-facts.json
@@ -233,8 +234,9 @@ test('no round comes within four cells of a catalogued C-Spin', () => {
   // 2026-11-27 adds ONE, yachi's PCO (23 -> 24, PCO share 18 -> 19); his nearest DT Cannon is 8 cells, so the list below is unchanged.
   // 2026-12-11 adds ONE, yachi's PCO (24 -> 25, PCO share 19 -> 20).
   // 2026-12-12 adds THREE, all yachi's PCOs (25 -> 28, PCO share 20 -> 23); no DT Cannon.
-  expect(exact).toHaveLength(28);
-  expect(exact.filter(r => named(r).some(n => /Perfect Clear Opener/.test(n)))).toHaveLength(23);
+  // 2026-12-13 adds TWO (yachi 4 PCO-shaped first bags counted against the page; share 23 -> 25), re-derived from the test.
+  expect(exact).toHaveLength(30);
+  expect(exact.filter(r => named(r).some(n => /Perfect Clear Opener/.test(n)))).toHaveLength(25);
   // TWO DT Cannons now, and the corroboration held a second time: 2026-08-25 adds
   // replay-2026-08-25-09.ttrm round 2, and — like 2026-08-14's — it is the SAME round the
   // ordering metric independently flags as Double-before-Triple (DT_ORDER_IN_OPENER below).
@@ -299,7 +301,7 @@ test('no round comes within four cells of a catalogued C-Spin', () => {
   // the Triple-bearing rounds are the bulk of the corpus, so the zero is not a small-n dodge
   // (oracle: 374 -> 380; 2026-08-14 takes it to 478; 2026-10-03 adds 156; still the bulk of clean)
   // (2026-10-09 adds 107: 1333 -> 1440. 2026-10-12 adds 63: 1440 -> 1503. 2026-10-20 adds 33: 1503 -> 1536. 2026-10-22 adds 78: 1536 -> 1614. 2026-10-29 adds 76: 1614 -> 1690. 2026-11-01 adds 143: 1690 -> 1833. 2026-11-05 adds 79: 1833 -> 1912. 2026-11-17 adds 32: 1912 -> 1944. 2026-11-24 adds 96: 2113 -> 2209.) 2026-11-25 adds 91: 2209 -> 2300. 2026-11-26 adds 87: 2300 -> 2387. 2026-11-27 adds 84: 2387 -> 2471.
-  expect(clean.filter(r => r.sbTriple).length).toBe(2694);
+  expect(clean.filter(r => r.sbTriple).length).toBe(2817);
 }, 300_000);
 
 /* ── the artifact the report reads ─────────────────────────────────────────────────────────────
@@ -477,10 +479,12 @@ test('the ≤N band discriminates nothing, and the exact column does', () => {
  *  catalogued opener (baseline 1); pinglamb's 8 still separates. A night a player does not play the
  *  opener says nothing about whether the column discriminates when he does. 2026-12-12: yachi has one
  *  Honey Cup board (exact 1) against three of his boards that exactly match other catalogued openers
- *  (baseline 3); pinglamb's 23 separate. */
+ *  (baseline 3); pinglamb's 23 separate. 2026-12-13: yachi has no Honey Cup board (exact 0) against two
+ *  that exactly match other catalogued openers (baseline 2); pinglamb's 23 separate. */
 const HONEY_EXACT_BROKEN: Record<string, Record<string, [number, number]>> = {
   '2026-12-11': { yachi: [0, 1] },
   '2026-12-12': { yachi: [1, 3] },
+  '2026-12-13': { yachi: [0, 2] },
 };
 
 /** The ONE session in which pinglamb's boards exactly match a TKI-3 field, named rather than
@@ -857,6 +861,7 @@ const DONATION: Record<string, { donations: number; natural: number; b2b: number
   '2026-11-27': { donations: 14, natural:  2, b2b: 0, clears:  674 },
   '2026-12-11': { donations: 12, natural:  0, b2b: 0, clears:  557 },
   '2026-12-12': { donations: 32, natural:  2, b2b: 0, clears: 1209 },
+  '2026-12-13': { donations: 28, natural:  0, b2b: 0, clears: 1148 },
 };
 
 /** `width_ge_3` is the RAW shape count and is NOT a cave count — `min_depth_ge_2` is the column
@@ -894,6 +899,7 @@ const CAVE: Record<string, { width_ge_3: number; min_depth_ge_2: number; triple_
   '2026-11-27': { width_ge_3:  4, min_depth_ge_2: 0, triple_control:  9 },
   '2026-12-11': { width_ge_3:  5, min_depth_ge_2: 0, triple_control:  7 },
   '2026-12-12': { width_ge_3: 12, min_depth_ge_2: 0, triple_control: 17 },
+  '2026-12-13': { width_ge_3: 10, min_depth_ge_2: 0, triple_control: 6 },
 };
 
 /** THE DENOMINATOR ANCHOR, per session, as literals: the replay's own whole-round T-spin-clear
@@ -938,6 +944,7 @@ const TSPIN_ANCHOR: Record<string, { rounds: number; replay: number; scored: num
   '2026-11-27': { rounds: 122, replay:  727, scored:  674 },
   '2026-12-11': { rounds: 110, replay:  612, scored:  557 },
   '2026-12-12': { rounds: 234, replay: 1343, scored: 1209 },
+  '2026-12-13': { rounds: 194, replay: 1266, scored: 1148 },
 };
 
 /** THE SECOND ENGINE, per session, as literals: [both_yes, oracle_positives] for each metric, and
@@ -1016,6 +1023,7 @@ const DUAL: Record<string, { comparable: number; scored: number; sameBoard: numb
   '2026-12-11': { comparable: 234, scored: 557, sameBoard: 154, cave: [3, 3], don: [0, 1] },
   // 2026-12-12: five caves in range, all agreed; nine donation positives, three agreed.
   '2026-12-12': { comparable: 499, scored: 1209, sameBoard: 280, cave: [5, 5], don: [3, 9] },
+  '2026-12-13': { comparable: 403, scored: 1148, sameBoard: 244, cave: [2, 2], don: [0, 6] },
 };
 
 const facts = (s: string) =>
@@ -1051,9 +1059,9 @@ test('the second engine agrees on every cave and on under a third of the donatio
     comparable += d.locks_comparable; scored += d.locks_scored;
   }
   // THE TWO CORPUS FIGURES, and the gap between them is the finding.
-  expect([caveHit, cavePos]).toEqual([102, 102]);      // every cave in range, both engines
-  expect([donHit, donPos]).toEqual([36, 129]);         // seven donations in ten disagree
-  expect([comparable, scored]).toEqual([10014, 24204]);
+  expect([caveHit, cavePos]).toEqual([104, 104]);      // every cave in range, both engines
+  expect([donHit, donPos]).toEqual([36, 135]);         // seven donations in ten disagree
+  expect([comparable, scored]).toEqual([10417, 25352]);
 
   // …and the reason neither number may be quoted as an overall rate: the donation's 96.7% is
   // almost entirely two engines agreeing that nothing happened. Asserted rather than commented,
@@ -1065,7 +1073,7 @@ test('the second engine agrees on every cave and on under a third of the donatio
   // The cave result is REAL but PARTIAL, and the second half is what keeps it in quarantine: the
   // corpus holds 210 wide gaps and only 85 are reachable by a second engine.
   const allCaves = sum(SESSIONS.map(s => sum(facts(s).stmb_cave.players.map((p: any) => p.width_ge_3))));
-  expect(allCaves).toBe(251);
+  expect(allCaves).toBe(261);
   expect(cavePos).toBeLessThan(allCaves);
 });
 
@@ -1093,19 +1101,19 @@ test('the board split is what makes the donation split readable, and it is not t
   }
   // At 42% of the comparison points the two engines are judging DIFFERENT boards. Every figure in
   // dual_engine has to be read inside that.
-  expect([same, comparable]).toEqual([5725, 10014]);
+  expect([same, comparable]).toEqual([5969, 10417]);
 
   // THE DONATION: where the boards agree the verdicts agree perfectly, and where they differ they
   // mostly do not. So the disagreement is the BOARD (oracle-source.ts's garbage-hole columns), not
   // the predicate — the opposite of what "the two engines disagree about donations" sounds like.
-  expect(agg.don).toEqual([36,  93,  36,  0]);
+  expect(agg.don).toEqual([36,  99,  36,  0]);
   expect(agg.don[2]).toBe(agg.don[0]);                    // every positive on an identical board
   expect(agg.don[3] * 3).toBeLessThan(agg.don[1]);        // a small minority of the differing ones
 
   // THE CAVE: a different statement, and it must not be worded like the donation's. Its verdict
   // survives boards that differ (73 of 73 at twenty-two sessions), which is ROBUSTNESS — consistent with the drift sitting
   // in low garbage rows while the cave is local to the spin. It is not evidence of correctness.
-  expect(agg.cave).toEqual([17, 85, 17, 85]);
+  expect(agg.cave).toEqual([18, 86, 18, 86]);
   expect(agg.cave[3]).toBe(agg.cave[1]);
 });
 
@@ -1187,8 +1195,8 @@ test('the denominator is anchored to the replay\'s own twice-extracted T-spin co
   // The corpus figure this whole change rests on, stated once: the simulator reproduces the
   // replay's own T-spin counters on every player-round of every session, and the verified prefix
   // the two tables score covers 17949 of those 19309 clears (twenty-two sessions).
-  expect([rounds, agreeing]).toEqual([4528, 4528]);
-  expect([simTotal, replayTotal, scored]).toEqual([26180, 26180, 24204]);
+  expect([rounds, agreeing]).toEqual([4722, 4722]);
+  expect([simTotal, replayTotal, scored]).toEqual([27446, 27446, 25352]);
 });
 
 /** Donations whose well was NOT garbage-derived, per session — named, not bounded.
@@ -1803,6 +1811,7 @@ const MID_GAME_ORDER: Record<string, { rounds_with_both: number; cspin: number; 
   '2026-12-11': { rounds_with_both: 2, cspin: 2, dt: 1 },
   // 2026-12-12: seven rounds after the window (pinglamb 2, yachi 5), registering five C-Spin and four DT orders.
   '2026-12-12': { rounds_with_both: 7, cspin: 5, dt: 4 },
+  '2026-12-13': { rounds_with_both: 7, cspin: 6, dt: 7 },
 };
 
 /** Both techniques split by the same window, summed over both players. Read the cave's `in_opener`
@@ -1861,6 +1870,7 @@ const WINDOW_SPLIT: Record<string, { donation: [number, number]; cave: [number, 
   '2026-12-11': { donation: [1, 11], cave: [0, 5] },
   // thirty-two donations (pinglamb 4 in the window, 15 mid-game; yachi 6 and 7), twelve width>=3 hits (pinglamb 2, yachi 10), all mid-game.
   '2026-12-12': { donation: [10, 22], cave: [0, 12] },
+  '2026-12-13': { donation: [4, 24], cave: [0, 10] },
 };
 
 const orderPlayers = (s: string) => facts(s).ordering.players as any[];
@@ -1929,7 +1939,7 @@ const ORDER_NULLS: Record<string, number> = {
   '2026-08-09': 10, '2026-08-14': 11, '2026-08-19': 12, '2026-08-25': 6,
   '2026-09-03': 8, '2026-09-10': 12, '2026-09-11': 5, '2026-09-17': 6, '2026-09-18': 19,
   '2026-09-19': 21, '2026-10-03': 24, '2026-10-09': 15, '2026-10-12': 7, '2026-10-20': 3,
-  '2026-10-22': 13, '2026-10-29': 11, '2026-11-01': 22, '2026-11-05': 11, '2026-11-17': 7, '2026-11-19': 9, '2026-11-23': 14, '2026-11-24': 11, '2026-11-25': 3, '2026-11-26': 16, '2026-11-27': 9, '2026-12-11': 12, '2026-12-12': 17,
+  '2026-10-22': 13, '2026-10-29': 11, '2026-11-01': 22, '2026-11-05': 11, '2026-11-17': 7, '2026-11-19': 9, '2026-11-23': 14, '2026-11-24': 11, '2026-11-25': 3, '2026-11-26': 16, '2026-11-27': 9, '2026-12-11': 12, '2026-12-12': 17, '2026-12-13': 17,
 };
 
 /**
@@ -2040,7 +2050,7 @@ test('the window gate: per-round DT rows equal the named exception list, and the
   // 2026-11-19 adds 1 (yachi's mid-game round), 65 -> 66.
   // 2026-11-23 adds 3 (pinglamb 1, yachi 2), 66 -> 69.
   // 2026-11-24 adds 3 (yachi's), 69 -> 72.
-  expect(midGameDouble).toBe(87);
+  expect(midGameDouble).toBe(94);
 });
 
 test('the join gate: cspin <= min(TST, TSD) per row, and an off-by-one join breaks it', () => {
@@ -2070,7 +2080,7 @@ test('the join gate: cspin <= min(TST, TSD) per row, and an off-by-one join brea
       .toEqual([s, 'off-by-one join must violate the bound', true]);
   }
   // the bound is not decorative arithmetic — it is tight on most of the corpus
-  expect([rows, bound]).toEqual([4186, 2457]);
+  expect([rows, bound]).toEqual([4363, 2571]);
 });
 
 test('the emitted whole-round T-spin columns ARE facts.json\'s, per round and per match', () => {
@@ -2109,7 +2119,7 @@ test('the emitted whole-round T-spin columns ARE facts.json\'s, per round and pe
     }
   }
   // pinned so a session dropping out of the sweep is a failure rather than a smaller green run
-  expect([perRound, perMatch]).toEqual([4528, 548]);
+  expect([perRound, perMatch]).toEqual([4722, 566]);
 });
 
 test('the window columns are NOT the whole-round ones — the corpus separates them', () => {
@@ -2126,7 +2136,7 @@ test('the window columns are NOT the whole-round ones — the corpus separates t
       total++;
       if (r.tspin_doubles_window < r.tspin_doubles || r.tspin_triples_window < r.tspin_triples) strictly++;
     }
-  expect([total, strictly]).toEqual([4528, 3844]);
+  expect([total, strictly]).toEqual([4722, 4023]);
 });
 
 /** The ONE opener in the corpus that runs the DT order, named rather than absorbed.
@@ -2484,6 +2494,7 @@ const DT_ORDER_IN_OPENER: Record<string, Record<string, number>> = {
   // 2026-12-12: four, all yachi's and DT-only (cspin_order 0): replay-2026-12-12-03.ttrm round 3, -04 round 4,
   // -08 round 4 and -09 round 1 (0-based).
   '2026-12-12': { yachi: 4 },
+  '2026-12-13': { yachi: 2 },
 };
 
 /** Rounds where the DT order was the ONLY order the window showed, per session and player.
@@ -2553,6 +2564,7 @@ const DT_ONLY_IN_OPENER: Record<string, Record<string, number>> = {
   // 2026-11-27: pinglamb's one registers BOTH orders, so it is not DT-only (no entry).
   // 2026-12-12: yachi's four are DT-only.
   '2026-12-12': { yachi: 4 },
+  '2026-12-13': { yachi: 2 },
 };
 const dtOnly = (s: string, user: string) => DT_ONLY_IN_OPENER[s]?.[user] ?? 0;
 
@@ -2652,7 +2664,7 @@ test('the opener window does real work: for EACH player the Double-first rate is
   }
   // the per-player quartets, pinned, so a session landing re-types them and re-reads the above
   expect(Object.fromEntries([...byUser].map(([u, t]) => [u, [t.insideBoth, t.insideDt, t.outsideBoth, t.outsideDt]])))
-    .toEqual({ yachi: [1143, 90, 77, 66], pinglamb: [1484, 10, 50, 21] });
+    .toEqual({ yachi: [1199, 92, 82, 71], pinglamb: [1550, 10, 52, 23] });
 });
 
 test('the mid-game denominator is far too small to be published as a rate', () => {
@@ -2815,7 +2827,7 @@ test('the STMB cave is a mid-game shape, and that is measured rather than cited'
   // 2026-11-05 adds four (pinglamb 2, yachi 2), all mid-game (every one `min_depth` 1), so 8 in,
   // 202 out and the exception list is unchanged at eight.
   // 2026-11-17 adds two (pinglamb 1, yachi 1), both mid-game (`min_depth` 1), so 8 in, 204 out.
-  expect([inOpener, out]).toEqual([8, 243]);
+  expect([inOpener, out]).toEqual([8, 253]);
   expect(inOpener).toBe(CAVE_IN_OPENER_EXCEPTIONS.length);
   // NOTHING WAS LOST ON THE WAY. This used to read `out === sum(width_ge_3)`, which was true only
   // while `in_opener` was 0 everywhere — so it silently encoded "no hit is ever in an opener" as

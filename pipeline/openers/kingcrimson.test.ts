@@ -53,21 +53,21 @@ const STSD_FOLLOWUPS: string[] = [
   '2026-10-29 m2r3 pinglamb lock 89',
 ];
 /** window_off_board, per player: a count with a property check, not a list (see the header). */
-const WINDOW_OFF_BOARD = { pinglamb: 10, yachi: 9 };
+const WINDOW_OFF_BOARD = { pinglamb: 11, yachi: 9 };
 
 /** Per player: the opportunity (scored full TSTs), split at the 0-based opener window. */
-const TST_DENOM = { pinglamb: { all: 2333, in_opener: 2278, mid_game: 55 },
-                    yachi: { all: 1477, in_opener: 1396, mid_game: 81 } };
+const TST_DENOM = { pinglamb: { all: 2424, in_opener: 2367, mid_game: 57 },
+                    yachi: { all: 1550, in_opener: 1464, mid_game: 86 } };
 const HITS = { pinglamb: { all: 1, in_opener: 0, mid_game: 1, mirrored: 1, garbage_in_window: 0 },
                yachi: { all: 0, in_opener: 0, mid_game: 0, mirrored: 0, garbage_in_window: 0 } };
 const FOLLOWUP_FIRED = { pinglamb: 1, yachi: 0 };
 const QUALIFIED = { pinglamb: 1, yachi: 0 };
 /** The controls (the same window at other spins; the ablations; the orientation baseline). */
-const CONTROLS = {under: {TSS: {pinglamb: 0, yachi: 0}, TSD: {pinglamb: 0, yachi: 0}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 26, yachi: 46}, no_roof: {pinglamb: 1, yachi: 0}, t_overlap: {pinglamb: 1, yachi: 0}}, orientation_baseline: {pinglamb: 2333, yachi: 1477}};
+const CONTROLS = {under: {TSS: {pinglamb: 0, yachi: 0}, TSD: {pinglamb: 0, yachi: 0}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 27, yachi: 48}, no_roof: {pinglamb: 1, yachi: 0}, t_overlap: {pinglamb: 1, yachi: 0}}, orientation_baseline: {pinglamb: 2424, yachi: 1550}};
 /** What discriminates, measured: full TSTs whose anchored T meets ONE part of the window. `above` is the two
  *  rows over the T (the overhang over the well, then the wall and the open well under it), of which `overhang` is
  *  the top row and `wall` the next; `cleared` the three rows the TST clears; `below` the STSD slot's three rows. */
-const PART_ONLY = { above: 3810, overhang: 3810, wall: 3810, cleared: 3810, below: 1 };
+const PART_ONLY = { above: 3974, overhang: 3974, wall: 3974, cleared: 3974, below: 1 };
 
 /** Measured byte-identical on this corpus, each for its reason; asserted to STAY identical. */
 const EQUIVALENT: Record<string, string> = {
@@ -150,7 +150,7 @@ test('quarantined: report_eligible false, no claim ids', () => {
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
   const n = checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT);
-  expect(n).toBe(24204);
+  expect(n).toBe(25352);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 

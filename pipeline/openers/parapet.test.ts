@@ -216,6 +216,12 @@ const PARAPET_HITS: string[] = [
   '2026-12-12 m8r8 pinglamb lock 61 (mirrored)',
   '2026-12-12 m9r12 pinglamb lock 32 (mirrored)',
   '2026-12-12 m9r7 yachi lock 17',
+  '2026-12-13 m2r5 yachi lock 14 (mirrored)',
+  '2026-12-13 m4r10 pinglamb lock 235 (mirrored)',
+  '2026-12-13 m5r7 pinglamb lock 31',
+  '2026-12-13 m7r6 yachi lock 50',
+  '2026-12-13 m8r5 pinglamb lock 16',
+  '2026-12-13 m8r6 pinglamb lock 37',
 ];
 const PARAPET_TSS_HITS: string[] = [
   "2026-07-22 m3r3 yachi lock 38 (mirrored)", "2026-07-22 m3r4 yachi lock 84", "2026-07-22 m5r5 yachi lock 39",
@@ -294,6 +300,18 @@ const PARAPET_TSS_HITS: string[] = [
   '2026-11-27 m2r4 yachi lock 43',
   '2026-12-12 m5r2 yachi lock 19',
   '2026-12-12 m6r10 yachi lock 68',
+  '2026-12-13 m1r8 pinglamb lock 26',
+  '2026-12-13 m2r1 yachi lock 25 (mirrored)',
+  '2026-12-13 m2r4 pinglamb lock 19',
+  '2026-12-13 m2r4 yachi lock 19',
+  '2026-12-13 m2r10 yachi lock 12 (mirrored)',
+  '2026-12-13 m4r2 yachi lock 17 (mirrored)',
+  '2026-12-13 m4r6 yachi lock 52 (mirrored)',
+  '2026-12-13 m5r5 pinglamb lock 83',
+  '2026-12-13 m5r8 yachi lock 53 (mirrored)',
+  '2026-12-13 m6r3 yachi lock 163 (mirrored)',
+  '2026-12-13 m7r5 yachi lock 14 (mirrored)',
+  '2026-12-13 m8r4 yachi lock 60 (mirrored)',
 ];
 const PAYOFF_NOT_FIRED: string[] = [
   "2026-07-22 m5r1 pinglamb lock 18 (parapet: well_covered at lock 23)",
@@ -445,6 +463,11 @@ const PAYOFF_NOT_FIRED: string[] = [
   '2026-12-12 m10r6 yachi lock 19 (parapet: well_filled_not_i at lock 20)',
   '2026-12-12 m3r3 pinglamb lock 57 (parapet: past_verified at lock 61)',
   '2026-12-12 m6r2 yachi lock 20 (parapet: well_covered at lock 21)',
+  '2026-12-13 m2r4 pinglamb lock 19 (parapet_tss: well_covered at lock 24)',
+  '2026-12-13 m2r4 yachi lock 19 (parapet_tss: round_ended)',
+  '2026-12-13 m2r5 yachi lock 14 (parapet: well_filled_not_i at lock 17)',
+  '2026-12-13 m2r10 yachi lock 12 (parapet_tss: well_covered at lock 18)',
+  '2026-12-13 m5r5 pinglamb lock 83 (parapet_tss: well_covered at lock 87)',
 ];
 const GARBAGE_IN_WINDOW: string[] = [
   "2026-07-22 m3r3 yachi lock 38 (parapet_tss)", "2026-07-22 m3r4 yachi lock 84 (parapet_tss)",
@@ -678,6 +701,24 @@ const GARBAGE_IN_WINDOW: string[] = [
   '2026-12-12 m8r8 pinglamb lock 61 (parapet)',
   '2026-12-12 m9r12 pinglamb lock 32 (parapet)',
   '2026-12-12 m9r7 yachi lock 17 (parapet)',
+  '2026-12-13 m1r8 pinglamb lock 26 (parapet_tss)',
+  '2026-12-13 m2r1 yachi lock 25 (parapet_tss)',
+  '2026-12-13 m2r4 pinglamb lock 19 (parapet_tss)',
+  '2026-12-13 m2r4 yachi lock 19 (parapet_tss)',
+  '2026-12-13 m2r5 yachi lock 14 (parapet)',
+  '2026-12-13 m2r10 yachi lock 12 (parapet_tss)',
+  '2026-12-13 m4r2 yachi lock 17 (parapet_tss)',
+  '2026-12-13 m4r6 yachi lock 52 (parapet_tss)',
+  '2026-12-13 m4r10 pinglamb lock 235 (parapet)',
+  '2026-12-13 m5r5 pinglamb lock 83 (parapet_tss)',
+  '2026-12-13 m5r7 pinglamb lock 31 (parapet)',
+  '2026-12-13 m5r8 yachi lock 53 (parapet_tss)',
+  '2026-12-13 m6r3 yachi lock 163 (parapet_tss)',
+  '2026-12-13 m7r5 yachi lock 14 (parapet_tss)',
+  '2026-12-13 m7r6 yachi lock 50 (parapet)',
+  '2026-12-13 m8r4 yachi lock 60 (parapet_tss)',
+  '2026-12-13 m8r5 pinglamb lock 16 (parapet)',
+  '2026-12-13 m8r6 pinglamb lock 37 (parapet)',
 ];
 const PARAPET_IN_OPENER: string[] = [
   "2026-07-22 m5r1 pinglamb lock 18 (parapet)", "2026-07-24 m1r1 pinglamb lock 18 (parapet)",
@@ -750,6 +791,13 @@ const PARAPET_IN_OPENER: string[] = [
   "2026-12-12 m6r2 yachi lock 20 (parapet)",
   "2026-12-12 m8r11 yachi lock 18 (parapet)",
   "2026-12-12 m9r7 yachi lock 17 (parapet)",
+  "2026-12-13 m2r4 pinglamb lock 19 (parapet_tss)",
+  "2026-12-13 m2r4 yachi lock 19 (parapet_tss)",
+  "2026-12-13 m2r5 yachi lock 14 (parapet)",
+  "2026-12-13 m2r10 yachi lock 12 (parapet_tss)",
+  "2026-12-13 m4r2 yachi lock 17 (parapet_tss)",
+  "2026-12-13 m7r5 yachi lock 14 (parapet_tss)",
+  "2026-12-13 m8r5 pinglamb lock 16 (parapet)",
 ];
 const WELL_DEPTH_LT4: string[] = [
   "2026-07-22 m5r5 yachi lock 39 (parapet_tss: 3 deep)", "2026-07-22 m10r1 yachi lock 116 (parapet_tss: 3 deep)",
@@ -830,6 +878,8 @@ const WELL_DEPTH_LT4: string[] = [
   '2026-12-11 m5r7 pinglamb lock 142 (parapet: 2 deep)',
   '2026-12-12 m10r10 yachi lock 139 (parapet: 3 deep)',
   '2026-12-12 m10r11 pinglamb lock 75 (parapet: 2 deep)',
+  '2026-12-13 m5r8 yachi lock 53 (parapet_tss: 3 deep)',
+  '2026-12-13 m6r3 yachi lock 163 (parapet_tss: 3 deep)',
 ];
 const RECON_DROPPED_TSD: string[] = [];
 const RECON_DROPPED_TSS: string[] = [];
@@ -1233,52 +1283,70 @@ const HIT_NOT_DONATION: string[] = [
   '2026-12-12 m8r8 pinglamb lock 61 (parapet: filled_above_window)',
   '2026-12-12 m9r12 pinglamb lock 32 (parapet: filled_above_window)',
   '2026-12-12 m9r7 yachi lock 17 (parapet: incomplete)',
+  '2026-12-13 m1r8 pinglamb lock 26 (parapet_tss: incomplete)',
+  '2026-12-13 m2r1 yachi lock 25 (parapet_tss: incomplete)',
+  '2026-12-13 m2r10 yachi lock 12 (parapet_tss: incomplete)',
+  '2026-12-13 m2r4 pinglamb lock 19 (parapet_tss: incomplete)',
+  '2026-12-13 m2r4 yachi lock 19 (parapet_tss: filled_above_window)',
+  '2026-12-13 m2r5 yachi lock 14 (parapet: filled_above_window)',
+  '2026-12-13 m4r10 pinglamb lock 235 (parapet: incomplete)',
+  '2026-12-13 m4r2 yachi lock 17 (parapet_tss: incomplete)',
+  '2026-12-13 m4r6 yachi lock 52 (parapet_tss: incomplete)',
+  '2026-12-13 m5r5 pinglamb lock 83 (parapet_tss: filled_above_window)',
+  '2026-12-13 m5r7 pinglamb lock 31 (parapet: well_late)',
+  '2026-12-13 m5r8 yachi lock 53 (parapet_tss: filled_above_window)',
+  '2026-12-13 m6r3 yachi lock 163 (parapet_tss: filled_above_window)',
+  '2026-12-13 m7r5 yachi lock 14 (parapet_tss: incomplete)',
+  '2026-12-13 m7r6 yachi lock 50 (parapet: incomplete)',
+  '2026-12-13 m8r4 yachi lock 60 (parapet_tss: incomplete)',
+  '2026-12-13 m8r5 pinglamb lock 16 (parapet: incomplete)',
+  '2026-12-13 m8r6 pinglamb lock 37 (parapet: incomplete)',
 ];
 
 /** window_off_board, per variant and player: a count with a property check, not a list (see the header). */
-const WINDOW_OFF_BOARD = {parapet: {pinglamb: 2119, yachi: 2091}, parapet_tss: {pinglamb: 10, yachi: 184}};
+const WINDOW_OFF_BOARD = {parapet: {pinglamb: 2240, yachi: 2196}, parapet_tss: {pinglamb: 10, yachi: 190}};
 /** Per player: the opportunities (scored full TSDs and TSSs), split at the 0-based opener window. */
 const DENOM = {
-  pinglamb: { TSD: {all: 8892, in_opener: 1715, mid_game: 7177}, TSS: {all: 1007, in_opener: 150, mid_game: 857} },
-  yachi: { TSD: {all: 8139, in_opener: 2024, mid_game: 6115}, TSS: {all: 1667, in_opener: 381, mid_game: 1286} },
+  pinglamb: { TSD: {all: 9302, in_opener: 1789, mid_game: 7513}, TSS: {all: 1053, in_opener: 160, mid_game: 893} },
+  yachi: { TSD: {all: 8560, in_opener: 2113, mid_game: 6447}, TSS: {all: 1732, in_opener: 396, mid_game: 1336} },
 };
 /** Per variant and player: hits, their split, mirrored, garbage in the window. */
 const HITS = {
-  parapet: { pinglamb: {all: 166, in_opener: 50, mid_game: 116, mirrored: 60, garbage_in_window: 162},
-             yachi: {all: 108, in_opener: 25, mid_game: 83, mirrored: 47, garbage_in_window: 100} },
-  parapet_tss: { pinglamb: {all:  27,  in_opener:  15,  mid_game:  12,  mirrored:  6,  garbage_in_window:  26},
-                 yachi: {all:  110,  in_opener:  31,  mid_game:  79,  mirrored:  60,  garbage_in_window:  103} },
+  parapet: { pinglamb: {all: 170, in_opener: 51, mid_game: 119, mirrored: 61, garbage_in_window: 166},
+             yachi: {all: 110, in_opener: 26, mid_game: 84, mirrored: 48, garbage_in_window: 102} },
+  parapet_tss: { pinglamb: {all:  30,  in_opener:  16,  mid_game:  14,  mirrored:  6,  garbage_in_window:  29},
+                 yachi: {all:  119,  in_opener:  35,  mid_game:  84,  mirrored:  68,  garbage_in_window:  112} },
 };
 /** Per variant and player: the payoff (stored under `followup_by_player`, the shared artefact key). */
 const PAYOFF = {
   parapet: {
-    pinglamb: {fired: 101,  not_fired:  {i_in_well_not_quad:  5,  past_verified:  2,  round_ended:  1,  well_covered:  24,  well_filled_not_i: 33}},
-    yachi: {fired: 47,  not_fired:  {i_in_well_not_quad: 4, past_verified: 3,  round_ended:  2,  well_covered:  21,  well_filled_not_i: 31}},
+    pinglamb: {fired: 105,  not_fired:  {i_in_well_not_quad:  5,  past_verified:  2,  round_ended:  1,  well_covered:  24,  well_filled_not_i: 33}},
+    yachi: {fired: 48,  not_fired:  {i_in_well_not_quad: 4, past_verified: 3,  round_ended:  2,  well_covered:  21,  well_filled_not_i: 32}},
   },
   parapet_tss: {
-    pinglamb: {fired:  15,  not_fired:  {well_covered:  12}},
-    yachi: {fired:  87,  not_fired:  {i_in_well_not_quad:  2,  past_verified:  1,  round_ended:  1,  well_covered:  19}},
+    pinglamb: {fired:  16,  not_fired:  {well_covered:  14}},
+    yachi: {fired:  94,  not_fired:  {i_in_well_not_quad:  2,  past_verified:  1,  round_ended:  2,  well_covered:  20}},
   },
 };
 /** The controls per variant. Under parapet_tss the TSD is a control (the profile's opportunity, in the TSS's place). */
 const CONTROLS = {
   parapet: {
-    under: {TSS:  {pinglamb:  5,  yachi:  5},  TST:  {pinglamb:  0,  yachi:  0},  mini_TSS:  {pinglamb:  0,  yachi:  0},  mini_TSD:  {pinglamb:  0,  yachi:  0}},
-    ablation: {no_must_empty:  {pinglamb: 1149, yachi: 733},  no_roof:  {pinglamb: 512, yachi: 404},  t_overlap:  {pinglamb: 1100, yachi: 957}},
-    orientation_baseline: {pinglamb: 76, yachi: 119},
+    under: {TSS:  {pinglamb:  6,  yachi:  5},  TST:  {pinglamb:  0,  yachi:  0},  mini_TSS:  {pinglamb:  0,  yachi:  0},  mini_TSD:  {pinglamb:  0,  yachi:  0}},
+    ablation: {no_must_empty:  {pinglamb: 1205, yachi: 757},  no_roof:  {pinglamb: 529, yachi: 423},  t_overlap:  {pinglamb: 1141, yachi: 1021}},
+    orientation_baseline: {pinglamb: 78, yachi: 122},
   },
   parapet_tss: {
     under: {TSD:  {pinglamb:  0,  yachi:  0},  TST:  {pinglamb:  0,  yachi:  0},  mini_TSS:  {pinglamb:  0,  yachi:  0},  mini_TSD:  {pinglamb:  0,  yachi:  0}},
-    ablation: {no_must_empty:  {pinglamb: 32, yachi: 154},  no_roof:  {pinglamb:  27,  yachi:  110},  t_overlap:  {pinglamb:  29,  yachi:  110}},
-    orientation_baseline: {pinglamb: 230, yachi: 674},
+    ablation: {no_must_empty:  {pinglamb: 35, yachi: 163},  no_roof:  {pinglamb:  30,  yachi:  119},  t_overlap:  {pinglamb:  32,  yachi:  119}},
+    orientation_baseline: {pinglamb: 240, yachi: 703},
   },
 };
 /** What discriminates, measured: full T-spins of the variant's kind (not only hits) whose anchored T meets ONE part
  *  of the window — the rows above the cleared rows, the cleared rows, the rows under them (the well). The cleared
  *  rows are entailed by the clear (NaiveClauseForced) and do the least work; the well rows under them do the most.
  *  For the TSD the `no_roof` ablation (the window less the row above the T) is exactly `below`. */
-const PART_ONLY = { parapet: { above: 9624, cleared: 14801, below: 916 },
-                    parapet_tss: { above: 322, cleared: 803, below: 289 } };
+const PART_ONLY = { parapet: { above: 10059, cleared: 15494, below: 952 },
+                    parapet_tss: { above: 337, cleared: 837, below: 306 } };
 /** BT砲's window and this one agree, in the same hand, on every cell they share (the BT is built from the Parapet
  *  terrain): a lock that is a hit of both is possible, so it is named rather than asserted absent. */
 const BTCANNON_ALSO_PARAPET: string[] = [];
@@ -1345,7 +1413,7 @@ test('quarantined: report_eligible false, no claim ids, both variants each measu
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
   const n = checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT);
-  expect(n).toBe(24204);
+  expect(n).toBe(25352);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 
@@ -1580,8 +1648,8 @@ test('donation: the shipped predicate reproduced per session and player, and eve
 
 test('the payoff row map is verified against the engine at every step it uses', () => {
   const c = art().check;
-  expect(c.rowmap_unverified).toBe(41);
-  expect(c.rowmap_steps).toBe(433439);
+  expect(c.rowmap_unverified).toBe(42);
+  expect(c.rowmap_steps).toBe(454468);
   expect(art().hits.every((h: any) => h.followup.reason !== 'rowmap_unverified')).toBe(true);
 });
 
@@ -1736,7 +1804,8 @@ const QUALIFIED_HITS = [
   '2026-11-01 m7r3 yachi lock 76 (parapet_tss)', '2026-11-01 m15r1 yachi lock 29 (parapet_tss)',
   '2026-11-23 m1r3 yachi lock 60 (parapet_tss)', '2026-11-23 m4r1 pinglamb lock 27 (parapet)',
   '2026-11-24 m3r6 pinglamb lock 6 (parapet)', '2026-11-24 m4r4 yachi lock 123 (parapet_tss)',
-  '2026-11-26 m4r6 yachi lock 228 (parapet_tss)', '2026-11-26 m6r7 yachi lock 69 (parapet_tss)'];
+  '2026-11-26 m4r6 yachi lock 228 (parapet_tss)', '2026-11-26 m6r7 yachi lock 69 (parapet_tss)',
+  '2026-12-13 m5r5 pinglamb lock 83 (parapet_tss)', '2026-12-13 m5r7 pinglamb lock 31 (parapet)'];
 /** Hits failing one rule and nothing else; `fragment` and `garbage_in_shape` alone fail none (every such hit also
  *  has its L split), which is why the rule-off check below turns them off beside `allowSplitL`. */
 const ONLY: Record<string, string[]> = {
@@ -1765,8 +1834,8 @@ const ONLY: Record<string, string[]> = {
   garbage_in_shape: [],
 };
 const QUALIFY_BY_PLAYER = {
-  pinglamb: {qualified:  10,  not_qualified:  {dpc:  1,  fragment: 167, garbage_in_shape: 21, l_not_one_piece: 182,  not_whole_shape:  4}},
-  yachi: {qualified:  16,  not_qualified:  {fragment: 162, garbage_in_shape: 27, l_not_one_piece: 192,  not_whole_shape:  54,  ownership_unverified:  3}},
+  pinglamb: {qualified:  12,  not_qualified:  {dpc:  1,  fragment: 172, garbage_in_shape: 21, l_not_one_piece: 187,  not_whole_shape:  4}},
+  yachi: {qualified:  16,  not_qualified:  {fragment: 172, garbage_in_shape: 30, l_not_one_piece: 203,  not_whole_shape:  58,  ownership_unverified:  3}},
 };
 const qName = (h: any) => `${h.session} m${h.match}r${h.round} ${h.player} lock ${h.lock} (${h.variant})`;
 
