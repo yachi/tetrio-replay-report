@@ -8,7 +8,11 @@ if [ "${S2X:-0}" = 1 ]; then THREADS=1; fi
 mkdir -p out
 # S2XDISK keeps each DP layer on disk in S2PATHDIR (held-Z board peaks ~12 GB); /mnt needs sudo on GitHub runners.
 if [ -n "${S2PATHDIR:-}" ]; then mkdir -p "$S2PATHDIR" 2>/dev/null || { sudo mkdir -p "$S2PATHDIR"; sudo chown "$(id -u)" "$S2PATHDIR"; }; df -h "$S2PATHDIR"; fi
-if [ "$SPLIT" = boards ]; then
+if [ "$SPLIT" = pairs ]; then
+  # One unit per (deal, board): SEEDS lists seed offsets, unit u = deal u / nb, board u % nb (fits deals one unit cannot).
+  nb=$(grep -c . $d/s3-boards.txt); set -- $SEEDS; shift $((u / nb)); seed=$((SEED + $1))
+  awk -v b=$((u % nb + 1)) 'NF && ++n == b' $d/s3-boards.txt > out/in-$u.txt
+elif [ "$SPLIT" = boards ]; then
   awk -v u=$u -v n=$NSH '(NR-1) % n == u' $d/s3-boards.txt > out/in-$u.txt; seed=$SEED
 else
   cp $d/s3-boards.txt out/in-$u.txt; seed=$((SEED + u))
