@@ -59,7 +59,9 @@ for (const line of readFileSync(file, 'utf8').split('\n')) {
   eng.board.state = start.map(r => r.map(c => (c ? { mino: 'gb', connections: 0 } : null)));
   const seq = P.seq as string;
   eng.queue.splice(0, eng.queue.length, ...[...seq.slice(1)].map(c => c.toLowerCase()));
-  eng.held = null;
+  // a board carried with a held piece (`hex:P`) starts with P in hold: step 0's `hold` is pc8-rs's piece code (K = IOTSZJL, 0 = none)
+  const h0 = steps[0].hold as number;
+  eng.held = h0 ? 'IOTSZJL'[h0 - 1]!.toLowerCase() : null;
   eng.initiatePiece(seq[0]!.toLowerCase());
   const rec = instrumentEngine(eng);
   const { inputs, frames } = inputsOf(placements as any);
