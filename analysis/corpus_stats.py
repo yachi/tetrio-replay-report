@@ -145,16 +145,21 @@ and both are established rather than hypothetical:
    +0.030 → +0.029, apm/duration -0.162 → -0.163, attack/duration -0.168 → -0.169, the
    cleared-per-received ratio +0.256 → +0.255 and 食/intensity +0.113 → +0.114. It is 55
    rounds, and it moved the headline by 0.003.
+   2026-12-12 took it to thirty-one and 2264 rounds and moved all but one a TWENTY-FIFTH time —
+   raw 清走 +0.137 → +0.139, the duration control +0.029 → +0.026, apm/duration
+   -0.163 → -0.166, attack/duration -0.169 → -0.171, the cleared-per-received ratio
+   +0.255 → +0.256 and 食/intensity +0.114 → +0.112 — and left the headline (+0.136) where it
+   was. It is 117 rounds.
    Seventeen increments; the headline's run of five inward moves (10-12, 10-20, 10-22, 10-29,
    11-01) ended in a step too small to print and 11-17 turns it outward, and the sign and ordering unmoved
    throughout: that is what a corpus statistic over a growing corpus looks like, and it is the
    reason none of these digits is a finding. That is the other half of the
-   same lesson, now twenty-four times over:
+   same lesson, now twenty-five times over:
    invariance to a re-source is not invariance to data, which is why the guard downstream
    re-derives rather than counting sessions. As of the current corpus they read **+0.136**
-   (cleared_pp/intensity), **+0.137** (cleared/intensity), **+0.029** (cleared_pp/duration),
-   **-0.163** (apm/duration), **-0.169** (attack/duration), **+0.255**
-   (cleared_per_received/intensity) and **+0.114** (received/intensity). Nothing else in this
+   (cleared_pp/intensity), **+0.139** (cleared/intensity), **+0.026** (cleared_pp/duration),
+   **-0.166** (apm/duration), **-0.171** (attack/duration), **+0.256**
+   (cleared_per_received/intensity) and **+0.112** (received/intensity). Nothing else in this
    repo needs them typed out again, and they are typed out here only because
    `pipeline/check_intense_corpus.DOCSTRING_OWES` names this file — a module that derives a
    figure and then quotes a DIFFERENT one is the state that gate exists to make impossible.

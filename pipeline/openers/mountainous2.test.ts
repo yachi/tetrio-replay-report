@@ -34,7 +34,7 @@ const SESSIONS = assertCorpusIsEverySessionOnDisk(ROOT,
   ['2026-07-22', '2026-07-24', '2026-07-28', '2026-08-01', '2026-08-09', '2026-08-14',
    '2026-08-19', '2026-08-25', '2026-09-03', '2026-09-10', '2026-09-11', '2026-09-17',
    '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22',
-   '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11']);
+   '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11', '2026-12-12']);
 
 /** Bag 1 missed the 7-lock board, matched the 6-lock L-held field, and the 7th piece was NOT the
  *  mirror-aware bag-1 L (J when mirrored): a hold. Most of them go on to place the held L on its tower
@@ -88,6 +88,8 @@ const L_HOLD_BAG1: string[] = [
   "2026-11-26 m5r12 yachi",
   "2026-11-26 m5r5 yachi",
   "2026-11-26 m7r1 yachi",
+  "2026-12-12 m10r8 yachi",
+  "2026-12-12 m8r1 yachi",
 ];
 /** The 6-lock field matched and the 7th piece WAS the bag-1 L (J when mirrored), placed off the page
  *  (not on its tower: no 7-lock bag1.l_top match). Measured EMPTY through twenty sessions; the first
@@ -130,6 +132,8 @@ const BAG2_GARBAGE_STRIPPED: string[] = [
   "2026-11-26 m7r2 pinglamb (1)",
   "2026-11-26 m7r3 yachi (6)",
   '2026-12-11 m5r3 yachi (6)',
+  '2026-12-12 m4r2 yachi (6)',
+  '2026-12-12 m4r8 yachi (6)',
 ];
 /** No bag-2 match: the board before the TST is a strict subset of a bag-2 board. MEASURED, not matched. */
 const BAG2_NONE_TST_BEFORE_COMPLETE: string[] = [
@@ -166,6 +170,7 @@ const BAG2_NONE_MOVED_PIECE: string[] = [
   "2026-11-23 m1r10 yachi under 2.compromise, S moved",
   "2026-11-26 m1r6 yachi under 2.compromise, Z moved",
   "2026-11-27 m1r6 yachi under 2.compromise, Z moved",
+  "2026-12-12 m6r10 yachi under 2.compromise, Z moved",
 ];
 /** 8-line PCs on no drawn pattern, named with the node they stop under. Every one but 2026-07-24 m4r4
  *  has the occupancy of the page's patterns and other colours: most are one recurring arrangement
@@ -201,20 +206,20 @@ const PC_GARBAGE_IN_WINDOW: string[] = [];
 const MULTI_COLOUR_RESOLVED_BY_GROUP: string[] = [];
 
 /** Both players mirror 山岳積み2号: pinned as a count per player, not a list. */
-const MIRRORED_BAG1 = { yachi: 199, pinglamb: 25 };
+const MIRRORED_BAG1 = { yachi: 208, pinglamb: 25 };
 
 /** Cases per measured node. No corpus round reaches the 4-line PCs, 2.normal#2/#3 or anything under
  *  2.compromise past its TST: those zeros are COMPARED (the classifier detects all three PC kinds and
  *  the bag-3 and bag-4 snapshot boards; the demos test reaches each one), never "not compared". */
 const NODE_CASES: Record<string, number> = {
-  'bag1.l_top': 442, 'bag1.l_hold': 107, 'bag1.l_placed_elsewhere': 1,
+  'bag1.l_top': 452, 'bag1.l_hold': 109, 'bag1.l_placed_elsewhere': 1,
   '2.pc4#1': 0, '2.pc4#2': 0, '2.pc4#3': 0,
-  '2.ideal': 280, '2.normal#1': 114, '2.normal#2': 0, '2.normal#3': 0, '2.compromise': 21,
+  '2.ideal': 288, '2.normal#1': 116, '2.normal#2': 0, '2.normal#3': 0, '2.compromise': 21,
   // 2026-11-17 adds one pc#2, yachi's m1r5, as drawn, at lock 19 past a prefix verified to 18 (`verified: false`).
   // 2026-11-01 adds two pc#3, both yachi's, at lock 19 past the verified prefix (`verified: false`):
   // m3r6 mirrored (prefix 15), m8r3 as drawn (prefix 14).
   // 2026-11-24 adds one pc#3 and one pc#7 (both under 2.ideal).
-  '2.ideal.pc#1': 5, '2.ideal.pc#2': 14, '2.ideal.pc#3': 23, '2.ideal.pc#4': 0, '2.ideal.pc#5': 0,
+  '2.ideal.pc#1': 5, '2.ideal.pc#2': 14, '2.ideal.pc#3': 26, '2.ideal.pc#4': 0, '2.ideal.pc#5': 0,
   '2.ideal.pc#6': 0, '2.ideal.pc#7': 2, '2.ideal.pc#8': 0, '2.ideal.pc#9': 0, '2.ideal.pc#10': 0,
   '2.ideal.pc#11': 0, '2.ideal.pc#12': 0, '2.ideal.pc#13': 0, '2.ideal.pc#14': 0,
   '2.normal.pc#1': 4, '2.normal.pc#2': 0, '2.normal.pc#3': 0, '2.normal.pc#4': 0, '2.normal.pc#5': 0,
@@ -240,9 +245,9 @@ const UNMEASURED: Record<string, string> = {
  *  trigger is a pair of early pairs with no threshold, so it never decides. A sizeable minority of
  *  2.ideal rounds dealt O before S, so the condition is a description of the page, not of the play. */
 const CONDITIONS = {
-  '2.ideal': { '2.compromise': 55, '2.ideal': 225 },
+  '2.ideal': { '2.compromise': 55, '2.ideal': 233 },
   '2.compromise': { '2.compromise': 21 },
-  '2.normal#1': { '2.compromise': 109, '2.ideal': 5 },
+  '2.normal#1': { '2.compromise': 111, '2.ideal': 5 },
 };
 
 /** The case object's key order is part of the artefact's bytes. */

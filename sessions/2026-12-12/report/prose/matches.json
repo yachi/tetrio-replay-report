@@ -1,0 +1,60 @@
+{
+ "eyebrow": "戰況直擊 · 十場",
+ "title": "十場 4 比 6",
+ "lede": "十場全部先贏七局，比數 5-7、7-6、2-7、3-7、3-7、6-7、7-6、7-6、5-7、7-5<span class=\"badge\" data-claim=\"G057\"></span>。四場打到第十三局<span class=\"badge\" data-claim=\"G013\"></span>，yachi 贏三場、輸一場<span class=\"badge\" data-claim=\"G004\"></span><span class=\"badge\" data-claim=\"G008\"></span><span class=\"badge\" data-claim=\"G009\"></span><span class=\"badge\" data-claim=\"G010\"></span>。輸咗個系列嘅位係第三至第六場：pinglamb 連贏四場，局數 28 比 14<span class=\"badge\" data-claim=\"C010\"></span>。",
+ "closer": "十場停喺 4 比 6<span class=\"badge\" data-claim=\"G001\"></span>、52 比 65<span class=\"badge\" data-claim=\"G002\"></span>。117 局入面 99 局係俾垃圾頂爆、18 局自己頂到頂<span class=\"badge\" data-claim=\"G066\"></span>。全晚遊戲分數 yachi 高<span class=\"badge\" data-claim=\"G067\"></span>，總攻擊 pinglamb 多 17 條<span class=\"badge\" data-claim=\"G030\"></span>。",
+ "hero_match": 7,
+ "score_claim": null,
+ "cards": {
+  "1": {
+   "title": "第一場——5 比 5 之後連輸兩局",
+   "flag": "pinglamb",
+   "body": "打到 5 比 5，pinglamb 連贏兩局，7 比 5<span class=\"badge\" data-claim=\"G003\"></span><span class=\"badge\" data-claim=\"C011\"></span>。第七局係全晚一分鐘以上嘅局入面 yachi APM 約83.1、VS 約178.6 最高嗰局<span class=\"badge\" data-claim=\"G015\"></span><span class=\"badge\" data-claim=\"G016\"></span>；第十局佢 B2B 駁到 10，全晚最長<span class=\"badge\" data-claim=\"G019\"></span>。第三局 pinglamb 贏得最乾淨，一條垃圾都冇食<span class=\"badge\" data-claim=\"G059\"></span>。"
+  },
+  "2": {
+   "title": "第二場——第十三局贏",
+   "flag": "yachi",
+   "body": "yachi 6 比 4 領先，俾對手追到 6 比 6，第十三局贏返，7 比 6<span class=\"badge\" data-claim=\"G004\"></span><span class=\"badge\" data-claim=\"C012\"></span>。決勝局 yachi VS 約153.2、APM 約75.7，pinglamb VS 約111.0、APM 約50.3<span class=\"badge\" data-claim=\"G060\"></span>。第六局得約9.5 秒，全晚最短<span class=\"badge\" data-claim=\"G023\"></span>。"
+  },
+  "3": {
+   "title": "第三場——2 比 7",
+   "flag": "pinglamb",
+   "body": "yachi 1 比 0 開波，之後 pinglamb 連贏五局，7 比 2<span class=\"badge\" data-claim=\"G005\"></span><span class=\"badge\" data-claim=\"C013\"></span>。pinglamb 呢場 APM 約60.2，係全晚單場最高<span class=\"badge\" data-claim=\"G024\"></span>。"
+  },
+  "4": {
+   "title": "第四場——3 比 7",
+   "flag": "pinglamb",
+   "body": "pinglamb 7 比 3<span class=\"badge\" data-claim=\"G006\"></span><span class=\"badge\" data-claim=\"C014\"></span>，連贏第二場。"
+  },
+  "5": {
+   "title": "第五場——3 比 2 之後連輸五局",
+   "flag": "pinglamb",
+   "body": "yachi 3 比 2 領先，之後 pinglamb 連贏五局，7 比 3<span class=\"badge\" data-claim=\"G007\"></span><span class=\"badge\" data-claim=\"C015\"></span>；連埋第六場頭兩局，佢連贏七局，全晚最長<span class=\"badge\" data-claim=\"G014\"></span>。"
+  },
+  "6": {
+   "title": "第六場——追到 6 比 6，第十三局輸",
+   "flag": "pinglamb",
+   "body": "yachi 4 比 6 落後追到 6 比 6，第十三局輸，6 比 7<span class=\"badge\" data-claim=\"G008\"></span><span class=\"badge\" data-claim=\"C016\"></span>。決勝局 pinglamb VS 約130.8、APM 約53.2，yachi VS 約117.4、APM 約50.8<span class=\"badge\" data-claim=\"G061\"></span>。第三至第六場局數 pinglamb 28 比 14<span class=\"badge\" data-claim=\"C010\"></span>。"
+  },
+  "7": {
+   "title": "第七場——5 比 1 俾人追到 6 比 6",
+   "flag": "yachi",
+   "body": "yachi 5 比 1 領先，俾對手追到 6 比 6，第十三局贏，7 比 6<span class=\"badge\" data-claim=\"G009\"></span><span class=\"badge\" data-claim=\"C017\"></span>。決勝局 yachi VS 約142.8、APM 約63.4，pinglamb VS 約124.0、APM 約62.0<span class=\"badge\" data-claim=\"G062\"></span>。"
+  },
+  "8": {
+   "title": "第八場——又係第十三局",
+   "flag": "yachi",
+   "body": "yachi 6 比 4 領先，又俾對手追到 6 比 6，第十三局贏，7 比 6<span class=\"badge\" data-claim=\"G010\"></span><span class=\"badge\" data-claim=\"C018\"></span>。決勝局 yachi VS 約147.9、APM 約64.6，pinglamb VS 約127.6、APM 約53.9<span class=\"badge\" data-claim=\"G063\"></span>；第十一局 yachi 食緊嘅排隊攻擊多過對手（163 條對 120 條）都贏，係全晚追得最勁嗰局<span class=\"badge\" data-claim=\"G026\"></span>。第九局 yachi 單波 27 條、第一局 pinglamb combo 駁到 9，都係全晚最高<span class=\"badge\" data-claim=\"G017\"></span><span class=\"badge\" data-claim=\"G018\"></span>。"
+  },
+  "9": {
+   "title": "第九場——全晚最長一局",
+   "flag": "pinglamb",
+   "body": "4 比 4 之後 pinglamb 贏三局，7 比 5<span class=\"badge\" data-claim=\"G011\"></span><span class=\"badge\" data-claim=\"C019\"></span>。第六局打咗約253 秒，全晚最長，pinglamb 贏<span class=\"badge\" data-claim=\"G022\"></span>，嗰局佢清咗 234 行、做咗 20 個 T-spin，都係全晚單局最多<span class=\"badge\" data-claim=\"G020\"></span><span class=\"badge\" data-claim=\"G021\"></span>。"
+  },
+  "10": {
+   "title": "第十場——4 比 5 之後連贏三局",
+   "flag": "yachi",
+   "body": "yachi 4 比 5 落後，連贏三局，7 比 5<span class=\"badge\" data-claim=\"G012\"></span><span class=\"badge\" data-claim=\"C020\"></span>。尾四場 yachi 贏三場，局數 26 比 24<span class=\"badge\" data-claim=\"C010\"></span>。"
+  }
+ }
+}

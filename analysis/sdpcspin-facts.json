@@ -178,6 +178,11 @@
     "session": "2026-12-11",
     "replays_md5": "924a2e1961c9a7e8e9618acbd92a7c95",
     "replay_facts_md5": "777a22cf0efe3b6b35e3955b864f5503"
+   },
+   {
+    "session": "2026-12-12",
+    "replays_md5": "e9c41b21a6e424e939af5b24a2daa6cd",
+    "replay_facts_md5": "f9f23f5d9f63ddd1e6f7f99940a17bda"
    }
   ],
   "routes_md5": "fc6137c47d5bae0f58cdcf2f11bf5eea",
@@ -213,7 +218,8 @@
   "2026-11-25",
   "2026-11-26",
   "2026-11-27",
-  "2026-12-11"
+  "2026-12-11",
+  "2026-12-12"
  ],
  "outcomes": [],
  "nodes": [
@@ -226,10 +232,10 @@
     "pinglamb": 0,
     "yachi": 1
    },
-   "opportunities": 4052,
+   "opportunities": 4275,
    "opportunities_by_player": {
-    "pinglamb": 2051,
-    "yachi": 2001
+    "pinglamb": 2163,
+    "yachi": 2112
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -266,10 +272,10 @@
     "pinglamb": 0,
     "yachi": 1
    },
-   "opportunities": 4052,
+   "opportunities": 4275,
    "opportunities_by_player": {
-    "pinglamb": 2051,
-    "yachi": 2001
+    "pinglamb": 2163,
+    "yachi": 2112
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -281,15 +287,15 @@
    "id": "bag1.jl",
    "measured": true,
    "page_node": true,
-   "cases": 94,
+   "cases": 98,
    "cases_by_player": {
     "pinglamb": 0,
-    "yachi": 94
+    "yachi": 98
    },
-   "opportunities": 95,
+   "opportunities": 99,
    "opportunities_by_player": {
     "pinglamb": 0,
-    "yachi": 95
+    "yachi": 99
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -306,15 +312,15 @@
    "id": "2.tsd",
    "measured": true,
    "page_node": true,
-   "cases": 89,
+   "cases": 93,
    "cases_by_player": {
     "pinglamb": 4,
-    "yachi": 85
+    "yachi": 89
    },
-   "opportunities": 91,
+   "opportunities": 95,
    "opportunities_by_player": {
     "pinglamb": 4,
-    "yachi": 87
+    "yachi": 91
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -331,15 +337,15 @@
    "id": "3.first",
    "measured": true,
    "page_node": true,
-   "cases": 64,
+   "cases": 68,
    "cases_by_player": {
     "pinglamb": 0,
-    "yachi": 64
+    "yachi": 68
    },
-   "opportunities": 89,
+   "opportunities": 93,
    "opportunities_by_player": {
     "pinglamb": 4,
-    "yachi": 85
+    "yachi": 89
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -356,10 +362,10 @@
     "pinglamb": 1,
     "yachi": 0
    },
-   "opportunities": 89,
+   "opportunities": 93,
    "opportunities_by_player": {
     "pinglamb": 4,
-    "yachi": 85
+    "yachi": 89
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -376,10 +382,10 @@
     "pinglamb": 1,
     "yachi": 0
    },
-   "opportunities": 89,
+   "opportunities": 93,
    "opportunities_by_player": {
     "pinglamb": 4,
-    "yachi": 85
+    "yachi": 89
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -396,10 +402,10 @@
     "pinglamb": 0,
     "yachi": 11
    },
-   "opportunities": 64,
+   "opportunities": 68,
    "opportunities_by_player": {
     "pinglamb": 0,
-    "yachi": 64
+    "yachi": 68
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -771,10 +777,10 @@
     "pinglamb": 0,
     "yachi": 0
    },
-   "opportunities": 89,
+   "opportunities": 93,
    "opportunities_by_player": {
     "pinglamb": 4,
-    "yachi": 85
+    "yachi": 89
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -791,10 +797,10 @@
     "pinglamb": 0,
     "yachi": 0
    },
-   "opportunities": 89,
+   "opportunities": 93,
    "opportunities_by_player": {
     "pinglamb": 4,
-    "yachi": 85
+    "yachi": 89
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -811,10 +817,10 @@
     "pinglamb": 0,
     "yachi": 0
    },
-   "opportunities": 89,
+   "opportunities": 93,
    "opportunities_by_player": {
     "pinglamb": 4,
-    "yachi": 85
+    "yachi": 89
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -831,10 +837,10 @@
     "pinglamb": 0,
     "yachi": 0
    },
-   "opportunities": 89,
+   "opportunities": 93,
    "opportunities_by_player": {
     "pinglamb": 4,
-    "yachi": 85
+    "yachi": 89
    },
    "pc_off_page": 0,
    "pc_off_page_by_player": {
@@ -885,7 +891,7 @@
  ],
  "conditions": {
   "2.tsd": {
-   "(none)": 89
+   "(none)": 93
   }
  },
  "lists": {
@@ -916,7 +922,8 @@
    "2026-11-01 m11r4 yachi (12)",
    "2026-11-05 m6r1 yachi (6)",
    "2026-11-05 m8r8 yachi (6)",
-   "2026-11-24 m1r4 yachi (4)"
+   "2026-11-24 m1r4 yachi (4)",
+   "2026-12-12 m4r5 yachi (1)"
   ],
   "bag2_none_tsd_before_complete": [
    "2026-09-17 m2r7 yachi under 2.tsd",
@@ -1047,6 +1054,10 @@
   {"session":"2026-11-24","file":"replay-2026-11-24-01.ttrm","round_index0":12,"match":1,"round":13,"player":"yachi","verified_to":24,"bag1":{"node":"bag1.jl","mirrored":true,"lock":6,"matched_variants":["bag1.jl.left (mirrored) @6"],"spin":{"node":"bag1.jl","piece":"T","spin":"full","lines":1}},"bag2":{"node":"2.tsd","mirrored":true,"lock":12,"order_as_drawn":"TJLZSIO","conditions_met":[],"condition_met":null,"handedness_matches_bag1":true,"garbage_rows_stripped":0},"pc":null,"snapshots":[],"bag2_near":null,"deepest":"2.tsd","deepest_lock":12,"verified":true},
   {"session":"2026-11-25","file":"replay-2026-11-25-03.ttrm","round_index0":5,"match":3,"round":6,"player":"yachi","verified_to":40,"bag1":{"node":"bag1.jl","mirrored":true,"lock":6,"matched_variants":["bag1.jl.left (mirrored) @6"],"spin":{"node":"bag1.jl","piece":"T","spin":"full","lines":1}},"bag2":{"node":"2.tsd","mirrored":true,"lock":12,"order_as_drawn":"OJISZTL","conditions_met":[],"condition_met":null,"handedness_matches_bag1":true,"garbage_rows_stripped":0},"pc":null,"snapshots":[{"node":"3.first","lock":19,"mirrored":true,"verified":true},{"node":"3.first.cave","lock":26,"mirrored":true,"verified":true}],"bag2_near":null,"deepest":"3.first.cave","deepest_lock":26,"verified":true},
   {"session":"2026-11-27","file":"replay-2026-11-27-01.ttrm","round_index0":9,"match":1,"round":10,"player":"yachi","verified_to":71,"bag1":{"node":"bag1.jl","mirrored":true,"lock":6,"matched_variants":["bag1.jl.left (mirrored) @6"],"spin":{"node":"bag1.jl","piece":"T","spin":"full","lines":1}},"bag2":{"node":null,"mirrored":null,"lock":12,"order_as_drawn":"JZOTLIS","conditions_met":[],"condition_met":null,"handedness_matches_bag1":null,"garbage_rows_stripped":0},"pc":null,"snapshots":[],"bag2_near":null,"deepest":"bag1.jl","deepest_lock":6,"verified":true},
-  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":4,"match":3,"round":5,"player":"yachi","verified_to":23,"bag1":{"node":"bag1.jl","mirrored":true,"lock":6,"matched_variants":["bag1.jl.left (mirrored) @6"],"spin":{"node":"bag1.jl","piece":"T","spin":"full","lines":1}},"bag2":{"node":"2.tsd","mirrored":true,"lock":12,"order_as_drawn":"JSLTZOI","conditions_met":[],"condition_met":null,"handedness_matches_bag1":true,"garbage_rows_stripped":0},"pc":null,"snapshots":[{"node":"3.first","lock":19,"mirrored":true,"verified":true}],"bag2_near":null,"deepest":"3.first","deepest_lock":19,"verified":true}
+  {"session":"2026-12-11","file":"replay-2026-12-11-03.ttrm","round_index0":4,"match":3,"round":5,"player":"yachi","verified_to":23,"bag1":{"node":"bag1.jl","mirrored":true,"lock":6,"matched_variants":["bag1.jl.left (mirrored) @6"],"spin":{"node":"bag1.jl","piece":"T","spin":"full","lines":1}},"bag2":{"node":"2.tsd","mirrored":true,"lock":12,"order_as_drawn":"JSLTZOI","conditions_met":[],"condition_met":null,"handedness_matches_bag1":true,"garbage_rows_stripped":0},"pc":null,"snapshots":[{"node":"3.first","lock":19,"mirrored":true,"verified":true}],"bag2_near":null,"deepest":"3.first","deepest_lock":19,"verified":true},
+  {"session":"2026-12-12","file":"replay-2026-12-12-03.ttrm","round_index0":3,"match":3,"round":4,"player":"yachi","verified_to":72,"bag1":{"node":"bag1.jl","mirrored":true,"lock":6,"matched_variants":["bag1.jl.left (mirrored) @6"],"spin":{"node":"bag1.jl","piece":"T","spin":"full","lines":1}},"bag2":{"node":"2.tsd","mirrored":true,"lock":12,"order_as_drawn":"SIJOTLZ","conditions_met":[],"condition_met":null,"handedness_matches_bag1":true,"garbage_rows_stripped":0},"pc":null,"snapshots":[{"node":"3.first","lock":19,"mirrored":true,"verified":true}],"bag2_near":null,"deepest":"3.first","deepest_lock":19,"verified":true},
+  {"session":"2026-12-12","file":"replay-2026-12-12-04.ttrm","round_index0":4,"match":4,"round":5,"player":"yachi","verified_to":83,"bag1":{"node":"bag1.jl","mirrored":true,"lock":6,"matched_variants":["bag1.jl.left (mirrored) @6"],"spin":{"node":"bag1.jl","piece":"T","spin":"full","lines":1}},"bag2":{"node":"2.tsd","mirrored":true,"lock":12,"order_as_drawn":"ZTLOSIJ","conditions_met":[],"condition_met":null,"handedness_matches_bag1":true,"garbage_rows_stripped":1},"pc":null,"snapshots":[{"node":"3.first","lock":19,"mirrored":true,"verified":true}],"bag2_near":null,"deepest":"3.first","deepest_lock":19,"verified":true},
+  {"session":"2026-12-12","file":"replay-2026-12-12-08.ttrm","round_index0":4,"match":8,"round":5,"player":"yachi","verified_to":72,"bag1":{"node":"bag1.jl","mirrored":true,"lock":6,"matched_variants":["bag1.jl.left (mirrored) @6"],"spin":{"node":"bag1.jl","piece":"T","spin":"full","lines":1}},"bag2":{"node":"2.tsd","mirrored":true,"lock":12,"order_as_drawn":"ISJTOLZ","conditions_met":[],"condition_met":null,"handedness_matches_bag1":true,"garbage_rows_stripped":0},"pc":null,"snapshots":[{"node":"3.first","lock":19,"mirrored":true,"verified":true}],"bag2_near":null,"deepest":"3.first","deepest_lock":19,"verified":true},
+  {"session":"2026-12-12","file":"replay-2026-12-12-09.ttrm","round_index0":1,"match":9,"round":2,"player":"yachi","verified_to":165,"bag1":{"node":"bag1.jl","mirrored":true,"lock":6,"matched_variants":["bag1.jl.left (mirrored) @6"],"spin":{"node":"bag1.jl","piece":"T","spin":"full","lines":1}},"bag2":{"node":"2.tsd","mirrored":true,"lock":12,"order_as_drawn":"OZILTJS","conditions_met":[],"condition_met":null,"handedness_matches_bag1":true,"garbage_rows_stripped":0},"pc":null,"snapshots":[{"node":"3.first","lock":19,"mirrored":true,"verified":true}],"bag2_near":null,"deepest":"3.first","deepest_lock":19,"verified":true}
  ]
 }

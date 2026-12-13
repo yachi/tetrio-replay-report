@@ -30,7 +30,7 @@ const SESSIONS = assertCorpusIsEverySessionOnDisk(
   `${import.meta.dir}/../../sessions`,
   ['2026-07-22', '2026-07-24', '2026-07-28', '2026-08-01', '2026-08-09', '2026-08-14',
    '2026-08-19', '2026-08-25', '2026-09-03', '2026-09-10', '2026-09-11', '2026-09-17',
-   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11']);
+   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11', '2026-12-12']);
 const sessionDir = (d: string) => `${import.meta.dir}/../../sessions/${d}`;
 const artefact = (s: string) => `${sessionDir(s)}/sim/replay-facts.json`;
 
@@ -126,6 +126,7 @@ const ADMISSION: Record<string, [number, number]> = {
   '2026-11-26': [150, 150],
   '2026-11-27': [122, 122],
   '2026-12-11': [110, 110],
+  '2026-12-12': [233, 234],
 };
 
 /** Every player-round whose engine totals disagree with facts.json. EMPTY since 2026-10-31, and kept
@@ -140,7 +141,13 @@ const ADMISSION: Record<string, [number, number]> = {
  *  engine blocked out a piece the game walks up over the stack after a line clear, so the engine's
  *  round ended (or diverged) where the game's went on. With it on, every one of the 2950
  *  player-rounds admits. */
-const ADMISSION_EXCEPTIONS: { session: string; file: string; round: number; user: string; diff: unknown }[] = [];
+/*  2026-12-12 brings the first exception since then: yachi's round 6 of replay-2026-12-12-02.ttrm (m2r7), a
+ *  topout the engine reproduces (engine_knockout agrees at lock 129), counts one hold more than the
+ *  replay's own counter (50 against 49). Every other field agrees and the prefix verifies to lock 123;
+ *  the extra hold is the engine's, at the topout. Named, not explained. */
+const ADMISSION_EXCEPTIONS: { session: string; file: string; round: number; user: string; diff: unknown }[] = [
+  { session: '2026-12-12', file: 'replay-2026-12-12-02.ttrm', round: 6, user: 'yachi', diff: { holds: [50, 49] } },
+];
 
 test('admission counts are pinned per session, and the exceptions are exactly the named list', () => {
   const found: typeof ADMISSION_EXCEPTIONS = [];
@@ -231,7 +238,11 @@ test('admission counts are pinned per session, and the exceptions are exactly th
  *
  *  2026-12-11 adds FIVE (`topout`, engine survives, lock null), the same class: yachi's round 0 and
  *  round 7 of replay-2026-12-11-01.ttrm, round 3 of -02, round 1 of -05 and pinglamb's round 9 of
- *  -04 (gameoverreason topout in the .ttrm); 12-11 admits 110 of 110, so the list is 50. */
+ *  -04 (gameoverreason topout in the .ttrm); 12-11 admits 110 of 110, so the list is 50.
+ *
+ *  2026-12-12 adds THREE, the same class: yachi's round 1 of replay-2026-12-12-03.ttrm, pinglamb's
+ *  round 7 of -04 and round 2 of -06; 12-12 admits 233 of 234 (see ADMISSION_EXCEPTIONS), so the
+ *  list is 53. */
 const KNOCKOUT_EXCEPTIONS = [
   { session: '2026-07-22', file: 'replay-2026-07-22-2.ttrm', round: 1, user: 'yachi', ending: 'topout', lock: null },
   { session: '2026-07-22', file: 'replay-2026-07-22-7.ttrm', round: 5, user: 'pinglamb', ending: 'topout', lock: null },
@@ -283,6 +294,9 @@ const KNOCKOUT_EXCEPTIONS = [
   { session: '2026-12-11', file: 'replay-2026-12-11-02.ttrm', round: 3, user: 'yachi', ending: 'topout', lock: null },
   { session: '2026-12-11', file: 'replay-2026-12-11-04.ttrm', round: 9, user: 'pinglamb', ending: 'topout', lock: null },
   { session: '2026-12-11', file: 'replay-2026-12-11-05.ttrm', round: 1, user: 'yachi', ending: 'topout', lock: null },
+  { session: '2026-12-12', file: 'replay-2026-12-12-03.ttrm', round: 1, user: 'yachi', ending: 'topout', lock: null },
+  { session: '2026-12-12', file: 'replay-2026-12-12-04.ttrm', round: 7, user: 'pinglamb', ending: 'topout', lock: null },
+  { session: '2026-12-12', file: 'replay-2026-12-12-06.ttrm', round: 2, user: 'pinglamb', ending: 'topout', lock: null },
 ];
 
 test('engine_knockout is consistent with its own definition, and its disagreements are exactly the named list', () => {

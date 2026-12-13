@@ -42,7 +42,7 @@ const ROOT = `${import.meta.dir}/../../sessions`;
 const SESSIONS = assertCorpusIsEverySessionOnDisk(ROOT,
   ['2026-07-22', '2026-07-24', '2026-07-28', '2026-08-01', '2026-08-09', '2026-08-14',
    '2026-08-19', '2026-08-25', '2026-09-03', '2026-09-10', '2026-09-11', '2026-09-17',
-   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11']);
+   '2026-09-18', '2026-09-19', '2026-10-03', '2026-10-09', '2026-10-12', '2026-10-20', '2026-10-22', '2026-10-29', '2026-11-01', '2026-11-05', '2026-11-17', '2026-11-19', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-11', '2026-12-12']);
 const ART_PATH = `${import.meta.dir}/../../analysis/accidental-facts.json`;
 const OPENERS = import.meta.dir;
 const ANALYSIS = `${import.meta.dir}/../../analysis`;
@@ -70,9 +70,10 @@ const SLOT_BUILT_AFTER: string[] = [
   '2026-11-24 m5r1 yachi lock 42 tst',
   '2026-11-25 m5r6 yachi lock 162 tst',
   '2026-11-27 m1r6 pinglamb lock 21 tst',
+  '2026-12-12 m2r13 pinglamb lock 26 tst',
 ];
-/** Of the LOOSE hits, the three that are some opener route's own continuation (`opener_route`). */
-const LOOSE_NOT_QUALIFIED = ['2026-10-09 m4r4 pinglamb lock 24 tst', '2026-10-12 m1r2 pinglamb lock 24 tst', '2026-11-27 m1r6 pinglamb lock 21 tst'];
+/** Of the LOOSE hits, the four that are some opener route's own continuation (`opener_route`). */
+const LOOSE_NOT_QUALIFIED = ['2026-10-09 m4r4 pinglamb lock 24 tst', '2026-10-12 m1r2 pinglamb lock 24 tst', '2026-11-27 m1r6 pinglamb lock 21 tst', '2026-12-12 m2r13 pinglamb lock 26 tst'];
 const LOOSE_QUALIFIED = SLOT_BUILT_AFTER.filter(n => !LOOSE_NOT_QUALIFIED.includes(n));
 const QUALIFIED: string[] = [];
 /** each LOOSE hit's previous T-spin and roof pieces, by lock */
@@ -92,20 +93,21 @@ const RULE: Record<string, [number, number[]]> = {
   '2026-11-24 m5r1 yachi lock 42 tst': [30, [37, 38]],
   '2026-11-25 m5r6 yachi lock 162 tst': [157, [160, 161]],
   '2026-11-27 m1r6 pinglamb lock 21 tst': [16, [19]],
+  '2026-12-12 m2r13 pinglamb lock 26 tst': [16, [17]],
 };
 
 const DENOM = {
-  pinglamb: { TST: { all: 2209, in_opener: 2157, mid_game: 52 } },
-  yachi: { TST: { all: 1382, in_opener: 1306, mid_game: 76 } },
+  pinglamb: { TST: { all: 2333, in_opener: 2278, mid_game: 55 } },
+  yachi: { TST: { all: 1477, in_opener: 1396, mid_game: 81 } },
 };
 const HITS = { pinglamb: { all: 0, in_opener: 0, mid_game: 0, garbage_in_window: 0 },
                yachi: { all: 0, in_opener: 0, mid_game: 0, garbage_in_window: 0 } };
 const QUALIFY = { pinglamb: { qualified: 0, not_qualified: {} }, yachi: { qualified: 0, not_qualified: {} } };
-/** each clause dropped, at the opportunity. Only no_slot_built admits anything (the fifteen SLOT_BUILT_AFTER); the
+/** each clause dropped, at the opportunity. Only no_slot_built admits anything (the sixteen SLOT_BUILT_AFTER); the
  *  others equal the headline, 0, on this corpus, because every candidate they admit still fails slot-built */
 const ABLATION = { no_next_t: { pinglamb: 0, yachi: 0 }, no_exposed: { pinglamb: 0, yachi: 0 },
                    no_access: { pinglamb: 0, yachi: 0 }, no_new_roof: { pinglamb: 0, yachi: 0 },
-                   no_slot_built: { pinglamb: 6, yachi: 9 } };
+                   no_slot_built: { pinglamb: 7, yachi: 9 } };
 type Abl = '' | keyof typeof ABLATION;
 
 let DIGESTS: TechDigest[] | null = null;
@@ -236,7 +238,7 @@ test('quarantined: report_eligible false, no claim ids, one spin_rule variant wi
 });
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
-  expect(checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT)).toBe(22995);
+  expect(checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT)).toBe(24204);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 

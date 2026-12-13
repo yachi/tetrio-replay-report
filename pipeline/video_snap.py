@@ -128,58 +128,122 @@ def _nearest(events, t, tol):
     return best if best is not None and abs(best - t) <= tol else None
 
 
+def _walk(m, c, events):
+    """Snap match m's rounds walking back from its last, under offset c (video_t = unix_t - c)."""
+    rounds = m["rounds"]
+    pred = _unix(m["ts"]) - c - rlen(rounds[-1])
+    res = [None] * len(rounds)
+    for i in range(len(rounds) - 1, -1, -1):
+        cands = [e for e in events if abs(e - pred) <= WINDOW_S]
+        if not cands:
+            raise ValueError(f"m{m['index']}r{i + 1}: no GO within {WINDOW_S} s of "
+                             f"{pred:.2f} s")
+        if len(cands) > 1:
+            shown = ", ".join(f"{c:.2f}" for c in cands)
+            raise ValueError(
+                f"m{m['index']}r{i + 1}: {len(cands)} GOs within {WINDOW_S} s of "
+                f"{pred:.2f} s ({shown}); assignment is ambiguous, refusing to guess")
+        s = cands[0]
+        res[i] = (s, pred)
+        if i:
+            pred = s - GAP_S - rlen(rounds[i - 1])
+    return res
+
+
 def snap(facts, events):
     """[(match, [(snapped, predicted), ...])], every round of every match snapped to a GO."""
     ms = facts["matches"]
-    # The replay->video offset: video_t = unix_t - c. Try every (last round, GO) pairing.
-    best = None
-    for m in ms:
+    if len(ms) == 1:
+        # One match cannot pin the offset against another, so try every GO as its last round's
+        # start and require exactly one to walk back through every round.
+        m = ms[0]
+        found = {}
         for e in events:
             c = _unix(m["ts"]) - rlen(m["rounds"][-1]) - e
-            hits = [_nearest(events, _unix(n["ts"]) - c - rlen(n["rounds"][-1]), OFFSET_TOL_S)
-                    for n in ms]
-            score = (sum(h is not None for h in hits),
-                     -sum(abs(h - (_unix(n["ts"]) - c - rlen(n["rounds"][-1])))
-                          for h, n in zip(hits, ms) if h is not None))
-            if best is None or score > best[0]:
-                best = (score, c)
-    if best is None or best[0][0] < len(ms):
-        got = 0 if best is None else best[0][0]
-        raise ValueError(f"no single replay->video offset puts every match's last round on a GO "
-                         f"({got} of {len(ms)}; {len(events)} GOs found)")
-    c = best[1]
-    out = []
-    for m in ms:
-        rounds = m["rounds"]
-        pred = _unix(m["ts"]) - c - rlen(rounds[-1])
-        res = [None] * len(rounds)
-        for i in range(len(rounds) - 1, -1, -1):
-            cands = [e for e in events if abs(e - pred) <= WINDOW_S]
-            if not cands:
-                raise ValueError(f"m{m['index']}r{i + 1}: no GO within {WINDOW_S} s of "
-                                 f"{pred:.2f} s")
-            if len(cands) > 1:
-                shown = ", ".join(f"{c:.2f}" for c in cands)
-                raise ValueError(
-                    f"m{m['index']}r{i + 1}: {len(cands)} GOs within {WINDOW_S} s of "
-                    f"{pred:.2f} s ({shown}); assignment is ambiguous, refusing to guess")
-            s = cands[0]
-            res[i] = (s, pred)
-            if i:
-                pred = s - GAP_S - rlen(rounds[i - 1])
-        out.append((m, res))
+            try:
+                res = _walk(m, c, events)
+            except ValueError:
+                continue
+            found[tuple(s for s, _ in res)] = res
+        if len(found) != 1:
+            raise ValueError(f"m{m['index']} alone in its video: {len(found)} placements walk "
+                             f"back through all {len(m['rounds'])} rounds (need exactly 1)")
+        out = [(m, next(iter(found.values())))]
+    else:
+        # The replay->video offset: video_t = unix_t - c. Try every (last round, GO) pairing.
+        best = None
+        for m in ms:
+            for e in events:
+                c = _unix(m["ts"]) - rlen(m["rounds"][-1]) - e
+                hits = [_nearest(events, _unix(n["ts"]) - c - rlen(n["rounds"][-1]), OFFSET_TOL_S)
+                        for n in ms]
+                score = (sum(h is not None for h in hits),
+                         -sum(abs(h - (_unix(n["ts"]) - c - rlen(n["rounds"][-1])))
+                              for h, n in zip(hits, ms) if h is not None))
+                if best is None or score > best[0]:
+                    best = (score, c)
+        if best is None or best[0][0] < len(ms):
+            got = 0 if best is None else best[0][0]
+            raise ValueError(f"no single replay->video offset puts every match's last round on a "
+                             f"GO ({got} of {len(ms)}; {len(events)} GOs found)")
+        out = [(m, _walk(m, best[1], events)) for m in ms]
     starts = [s for _, res in out for s, _ in res]
     if len(set(starts)) != len(starts):
         raise ValueError("two rounds snapped to the same GO")
     return out
 
 
+def snap_streams(facts, events_list):
+    """[(video index, match, res)] for a night streamed in several videos, in order.
+
+    Matches are in time order and so are the videos, so each video holds a contiguous run of
+    matches. Every split of the matches into one non-empty run per video is tried; exactly one
+    must snap in full, otherwise the night is refused (none fits, or two splits both fit)."""
+    import itertools
+    ms = facts["matches"]
+    n, k = len(ms), len(events_list)
+    if k == 1:
+        return [(0, m, res) for m, res in snap(facts, events_list[0])]
+    fits, why = [], []
+    for cuts in itertools.combinations(range(1, n), k - 1):
+        bounds = [0, *cuts, n]
+        try:
+            got = []
+            for v in range(k):
+                sub = {**facts, "matches": ms[bounds[v]:bounds[v + 1]]}
+                got += [(v, m, res) for m, res in snap(sub, events_list[v])]
+        except ValueError as e:
+            why.append(f"split {cuts}: {e}")
+            continue
+        fits.append((cuts, got))
+    if len(fits) != 1:
+        detail = "; ".join(str(c) for c, _ in fits) if fits else "\n  ".join(why[-5:])
+        raise ValueError(f"{len(fits)} ways to split {n} matches over {k} videos snap in full "
+                         f"(need exactly 1): {detail}")
+    return fits[0][1]
+
+
 def build(facts, events, video_meta):
-    snapped = snap(facts, events)
-    worst = max(abs(s - p) for _, res in snapped for s, p in res)
-    return {
-        "schema": "session-video/1",
-        "video": video_meta,
+    """events / video_meta: one video's, or a list of them (one per video, in order)."""
+    if isinstance(video_meta, dict):
+        events_list, metas = [events], [video_meta]
+    else:
+        events_list, metas = list(events), list(video_meta)
+    snapped = snap_streams(facts, events_list)
+    worst = max(abs(s - p) for _, _, res in snapped for s, p in res)
+    data = {"schema": "session-video/1", "video": metas[0]}
+    if len(metas) > 1:
+        data["more_videos"] = metas[1:]
+    matches = []
+    for v, m, res in snapped:
+        entry = {"position": m["index"], "file": m["file"]}
+        if v:
+            entry["video"] = v
+        entry["rounds"] = [{"round": i + 1, "play_start_s": round(s, 2),
+                            "replay_s": round(rlen(r), 3)}
+                           for i, ((s, _), r) in enumerate(zip(res, m["rounds"]))]
+        matches.append(entry)
+    data.update({
         "report_eligible": False,
         "alignment": {
             "method": ("each replay's ts is the match's end; walking back by the replay's own round "
@@ -188,17 +252,14 @@ def build(facts, events, video_meta):
                        "frames a second (pipeline/video_snap.py)"),
             "max_snap_s": round(worst, 2),
             "link_lead_s": 1},
-        "matches": [{"position": m["index"], "file": m["file"],
-                     "rounds": [{"round": i + 1, "play_start_s": round(s, 2),
-                                 "replay_s": round(rlen(r), 3)}
-                                for i, ((s, _), r) in enumerate(zip(res, m["rounds"]))]}
-                    for m, res in snapped],
-    }
+        "matches": matches})
+    return data
 
 
-def per_match_snap(facts, events):
+def per_match_snap(facts, events_list):
     """{position: largest |snap - prediction|} for the report."""
-    return {m["index"]: max(abs(s - p) for s, p in res) for m, res in snap(facts, events)}
+    return {m["index"]: max(abs(s - p) for s, p in res)
+            for _, m, res in snap_streams(facts, events_list)}
 
 
 def _sha256(path):
@@ -212,8 +273,10 @@ def _sha256(path):
 def main(argv):
     ap = argparse.ArgumentParser(prog="python3 -m pipeline.video_snap")
     ap.add_argument("session", nargs="?")
-    ap.add_argument("--video")
-    ap.add_argument("--id")
+    ap.add_argument("--video", action="append", default=[],
+                    help="a VOD file; repeat for a night streamed in several videos, in stream order")
+    ap.add_argument("--id", action="append", default=[],
+                    help="the YouTube id of each --video, in the same order")
     ap.add_argument("--fetched", default=dt.date.today().isoformat())
     ap.add_argument("--format-note", default="360p mp4 via yt-dlp")
     ap.add_argument("--write", action="store_true")
@@ -226,28 +289,39 @@ def main(argv):
     from pipeline.video_section import check
     sess = Path(a.session)
     facts = json.loads((sess / "report" / "facts.json").read_text(encoding="utf-8"))
-    _, _, dur = probe(a.video)
-    meta = {"id": a.id, "url": f"https://www.youtube.com/watch?v={a.id}", "fetched": a.fetched,
-            "format": a.format_note, "sha256": _sha256(a.video), "duration_s": int(dur)}
-    # Keep a previously recorded VOD left-to-right seating (video.seats) so a
-    # re-snap does not silently drop it and un-align the HTML replay vs YouTube.
+    if len(a.video) != len(a.id):
+        ap.error("give one --id for each --video")
+    prev = {}
     existing = sess / "video" / "video.json"
     if existing.is_file():
-        prev = json.loads(existing.read_text(encoding="utf-8")).get("video") or {}
-        if prev.get("seats") and prev.get("id") == a.id:
-            meta["seats"] = list(prev["seats"])
-    events = gos(signal(a.video))
-    data = build(facts, events, meta)
+        old = json.loads(existing.read_text(encoding="utf-8"))
+        for v in [old.get("video") or {}, *(old.get("more_videos") or [])]:
+            if v.get("id"):
+                prev[v["id"]] = v
+    metas, events_list = [], []
+    for path, vid in zip(a.video, a.id):
+        _, _, dur = probe(path)
+        meta = {"id": vid, "url": f"https://www.youtube.com/watch?v={vid}", "fetched": a.fetched,
+                "format": a.format_note, "sha256": _sha256(path), "duration_s": int(dur)}
+        # Keep a previously recorded VOD left-to-right seating (video.seats) so a
+        # re-snap does not silently drop it and un-align the HTML replay vs YouTube.
+        if (prev.get(vid) or {}).get("seats"):
+            meta["seats"] = list(prev[vid]["seats"])
+        metas.append(meta)
+        events_list.append(gos(signal(path)))
+    data = build(facts, events_list if len(metas) > 1 else events_list[0],
+                 metas if len(metas) > 1 else metas[0])
     check(facts, data)
     n_rounds = sum(len(m["rounds"]) for m in data["matches"])
-    if len(events) != n_rounds:
-        print(f"note: {len(events)} GOs in the video, {n_rounds} replay rounds; "
+    n_gos = sum(len(e) for e in events_list)
+    if n_gos != n_rounds:
+        print(f"note: {n_gos} GOs in the video(s), {n_rounds} replay rounds; "
               f"extra GOs are ok only if video_verify confirms each assigned start")
     from pipeline.video_verify import verify
-    verify(facts, data, a.video, session=sess.name)
-    for pos, w in per_match_snap(facts, events).items():
+    verify(facts, data, a.video if len(a.video) > 1 else a.video[0], session=sess.name)
+    for pos, w in per_match_snap(facts, events_list).items():
         print(f"m{pos}: max snap {w:.2f} s")
-    print(f"{len(events)} GOs in the video; max_snap_s {data['alignment']['max_snap_s']}; "
+    print(f"{n_gos} GOs in {len(metas)} video(s); max_snap_s {data['alignment']['max_snap_s']}; "
           f"video_verify ok")
     text = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
     if a.write:
@@ -336,11 +410,31 @@ def selftest():
     if extra_ok["matches"] != ref["matches"]:
         bad.append("an extra GO outside every window changed a snap")
     refused("two GOs inside one window", facts, events + [starts[3] + 0.5])
+    # A night streamed in two videos: m1 alone in the first (its own clock), m2-m3 in the
+    # second. Exactly one split must snap, each video's starts its own.
+    n1 = len(ref["matches"][0]["rounds"])
+    ev1 = [e + 7 for e in events[:n1]]
+    ev2 = [e + 900 for e in events[n1:]]
+    meta2 = {**ref["video"], "id": "second", "duration_s": ref["video"]["duration_s"] + 1000}
+    two = build(facts, [ev1, ev2], [ref["video"], meta2])
+    check(facts, two)
+    got1 = [r["play_start_s"] for r in two["matches"][0]["rounds"]]
+    got2 = [r["play_start_s"] for m in two["matches"][1:] for r in m["rounds"]]
+    if (two.get("more_videos") != [meta2] or "video" in two["matches"][0]
+            or any(m.get("video") != 1 for m in two["matches"][1:])
+            or got1 != [round(x + 7, 2) for x in starts[:n1]]
+            or got2 != [round(x + 900, 2) for x in starts[n1:]]):
+        bad.append("a night in two videos (m1 | m2-m3) was not split and snapped as such")
+    try:
+        build(facts, [ev1[:-1], ev2], [ref["video"], meta2])
+        bad.append("planted two-video night with a countdown missing was not caught")
+    except ValueError:
+        pass
     for b in bad:
         print("FAIL", b)
     print(f"{'ok ' if not bad else 'FAIL'} video_snap selftest: 11-17 rebuilt from a synthetic "
           f"signal, {len(events)} GOs; 5 planted faults refused, 1 shifted video followed, "
-          f"1 extra GO outside a window ignored")
+          f"1 extra GO outside a window ignored, a two-video night split and snapped")
     return 1 if bad else 0
 
 

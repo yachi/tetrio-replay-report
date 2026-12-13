@@ -30,78 +30,79 @@
     "2026-11-25": "831cead2656c629bb47c2e6c3988fb53",
     "2026-11-26": "1a36ac177db97c13caad873840295e3e",
     "2026-11-27": "51264b7dcb417767067be83d403e9b4b",
-    "2026-12-11": "69c818c28b3057848c8ced63c8158c1d"
+    "2026-12-11": "69c818c28b3057848c8ced63c8158c1d",
+    "2026-12-12": "25d9d240f32d5865de2923f5336e21dd"
   },
   "generated_by": "analysis/rate_records.R --json",
   "metrics": {
     "vs": {
-      "slope": -0.674539,
-      "ci_lo": -0.739379,
-      "ci_hi": -0.6097,
-      "r2": 0.990826,
-      "p": 2.42147e-07,
-      "mean_p": 0.000720504,
+      "slope": -0.674463,
+      "ci_lo": -0.73475,
+      "ci_hi": -0.614175,
+      "r2": 0.992057,
+      "p": 1.57078e-07,
+      "mean_p": 0.000685082,
       "half_inside_ci": false,
-      "sd_short": 63.6265,
-      "sd_long": 14.6323,
-      "mean_short": 96.7081,
-      "mean_long": 120.444,
-      "t_short": 17.5452,
-      "t_long": 158.389,
-      "top_decile_short": 204,
-      "top_decile_n": 430,
-      "top_decile_p": 8.41595e-24
+      "sd_short": 63.7172,
+      "sd_long": 14.6022,
+      "mean_short": 96.6022,
+      "mean_long": 120.19,
+      "t_short": 17.5514,
+      "t_long": 158.577,
+      "top_decile_short": 217,
+      "top_decile_n": 453,
+      "top_decile_p": 6.73248e-26
     },
     "apm": {
-      "slope": -0.748991,
-      "ci_lo": -0.871282,
-      "ci_hi": -0.6267,
-      "r2": 0.97398,
-      "p": 5.55945e-06,
-      "mean_p": 0.0387623,
+      "slope": -0.748698,
+      "ci_lo": -0.864681,
+      "ci_hi": -0.632716,
+      "r2": 0.976516,
+      "p": 4.08334e-06,
+      "mean_p": 0.0229101,
       "half_inside_ci": false,
-      "sd_short": 34.9302,
-      "sd_long": 6.67526,
-      "mean_short": 54.0227,
-      "mean_long": 51.7816,
-      "t_short": 17.5452,
-      "t_long": 158.389,
-      "top_decile_short": 274,
-      "top_decile_n": 430,
-      "top_decile_p": 3.61563e-64
+      "sd_short": 34.9846,
+      "sd_long": 6.62471,
+      "mean_short": 53.936,
+      "mean_long": 51.668,
+      "t_short": 17.5514,
+      "t_long": 158.577,
+      "top_decile_short": 285,
+      "top_decile_n": 453,
+      "top_decile_p": 6.85414e-65
     },
     "pps": {
-      "slope": -0.475389,
-      "ci_lo": -0.571965,
-      "ci_hi": -0.378813,
-      "r2": 0.960285,
-      "p": 1.98745e-05,
-      "mean_p": 0.0398121,
+      "slope": -0.471092,
+      "ci_lo": -0.559767,
+      "ci_hi": -0.382416,
+      "r2": 0.965711,
+      "p": 1.27639e-05,
+      "mean_p": 0.0299984,
       "half_inside_ci": true,
-      "sd_short": 0.228596,
-      "sd_long": 0.0842752,
-      "mean_short": 1.47812,
-      "mean_long": 1.4229,
-      "t_short": 17.5452,
-      "t_long": 158.389,
-      "top_decile_short": 266,
-      "top_decile_n": 432,
-      "top_decile_p": 6.04216e-58
+      "sd_short": 0.227239,
+      "sd_long": 0.0836824,
+      "mean_short": 1.47547,
+      "mean_long": 1.42348,
+      "t_short": 17.5514,
+      "t_long": 158.577,
+      "top_decile_short": 276,
+      "top_decile_n": 457,
+      "top_decile_p": 1.43289e-57
     }
   },
-  "n_player_rounds": 4294,
-  "n_rounds": 2147,
+  "n_player_rounds": 4528,
+  "n_rounds": 2264,
   "predict": {
-    "r": 0.121958,
-    "p": 0.353261,
-    "n": 60
+    "r": 0.150814,
+    "p": 0.241982,
+    "n": 62
   },
   "records": {
-    "n": 90,
+    "n": 93,
     "n_metrics": 3,
-    "in_shortest_quartile": 83,
-    "p": 1.09656e-41,
-    "quartile_cut_s": 32.6195
+    "in_shortest_quartile": 85,
+    "p": 7.02968e-42,
+    "quartile_cut_s": 33.0488
   },
   "script_md5": "19a718d6cfcea37f470f779620be6921",
   "sessions": [
@@ -134,7 +135,8 @@
     "2026-11-25",
     "2026-11-26",
     "2026-11-27",
-    "2026-12-11"
+    "2026-12-11",
+    "2026-12-12"
   ],
   "stability": {
     "threshold_s": 60,
@@ -649,6 +651,22 @@
         "player": "pinglamb",
         "qualified": 83.811,
         "pct_above": 34.5969
+      }
+    },
+    "2026-12-12": {
+      "vs": {
+        "value": 231.173,
+        "round_s": 9.532,
+        "player": "yachi",
+        "qualified": 178.668,
+        "pct_above": 29.3869
+      },
+      "apm": {
+        "value": 138.704,
+        "round_s": 9.532,
+        "player": "yachi",
+        "qualified": 83.162,
+        "pct_above": 66.7877
       }
     }
   }

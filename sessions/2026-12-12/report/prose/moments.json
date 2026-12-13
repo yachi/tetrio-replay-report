@@ -1,0 +1,29 @@
+{
+ "eyebrow": "關鍵時刻 · 三件事",
+ "title": "多疊 772 粒，總攻擊差 17 條",
+ "cards": [
+  {
+   "accent": "y",
+   "label": "yachi 總攻擊",
+   "value": "7258 : 7275",
+   "body": "yachi 多疊咗粒數（12075 對 11303）<span class=\"badge\" data-claim=\"G029\"></span>，總攻擊淨係少 17 條<span class=\"badge\" data-claim=\"G030\"></span>，遊戲分數仲高過對手<span class=\"badge\" data-claim=\"G067\"></span>。十場佢每場 PPS 都高過對手<span class=\"badge\" data-claim=\"G052\"></span>。"
+  },
+  {
+   "accent": "p",
+   "label": "pinglamb 七連勝",
+   "value": "7",
+   "body": "第五場到第六場，pinglamb 連贏七局<span class=\"badge\" data-claim=\"G014\"></span>；第三至第六場局數 28 比 14<span class=\"badge\" data-claim=\"C010\"></span>。"
+  },
+  {
+   "accent": "g",
+   "label": "決勝局",
+   "value": "4 / 10",
+   "body": "四場打到第十三局<span class=\"badge\" data-claim=\"G013\"></span>，yachi 贏咗三場<span class=\"badge\" data-claim=\"G060\"></span><span class=\"badge\" data-claim=\"G062\"></span><span class=\"badge\" data-claim=\"G063\"></span>，pinglamb 贏一場<span class=\"badge\" data-claim=\"G061\"></span>。"
+  }
+ ],
+ "trivia": [
+  "最癲嗰局係 m1 第七局，yachi 贏<span class=\"badge\" data-claim=\"G064\"></span>，四條攻擊軸都係佢高<span class=\"badge\" data-claim=\"G086\"></span>；每粒方塊嘅攻擊約0.901 對約0.764<span class=\"badge\" data-claim=\"G087\"></span>。",
+  "All Clear pinglamb 21 個、yachi 20 個<span class=\"badge\" data-claim=\"G038\"></span>。淨係 yachi 做到全消嘅 16 局，佢輸咗 7 局<span class=\"badge\" data-claim=\"G081\"></span>；淨係 pinglamb 做到嘅 17 局，佢輸咗 9 局<span class=\"badge\" data-claim=\"G083\"></span>。",
+  "117 局入面，VS 高嗰個每一局都贏<span class=\"badge\" data-claim=\"G025\"></span>。"
+ ]
+}

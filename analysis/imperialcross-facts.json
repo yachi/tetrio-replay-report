@@ -163,6 +163,11 @@
     "session": "2026-12-11",
     "replays_md5": "924a2e1961c9a7e8e9618acbd92a7c95",
     "replay_facts_md5": "777a22cf0efe3b6b35e3955b864f5503"
+   },
+   {
+    "session": "2026-12-12",
+    "replays_md5": "e9c41b21a6e424e939af5b24a2daa6cd",
+    "replay_facts_md5": "f9f23f5d9f63ddd1e6f7f99940a17bda"
    }
   ],
   "transcription_md5": "c09b74c1486f7b88f3e9a29f5a95e1a0",
@@ -198,7 +203,8 @@
   "2026-11-25",
   "2026-11-26",
   "2026-11-27",
-  "2026-12-11"
+  "2026-12-11",
+  "2026-12-12"
  ],
  "window_pieces": 21,
  "window_rule": "0-based lock index <= 21 is in_opener (emit-opener-facts.ts's convention; emit-attack-facts.ts counts from 1)",
@@ -206,24 +212,24 @@
  "denominators": {
   "pinglamb": {
    "TSD": {
-    "all": 8452,
-    "in_opener": 1638,
-    "mid_game": 6814
+    "all": 8892,
+    "in_opener": 1715,
+    "mid_game": 7177
    },
    "TSS": {
-    "all": 961,
-    "in_opener": 136,
-    "mid_game": 825
+    "all": 1007,
+    "in_opener": 150,
+    "mid_game": 857
    },
    "TST": {
-    "all": 2209,
-    "in_opener": 2157,
-    "mid_game": 52
+    "all": 2333,
+    "in_opener": 2278,
+    "mid_game": 55
    },
    "mini_TSS": {
-    "all": 519,
+    "all": 540,
     "in_opener": 19,
-    "mid_game": 500
+    "mid_game": 521
    },
    "mini_TSD": {
     "all": 0,
@@ -232,28 +238,28 @@
    },
    "other_scored": 0,
    "recon_disagreed": 0,
-   "unscored_past_prefix": 1074
+   "unscored_past_prefix": 1132
   },
   "yachi": {
    "TSD": {
-    "all": 7713,
-    "in_opener": 1920,
-    "mid_game": 5793
+    "all": 8139,
+    "in_opener": 2024,
+    "mid_game": 6115
    },
    "TSS": {
-    "all": 1615,
-    "in_opener": 373,
-    "mid_game": 1242
+    "all": 1667,
+    "in_opener": 381,
+    "mid_game": 1286
    },
    "TST": {
-    "all": 1382,
-    "in_opener": 1306,
-    "mid_game": 76
+    "all": 1477,
+    "in_opener": 1396,
+    "mid_game": 81
    },
    "mini_TSS": {
-    "all": 144,
-    "in_opener": 18,
-    "mid_game": 126
+    "all": 149,
+    "in_opener": 19,
+    "mid_game": 130
    },
    "mini_TSD": {
     "all": 0,
@@ -262,15 +268,15 @@
    },
    "other_scored": 0,
    "recon_disagreed": 0,
-   "unscored_past_prefix": 768
+   "unscored_past_prefix": 844
   }
  },
  "check": {
-  "tspin_clears_scored": 22995,
-  "reconstruction_agreed": 22995,
+  "tspin_clears_scored": 24204,
+  "reconstruction_agreed": 24204,
   "reconstruction_disagreed": 0,
-  "rowmap_steps": 410061,
-  "rowmap_unverified": 37,
+  "rowmap_steps": 433439,
+  "rowmap_unverified": 41,
   "by_session": {
    "2026-07-22": {
     "tspin_clears": 795,
@@ -511,6 +517,14 @@
      "pinglamb": 295,
      "yachi": 262
     }
+   },
+   "2026-12-12": {
+    "tspin_clears": 1209,
+    "reconstruction_disagreed": 0,
+    "players": {
+     "pinglamb": 631,
+     "yachi": 578
+    }
    }
   }
  },
@@ -581,8 +595,8 @@
      }
     },
     "orientation_baseline": {
-     "pinglamb": 73,
-     "yachi": 112
+     "pinglamb": 76,
+     "yachi": 119
     }
    }
   }
@@ -685,7 +699,10 @@
    "2026-11-23 m4r1 yachi lock 52",
    "2026-11-23 m6r1 pinglamb lock 158",
    "2026-11-26 m4r4 yachi lock 19",
-   "2026-11-27 m3r6 pinglamb lock 20"
+   "2026-11-27 m3r6 pinglamb lock 20",
+   "2026-12-12 m2r7 pinglamb lock 20",
+   "2026-12-12 m5r10 pinglamb lock 20",
+   "2026-12-12 m6r11 yachi lock 20"
   ],
   "recon_dropped_tsd": []
  },
