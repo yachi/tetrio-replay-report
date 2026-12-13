@@ -96,7 +96,7 @@ const GARBAGE_IN_WINDOW: string[] = [
 const DOUBLEDAGGER_IN_OPENER: string[] = [];
 const RECON_DROPPED_TSD: string[] = [];
 /** window_off_board, per player: a count with a property check, not a list (see the header). */
-const WINDOW_OFF_BOARD = { pinglamb: 2137, yachi: 2106 };
+const WINDOW_OFF_BOARD = { pinglamb: 2239, yachi: 2214 };
 
 /** The one SDPC Spin round that reached the second C-Spin build (`3.second`), measured over the bag harddrop
  *  draws the Double Dagger boards in. */
@@ -105,8 +105,8 @@ const SDPC_SECOND_ROUNDS: string[] = [
 ];
 
 /** Per player: the opportunity (scored full TSDs), split at the 0-based opener window. */
-const TSD_DENOM = { pinglamb: { all: 8452, in_opener: 1638, mid_game: 6814 },
-                    yachi: { all: 7713, in_opener: 1920, mid_game: 5793 } };
+const TSD_DENOM = { pinglamb: { all: 8892, in_opener: 1715, mid_game: 7177 },
+                    yachi: { all: 8139, in_opener: 2024, mid_game: 6115 } };
 /** Per player: hits, their split, the mirrored ones, the follow-ups that fired. */
 const HITS = { pinglamb: { all: 35, in_opener: 0, mid_game: 35, mirrored: 21, garbage_in_window: 7 },
                yachi: { all: 22, in_opener: 0, mid_game: 22, mirrored: 16, garbage_in_window: 5 } };
@@ -117,14 +117,14 @@ const CONTROLS = {
            mini_TSS: { pinglamb: 0, yachi: 0 }, mini_TSD: { pinglamb: 0, yachi: 0 } },
   ablation: { no_must_empty: { pinglamb: 5102, yachi: 4492 }, no_roof: { pinglamb: 35, yachi: 22 },
               t_overlap: { pinglamb: 49, yachi: 24 } },
-  orientation_baseline: { pinglamb: 73, yachi: 112 },
+  orientation_baseline: { pinglamb: 76, yachi: 119 },
 };
 /** What discriminates, measured: full TSDs (not only hits) whose anchored T meets ONE part of the window —
  *  the two cleared rows, the overhang row above them, or the lower slot under them. The lower slot alone gives
  *  exactly the headline's hits; the cleared rows (entailed by the clear) and the overhang row (which a TSD slot
  *  nearly always has) admit almost every full TSD. The overhang still has work to do: it is what tells the two
  *  hands apart (the `noRoof` mutant makes a lock match both, and the matcher refuses it). */
-const PART_ONLY = { cleared: 15980, overhang: 15976, lower: 57 };
+const PART_ONLY = { cleared: 16836, overhang: 16832, lower: 57 };
 
 /** Measured byte-identical on this corpus, each for its reason; asserted to STAY identical. */
 const EQUIVALENT: Record<string, string> = {
@@ -183,7 +183,7 @@ test('quarantined: report_eligible false, no claim ids', () => {
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
   const n = checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT);
-  expect(n).toBe(22995);
+  expect(n).toBe(24204);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 
@@ -346,8 +346,8 @@ test('cross-check: the SDPC Spin round that reached the second C-Spin build, ove
 
 test('the follow-up row map is verified against the engine at every step it uses', () => {
   const c = art().check;
-  expect(c.rowmap_unverified).toBe(37);
-  expect(c.rowmap_steps).toBe(410061);
+  expect(c.rowmap_unverified).toBe(41);
+  expect(c.rowmap_steps).toBe(433439);
   expect(art().hits.every((h: any) => h.followup.reason !== 'rowmap_unverified')).toBe(true);
 });
 

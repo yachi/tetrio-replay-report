@@ -91,4 +91,4 @@ const NO_SLOT_MOVES = false;
 // player both fire a TST, neither a TSD) and yachi m4r7 (cold-clear fires a TST, no TSD covers its two cells).
 const NO_TSD_MOVED = 2;
 // Over every night: [cold-clear's TSTs through a hole, of those followed by a TSD].
-const CC_TST_CSPIN = [72, 8];
+const CC_TST_CSPIN = [76, 9];

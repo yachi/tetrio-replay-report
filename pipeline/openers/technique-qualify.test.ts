@@ -32,8 +32,8 @@ const SESSIONS = assertCorpusIsEverySessionOnDisk(ROOT,
 const KEYS = ['stsd', 'stmbcave', 'imperialcross', 'doubledagger', 'btcannon', 'cutcopy', 'kaidan', 'dtcannon', 'kingcrimson', 'cavetsstst', 'hamburger'] as const;
 
 const BY_PLAYER: Record<string, any> = {
-  stsd: { pinglamb: { qualified: 31, not_qualified: {} }, yachi: { qualified: 75, not_qualified: { dpc: 1, fragment: 2, ownership_unverified: 1 } } },
-  stmbcave: { pinglamb: { qualified: 62, not_qualified: { not_whole_shape: 1 } }, yachi: { qualified: 106, not_qualified: { dpc: 1, not_whole_shape: 3 } } },
+  stsd: { pinglamb: { qualified: 32, not_qualified: {} }, yachi: { qualified: 78, not_qualified: { dpc: 1, fragment: 2, ownership_unverified: 1 } } },
+  stmbcave: { pinglamb: { qualified: 62, not_qualified: { not_whole_shape: 1 } }, yachi: { qualified: 115, not_qualified: { dpc: 1, not_whole_shape: 4 } } },
   imperialcross: { pinglamb: { qualified: 9, not_qualified: {} }, yachi: { qualified: 4, not_qualified: { fragment: 1 } } },
   doubledagger: { pinglamb: { qualified: 35, not_qualified: {} }, yachi: { qualified: 22, not_qualified: {} } },
   btcannon: { pinglamb: { qualified: 0, not_qualified: {} }, yachi: { qualified: 0, not_qualified: {} } },

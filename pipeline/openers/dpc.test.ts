@@ -163,6 +163,18 @@ const MATCHED: [string, string, boolean, boolean][] = [
   ['2026-12-11 m1r8 pinglamb @27', 'p07.000', false, true],
   ['2026-12-11 m2r3 pinglamb @27', 'p01.000', false, false],
   ['2026-12-11 m3r1 pinglamb @27', 'p07.000', false, true],
+  ['2026-12-12 m2r11 yachi @27', 'p01.000', false, false],
+  ['2026-12-12 m5r4 pinglamb @27', 'p01.000', false, false],
+  ['2026-12-12 m6r3 pinglamb @27', 'p01.000', false, true],
+  ['2026-12-12 m6r3 yachi @27', 'p01.000', false, true],
+  ['2026-12-12 m6r4 pinglamb @27', 'p07.000', false, true],
+  ['2026-12-12 m8r1 yachi @27', 'p01.000', false, true],
+  ['2026-12-12 m8r13 yachi @27', 'p01.000', false, false],
+  ['2026-12-12 m9r3 pinglamb @27', 'p07.000', false, true],
+  ['2026-12-12 m9r8 pinglamb @27', 'p01.000', false, false],
+  ['2026-12-12 m10r2 yachi @27', 'p01.000', false, true],
+  ['2026-12-12 m10r7 yachi @27', 'p01.000', false, true],
+  ['2026-12-12 m10r8 yachi @27', 'p10.003', false, true],
 ];
 
 /** 社畜トレイン hits its qualifier calls `dpc` that are NOT a case here, with the reason */

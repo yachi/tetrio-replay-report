@@ -42,9 +42,9 @@ const USERS = ['pinglamb', 'yachi'] as const;
 const H = 40, W = 10;
 
 /** Per player: the opportunities (scored full TSDs), split at the 0-based opener window. */
-const DENOM: Record<string, any> = {"pinglamb":{"all":8452,"in_opener":1638,"mid_game":6814},"yachi":{"all":7713,"in_opener":1920,"mid_game":5793}};
+const DENOM: Record<string, any> = {"pinglamb":{"all":8892,"in_opener":1715,"mid_game":7177},"yachi":{"all":8139,"in_opener":2024,"mid_game":6115}};
 /** The same for the TSS variant (scored full TSSs). */
-const DENOM_TSS: Record<string, any> = {"pinglamb":{"all":961,"in_opener":136,"mid_game":825},"yachi":{"all":1615,"in_opener":373,"mid_game":1242}};
+const DENOM_TSS: Record<string, any> = {"pinglamb":{"all":1007,"in_opener":150,"mid_game":857},"yachi":{"all":1615,"in_opener":373,"mid_game":1242}};
 const HITS: Record<string, any> = {"rule":{"pinglamb":{"all":554,"in_opener":184,"mid_game":370,"mirrored":0,"garbage_in_window":164},"yachi":{"all":504,"in_opener":61,"mid_game":443,"mirrored":0,"garbage_in_window":194}},"rule_tss":{"pinglamb":{"all":44,"in_opener":9,"mid_game":35,"mirrored":0,"garbage_in_window":11},"yachi":{"all":192,"in_opener":114,"mid_game":78,"mirrored":0,"garbage_in_window":32}}};
 /** The payoff (stored under `followup_by_player`, the shared artefact key). */
 const PAYOFF: Record<string, any> = {"rule":{"pinglamb":{"fired":50,"not_fired":{"i_in_well_not_quad":28,"past_verified":16,"round_ended":12,"well_covered":35,"well_filled_not_i":413}},"yachi":{"fired":85,"not_fired":{"i_in_well_not_quad":38,"past_verified":15,"round_ended":16,"well_covered":62,"well_filled_not_i":288}}},"rule_tss":{"pinglamb":{"fired":3,"not_fired":{"i_in_well_not_quad":3,"well_covered":10,"well_filled_not_i":28}},"yachi":{"fired":32,"not_fired":{"i_in_well_not_quad":16,"past_verified":10,"well_covered":13,"well_filled_not_i":121}}}};
@@ -58,8 +58,8 @@ const COLUMNS = { per_hit: {1: 968, 2: 215, 3: 111 }, cover: { cleared: 617, kep
 /** Per other technique artefact: [its T's that are a donation here, its T's]. None is contained whole: a page's
  *  window does not read the ownership of its covering cells, and many of its hits cover with garbage or a fragment. */
 const COMMON: Record<string, [number, number]> = {
-  stsd: [0, 110], stmbcave: [169, 173], imperialcross: [9, 14], doubledagger: [51, 57], btcannon: [0, 0],
-  cutcopy: [1, 3], shachikutrain: [67, 151], parapet: [22, 391], kaidan: [119, 262], dtcannon: [0, 35], hamburger: [119, 259],
+  stsd: [0, 114], stmbcave: [179, 184], imperialcross: [9, 14], doubledagger: [51, 57], btcannon: [0, 0],
+  cutcopy: [1, 3], shachikutrain: [75, 169], parapet: [23, 411], kaidan: [124, 285], dtcannon: [0, 38], hamburger: [123, 272],
 };
 
 let DIGESTS: TechDigest[] | null = null;
@@ -127,10 +127,10 @@ test('quarantined: report_eligible false, no claim ids, two rule variants (TSD, 
 });
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
-  expect(checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT)).toBe(22995);
+  expect(checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT)).toBe(24204);
   expect(art().check.reconstruction_disagreed).toBe(0);
-  expect(art().check.rowmap_unverified).toBe(37);
-  expect(art().check.rowmap_steps).toBe(410061);
+  expect(art().check.rowmap_unverified).toBe(41);
+  expect(art().check.rowmap_steps).toBe(433439);
 });
 
 test('the Python twin on the drawings: the rule fires where the gate records it, with its holes, and nowhere else', () => {

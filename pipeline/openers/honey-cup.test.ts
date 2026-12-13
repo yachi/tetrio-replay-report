@@ -75,6 +75,8 @@ const J_PLACED_ELSEWHERE_BAG1: string[] = [
   "2026-11-05 m7r1 pinglamb",
   "2026-11-23 m2r2 pinglamb",
   "2026-11-23 m7r1 pinglamb",
+  "2026-12-12 m4r7 pinglamb",
+  "2026-12-12 m5r7 pinglamb",
 ];
 /** The compromise form, then the TST-donate board, under its own branch. */
 const TST_DONATE_CASES: string[] = [
@@ -135,6 +137,10 @@ const TST_DONATE_CASES: string[] = [
   "2026-11-26 m6r5 pinglamb",
   '2026-12-11 m2r7 pinglamb',
   '2026-12-11 m5r7 pinglamb',
+  '2026-12-12 m10r11 pinglamb',
+  '2026-12-12 m2r11 pinglamb',
+  '2026-12-12 m8r5 pinglamb',
+  '2026-12-12 m8r7 pinglamb',
 ];
 /** A bag-2 match that needed complete garbage rows stripped from under it (the count in brackets). */
 const BAG2_GARBAGE_STRIPPED: string[] = [
@@ -257,6 +263,13 @@ const BAG2_GARBAGE_STRIPPED: string[] = [
   "2026-11-27 m2r7 yachi (6)",
   "2026-11-27 m4r5 pinglamb (2)",
   '2026-12-11 m3r6 pinglamb (4)',
+  '2026-12-12 m10r10 pinglamb (1)',
+  '2026-12-12 m10r3 pinglamb (4)',
+  '2026-12-12 m1r10 pinglamb (4)',
+  '2026-12-12 m3r5 pinglamb (9)',
+  '2026-12-12 m6r1 pinglamb (6)',
+  '2026-12-12 m8r2 pinglamb (9)',
+  '2026-12-12 m8r5 pinglamb (2)',
 ];
 /** No bag-2 match: the board before the TST is a strict subset of a bag-2 board. MEASURED, not matched. */
 const BAG2_NONE_TST_BEFORE_COMPLETE: string[] = [
@@ -322,6 +335,7 @@ const BAG2_NONE_TST_BEFORE_COMPLETE: string[] = [
   "2026-11-27 m3r1 yachi under 2.ideal",
   "2026-11-27 m3r2 yachi under 2.ideal",
   "2026-11-27 m5r4 yachi under 2.ideal",
+  "2026-12-12 m10r7 pinglamb under 2.compromise",
 ];
 /** No bag-2 match: the board before the TST is a bag-2 board plus exactly four cells (their letters). MEASURED. */
 const BAG2_NONE_EXTRA_PIECE: string[] = [
@@ -448,12 +462,12 @@ const PC_GARBAGE_IN_WINDOW: string[] = [];
 const MULTI_COLOUR_RESOLVED_BY_GROUP: string[] = [];
 
 /** Both players mirror Honey Cup (unlike 迷走砲): pinned as a count per player, not a list. */
-const MIRRORED_BAG1 = { pinglamb: 453, yachi: 143 };
+const MIRRORED_BAG1 = { pinglamb: 474, yachi: 144 };
 
 /** Cases per measured node. The five 2.ideal forms share one occupancy, so these split by colour. */
 const NODE_CASES: Record<string, number> = {
-  'bag1.j_hold': 31, 'bag1.j_right': 953, 'bag1.j_placed_elsewhere': 34,
-  '2.ideal#1': 0, '2.ideal#2': 0, '2.ideal#3': 51, '2.ideal#4': 217, '2.ideal#5': 78, '2.compromise': 285,
+  'bag1.j_hold': 31, 'bag1.j_right': 977, 'bag1.j_placed_elsewhere': 36,
+  '2.ideal#1': 0, '2.ideal#2': 0, '2.ideal#3': 51, '2.ideal#4': 220, '2.ideal#5': 84, '2.compromise': 293,
   // 2026-10-12 adds three bag-3 PCs: two pc#1 (m7r2, pinglamb and yachi, both mirrored) and the
   // corpus's FIRST pc#9 — yachi's m5r1, mirrored, at lock 19 on a prefix verified only to 18, so
   // that case is `verified: false` and the node count carries it as the artefact does.
@@ -474,20 +488,20 @@ const NODE_CASES: Record<string, number> = {
   // 2026-11-23 adds three: one each under pc#2, pc#3 and pc#6.
   // 2026-11-25 adds two: one pc#1 and one pc#2.
   // 2026-11-27 adds two: one pc#4 and one pc#8.
-  '2.ideal.pc#1': 22, '2.ideal.pc#2': 12, '2.ideal.pc#3': 12, '2.ideal.pc#4': 16, '2.ideal.pc#5': 9,
+  '2.ideal.pc#1': 22, '2.ideal.pc#2': 13, '2.ideal.pc#3': 12, '2.ideal.pc#4': 16, '2.ideal.pc#5': 9,
   '2.ideal.pc#6': 4, '2.ideal.pc#7': 0, '2.ideal.pc#8': 3, '2.ideal.pc#9': 2, '2.ideal.pc#10': 0,
   '2.ideal.pc#11': 0, '2.ideal.pc#12': 0, '2.ideal.pc#13': 0, '2.ideal.pc#14': 0, '2.ideal.pc#15': 0,
-  '2.compromise.tst_donate': 93, '2.compromise.tst_donate.after': 0, '2.compromise.roof': 0,
+  '2.compromise.tst_donate': 97, '2.compromise.tst_donate.after': 0, '2.compromise.roof': 0,
   '2.compromise.roof.after': 0,
 };
 
 /** The compromise form's condition (the page's example, など) against the form actually built, in the
  *  handedness the page draws. It holds for a minority of the compromise rounds: never the reason. */
 const CONDITIONS = {
-  '2.compromise': { '(none)': 244, '2.compromise': 41 },
+  '2.compromise': { '(none)': 244, '2.compromise': 42 },
   '2.ideal#3': { '(none)': 40, '2.compromise': 11 },
-  '2.ideal#4': { '(none)': 194, '2.compromise': 23 },
-  '2.ideal#5': { '(none)': 61, '2.compromise': 17 },
+  '2.ideal#4': { '(none)': 197, '2.compromise': 23 },
+  '2.ideal#5': { '(none)': 67, '2.compromise': 17 },
 };
 
 /** The case object's key order is part of the artefact's bytes. */

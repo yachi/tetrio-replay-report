@@ -87,6 +87,10 @@ const STSD_HITS: string[] = [
   "2026-11-25 m4r2 yachi lock 98", "2026-11-25 m4r13 pinglamb lock 86",
   "2026-11-27 m1r13 yachi lock 234",
   "2026-12-11 m1r4 yachi lock 90", "2026-12-11 m2r7 yachi lock 31 (mirrored)", "2026-12-11 m3r6 pinglamb lock 68 (mirrored)", "2026-12-11 m5r3 yachi lock 41", "2026-12-11 m5r7 yachi lock 236 (mirrored)",
+  "2026-12-12 m6r7 pinglamb lock 136 (mirrored)",
+  "2026-12-12 m7r9 yachi lock 113 (mirrored)",
+  "2026-12-12 m8r12 yachi lock 38 (mirrored)",
+  "2026-12-12 m9r6 yachi lock 31 (mirrored)",
 ];
 
 const FOLLOWUP_NOT_FIRED: string[] = [
@@ -155,12 +159,12 @@ const CROSS_ROUTE_UNSCORED: string[] = [
 ];
 
 /** Per player: the opportunity (scored full TSDs), split at the 0-based opener window. */
-const TSD_DENOM = { pinglamb: { all: 8452, in_opener: 1638, mid_game: 6814 },
+const TSD_DENOM = { pinglamb: { all: 8892, in_opener: 1715, mid_game: 7177 },
                     yachi: { all: 7713, in_opener: 1920, mid_game: 5793 } };
 /** Per player: hits, their split, the mirrored ones, the follow-ups that fired. */
-const HITS = { pinglamb: { all: 31, in_opener: 1, mid_game: 30, mirrored: 20, garbage_in_window: 0 },
+const HITS = { pinglamb: { all: 32, in_opener: 1, mid_game: 31, mirrored: 21, garbage_in_window: 0 },
                yachi: { all: 79, in_opener: 3, mid_game: 76, mirrored: 41, garbage_in_window: 0 } };
-const FOLLOWUP_FIRED = { pinglamb: 23, yachi: 52 };
+const FOLLOWUP_FIRED = { pinglamb: 24, yachi: 52 };
 /** The controls (the same window at other spins; the ablations; the orientation baseline). */
 const CONTROLS = {
   under: { TSS: { pinglamb: 0, yachi: 4 }, TST: { pinglamb: 0, yachi: 0 },
@@ -197,7 +201,7 @@ test('quarantined: report_eligible false, no claim ids', () => {
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
   const n = checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT);
-  expect(n).toBe(22995);
+  expect(n).toBe(24204);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 
@@ -294,8 +298,8 @@ test('cross-route: the SDPC Spin rounds that reached its STMB Cave, from that ar
 
 test('the follow-up row map is verified against the engine at every step it uses', () => {
   const c = art().check;
-  expect(c.rowmap_unverified).toBe(37);
-  expect(c.rowmap_steps).toBe(410061);
+  expect(c.rowmap_unverified).toBe(41);
+  expect(c.rowmap_steps).toBe(433439);
   expect(art().hits.every((h: any) => h.followup.reason !== 'rowmap_unverified')).toBe(true);
 });
 

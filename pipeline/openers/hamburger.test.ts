@@ -146,6 +146,10 @@ const OPENER_ROUTE_HITS: string[] = [
   '2026-11-25 m3r6 yachi lock 6 (sdpcspin+stickspin)',
   '2026-11-27 m1r10 yachi lock 6 (sdpcspin+stickspin)',
   '2026-12-11 m3r5 yachi lock 6 (sdpcspin+stickspin)',
+  '2026-12-12 m3r4 yachi lock 6 (sdpcspin+stickspin)',
+  '2026-12-12 m4r5 yachi lock 6 (sdpcspin+stickspin)',
+  '2026-12-12 m8r5 yachi lock 6 (sdpcspin+stickspin)',
+  '2026-12-12 m9r2 yachi lock 6 (sdpcspin+stickspin)',
 ];
 const OPENER_OTHER_HITS: string[] = [
   '2026-08-09 m6r7 yachi lock 19',
@@ -169,6 +173,7 @@ const COVER_NOT_ONE_SZ_OR_NULL: string[] = [
   '2026-09-18 m11r1 yachi lock 207 (complete_pieces)',
   '2026-11-01 m14r4 pinglamb lock 91 (complete_pieces)',
   '2026-11-25 m2r1 yachi lock 259 (complete_pieces)',
+  '2026-12-12 m8r4 yachi lock 119 (null)',
 ];
 /** The hits whose T is the LAST verified lock of its round (lock == verified_to). The shared scoring loop scores a lock
  *  up to and including the verified index; the coordinator's scratch probe (ownership at the lock before the T, over the
@@ -188,25 +193,25 @@ const AT_VERIFIED_EDGE: string[] = [
 ];
 const QUALIFIED_PAYOFF_FIRED: string[] = [];
 
-const OPP_DENOM = { pinglamb: { all: 961, in_opener: 136, mid_game: 825 }, yachi: { all: 1615, in_opener: 373, mid_game: 1242 } };
+const OPP_DENOM = { pinglamb: { all: 1007, in_opener: 150, mid_game: 857 }, yachi: { all: 1667, in_opener: 381, mid_game: 1286 } };
 const HITS = { pinglamb: { all: 49, in_opener: 5, mid_game: 44, mirrored: 17, garbage_in_window: 39 },
-               yachi: { all: 210, in_opener: 106, mid_game: 104, mirrored: 158, garbage_in_window: 83 } };
+               yachi: { all: 223, in_opener: 110, mid_game: 113, mirrored: 165, garbage_in_window: 90 } };
 /** the payoff: `well_covered` / `well_filled_not_i` are another layer of the stacking (the page's Repeat) */
 const PAYOFF = { pinglamb: { fired: 26, not_fired: { i_in_well_not_quad: 5, well_covered: 6, well_filled_not_i: 12 } },
                  yachi: { fired: 42, not_fired: { i_in_well_not_quad: 18, past_verified: 8, round_ended: 1, well_covered: 20, well_filled_not_i: 121 } } };
 const QUALIFY = { pinglamb: { qualified: 0, not_qualified: { dpc: 1, fragment: 33, garbage_in_shape: 8, in_opener: 5, not_stacked: 49 } },
-                  yachi: { qualified: 0, not_qualified: { dpc: 2, fragment: 83, garbage_in_shape: 14, in_opener: 106, not_stacked: 209, ownership_unverified: 2 } } };
+                  yachi: { qualified: 0, not_qualified: { dpc: 2, fragment: 83, garbage_in_shape: 14, in_opener: 110, not_stacked: 209, ownership_unverified: 2 } } };
 /** cover kind per player, over every hit and over the qualifying ones */
 const COVER: Record<string, any> = {
   pinglamb: { all: { complete_pieces: 2, not_complete: 40, one_sz: 7 }, qualified: {} },
-  yachi: { all: { complete_pieces: 2, not_complete: 97, null: 2, one_sz: 109 }, qualified: {} },
+  yachi: { all: { complete_pieces: 2, not_complete: 105, null: 3, one_sz: 113 }, qualified: {} },
 };
 const CONTROLS = {under: {TSD: {pinglamb: 0, yachi: 0}, TST: {pinglamb: 0, yachi: 0}, mini_TSS: {pinglamb: 0, yachi: 0}, mini_TSD: {pinglamb: 0, yachi: 0}}, ablation: {no_must_empty: {pinglamb: 402, yachi: 594}, no_roof: {pinglamb: 49, yachi: 211}, t_overlap: {pinglamb: 53, yachi: 215}}, orientation_baseline: {pinglamb: 217, yachi: 657}};
 /** full TSSs whose anchored T meets ONE row of the window: `above` the row over the arms, `arms` the T's arm row,
  *  `cleared` the row the TSS clears (the cover and the nub), `below` the hole row under it */
-const PART_ONLY: Record<string, number> = { above: 1033, arms: 613, cleared: 1510, below: 336 };
+const PART_ONLY: Record<string, number> = { above: 1070, arms: 637, cleared: 1573, below: 351 };
 /** [this page's hits that are hits there, this page's hits], per other technique artefact that shares any */
-const COMMON: Record<string, number> = { basicdonating: 119 };
+const COMMON: Record<string, number> = { basicdonating: 123 };
 
 const EQUIVALENT: Record<string, string> = {
   noRecon: 'the corpus has no reconstruction disagreement (check.reconstruction_disagreed is 0)',
@@ -273,7 +278,7 @@ test('quarantined: report_eligible false, no claim ids, one variant, a payoff an
 });
 
 test('the scored T-spins are the ones emit-opener-facts.ts scores (the third copy of the loop)', () => {
-  expect(checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT)).toBe(22995);
+  expect(checkScoredAgainstOpenerFacts(art(), SESSIONS, ROOT)).toBe(24204);
   expect(art().check.reconstruction_disagreed).toBe(0);
 });
 
