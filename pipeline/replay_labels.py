@@ -84,9 +84,9 @@ def _read(repo, rel):
 
 def load_sources(repo=REPO):
     """Every site's artefact and drawings, read once: (route sources, technique sources)."""
-    from pipeline.sites import ROUTE_SITES, TECHNIQUE_SITES   # late: the sites import replay_page
+    from pipeline.sites import REPORT_ROUTE_SOURCES, ROUTE_SITES, TECHNIQUE_SITES   # late: the sites import replay_page
     routes = []
-    for site in ROUTE_SITES:
+    for site in ROUTE_SITES + REPORT_ROUTE_SOURCES:
         art = _read(repo, site.FACTS_REL)
         tr = _read(repo, site.ROUTES_REL)
         _need(art.get("report_eligible") is False, f"{site.FACTS_REL} must declare report_eligible: false")

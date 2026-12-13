@@ -1554,6 +1554,12 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: python3 -m pipeline.tst_nessie_page --selftest
 
+      # The ネッシー砲 rows of every report's 定式路線 section read analysis/nessie-facts.json;
+      # --check re-runs the emitter over every session's replay page decode and byte-compares it.
+      - name: Check the ネッシー砲 corpus facts are current
+        if: env.INPUTS_UNCHANGED != '1'
+        run: PYTHONPATH=. python3 pipeline/sim/emit-nessie-facts.py --check
+
       # The replay pages' opener / technique labels are re-checked against each page's own
       # decode as build-docs renders them. --selftest plants a wrong lock, a wrong hand and a
       # stale artefact and requires each to be refused, so that check is shown to fire.
