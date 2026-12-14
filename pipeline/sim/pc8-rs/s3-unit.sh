@@ -18,7 +18,9 @@ else
   cp $d/s3-boards.txt out/in-$u.txt; seed=$((SEED + u))
 fi
 echo "unit $u: $(wc -l < out/in-$u.txt) boards, seed $seed, K2=$K2 B2=$B2 FINN=$FINN FINH=$FINH FREE=${FREE:-0} THREADS=$THREADS"
-S2IN=out/in-$u.txt S2PER=1 FREE=${FREE:-0} CHECK=40300f0793f7fb K2=$K2 B2=$B2 FINN=$FINN FINH=$FINH MC_SEED=$seed MC_BUDGET=2000000 \
+# NOCHECK=1 drops the C-Spin probe from every unit (solve it once per deal elsewhere, or reuse an earlier run on the same seeds).
+chk=40300f0793f7fb; [ "${NOCHECK:-0}" = 1 ] && chk=
+env ${chk:+CHECK=$chk} S2IN=out/in-$u.txt S2PER=1 FREE=${FREE:-0} K2=$K2 B2=$B2 FINN=$FINN FINH=$FINH MC_SEED=$seed MC_BUDGET=2000000 \
   THREADS=$THREADS S2OUT=out/u$u.txt $d/target/release/pc8 2> out/log-$u.txt
 tail -3 out/log-$u.txt
 rm -f out/in-$u.txt
