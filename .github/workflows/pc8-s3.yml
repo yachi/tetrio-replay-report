@@ -29,8 +29,13 @@ jobs:
       - id: m
         run: |
           set -a; source pipeline/sim/pc8-rs/s3-task.env; set +a
+          if [ -n "${GHUNITS:-}" ]; then  # fill run: only these units, all on GitHub
+            echo "gh=$(python3 -c "import json,sys;print(json.dumps([int(x) for x in sys.argv[1:]]))" $GHUNITS)" >> "$GITHUB_OUTPUT"
+            echo "mac=[]" >> "$GITHUB_OUTPUT"
+          else
           echo "gh=$(python3 -c "import json;print(json.dumps(list(range($GHN))))")" >> "$GITHUB_OUTPUT"
           echo "mac=$(python3 -c "import json;print(json.dumps(list(range($GHN,$NSH))))")" >> "$GITHUB_OUTPUT"
+          fi
           echo "stage=$STAGE" >> "$GITHUB_OUTPUT"
 
   gh-unit:
@@ -96,7 +101,7 @@ jobs:
           end=$(( $(date +%s) + POLL_MIN * 60 ))
           while :; do
             missing=""; names=$(have)
-            for u in $(seq 0 $((NSH - 1))); do grep -qx "pc8-s3-u$u" <<<"$names" || missing="$missing $u"; done
+            for u in ${GHUNITS:-$(seq 0 $((NSH - 1)))}; do grep -qx "pc8-s3-u$u" <<<"$names" || missing="$missing $u"; done
             echo "$(date -u +%H:%M:%S) missing:${missing:- none}"
             [ -z "$missing" ] && break
             [ "$(date +%s)" -ge "$end" ] && break
@@ -120,7 +125,7 @@ jobs:
         run: |
           set -a; source pipeline/sim/pc8-rs/s3-task.env; set +a
           mkdir -p merged; cp out/u*.txt got/ 2>/dev/null || true
-          for u in $(seq 0 $((NSH - 1))); do
+          for u in ${GHUNITS:-$(seq 0 $((NSH - 1)))}; do
             f=got/u$u.txt; [ -s "$f" ] || { echo "unit $u has no output"; exit 1; }
             awk -v u=$u '{print "u" u, $0}' "$f"
           done > merged/s3-$STAGE.txt
