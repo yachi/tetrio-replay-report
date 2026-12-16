@@ -266,6 +266,8 @@ CROSS_SOURCE = {
          'note': 'とんぼ\'s video\'s ハンバーガー積み template (another author), as 基本的なドネイト\'s file transcribes it, mirrored'},
         {'file': 'basicdonating-technique.json', 'node': 'tonbo.burger_play', 'mirrored': True,
          'note': 'the same board with the T played'},
+        {'file': 'basicdonating-technique.json', 'node': 'mezon.012_27', 'mirrored': True,
+         'note': 'めぞん\'s donation compilation (another author), a TSS read off its frames, mirrored'},
     ],
 }
 

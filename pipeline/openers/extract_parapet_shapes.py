@@ -374,9 +374,17 @@ NAMED_BY = {
     'file': 'basicdonating-technique.json',
     'fires': [{'node': 'one.l_a', 'variant': 'parapet', 'cells': [[2, 1], [2, 2], [2, 3], [3, 2]], 'mirrored': False},
               {'node': 'one.l_a', 'variant': 'parapet_tss', 'cells': [[1, 2], [2, 2], [2, 3], [3, 2]],
-               'mirrored': False}],
+               'mirrored': False},
+              # めぞん's donation compilation, which that file reads off a video (its `mezon` record): measured, not named
+              {'node': 'mezon.017_30', 'variant': 'parapet', 'cells': [[3, 2], [3, 3], [3, 4], [4, 3]], 'mirrored': False},
+              {'node': 'mezon.017_30', 'variant': 'parapet_tss', 'cells': [[2, 3], [3, 3], [3, 4], [4, 3]],
+               'mirrored': False},
+              {'node': 'mezon.087_57', 'variant': 'parapet', 'cells': [[2, 4], [2, 5], [2, 6], [3, 5]], 'mirrored': True},
+              {'node': 'mezon.087_57', 'variant': 'parapet_tss', 'cells': [[1, 5], [2, 4], [2, 5], [3, 5]],
+               'mirrored': True}],
     'note': 'same author (shiwehi.com): the 基本的なドネイト page\'s 1ミノドネイト forms include 「%LドネイトA(=欄干)」, drawn '
-            'without its T; on no other board of that transcription',
+            'without its T; on no other board of that page. That file also holds めぞん\'s donation compilation read off '
+            'a video (another author), and the windows fire on two of its boards, mezon.017_30 and mezon.087_57',
 }
 
 CROSS_SOURCE = {

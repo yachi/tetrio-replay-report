@@ -1715,6 +1715,1481 @@
         "-ccccccccc",
         "-ccccccccc"
       ]
+    },
+    {
+      "id": "mezon.001_90",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 1.9
+      },
+      "label": "めぞん's compilation, the TSD at 0:01.90",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "----c-----",
+        "c---c---cc",
+        "CCCCCCUUUC",
+        "CCCCCCCUCC",
+        "cc--c-c-cc",
+        "ccccccc-cc",
+        "ccccccc-cc",
+        "cccccc-ccc",
+        "ccccc-cccc"
+      ]
+    },
+    {
+      "id": "mezon.004_57",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 4.57
+      },
+      "label": "めぞん's compilation, the TSD at 0:04.57",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "--------cc",
+        "-------ccc",
+        "c-cc--cccc",
+        "CCCUUUCCCC",
+        "CCCCUCCCCC",
+        "c-cc-ccccc",
+        "cccc-ccccc",
+        "cccccc-ccc",
+        "cccccc-ccc"
+      ]
+    },
+    {
+      "id": "mezon.009_00",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 9.0
+      },
+      "label": "めぞん's compilation, the TSD at 0:09.00",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "-------ccc",
+        "---c---ccc",
+        "--cc---ccc",
+        "--cc--cccc",
+        "UUUCCCCCCC",
+        "CUCCCCCCCC",
+        "c-cc-ccccc",
+        "cccc-ccccc",
+        "cccccc-ccc"
+      ]
+    },
+    {
+      "id": "mezon.012_27",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSS",
+      "lines": 1,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 12.27
+      },
+      "label": "めぞん's compilation, the TSS at 0:12.27",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "---------c",
+        "---------c",
+        "-------ccc",
+        "c------ccc",
+        "c------ccc",
+        "cc-----ccc",
+        "cUUU-ccccc",
+        "CCUCCCCCCC",
+        "cccc-ccccc"
+      ]
+    },
+    {
+      "id": "mezon.015_10",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 15.1
+      },
+      "label": "めぞん's compilation, the TSD at 0:15.10",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "c---------",
+        "c-------c-",
+        "cc-----cc-",
+        "cc-----ccc",
+        "CCCCCUUUCC",
+        "CCCCCCUCCC",
+        "ccc-cccccc",
+        "cc-ccccccc",
+        "cc-ccccccc"
+      ]
+    },
+    {
+      "id": "mezon.017_30",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSS",
+      "lines": 1,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 17.3
+      },
+      "label": "めぞん's compilation, the TSS at 0:17.30",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "c---------",
+        "c---ccc-c-",
+        "cc-Uccccc-",
+        "cc-UUccccc",
+        "CCCUCCCCCC",
+        "cc-ccccccc",
+        "cc-ccccccc",
+        "c-cccccccc",
+        "c-cccccccc"
+      ]
+    },
+    {
+      "id": "mezon.020_33",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 20.33
+      },
+      "label": "めぞん's compilation, the TSD at 0:20.33",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "--c-------",
+        "ccc--c--cc",
+        "CCUUUCCCCC",
+        "CCCUCCCCCC",
+        "ccc-cc---c",
+        "ccc-ccc-cc",
+        "ccccccc-cc",
+        "ccccccc-cc",
+        "ccccccc-cc"
+      ]
+    },
+    {
+      "id": "mezon.027_07",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TST",
+      "lines": 3,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 27.07
+      },
+      "label": "めぞん's compilation, the TST at 0:27.07",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "ccc---c---",
+        "ccc--ccccc",
+        "ccc--ccccc",
+        "ccc--ccccc",
+        "CCCCCUCCCC",
+        "CCCCUUCCCC",
+        "CCCCCUCCCC",
+        "ccc-cccccc",
+        "ccc-cccccc"
+      ]
+    },
+    {
+      "id": "mezon.030_50",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 30.5
+      },
+      "label": "めぞん's compilation, the TSD at 0:30.50",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "---------c",
+        "---------c",
+        "---------c",
+        "--------cc",
+        "--------cc",
+        "--cc-c-ccc",
+        "UUUCCCCCCC",
+        "CUCCCCCCCC",
+        "cccc-ccccc"
+      ]
+    },
+    {
+      "id": "mezon.031_53",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 31.53
+      },
+      "label": "めぞん's compilation, the TSD at 0:31.53",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "--------cc",
+        "--------cc",
+        "-c-cc--ccc",
+        "ccccc--ccc",
+        "CCCCCUUUCC",
+        "CCCCCCUCCC",
+        "ccccc--ccc",
+        "cccccc-ccc",
+        "cccccc-ccc"
+      ]
+    },
+    {
+      "id": "mezon.034_17",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 34.17
+      },
+      "label": "めぞん's compilation, the TSD at 0:34.17",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "--------cc",
+        "--------cc",
+        "cc--c--ccc",
+        "CUUUCCCCCC",
+        "CCUCCCCCCC",
+        "ccccc--ccc",
+        "ccccc--ccc",
+        "cccccc-ccc",
+        "cccccc-ccc"
+      ]
+    },
+    {
+      "id": "mezon.041_03",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 41.03
+      },
+      "label": "めぞん's compilation, the TSD at 0:41.03",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "----------",
+        "----------",
+        "----------",
+        "----------",
+        "ccccc-----",
+        "ccccc----c",
+        "CCCCUUUCCC",
+        "CCCCCUCCCC",
+        "ccccccc-cc"
+      ]
+    },
+    {
+      "id": "mezon.044_80",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 44.8
+      },
+      "label": "めぞん's compilation, the TSD at 0:44.80",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "--------cc",
+        "--------cc",
+        "-cc-----cc",
+        "CCCCCCUUUC",
+        "CCCCCCCUCC",
+        "ccc-c-cccc",
+        "ccc-c-cccc",
+        "ccc-cccccc",
+        "ccc-cccccc"
+      ]
+    },
+    {
+      "id": "mezon.048_23",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 48.23
+      },
+      "label": "めぞん's compilation, the TSD at 0:48.23",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "cc--------",
+        "cc---cc---",
+        "CCCUUUCCCC",
+        "CCCCUCCCCC",
+        "cccccc---c",
+        "ccccccc-cc",
+        "ccccccc-cc",
+        "ccc-cccccc",
+        "ccccccccc-"
+      ]
+    },
+    {
+      "id": "mezon.050_93",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 50.93
+      },
+      "label": "めぞん's compilation, the TSD at 0:50.93",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "c---------",
+        "c---------",
+        "c-----c---",
+        "c--cccc--c",
+        "CCCCCCUUUC",
+        "CCCCCCCUCC",
+        "cccccc---c",
+        "ccccccc-cc",
+        "ccccccc-cc"
+      ]
+    },
+    {
+      "id": "mezon.062_87",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 62.87
+      },
+      "label": "めぞん's compilation, the TSD at 1:02.87",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "ccc-------",
+        "ccc----cc-",
+        "CCCCCUUUCC",
+        "CCCCCCUCCC",
+        "ccc--ccccc",
+        "ccccc-cccc",
+        "ccccc-cccc",
+        "cccccc-ccc",
+        "ccccccccc-"
+      ]
+    },
+    {
+      "id": "mezon.066_87",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 66.87
+      },
+      "label": "めぞん's compilation, the TSD at 1:06.87",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "c---------",
+        "c------c--",
+        "cc-----c--",
+        "CUUUCCCCCC",
+        "CCUCCCCCCC",
+        "ccccc--ccc",
+        "ccccc--ccc",
+        "c-cccccccc",
+        "cc-ccccccc"
+      ]
+    },
+    {
+      "id": "mezon.068_97",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 68.97
+      },
+      "label": "めぞん's compilation, the TSD at 1:08.97",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "cc--c----c",
+        "CUUUCCCCCC",
+        "CCUCCCCCCC",
+        "cccccc-ccc",
+        "cccccc-ccc",
+        "cc-ccccccc",
+        "-ccccccccc",
+        "-ccccccccc",
+        "ccccccccc-"
+      ]
+    },
+    {
+      "id": "mezon.074_43",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 74.43
+      },
+      "label": "めぞん's compilation, the TSD at 1:14.43",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "c---------",
+        "c----c----",
+        "c----ccc-c",
+        "CCCUUUCCCC",
+        "CCCCUCCCCC",
+        "c--ccccccc",
+        "cc-ccccccc",
+        "ccccc-cccc",
+        "ccccc-cccc"
+      ]
+    },
+    {
+      "id": "mezon.077_20",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 77.2
+      },
+      "label": "めぞん's compilation, the TSD at 1:17.20",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "-------c--",
+        "cc--cccc--",
+        "CCCCCCCUUU",
+        "CCCCCCCCUC",
+        "cc-ccccccc",
+        "cc-ccccccc",
+        "ccccc-cccc",
+        "ccccc-cccc",
+        "ccccc-cccc"
+      ]
+    },
+    {
+      "id": "mezon.085_23",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 85.23
+      },
+      "label": "めぞん's compilation, the TSD at 1:25.23",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "---------c",
+        "---------c",
+        "c--------c",
+        "cc----c--c",
+        "cc----c-cc",
+        "CUUUCCCCCC",
+        "CCUCCCCCCC",
+        "ccc--ccccc",
+        "ccc--ccccc"
+      ]
+    },
+    {
+      "id": "mezon.087_57",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 87.57
+      },
+      "label": "めぞん's compilation, the TSD at 1:27.57",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "c---c----c",
+        "c--cc--ccc",
+        "CCCCUUUCCC",
+        "CCCCCUCCCC",
+        "cc-ccc-ccc",
+        "cccccc-ccc",
+        "cccccc-ccc",
+        "cccccc-ccc",
+        "cccccc-ccc"
+      ]
+    },
+    {
+      "id": "mezon.092_07",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 92.07
+      },
+      "label": "めぞん's compilation, the TSD at 1:32.07",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "c---------",
+        "ccc-------",
+        "CCUUUCCCCC",
+        "CCCUCCCCCC",
+        "ccccccc--c",
+        "c-cccccccc",
+        "c-cccccccc",
+        "c-cccccccc",
+        "ccc-cccccc"
+      ]
+    },
+    {
+      "id": "mezon.097_93",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 97.93
+      },
+      "label": "めぞん's compilation, the TSD at 1:37.93",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "--------c-",
+        "--------c-",
+        "--------c-",
+        "-----c--cc",
+        "-----ccccc",
+        "CCCUUUCCCC",
+        "CCCCUCCCCC",
+        "-c---ccccc",
+        "ccccccccc-"
+      ]
+    },
+    {
+      "id": "mezon.102_20",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 102.2
+      },
+      "label": "めぞん's compilation, the TSD at 1:42.20",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "----------",
+        "----------",
+        "---------c",
+        "-c-------c",
+        "cc---c---c",
+        "CUUUCCCCCC",
+        "CCUCCCCCCC",
+        "cccccc-ccc",
+        "ccc-cccccc"
+      ]
+    },
+    {
+      "id": "mezon.105_23",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 105.23
+      },
+      "label": "めぞん's compilation, the TSD at 1:45.23",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "c---------",
+        "c----c----",
+        "c----ccccc",
+        "CCCUUUCCCC",
+        "CCCCUCCCCC",
+        "---ccccccc",
+        "--cccccccc",
+        "--cccccccc",
+        "--cccccccc"
+      ]
+    },
+    {
+      "id": "mezon.112_70",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 112.7
+      },
+      "label": "めぞん's compilation, the TSD at 1:52.70",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "c---------",
+        "c-------cc",
+        "c-c----ccc",
+        "ccc----ccc",
+        "CCCCCUUUCC",
+        "CCCCCCUCCC",
+        "ccc-cc-ccc",
+        "ccc-cccccc",
+        "ccc-cccccc"
+      ]
+    },
+    {
+      "id": "mezon.115_87",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 115.87
+      },
+      "label": "めぞん's compilation, the TSD at 1:55.87",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "-----c----",
+        "cc---cc---",
+        "cc--ccc--c",
+        "CCUUUCCCCC",
+        "CCCUCCCCCC",
+        "ccccccc-cc",
+        "ccccc-cccc",
+        "ccccc-cccc",
+        "ccccc-cccc"
+      ]
+    },
+    {
+      "id": "mezon.122_00",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 122.0
+      },
+      "label": "めぞん's compilation, the TSD at 2:02.00",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "-c-------c",
+        "cc-------c",
+        "cc------cc",
+        "CUUUCCCCCC",
+        "CCUCCCCCCC",
+        "cccc---ccc",
+        "cccccc-ccc",
+        "cccccc-ccc",
+        "cccccc-ccc"
+      ]
+    },
+    {
+      "id": "mezon.127_43",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 127.43
+      },
+      "label": "めぞん's compilation, the TSD at 2:07.43",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "-------c--",
+        "--c----ccc",
+        "--cc---ccc",
+        "-ccc---ccc",
+        "CCCUUUCCCC",
+        "CCCCUCCCCC",
+        "ccccc--ccc",
+        "ccccc---cc",
+        "cccccc-ccc"
+      ]
+    },
+    {
+      "id": "mezon.134_27",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 134.27
+      },
+      "label": "めぞん's compilation, the TSD at 2:14.27",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "-----cc---",
+        "cc--cccc--",
+        "CCUUUCCCCC",
+        "CCCUCCCCCC",
+        "cccccccc--",
+        "ccccccccc-",
+        "ccccccccc-",
+        "ccccccccc-",
+        "ccccccccc-"
+      ]
+    },
+    {
+      "id": "mezon.137_33",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 137.33
+      },
+      "label": "めぞん's compilation, the TSD at 2:17.33",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "c---------",
+        "cc-----cc-",
+        "cc-----ccc",
+        "c------ccc",
+        "cc-----ccc",
+        "cc----cccc",
+        "CUUUCCCCCC",
+        "CCUCCCCCCC",
+        "cc-cc-cccc"
+      ]
+    },
+    {
+      "id": "mezon.139_10",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 139.1
+      },
+      "label": "めぞん's compilation, the TSD at 2:19.10",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "c---------",
+        "cc-----cc-",
+        "cc-----ccc",
+        "CUUUCCCCCC",
+        "CCUCCCCCCC",
+        "cc-c--cccc",
+        "cc-cc-cccc",
+        "cc-cc-cccc",
+        "cc-ccccccc"
+      ]
+    },
+    {
+      "id": "mezon.145_00",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 145.0
+      },
+      "label": "めぞん's compilation, the TSD at 2:25.00",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "---------c",
+        "---------c",
+        "---------c",
+        "----c----c",
+        "---cc---cc",
+        "CCCCUUUCCC",
+        "CCCCCUCCCC",
+        "-c-ccccccc",
+        "cc-ccccccc"
+      ]
+    },
+    {
+      "id": "mezon.150_03",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 150.03
+      },
+      "label": "めぞん's compilation, the TSD at 2:30.03",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "c---------",
+        "c-c-------",
+        "cccccc---c",
+        "cccccc---c",
+        "CCCCCUUUCC",
+        "CCCCCCUCCC",
+        "cccccc---c",
+        "cccccccc-c",
+        "cccccccc-c"
+      ]
+    },
+    {
+      "id": "mezon.153_77",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 153.77
+      },
+      "label": "めぞん's compilation, the TSD at 2:33.77",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "c---c-----",
+        "c---cc-c-c",
+        "CCUUUCCCCC",
+        "CCCUCCCCCC",
+        "ccc-cc-ccc",
+        "ccc-cccccc",
+        "ccc-cccccc",
+        "ccc-cccccc",
+        "ccccc-cccc"
+      ]
+    },
+    {
+      "id": "mezon.156_57",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 156.57
+      },
+      "label": "めぞん's compilation, the TSD at 2:36.57",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "-------cc-",
+        "-cc----ccc",
+        "CCCCCUUUCC",
+        "CCCCCCUCCC",
+        "ccc-cc-ccc",
+        "ccc-cccccc",
+        "ccc-cccccc",
+        "ccc-cccccc",
+        "ccccc-cccc"
+      ]
+    },
+    {
+      "id": "mezon.160_00",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 160.0
+      },
+      "label": "めぞん's compilation, the TSD at 2:40.00",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "--c-------",
+        "--cc------",
+        "UUUCCCCCCC",
+        "CUCCCCCCCC",
+        "ccccc-c-cc",
+        "ccccc-c-cc",
+        "ccccc-cccc",
+        "ccccc-cccc",
+        "ccccc-cccc"
+      ]
+    },
+    {
+      "id": "mezon.163_90",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 163.9
+      },
+      "label": "めぞん's compilation, the TSD at 2:43.90",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "--------c-",
+        "-------cc-",
+        "-------cc-",
+        "---cc---cc",
+        "---ccc-ccc",
+        "CUUUCCCCCC",
+        "CCUCCCCCCC",
+        "cc-ccc-ccc",
+        "cc-ccccccc"
+      ]
+    },
+    {
+      "id": "mezon.167_80",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 167.8
+      },
+      "label": "めぞん's compilation, the TSD at 2:47.80",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "---c----cc",
+        "---c---ccc",
+        "---cc---cc",
+        "---cc--ccc",
+        "cc-cc--ccc",
+        "CCCCCUUUCC",
+        "CCCCCCUCCC",
+        "cc-ccc-ccc",
+        "cc-ccccccc"
+      ]
+    },
+    {
+      "id": "mezon.170_80",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 170.8
+      },
+      "label": "めぞん's compilation, the TSD at 2:50.80",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "c-------cc",
+        "c-------cc",
+        "cc-c----cc",
+        "cc-c---ccc",
+        "CCCCCUUUCC",
+        "CCCCCCUCCC",
+        "cc-ccccccc",
+        "cc-ccccccc",
+        "cc-ccccccc"
+      ]
+    },
+    {
+      "id": "mezon.175_80",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TST",
+      "lines": 3,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 175.8
+      },
+      "label": "めぞん's compilation, the TST at 2:55.80",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "-c-----c--",
+        "cc--cccc--",
+        "cc--ccc--c",
+        "CCCCUCCCCC",
+        "CCCUUCCCCC",
+        "CCCCUCCCCC",
+        "cc-ccccccc",
+        "cc-ccccccc",
+        "ccccccccc-"
+      ]
+    },
+    {
+      "id": "mezon.180_60",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TST",
+      "lines": 3,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 180.6
+      },
+      "label": "めぞん's compilation, the TST at 3:00.60",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "--cc------",
+        "--cc--c---",
+        "CCUCCCCCCC",
+        "CUUCCCCCCC",
+        "CCUCCCCCCC",
+        "ccccc-cccc",
+        "ccccc-cccc",
+        "ccccc-cccc",
+        "ccccc-cccc"
+      ]
+    },
+    {
+      "id": "mezon.185_03",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 185.03
+      },
+      "label": "めぞん's compilation, the TSD at 3:05.03",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "-----ccc--",
+        "-----cccc-",
+        "CCCUUUCCCC",
+        "CCCCUCCCCC",
+        "c-ccccccc-",
+        "ccccccccc-",
+        "ccccccccc-",
+        "ccccccccc-",
+        "ccccccccc-"
+      ]
+    },
+    {
+      "id": "mezon.190_80",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 190.8
+      },
+      "label": "めぞん's compilation, the TSD at 3:10.80",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "---------c",
+        "---------c",
+        "c-c-cc--cc",
+        "CCCCCUUUCC",
+        "CCCCCCUCCC",
+        "ccc-cccccc",
+        "ccc-cccccc",
+        "ccc-cccccc",
+        "ccccc-cccc"
+      ]
+    },
+    {
+      "id": "mezon.194_60",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 194.6
+      },
+      "label": "めぞん's compilation, the TSD at 3:14.60",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "----------",
+        "----------",
+        "----------",
+        "c-cc------",
+        "c-cc------",
+        "CCCUUUCCCC",
+        "CCCCUCCCCC",
+        "cccccc---c",
+        "ccccccc-cc"
+      ]
+    },
+    {
+      "id": "mezon.201_70",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 201.7
+      },
+      "label": "めぞん's compilation, the TSD at 3:21.70",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "c---------",
+        "c---------",
+        "cc--------",
+        "cccccc----",
+        "CCCCCUUUCC",
+        "CCCCCCUCCC",
+        "cccccccc-c",
+        "ccc-cccccc",
+        "ccc-cccccc"
+      ]
+    },
+    {
+      "id": "mezon.203_93",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 203.93
+      },
+      "label": "めぞん's compilation, the TSD at 3:23.93",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "c---------",
+        "c---------",
+        "c------c--",
+        "cc----cc--",
+        "CCCCCCCUUU",
+        "CCCCCCCCUC",
+        "ccc-cccccc",
+        "ccc-cccccc",
+        "ccc-cccccc"
+      ]
+    },
+    {
+      "id": "mezon.209_33",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 209.33
+      },
+      "label": "めぞん's compilation, the TSD at 3:29.33",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "---------c",
+        "---------c",
+        "c--------c",
+        "c--------c",
+        "c------ccc",
+        "ccc----ccc",
+        "CCCCCUUUCC",
+        "CCCCCCUCCC",
+        "cc---ccccc"
+      ]
+    },
+    {
+      "id": "mezon.218_07",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 218.07
+      },
+      "label": "めぞん's compilation, the TSD at 3:38.07",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "cc--------",
+        "cc--------",
+        "cc--------",
+        "cc-------c",
+        "c------c-c",
+        "cc-----ccc",
+        "CUUUCCCCCC",
+        "CCUCCCCCCC",
+        "cc-cc-cccc"
+      ]
+    },
+    {
+      "id": "mezon.227_47",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 227.47
+      },
+      "label": "めぞん's compilation, the TSD at 3:47.47",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "-cc-------",
+        "CCUUUCCCCC",
+        "CCCUCCCCCC",
+        "ccccc-cccc",
+        "ccccc-cccc",
+        "ccccc-cccc",
+        "cccccc-ccc",
+        "cccccc-ccc",
+        "ccc-cccccc"
+      ]
+    },
+    {
+      "id": "mezon.233_50",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TST",
+      "lines": 3,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 233.5
+      },
+      "label": "めぞん's compilation, the TST at 3:53.50",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "------c---",
+        "------cccc",
+        "------cccc",
+        "c-ccc-cccc",
+        "ccccc-cccc",
+        "CCCUCCCCCC",
+        "CCCUUCCCCC",
+        "CCCUCCCCCC",
+        "ccccc-cccc"
+      ]
+    },
+    {
+      "id": "mezon.237_87",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 237.87
+      },
+      "label": "めぞん's compilation, the TSD at 3:57.87",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "--------c-",
+        "--cc--ccc-",
+        "UUUCCCCCCC",
+        "CUCCCCCCCC",
+        "ccccc-cccc",
+        "ccccc-cccc",
+        "ccccc-cccc",
+        "ccccc-cccc",
+        "ccccc-cccc"
+      ]
+    },
+    {
+      "id": "mezon.249_33",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 249.33
+      },
+      "label": "めぞん's compilation, the TSD at 4:09.33",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "---------c",
+        "-cc----c-c",
+        "ccc----ccc",
+        "CCCCCUUUCC",
+        "CCCCCCUCCC",
+        "ccc-cc-ccc",
+        "ccc-cc-ccc",
+        "ccc-cccccc",
+        "ccc-cccccc"
+      ]
+    },
+    {
+      "id": "mezon.255_30",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 255.3
+      },
+      "label": "めぞん's compilation, the TSD at 4:15.30",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "cc--------",
+        "ccccc-----",
+        "CCCCUUUCCC",
+        "CCCCCUCCCC",
+        "cccccccc--",
+        "cccccccc-c",
+        "cccc-ccccc",
+        "ccccc-cccc",
+        "c-cccccccc"
+      ]
+    },
+    {
+      "id": "mezon.256_57",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 256.57
+      },
+      "label": "めぞん's compilation, the TSD at 4:16.57",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "----cccc--",
+        "---ccccccc",
+        "---ccccccc",
+        "---ccccccc",
+        "CUUUCCCCCC",
+        "CCUCCCCCCC",
+        "-ccccccccc",
+        "-ccccccccc",
+        "-ccccccccc"
+      ]
+    },
+    {
+      "id": "mezon.264_17",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 264.17
+      },
+      "label": "めぞん's compilation, the TSD at 4:24.17",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "----------",
+        "----cc----",
+        "----ccc-cc",
+        "CCCCUCCCCC",
+        "CCCUUCCCCC",
+        "c-ccUccccc",
+        "c--ccccccc",
+        "c-cccccccc",
+        "c-cccccccc"
+      ]
+    },
+    {
+      "id": "mezon.276_93",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TST",
+      "lines": 3,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 276.93
+      },
+      "label": "めぞん's compilation, the TST at 4:36.93",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "--c-------",
+        "--cc-ccccc",
+        "--cc-ccccc",
+        "CCUCCCCCCC",
+        "CUUCCCCCCC",
+        "CCUCCCCCCC",
+        "cccc-ccccc",
+        "cccc-ccccc",
+        "ccccccccc-"
+      ]
+    },
+    {
+      "id": "mezon.279_53",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TSD",
+      "lines": 2,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 279.53
+      },
+      "label": "めぞん's compilation, the TSD at 4:39.53",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "c---------",
+        "c--------c",
+        "c----cc--c",
+        "CCCUUUCCCC",
+        "CCCCUCCCCC",
+        "c--c-ccccc",
+        "cccc-ccccc",
+        "cccc-ccccc",
+        "ccccccccc-"
+      ]
     }
   ],
   "page_order": [
@@ -3333,6 +4808,1526 @@
               0
             ]
           ]
+        },
+        {
+          "board": "mezon.001_90",
+          "t_cells": [
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ],
+            [
+              3,
+              7
+            ]
+          ],
+          "holes": [
+            [
+              4,
+              2
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              4,
+              5
+            ]
+          ]
+        },
+        {
+          "board": "mezon.004_57",
+          "t_cells": [
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              4
+            ]
+          ],
+          "holes": [
+            [
+              5,
+              1
+            ]
+          ]
+        },
+        {
+          "board": "mezon.009_00",
+          "t_cells": [
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              5,
+              1
+            ]
+          ],
+          "holes": [
+            [
+              6,
+              4
+            ]
+          ]
+        },
+        {
+          "board": "mezon.015_10",
+          "t_cells": [
+            [
+              4,
+              5
+            ],
+            [
+              4,
+              6
+            ],
+            [
+              4,
+              7
+            ],
+            [
+              5,
+              6
+            ]
+          ],
+          "holes": [
+            [
+              6,
+              3
+            ]
+          ]
+        },
+        {
+          "board": "mezon.020_33",
+          "t_cells": [
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              3
+            ]
+          ],
+          "holes": [
+            [
+              4,
+              6
+            ],
+            [
+              4,
+              7
+            ]
+          ]
+        },
+        {
+          "board": "mezon.030_50",
+          "t_cells": [
+            [
+              6,
+              0
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              7,
+              1
+            ]
+          ],
+          "holes": [
+            [
+              8,
+              4
+            ]
+          ]
+        },
+        {
+          "board": "mezon.031_53",
+          "t_cells": [
+            [
+              4,
+              5
+            ],
+            [
+              4,
+              6
+            ],
+            [
+              4,
+              7
+            ],
+            [
+              5,
+              6
+            ]
+          ],
+          "holes": [
+            [
+              6,
+              5
+            ]
+          ]
+        },
+        {
+          "board": "mezon.034_17",
+          "t_cells": [
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              4,
+              2
+            ]
+          ],
+          "holes": [
+            [
+              5,
+              5
+            ],
+            [
+              5,
+              6
+            ]
+          ]
+        },
+        {
+          "board": "mezon.041_03",
+          "t_cells": [
+            [
+              6,
+              4
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              5
+            ]
+          ],
+          "holes": [
+            [
+              8,
+              7
+            ]
+          ]
+        },
+        {
+          "board": "mezon.044_80",
+          "t_cells": [
+            [
+              3,
+              6
+            ],
+            [
+              3,
+              7
+            ],
+            [
+              3,
+              8
+            ],
+            [
+              4,
+              7
+            ]
+          ],
+          "holes": [
+            [
+              5,
+              3
+            ],
+            [
+              5,
+              5
+            ]
+          ]
+        },
+        {
+          "board": "mezon.048_23",
+          "t_cells": [
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          "holes": [
+            [
+              4,
+              7
+            ],
+            [
+              4,
+              8
+            ]
+          ]
+        },
+        {
+          "board": "mezon.050_93",
+          "t_cells": [
+            [
+              4,
+              6
+            ],
+            [
+              4,
+              7
+            ],
+            [
+              4,
+              8
+            ],
+            [
+              5,
+              7
+            ]
+          ],
+          "holes": [
+            [
+              6,
+              8
+            ]
+          ]
+        },
+        {
+          "board": "mezon.062_87",
+          "t_cells": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              3,
+              6
+            ]
+          ],
+          "holes": [
+            [
+              4,
+              3
+            ],
+            [
+              4,
+              4
+            ]
+          ]
+        },
+        {
+          "board": "mezon.066_87",
+          "t_cells": [
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              4,
+              2
+            ]
+          ],
+          "holes": [
+            [
+              5,
+              5
+            ],
+            [
+              5,
+              6
+            ]
+          ]
+        },
+        {
+          "board": "mezon.068_97",
+          "t_cells": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              2
+            ]
+          ],
+          "holes": [
+            [
+              3,
+              6
+            ]
+          ]
+        },
+        {
+          "board": "mezon.074_43",
+          "t_cells": [
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              4
+            ]
+          ],
+          "holes": [
+            [
+              5,
+              1
+            ],
+            [
+              5,
+              2
+            ]
+          ]
+        },
+        {
+          "board": "mezon.077_20",
+          "t_cells": [
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ],
+            [
+              2,
+              9
+            ],
+            [
+              3,
+              8
+            ]
+          ],
+          "holes": [
+            [
+              4,
+              2
+            ]
+          ]
+        },
+        {
+          "board": "mezon.085_23",
+          "t_cells": [
+            [
+              5,
+              1
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              5,
+              3
+            ],
+            [
+              6,
+              2
+            ]
+          ],
+          "holes": [
+            [
+              7,
+              3
+            ],
+            [
+              7,
+              4
+            ]
+          ]
+        },
+        {
+          "board": "mezon.087_57",
+          "t_cells": [
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              3,
+              5
+            ]
+          ],
+          "holes": [
+            [
+              4,
+              2
+            ],
+            [
+              4,
+              6
+            ]
+          ]
+        },
+        {
+          "board": "mezon.092_07",
+          "t_cells": [
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              3
+            ]
+          ],
+          "holes": [
+            [
+              4,
+              7
+            ],
+            [
+              4,
+              8
+            ]
+          ]
+        },
+        {
+          "board": "mezon.097_93",
+          "t_cells": [
+            [
+              5,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              4
+            ]
+          ],
+          "holes": [
+            [
+              7,
+              0
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              7,
+              3
+            ]
+          ]
+        },
+        {
+          "board": "mezon.102_20",
+          "t_cells": [
+            [
+              5,
+              1
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              5,
+              3
+            ],
+            [
+              6,
+              2
+            ]
+          ],
+          "holes": [
+            [
+              7,
+              6
+            ]
+          ]
+        },
+        {
+          "board": "mezon.105_23",
+          "t_cells": [
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              4
+            ]
+          ],
+          "holes": [
+            [
+              5,
+              1
+            ],
+            [
+              5,
+              2
+            ]
+          ]
+        },
+        {
+          "board": "mezon.112_70",
+          "t_cells": [
+            [
+              4,
+              5
+            ],
+            [
+              4,
+              6
+            ],
+            [
+              4,
+              7
+            ],
+            [
+              5,
+              6
+            ]
+          ],
+          "holes": [
+            [
+              6,
+              3
+            ]
+          ]
+        },
+        {
+          "board": "mezon.115_87",
+          "t_cells": [
+            [
+              3,
+              2
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              3
+            ]
+          ],
+          "holes": [
+            [
+              5,
+              7
+            ]
+          ]
+        },
+        {
+          "board": "mezon.122_00",
+          "t_cells": [
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              4,
+              2
+            ]
+          ],
+          "holes": [
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              5,
+              6
+            ]
+          ]
+        },
+        {
+          "board": "mezon.127_43",
+          "t_cells": [
+            [
+              4,
+              3
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              5,
+              4
+            ]
+          ],
+          "holes": [
+            [
+              6,
+              5
+            ],
+            [
+              6,
+              6
+            ]
+          ]
+        },
+        {
+          "board": "mezon.134_27",
+          "t_cells": [
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              3
+            ]
+          ],
+          "holes": [
+            [
+              4,
+              8
+            ],
+            [
+              4,
+              9
+            ]
+          ]
+        },
+        {
+          "board": "mezon.137_33",
+          "t_cells": [
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              6,
+              3
+            ],
+            [
+              7,
+              2
+            ]
+          ],
+          "holes": [
+            [
+              8,
+              5
+            ]
+          ]
+        },
+        {
+          "board": "mezon.139_10",
+          "t_cells": [
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              4,
+              2
+            ]
+          ],
+          "holes": [
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ]
+          ]
+        },
+        {
+          "board": "mezon.145_00",
+          "t_cells": [
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              5
+            ]
+          ],
+          "holes": [
+            [
+              7,
+              0
+            ],
+            [
+              7,
+              2
+            ]
+          ]
+        },
+        {
+          "board": "mezon.150_03",
+          "t_cells": [
+            [
+              4,
+              5
+            ],
+            [
+              4,
+              6
+            ],
+            [
+              4,
+              7
+            ],
+            [
+              5,
+              6
+            ]
+          ],
+          "holes": [
+            [
+              6,
+              7
+            ],
+            [
+              6,
+              8
+            ]
+          ]
+        },
+        {
+          "board": "mezon.153_77",
+          "t_cells": [
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              3
+            ]
+          ],
+          "holes": [
+            [
+              4,
+              6
+            ]
+          ]
+        },
+        {
+          "board": "mezon.156_57",
+          "t_cells": [
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              3,
+              6
+            ]
+          ],
+          "holes": [
+            [
+              4,
+              3
+            ]
+          ]
+        },
+        {
+          "board": "mezon.160_00",
+          "t_cells": [
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "holes": [
+            [
+              4,
+              5
+            ],
+            [
+              4,
+              7
+            ]
+          ]
+        },
+        {
+          "board": "mezon.163_90",
+          "t_cells": [
+            [
+              5,
+              1
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              5,
+              3
+            ],
+            [
+              6,
+              2
+            ]
+          ],
+          "holes": [
+            [
+              7,
+              6
+            ]
+          ]
+        },
+        {
+          "board": "mezon.167_80",
+          "t_cells": [
+            [
+              5,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              5,
+              7
+            ],
+            [
+              6,
+              6
+            ]
+          ],
+          "holes": [
+            [
+              7,
+              2
+            ]
+          ]
+        },
+        {
+          "board": "mezon.170_80",
+          "t_cells": [
+            [
+              4,
+              5
+            ],
+            [
+              4,
+              6
+            ],
+            [
+              4,
+              7
+            ],
+            [
+              5,
+              6
+            ]
+          ],
+          "holes": [
+            [
+              6,
+              2
+            ]
+          ]
+        },
+        {
+          "board": "mezon.185_03",
+          "t_cells": [
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          "holes": [
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              9
+            ]
+          ]
+        },
+        {
+          "board": "mezon.190_80",
+          "t_cells": [
+            [
+              3,
+              5
+            ],
+            [
+              3,
+              6
+            ],
+            [
+              3,
+              7
+            ],
+            [
+              4,
+              6
+            ]
+          ],
+          "holes": [
+            [
+              5,
+              3
+            ]
+          ]
+        },
+        {
+          "board": "mezon.194_60",
+          "t_cells": [
+            [
+              5,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              4
+            ]
+          ],
+          "holes": [
+            [
+              7,
+              6
+            ],
+            [
+              7,
+              7
+            ],
+            [
+              7,
+              8
+            ]
+          ]
+        },
+        {
+          "board": "mezon.201_70",
+          "t_cells": [
+            [
+              4,
+              5
+            ],
+            [
+              4,
+              6
+            ],
+            [
+              4,
+              7
+            ],
+            [
+              5,
+              6
+            ]
+          ],
+          "holes": [
+            [
+              6,
+              8
+            ]
+          ]
+        },
+        {
+          "board": "mezon.203_93",
+          "t_cells": [
+            [
+              4,
+              7
+            ],
+            [
+              4,
+              8
+            ],
+            [
+              4,
+              9
+            ],
+            [
+              5,
+              8
+            ]
+          ],
+          "holes": [
+            [
+              6,
+              3
+            ]
+          ]
+        },
+        {
+          "board": "mezon.209_33",
+          "t_cells": [
+            [
+              6,
+              5
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              7,
+              6
+            ]
+          ],
+          "holes": [
+            [
+              8,
+              3
+            ],
+            [
+              8,
+              4
+            ]
+          ]
+        },
+        {
+          "board": "mezon.218_07",
+          "t_cells": [
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              6,
+              3
+            ],
+            [
+              7,
+              2
+            ]
+          ],
+          "holes": [
+            [
+              8,
+              5
+            ]
+          ]
+        },
+        {
+          "board": "mezon.227_47",
+          "t_cells": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              3
+            ]
+          ],
+          "holes": [
+            [
+              3,
+              5
+            ]
+          ]
+        },
+        {
+          "board": "mezon.237_87",
+          "t_cells": [
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "holes": [
+            [
+              4,
+              5
+            ]
+          ]
+        },
+        {
+          "board": "mezon.249_33",
+          "t_cells": [
+            [
+              3,
+              5
+            ],
+            [
+              3,
+              6
+            ],
+            [
+              3,
+              7
+            ],
+            [
+              4,
+              6
+            ]
+          ],
+          "holes": [
+            [
+              5,
+              3
+            ]
+          ]
+        },
+        {
+          "board": "mezon.255_30",
+          "t_cells": [
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              3,
+              5
+            ]
+          ],
+          "holes": [
+            [
+              4,
+              8
+            ],
+            [
+              4,
+              9
+            ]
+          ]
+        },
+        {
+          "board": "mezon.256_57",
+          "t_cells": [
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              5,
+              2
+            ]
+          ],
+          "holes": [
+            [
+              6,
+              0
+            ]
+          ]
+        },
+        {
+          "board": "mezon.264_17",
+          "t_cells": [
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ]
+          ],
+          "holes": [
+            [
+              5,
+              1
+            ]
+          ]
+        },
+        {
+          "board": "mezon.279_53",
+          "t_cells": [
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              4
+            ]
+          ],
+          "holes": [
+            [
+              5,
+              1
+            ],
+            [
+              5,
+              2
+            ]
+          ]
         }
       ]
     },
@@ -3520,6 +6515,249 @@
             [
               4,
               9
+            ]
+          ]
+        },
+        {
+          "board": "mezon.012_27",
+          "t_cells": [
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              6,
+              3
+            ],
+            [
+              7,
+              2
+            ]
+          ],
+          "holes": [
+            [
+              8,
+              4
+            ]
+          ]
+        },
+        {
+          "board": "mezon.017_30",
+          "t_cells": [
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              3
+            ]
+          ],
+          "holes": [
+            [
+              5,
+              2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rule_tst",
+      "board": "mezon.180_60",
+      "spin": "TST",
+      "lines": 3,
+      "window_basis": "rule",
+      "window": {
+        "rows": [
+          2,
+          4
+        ],
+        "cols": [
+          1,
+          2
+        ]
+      },
+      "t_cells": [
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          2
+        ]
+      ],
+      "roof_cells": [],
+      "rule": "the rule variant `rule`'s rule at a T-spin Triple: the three rows the T makes full stand in for the two rows of a TSD",
+      "payoff": {
+        "kind": "well_quad",
+        "board": "mezon.180_60",
+        "piece": "I",
+        "lines": 4,
+        "well_cell_pre_clear": [
+          5,
+          5
+        ],
+        "well_cell_after": [
+          5,
+          5
+        ],
+        "note": "harddrop's, as for the TSD: the Tetris into the hole the clear re-opens. The well cell is the hit's own column's hole, under the cleared rows, so the clear does not move it"
+      },
+      "drawings": [
+        {
+          "board": "mezon.027_07",
+          "t_cells": [
+            [
+              4,
+              5
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              5
+            ]
+          ],
+          "holes": [
+            [
+              7,
+              3
+            ]
+          ]
+        },
+        {
+          "board": "mezon.175_80",
+          "t_cells": [
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ]
+          ],
+          "holes": [
+            [
+              6,
+              2
+            ]
+          ]
+        },
+        {
+          "board": "mezon.180_60",
+          "t_cells": [
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              4,
+              2
+            ]
+          ],
+          "holes": [
+            [
+              5,
+              5
+            ]
+          ]
+        },
+        {
+          "board": "mezon.233_50",
+          "t_cells": [
+            [
+              5,
+              3
+            ],
+            [
+              6,
+              3
+            ],
+            [
+              6,
+              4
+            ],
+            [
+              7,
+              3
+            ]
+          ],
+          "holes": [
+            [
+              8,
+              5
+            ]
+          ]
+        },
+        {
+          "board": "mezon.276_93",
+          "t_cells": [
+            [
+              3,
+              2
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              5,
+              2
+            ]
+          ],
+          "holes": [
+            [
+              6,
+              4
             ]
           ]
         }
@@ -3902,6 +7140,422 @@
           "mirrored": [
             true
           ]
+        },
+        {
+          "file": "doubledagger-technique.json",
+          "variant": "doubledagger",
+          "board": "mezon.050_93",
+          "cells": [
+            [
+              4,
+              6
+            ],
+            [
+              4,
+              7
+            ],
+            [
+              4,
+              8
+            ],
+            [
+              5,
+              7
+            ]
+          ],
+          "mirrored": [
+            false
+          ]
+        },
+        {
+          "file": "hamburger-technique.json",
+          "variant": "hamburger",
+          "board": "mezon.012_27",
+          "cells": [
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              6,
+              3
+            ],
+            [
+              7,
+              2
+            ]
+          ],
+          "mirrored": [
+            true
+          ]
+        },
+        {
+          "file": "kaidan-technique.json",
+          "variant": "kaidan",
+          "board": "mezon.044_80",
+          "cells": [
+            [
+              3,
+              6
+            ],
+            [
+              3,
+              7
+            ],
+            [
+              3,
+              8
+            ],
+            [
+              4,
+              7
+            ]
+          ],
+          "mirrored": [
+            true
+          ]
+        },
+        {
+          "file": "kaidan-technique.json",
+          "variant": "kaidan",
+          "board": "mezon.074_43",
+          "cells": [
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              4
+            ]
+          ],
+          "mirrored": [
+            true
+          ]
+        },
+        {
+          "file": "kaidan-technique.json",
+          "variant": "kaidan",
+          "board": "mezon.227_47",
+          "cells": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              3
+            ]
+          ],
+          "mirrored": [
+            false
+          ]
+        },
+        {
+          "file": "kaidan-technique.json",
+          "variant": "kaidan",
+          "board": "mezon.256_57",
+          "cells": [
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              5,
+              2
+            ]
+          ],
+          "mirrored": [
+            true
+          ]
+        },
+        {
+          "file": "parapet-technique.json",
+          "variant": "parapet",
+          "board": "mezon.017_30",
+          "cells": [
+            [
+              3,
+              2
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              3
+            ]
+          ],
+          "mirrored": [
+            false
+          ]
+        },
+        {
+          "file": "parapet-technique.json",
+          "variant": "parapet",
+          "board": "mezon.087_57",
+          "cells": [
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              3,
+              5
+            ]
+          ],
+          "mirrored": [
+            true
+          ]
+        },
+        {
+          "file": "parapet-technique.json",
+          "variant": "parapet_tss",
+          "board": "mezon.017_30",
+          "cells": [
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              3
+            ]
+          ],
+          "mirrored": [
+            false
+          ]
+        },
+        {
+          "file": "parapet-technique.json",
+          "variant": "parapet_tss",
+          "board": "mezon.087_57",
+          "cells": [
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              5
+            ]
+          ],
+          "mirrored": [
+            true
+          ]
+        },
+        {
+          "file": "shachikutrain-technique.json",
+          "variant": "shachikutrain",
+          "board": "mezon.041_03",
+          "cells": [
+            [
+              6,
+              4
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              5
+            ]
+          ],
+          "mirrored": [
+            false
+          ]
+        },
+        {
+          "file": "shachikutrain-technique.json",
+          "variant": "shachikutrain",
+          "board": "mezon.044_80",
+          "cells": [
+            [
+              3,
+              6
+            ],
+            [
+              3,
+              7
+            ],
+            [
+              3,
+              8
+            ],
+            [
+              4,
+              7
+            ]
+          ],
+          "mirrored": [
+            true
+          ]
+        },
+        {
+          "file": "shachikutrain-technique.json",
+          "variant": "shachikutrain",
+          "board": "mezon.201_70",
+          "cells": [
+            [
+              4,
+              5
+            ],
+            [
+              4,
+              6
+            ],
+            [
+              4,
+              7
+            ],
+            [
+              5,
+              6
+            ]
+          ],
+          "mirrored": [
+            false
+          ]
+        },
+        {
+          "file": "shachikutrain-technique.json",
+          "variant": "shachikutrain",
+          "board": "mezon.227_47",
+          "cells": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              3
+            ]
+          ],
+          "mirrored": [
+            false
+          ]
+        },
+        {
+          "file": "stmbcave-technique.json",
+          "variant": "stmbcave",
+          "board": "mezon.097_93",
+          "cells": [
+            [
+              5,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              4
+            ]
+          ],
+          "mirrored": [
+            true
+          ]
+        },
+        {
+          "file": "stmbcave-technique.json",
+          "variant": "stmbcave",
+          "board": "mezon.150_03",
+          "cells": [
+            [
+              4,
+              5
+            ],
+            [
+              4,
+              6
+            ],
+            [
+              4,
+              7
+            ],
+            [
+              5,
+              6
+            ]
+          ],
+          "mirrored": [
+            false
+          ]
         }
       ]
     },
@@ -3978,6 +7632,211 @@
         }
       ]
     },
+    "mezon": {
+      "video": "HkB5n5sg1jM",
+      "url": "https://youtu.be/HkB5n5sg1jM",
+      "title": "T-spinドネイト56連発【ぷよぷよテトリス2】",
+      "channel": "めぞん",
+      "duration_s": 284.53,
+      "fetched": "2026-12-16",
+      "via": "yt-dlp through a Tailscale exit node, 1080p mp4 (itag 299)",
+      "sha256": "8416d1558e9b2b70a7d3b13326b76b7ce79eb47bdf47b8cb926f044881fd424b",
+      "bytes": 81802489,
+      "boards": [
+        "mezon.001_90",
+        "mezon.004_57",
+        "mezon.009_00",
+        "mezon.012_27",
+        "mezon.015_10",
+        "mezon.017_30",
+        "mezon.020_33",
+        "mezon.027_07",
+        "mezon.030_50",
+        "mezon.031_53",
+        "mezon.034_17",
+        "mezon.041_03",
+        "mezon.044_80",
+        "mezon.048_23",
+        "mezon.050_93",
+        "mezon.062_87",
+        "mezon.066_87",
+        "mezon.068_97",
+        "mezon.074_43",
+        "mezon.077_20",
+        "mezon.085_23",
+        "mezon.087_57",
+        "mezon.092_07",
+        "mezon.097_93",
+        "mezon.102_20",
+        "mezon.105_23",
+        "mezon.112_70",
+        "mezon.115_87",
+        "mezon.122_00",
+        "mezon.127_43",
+        "mezon.134_27",
+        "mezon.137_33",
+        "mezon.139_10",
+        "mezon.145_00",
+        "mezon.150_03",
+        "mezon.153_77",
+        "mezon.156_57",
+        "mezon.160_00",
+        "mezon.163_90",
+        "mezon.167_80",
+        "mezon.170_80",
+        "mezon.175_80",
+        "mezon.180_60",
+        "mezon.185_03",
+        "mezon.190_80",
+        "mezon.194_60",
+        "mezon.201_70",
+        "mezon.203_93",
+        "mezon.209_33",
+        "mezon.218_07",
+        "mezon.227_47",
+        "mezon.233_50",
+        "mezon.237_87",
+        "mezon.249_33",
+        "mezon.255_30",
+        "mezon.256_57",
+        "mezon.264_17",
+        "mezon.276_93",
+        "mezon.279_53"
+      ],
+      "reading": "every frame at 30 fps, each cell palette-sampled at its centre (x0 778, 36 px wide, y0 148, 36.5 px tall, the same in every clip); each board is the frame before its clear flashes white, the T the four cells that frame adds to the board a few frames earlier, and each was checked by eye against its frame. The same reader gives the four boards video-examples.json already held, cell for cell. Nothing re-reads them, so the hash is ours alone (it equals the file video-examples.json records)",
+      "not_transcribed": [
+        {
+          "t": 22.67,
+          "what": "the TSD at 0:22.67",
+          "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
+        },
+        {
+          "t": 28.03,
+          "what": "the TSD at 0:28.03",
+          "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
+        },
+        {
+          "t": 38.07,
+          "what": "the T-spin at 0:38.07",
+          "why": "an effect drawn over the board (the TETRIS banner, a flash or the spinning frame) hides cells the rule reads"
+        },
+        {
+          "t": 52.9,
+          "what": "the TSD at 0:52.90",
+          "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
+        },
+        {
+          "t": 94.1,
+          "what": "the TSD at 1:34.10",
+          "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
+        },
+        {
+          "t": 108.97,
+          "what": "the T-spin at 1:48.97",
+          "why": "an effect drawn over the board (the TETRIS banner, a flash or the spinning frame) hides cells the rule reads"
+        },
+        {
+          "t": 119.1,
+          "what": "the TSD at 1:59.10",
+          "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
+        },
+        {
+          "t": 129.73,
+          "what": "the TSD at 2:09.73",
+          "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
+        },
+        {
+          "t": 132.07,
+          "what": "the T-spin at 2:12.07",
+          "why": "an effect drawn over the board (the TETRIS banner, a flash or the spinning frame) hides cells the rule reads"
+        },
+        {
+          "t": 141.9,
+          "what": "the TSD at 2:21.90",
+          "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
+        },
+        {
+          "t": 157.73,
+          "what": "the TSD at 2:37.73",
+          "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
+        },
+        {
+          "t": 171.8,
+          "what": "the TST at 2:51.80",
+          "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
+        },
+        {
+          "t": 187.3,
+          "what": "the TSD at 3:07.30",
+          "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
+        },
+        {
+          "t": 196.77,
+          "what": "the TSD at 3:16.77",
+          "why": "no hole under the rows the T-spin clears"
+        },
+        {
+          "t": 212.6,
+          "what": "the TSD at 3:32.60",
+          "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
+        },
+        {
+          "t": 220.87,
+          "what": "the TSD at 3:40.87",
+          "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
+        },
+        {
+          "t": 224.13,
+          "what": "the T-spin at 3:44.13",
+          "why": "an effect drawn over the board (the TETRIS banner, a flash or the spinning frame) hides cells the rule reads"
+        },
+        {
+          "t": 224.97,
+          "what": "the T-spin at 3:44.97",
+          "why": "an effect drawn over the board (the TETRIS banner, a flash or the spinning frame) hides cells the rule reads"
+        },
+        {
+          "t": 228.67,
+          "what": "the TSD at 3:48.67",
+          "why": "a filled cell of the hole's column lies above the rows the T-spin clears, so the hole stays covered"
+        },
+        {
+          "t": 235.03,
+          "what": "the TSD at 3:55.03",
+          "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
+        },
+        {
+          "t": 245.0,
+          "what": "the TSD at 4:05.00",
+          "why": "a filled cell of the hole's column lies above the rows the T-spin clears, so the hole stays covered"
+        },
+        {
+          "t": 251.5,
+          "what": "the T-spin at 4:11.50",
+          "why": "an effect drawn over the board (the TETRIS banner, a flash or the spinning frame) hides cells the rule reads"
+        },
+        {
+          "t": 260.63,
+          "what": "the TSD at 4:20.63",
+          "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
+        },
+        {
+          "t": 267.77,
+          "what": "the TST at 4:27.77",
+          "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
+        },
+        {
+          "t": 269.07,
+          "what": "the TST at 4:29.07",
+          "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
+        },
+        {
+          "t": 270.5,
+          "what": "the TSS at 4:30.50",
+          "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
+        }
+      ]
+    },
     "fires": [
       {
         "file": "sdpcspin-routes.json",
@@ -4042,6 +7901,94 @@
         "mirrored": false,
         "page": "https://harddrop.com/wiki/SDPC_Spin",
         "note": "the same bag-1 TSS, its other colouring: the J lies over the two empty cells"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.first",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/SDPC_Spin",
+        "note": "harddrop's SDPC Spin (another author): the TST, a cell under its slot covered only inside the three cleared rows, open again after the clear"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.second",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/SDPC_Spin",
+        "note": "the TST on another board of the same page"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.third",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/SDPC_Spin",
+        "note": "the TST on another board of the same page"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.a.redraw",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/Gamushiro_Stacking",
+        "note": "harddrop's ガムシロ積み page (another author): the TST, a cell under its slot covered only inside the three cleared rows, open again after the clear"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.a1",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/Gamushiro_Stacking",
+        "note": "the TST on another board of the same page"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.a2",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/Gamushiro_Stacking",
+        "note": "the TST on another board of the same page"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.b",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/Gamushiro_Stacking",
+        "note": "the TST on another board of the same page"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.b.redraw",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/Gamushiro_Stacking",
+        "note": "the TST on another board of the same page"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.c",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/Gamushiro_Stacking",
+        "note": "the TST on another board of the same page"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.c.redraw",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/Gamushiro_Stacking",
+        "note": "the TST on another board of the same page"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.d",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/Gamushiro_Stacking",
+        "note": "the TST on another board of the same page"
       }
     ],
     "also": [
@@ -4156,6 +8103,146 @@
         "variant": "rule",
         "mirrored": false,
         "note": "the second TSD of that branch, after the first has cleared"
+      },
+      {
+        "file": "gamushiro-routes.json",
+        "node": "2.compromise.tst",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "the same author's ガムシロ積み: the opener's TST, its slot's floor a cell the overhang covers only inside the three cleared rows, open again after the clear. The route's own T, not an independent drawing"
+      },
+      {
+        "file": "gamushiro-routes.json",
+        "node": "2.normal.tst",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "ガムシロ積み's TST on another bag-2 board"
+      },
+      {
+        "file": "honeycup-routes.json",
+        "node": "2.compromise.tst",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "the same author's はちみつ砲: the opener's TST, its slot's floor a cell the overhang covers only inside the three cleared rows, open again after the clear. The route's own T, not an independent drawing"
+      },
+      {
+        "file": "honeycup-routes.json",
+        "node": "2.compromise.tst_donate",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "はちみつ砲's TST on another bag-2 board"
+      },
+      {
+        "file": "honeycup-routes.json",
+        "node": "2.ideal.tst",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "はちみつ砲's TST on another bag-2 board"
+      },
+      {
+        "file": "meisou-routes.json",
+        "node": "2.i_early",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "the same author's 迷走砲: the opener's TST, its slot's floor a cell the overhang covers only inside the three cleared rows, open again after the clear. The route's own T, not an independent drawing"
+      },
+      {
+        "file": "meisou-routes.json",
+        "node": "2.ideal",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "迷走砲's TST on another bag-2 board"
+      },
+      {
+        "file": "meisou-routes.json",
+        "node": "2.normal_OS",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "迷走砲's TST on another bag-2 board"
+      },
+      {
+        "file": "meisou-routes.json",
+        "node": "2.normal_OS.tst_donate",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "迷走砲's TST on another bag-2 board"
+      },
+      {
+        "file": "meisou-routes.json",
+        "node": "2.normal_SO",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "迷走砲's TST on another bag-2 board"
+      },
+      {
+        "file": "meisou-routes.json",
+        "node": "2.z_left",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "迷走砲's TST on another bag-2 board"
+      },
+      {
+        "file": "mountainous2-routes.json",
+        "node": "2.compromise",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "the same author's 山岳積み2号: the opener's TST, its slot's floor a cell the overhang covers only inside the three cleared rows, open again after the clear. The route's own T, not an independent drawing"
+      },
+      {
+        "file": "mountainous2-routes.json",
+        "node": "2.ideal",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "山岳積み2号's TST on another bag-2 board"
+      },
+      {
+        "file": "mountainous2-routes.json",
+        "node": "2.normal#1",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "山岳積み2号's TST on another bag-2 board"
+      },
+      {
+        "file": "mountainous2-routes.json",
+        "node": "2.normal#2",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "山岳積み2号's TST on another bag-2 board"
+      },
+      {
+        "file": "mountainous2-routes.json",
+        "node": "2.normal#3",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "山岳積み2号's TST on another bag-2 board"
+      },
+      {
+        "file": "stickspin-routes.json",
+        "node": "2.fire.td#1",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "the same author's stick spin: the opener's TST, its slot's floor a cell the overhang covers only inside the three cleared rows, open again after the clear. The route's own T, not an independent drawing"
+      },
+      {
+        "file": "stickspin-routes.json",
+        "node": "2.fire.td#2",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "stick spin's TST on another bag-2 board"
+      },
+      {
+        "file": "stickspin-routes.json",
+        "node": "2.fire.td#3",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "stick spin's TST on another bag-2 board"
+      },
+      {
+        "file": "stickspin-routes.json",
+        "node": "2.fire.td#4",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "stick spin's TST on another bag-2 board"
       }
     ]
   },

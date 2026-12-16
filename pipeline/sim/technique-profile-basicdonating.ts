@@ -13,8 +13,9 @@
  * Donation page draws the Tetris into it. So the variant carries 欄干's `well_quad` payoff, at the hit's own column
  * (the nearest to the T).
  *
- * TWO VARIANTS, ONE RULE (yachi, 2026-11-05: 「Count TSS donations too」): `rule` at a full TSD and `rule_tss` at a full
- * TSS. The rule reads the cleared rows, so a TSS is the same rule over one row; とんぼ's video draws three TSS donations.
+ * THREE VARIANTS, ONE RULE (yachi, 2026-11-05: 「Count TSS donations too」; 2026-12-16: 「加埋tst」): `rule` at a full TSD,
+ * `rule_tss` at a full TSS and `rule_tst` at a full TST. The rule reads the cleared rows, so a TSS or a TST is the same
+ * rule over one or three rows; とんぼ's video draws three TSS donations, めぞん's compilation five TST ones.
  */
 import type { TechniqueProfile } from './technique-profile.ts';
 import { OTHER_PAGES, ROUTE_ARTEFACTS, ROUTE_LOCKS, donationQualifier } from './basicdonating-qualify.ts';
@@ -23,6 +24,15 @@ import { RULE_ABLATIONS, donationDetector } from './basicdonating-rule.ts';
 const SIM = import.meta.dir;
 const OPENERS = `${SIM}/../openers`;
 const REPO = `${SIM}/../..`;
+
+/** A TST hit inside the opener window never qualifies (see qualify.rules); a TSD or TSS hit is unchanged. */
+function tstMidGameOnly(check: (h: any, d: any) => { qualifies: boolean; not_qualified: string[] }) {
+  return (h: any, d: any) => {
+    const r = check(h, d);
+    if (h.variant !== 'rule_tst' || !h.in_opener) return r;
+    return { ...r, qualifies: false, not_qualified: [...r.not_qualified, 'in_opener'] };
+  };
+}
 
 const tag = (h: any) => `lock ${h.lock} column ${h.donation.columns.map((c: any) => c.col).join('+')}`;
 
@@ -65,8 +75,8 @@ export const BASICDONATING: TechniqueProfile = {
       + 'harddrop\'s next step, not shiwehi.com\'s. Counts only, always N / M with the denominator.',
   },
   rules: () => [
-    'opportunity: per variant, a full TSD (2 lines; variant rule) or a full TSS (1 line; variant rule_tss, yachi '
-      + '2026-11-05: 「Count TSS donations too」) at a 0-based lock index <= the verified index, whose board-before plus its '
+    'opportunity: per variant, a full TSD (2 lines; variant rule), a full TSS (1 line; variant rule_tss, yachi '
+      + '2026-11-05: 「Count TSS donations too」) or a full TST (3 lines; variant rule_tst, yachi 2026-12-16: 「加埋tst」) at a 0-based lock index <= the verified index, whose board-before plus its '
       + 'cells makes exactly the rows the engine recorded clearing (the reconstruction check, counted exactly as '
       + 'opener-facts.json donation.check counts it)',
     'match (no window): a column DONATES when, at its topmost cell that is empty, outside the cleared rows and directly '
@@ -92,9 +102,10 @@ export const BASICDONATING: TechniqueProfile = {
       `other_page: another technique page's window (${OTHER_PAGES.join(', ')}; any variant of the same spin, either hand) fires at the same T, so the T is that page's`,
       `opener_route: the round is a case of an opener route page (${ROUTE_ARTEFACTS.join(', ')}) that matched a bag-2 board, and the T locks within ${ROUTE_LOCKS} locks after that match, so the T is the route's own continuation`,
       'opener_spin: the T is the bag-1 T-spin an opener route page draws (bag1.spin of a case in the same artefacts), so the spin is the opener\'s own, not a mid-game donation',
+      'in_opener (rule_tst only, yachi 2026-12-16 「加埋tst」 with the standing rule that a 中盤 page never counts the opener): the TST locks inside the opener window. Measured, the rule fires at nearly every opener TST, since an opener\'s TST slot leaves a hole under the cell beside its foot that the clear opens',
       'qualifies iff none applies; the donation happened at every hit either way',
     ],
-    check: donationQualifier(OPENERS, `${REPO}/analysis`),
+    check: tstMidGameOnly(donationQualifier(OPENERS, `${REPO}/analysis`)),
   },
   lists: (hits, name) => ({
     basicdonating_hits: hits.map(h => `${name(h)} ${tag(h)}`),

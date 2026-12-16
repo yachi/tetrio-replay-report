@@ -44,17 +44,18 @@ const H = 40, W = 10;
 /** Per player: the opportunities (scored full TSDs), split at the 0-based opener window. */
 const DENOM: Record<string, any> = {"pinglamb":{"all":9302,"in_opener":1789,"mid_game":7513},"yachi":{"all":8560,"in_opener":2113,"mid_game":6447}};
 /** The same for the TSS variant (scored full TSSs). */
+const DENOM_TST: Record<string, any> = {"pinglamb":{"all":2424,"in_opener":2367,"mid_game":57},"yachi":{"all":1550,"in_opener":1464,"mid_game":86}};
 const DENOM_TSS: Record<string, any> = {"pinglamb":{"all":1053,"in_opener":160,"mid_game":893},"yachi":{"all":1732,"in_opener":396,"mid_game":1336}};
-const HITS: Record<string, any> = {"rule":{"pinglamb":{"all":595,"in_opener":204,"mid_game":391,"mirrored":0,"garbage_in_window":173},"yachi":{"all":567,"in_opener":67,"mid_game":500,"mirrored":0,"garbage_in_window":224}},"rule_tss":{"pinglamb":{"all":45,"in_opener":9,"mid_game":36,"mirrored":0,"garbage_in_window":12},"yachi":{"all":208,"in_opener":123,"mid_game":85,"mirrored":0,"garbage_in_window":35}}};
+const HITS: Record<string, any> = {"rule":{"pinglamb":{"all":595,"in_opener":204,"mid_game":391,"mirrored":0,"garbage_in_window":173},"yachi":{"all":567,"in_opener":67,"mid_game":500,"mirrored":0,"garbage_in_window":224}},"rule_tss":{"pinglamb":{"all":45,"in_opener":9,"mid_game":36,"mirrored":0,"garbage_in_window":12},"yachi":{"all":208,"in_opener":123,"mid_game":85,"mirrored":0,"garbage_in_window":35}},"rule_tst":{"pinglamb":{"all":2364,"in_opener":2355,"mid_game":9,"mirrored":0,"garbage_in_window":626},"yachi":{"all":1372,"in_opener":1371,"mid_game":1,"mirrored":0,"garbage_in_window":368}}};
 /** The payoff (stored under `followup_by_player`, the shared artefact key). */
-const PAYOFF: Record<string, any> = {"rule":{"pinglamb":{"fired":52,"not_fired":{"i_in_well_not_quad":30,"past_verified":16,"round_ended":13,"well_covered":36,"well_filled_not_i":448}},"yachi":{"fired":101,"not_fired":{"i_in_well_not_quad":41,"past_verified":19,"round_ended":19,"well_covered":70,"well_filled_not_i":317}}},"rule_tss":{"pinglamb":{"fired":3,"not_fired":{"i_in_well_not_quad":3,"well_covered":10,"well_filled_not_i":29}},"yachi":{"fired":36,"not_fired":{"i_in_well_not_quad":17,"past_verified":10,"well_covered":17,"well_filled_not_i":128}}}};
+const PAYOFF: Record<string, any> = {"rule":{"pinglamb":{"fired":52,"not_fired":{"i_in_well_not_quad":30,"past_verified":16,"round_ended":13,"well_covered":36,"well_filled_not_i":448}},"yachi":{"fired":101,"not_fired":{"i_in_well_not_quad":41,"past_verified":19,"round_ended":19,"well_covered":70,"well_filled_not_i":317}}},"rule_tss":{"pinglamb":{"fired":3,"not_fired":{"i_in_well_not_quad":3,"well_covered":10,"well_filled_not_i":29}},"yachi":{"fired":36,"not_fired":{"i_in_well_not_quad":17,"past_verified":10,"well_covered":17,"well_filled_not_i":128}}},"rule_tst":{"pinglamb":{"fired":21,"not_fired":{"i_in_well_not_quad":2,"past_verified":24,"round_ended":10,"well_covered":670,"well_filled_not_i":1637}},"yachi":{"fired":9,"not_fired":{"past_verified":9,"rowmap_unverified":1,"well_covered":119,"well_filled_not_i":1234}}}};
 /** The same rule at the other scored spins, and with each clause dropped at the opportunity. */
-const CONTROLS: Record<string, any> = {"rule":{"under":{"TSS":{"pinglamb":45,"yachi":208},"TST":{"pinglamb":2364,"yachi":1372},"mini_TSS":{"pinglamb":10,"yachi":4},"mini_TSD":{"pinglamb":0,"yachi":0}},"ablation":{"allow_t_nub":{"pinglamb":595,"yachi":567},"allow_fragment":{"pinglamb":668,"yachi":643},"no_reopen":{"pinglamb":677,"yachi":770},"allow_late_hole":{"pinglamb":747,"yachi":726}},"orientation_baseline":{"pinglamb":78,"yachi":122}},"rule_tss":{"under":{"TSD":{"pinglamb":595,"yachi":567},"TST":{"pinglamb":2364,"yachi":1372},"mini_TSS":{"pinglamb":10,"yachi":4},"mini_TSD":{"pinglamb":0,"yachi":0}},"ablation":{"allow_t_nub":{"pinglamb":45,"yachi":208},"allow_fragment":{"pinglamb":71,"yachi":279},"no_reopen":{"pinglamb":85,"yachi":277},"allow_late_hole":{"pinglamb":75,"yachi":265}},"orientation_baseline":{"pinglamb":240,"yachi":703}}};
-const QUALIFY: Record<string, any> = {"pinglamb":{"qualified":254,"not_qualified":{"opener_route":234,"opener_spin":4,"other_page":167}},"yachi":{"qualified":339,"not_qualified":{"opener_route":47,"opener_spin":108,"other_page":405}}};
+const CONTROLS: Record<string, any> = {"rule":{"under":{"TSS":{"pinglamb":45,"yachi":208},"TST":{"pinglamb":2364,"yachi":1372},"mini_TSS":{"pinglamb":10,"yachi":4},"mini_TSD":{"pinglamb":0,"yachi":0}},"ablation":{"allow_t_nub":{"pinglamb":595,"yachi":567},"allow_fragment":{"pinglamb":668,"yachi":643},"no_reopen":{"pinglamb":677,"yachi":770},"allow_late_hole":{"pinglamb":747,"yachi":726}},"orientation_baseline":{"pinglamb":78,"yachi":122}},"rule_tss":{"under":{"TSD":{"pinglamb":595,"yachi":567},"TST":{"pinglamb":2364,"yachi":1372},"mini_TSS":{"pinglamb":10,"yachi":4},"mini_TSD":{"pinglamb":0,"yachi":0}},"ablation":{"allow_t_nub":{"pinglamb":45,"yachi":208},"allow_fragment":{"pinglamb":71,"yachi":279},"no_reopen":{"pinglamb":85,"yachi":277},"allow_late_hole":{"pinglamb":75,"yachi":265}},"orientation_baseline":{"pinglamb":240,"yachi":703}},"rule_tst":{"under":{"TSD":{"pinglamb":595,"yachi":567},"TSS":{"pinglamb":45,"yachi":208},"mini_TSS":{"pinglamb":10,"yachi":4},"mini_TSD":{"pinglamb":0,"yachi":0}},"ablation":{"allow_t_nub":{"pinglamb":2364,"yachi":1372},"allow_fragment":{"pinglamb":2366,"yachi":1413},"no_reopen":{"pinglamb":2365,"yachi":1374},"allow_late_hole":{"pinglamb":2368,"yachi":1373}},"orientation_baseline":{"pinglamb":2424,"yachi":1550}}};
+const QUALIFY: Record<string, any> = {"pinglamb":{"qualified":256,"not_qualified":{"in_opener":2355,"opener_route":2257,"opener_spin":4,"other_page":167}},"yachi":{"qualified":339,"not_qualified":{"in_opener":1371,"opener_route":1136,"opener_spin":108,"other_page":405}}};
 /** Qualifying hits per session (the list itself is `lists.qualified_hits`, held to `hits` below). */
-const QUALIFIED_BY_SESSION: Record<string, number> = {'2026-07-22': 14, '2026-07-24': 15, '2026-07-28': 14, '2026-08-01': 25, '2026-08-09': 18, '2026-08-14': 23, '2026-08-19': 25, '2026-08-25': 21, '2026-09-03': 9, '2026-09-10': 17, '2026-09-11': 10, '2026-09-17': 12, '2026-09-18': 30, '2026-09-19': 51, '2026-10-03': 42, '2026-10-09': 34, '2026-10-12': 13, '2026-10-20': 8, '2026-10-22': 4, '2026-10-29': 16, '2026-11-01': 26, '2026-11-05': 13, '2026-11-17': 7, '2026-11-19': 7, '2026-11-23': 17, '2026-11-24': 18, '2026-11-25': 14, '2026-11-26': 16, '2026-11-27': 11, '2026-12-11': 14, '2026-12-12': 22, '2026-12-13': 27,};
+const QUALIFIED_BY_SESSION: Record<string, number> = {'2026-07-22': 14, '2026-07-24': 15, '2026-07-28': 14, '2026-08-01': 25, '2026-08-09': 18, '2026-08-14': 24, '2026-08-19': 25, '2026-08-25': 21, '2026-09-03': 9, '2026-09-10': 17, '2026-09-11': 11, '2026-09-17': 12, '2026-09-18': 30, '2026-09-19': 51, '2026-10-03': 42, '2026-10-09': 34, '2026-10-12': 13, '2026-10-20': 8, '2026-10-22': 4, '2026-10-29': 16, '2026-11-01': 26, '2026-11-05': 13, '2026-11-17': 7, '2026-11-19': 7, '2026-11-23': 17, '2026-11-24': 18, '2026-11-25': 14, '2026-11-26': 16, '2026-11-27': 11, '2026-12-11': 14, '2026-12-12': 22, '2026-12-13': 27,};
 /** How many donating columns a hit has, and how each column's covering pieces sit (inside the cleared rows or not). */
-const COLUMNS = { per_hit: {1: 1055, 2: 241, 3: 119 }, cover: { cleared: 682, kept: 1212 } };
+const COLUMNS = { per_hit: {1: 4503, 2: 241, 3: 407 }, cover: { cleared: 682, kept: 5524 } };
 /** Per other technique artefact: [its T's that are a donation here, its T's]. None is contained whole: a page's
  *  window does not read the ownership of its covering cells, and many of its hits cover with garbage or a fragment. */
 const COMMON: Record<string, [number, number]> = {
@@ -101,15 +102,15 @@ test('the committed artefact is what build() produces now (byte identity)', () =
   expect(serialise(run({}))).toBe(readFileSync(ART_PATH, 'utf8'));
 }, 900_000);
 
-test('quarantined: report_eligible false, no claim ids, two rule variants (TSD, TSS), no window, the payoff harddrop\'s', () => {
+test('quarantined: report_eligible false, no claim ids, three rule variants (TSD, TSS, TST), no window, the payoff harddrop\'s', () => {
   const a = art();
   expect(a.report_eligible).toBe(false);
   expect(JSON.stringify(a)).not.toMatch(/data-claim|\b[CRG]\d{3}\b|✓/);
   expect(a.sessions).toEqual(SESSIONS);
   expect(a.cross_route).toBeUndefined();
-  expect(Object.keys(a.variants)).toEqual(['rule', 'rule_tss']);
+  expect(Object.keys(a.variants)).toEqual(['rule', 'rule_tss', 'rule_tst']);
   expect(TR.variants.map((v: any) => [v.id, v.window_basis, v.spin, v.lines]))
-    .toEqual([['rule', 'rule', 'TSD', 2], ['rule_tss', 'rule', 'TSS', 1]]);
+    .toEqual([['rule', 'rule', 'TSD', 2], ['rule_tss', 'rule', 'TSS', 1], ['rule_tst', 'rule', 'TST', 3]]);
   for (const v of TR.variants) {
     expect(v.payoff, v.id).toMatchObject({ kind: 'well_quad', piece: 'I', lines: 4 });
     expect(v.payoff.note, v.id).toContain('harddrop');
@@ -118,7 +119,7 @@ test('quarantined: report_eligible false, no claim ids, two rule variants (TSD, 
     // the controls are the rule's ablations, not the window ablations
     expect(Object.keys(a.variants[v.id].controls.ablation), v.id).toEqual(RULE_ABLATIONS);
   }
-  for (const h of a.hits) expect(['rule', 'rule_tss'], hitName(h)).toContain(h.variant);
+  for (const h of a.hits) expect(['rule', 'rule_tss', 'rule_tst'], hitName(h)).toContain(h.variant);
   // every hit carries its donating columns, and its own column is the payoff's well (the nearest to the T)
   for (const h of a.hits) {
     expect(h.mirrored, hitName(h)).toBe(false);
@@ -264,9 +265,10 @@ test('pinned: denominators, hits, payoffs, controls, columns, the qualify tally,
   const a = art();
   for (const u of USERS) expect(a.denominators[u].TSD, u).toEqual(DENOM[u]);
   for (const u of USERS) expect(a.denominators[u].TSS, u).toEqual(DENOM_TSS[u]);
-  for (const vid of ['rule', 'rule_tss']) expect(a.variants[vid].controls, vid).toEqual(CONTROLS[vid]);
+  for (const u of USERS) expect(a.denominators[u].TST, u).toEqual(DENOM_TST[u]);
+  for (const vid of ['rule', 'rule_tss', 'rule_tst']) expect(a.variants[vid].controls, vid).toEqual(CONTROLS[vid]);
   for (const u of USERS) {
-    for (const vid of ['rule', 'rule_tss']) {
+    for (const vid of ['rule', 'rule_tss', 'rule_tst']) {
       expect(a.variants[vid].hits_by_player[u], `${vid} ${u}`).toEqual(HITS[vid][u]);
       expect(a.variants[vid].followup_by_player[u], `${vid} ${u}`).toEqual(PAYOFF[vid][u]);
       expect(PAYOFF[vid][u].fired + total(PAYOFF[vid][u].not_fired)).toBe(HITS[vid][u].all);
@@ -337,9 +339,12 @@ test('the qualify rule, re-derived from the digests; with it off every hit quali
   for (const [mut, off] of muts) {
     const q = donationQualifier(import.meta.dir, AN, mut);
     a.hits.forEach((h: any) => {
-      const v = q(h, byD.get(`${h.session}|${h.file}|${h.round_index0}|${h.player}`)!);
+      const v0 = q(h, byD.get(`${h.session}|${h.file}|${h.round_index0}|${h.player}`)!);
+      // the profile's own wrapper: an opener-window TST never qualifies (in_opener, rule_tst only)
+      const v = h.variant === 'rule_tst' && h.in_opener
+        ? { qualifies: false, not_qualified: [...v0.not_qualified, 'in_opener'] } : v0;
       if (off === null) expect([v.qualifies, v.not_qualified], hitName(h)).toEqual([h.qualifies, h.not_qualified]);
-      else if (off.length === 0) expect(v.qualifies, hitName(h)).toBe(true);
+      else if (off.length === 0) expect(v0.qualifies, hitName(h)).toBe(true);
       else expect(v.not_qualified, hitName(h)).toEqual(h.not_qualified.filter((r: string) => !off.includes(r as never)));
     });
   }
@@ -351,7 +356,8 @@ test('mutants: each one turns this red with its own symptom', () => {
   const base = serialise(run({}));
   const b = JSON.parse(base);
   const fired = (a: any) => USERS.reduce((m, u) =>
-    m + a.variants.rule.followup_by_player[u].fired + a.variants.rule_tss.followup_by_player[u].fired, 0);
+    m + a.variants.rule.followup_by_player[u].fired + a.variants.rule_tss.followup_by_player[u].fired
+      + a.variants.rule_tst.followup_by_player[u].fired, 0);
   const mut = (m: Mutants) => { const s = serialise(run(m)); expect(s, JSON.stringify(m)).not.toBe(base); return JSON.parse(s); };
   const k = (h: any) => hitKey(h);
 
