@@ -594,6 +594,12 @@
         "node": "tonbo.burger_play",
         "mirrored": true,
         "note": "the same board with the T played"
+      },
+      {
+        "file": "basicdonating-technique.json",
+        "node": "mezon.012_27",
+        "mirrored": true,
+        "note": "めぞん's donation compilation (another author), a TSS read off its frames, mirrored"
       }
     ]
   },

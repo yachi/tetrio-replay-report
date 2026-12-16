@@ -1176,9 +1176,101 @@
             ]
           ],
           "mirrored": false
+        },
+        {
+          "node": "mezon.017_30",
+          "variant": "parapet",
+          "cells": [
+            [
+              3,
+              2
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              3
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "node": "mezon.017_30",
+          "variant": "parapet_tss",
+          "cells": [
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              3
+            ]
+          ],
+          "mirrored": false
+        },
+        {
+          "node": "mezon.087_57",
+          "variant": "parapet",
+          "cells": [
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              3,
+              5
+            ]
+          ],
+          "mirrored": true
+        },
+        {
+          "node": "mezon.087_57",
+          "variant": "parapet_tss",
+          "cells": [
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              5
+            ]
+          ],
+          "mirrored": true
         }
       ],
-      "note": "same author (shiwehi.com): the 基本的なドネイト page's 1ミノドネイト forms include 「%LドネイトA(=欄干)」, drawn without its T; on no other board of that transcription"
+      "note": "same author (shiwehi.com): the 基本的なドネイト page's 1ミノドネイト forms include 「%LドネイトA(=欄干)」, drawn without its T; on no other board of that page. That file also holds めぞん's donation compilation read off a video (another author), and the windows fire on two of its boards, mezon.017_30 and mezon.087_57"
     },
     "fires": [],
     "also": [
