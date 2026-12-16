@@ -2388,7 +2388,7 @@ fn s2x(ctx: &mut Ctx, start: Key, seq: &[u8; 14], lb0: i32) -> i32 {
         let mut bounds: Vec<usize> = Vec::new();
         let mut i = 0; while i < cur.len() { bounds.push(i); let g = (cur[i] >> 8) & BM; while i < cur.len() && (cur[i] >> 8) & BM == g { i += 1; } } bounds.push(cur.len());
         let ng = bounds.len() - 1;
-        if want_path { layers.push(vec![xsave(&cur, d)]); }
+        if want_path || envc("S2ALIVE") { layers.push(vec![xsave(&cur, d)]); }
         let mut tot = XStat { pc: -1, ..Default::default() };
         let lb = if envc("S2XUB") { lb0.max(pc) } else { -1 };
         let mut shards: Vec<Vec<XMap>>;
@@ -2437,6 +2437,25 @@ fn s2x(ctx: &mut Ctx, start: Key, seq: &[u8; 14], lb0: i32) -> i32 {
         cur = Vec::with_capacity(nu);
         for p in parts { cur.extend(p); }
         if envc("S2LAYER") { eprintln!("x layer d={} parents={} groups={} fills={} edges={} unique={} pruned={} lb={} pc={} t={:.2}s fill={:.2}s gen={:.2}s ({} pl) spin={:.2}s ({}) spinchk={}", d + 1, bounds[ng], tot.ngr, tot.nfill, tot.nedge, nu, tot.npr, lb, pc, now() - LT.with(|c| c.get()), tot.tfill, tot.tpl, tot.npl, tot.tsp, tot.nsp, tot.nspc); }
+        let covd: usize = std::env::var("S2COVD").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
+        if envc("S2COVF") && !cur.is_empty() && d + 1 < 14 && d + 1 >= covd {
+            // S2COVF: drop a state whose empty cells (in its h-row frame) cannot be tiled by the remaining pieces
+            // (hold + the next empties/4 dealt), each piece a tetromino with rows possibly pulled apart by clears.
+            // Necessary for any PC, so every state it drops is dead; checked against S2ALIVE (ALIVE FAILING 0).
+            let t0 = now(); let before = cur.len();
+            // cover depends only on (board, h, hold): check each distinct one once
+            const AMK: u128 = (1u128 << 88) - 1;
+            let mut uk: Vec<u128> = cur.iter().map(|&x| (x >> 8) & AMK).collect();
+            uk.sort_unstable(); uk.dedup();
+            let ch = (uk.len() / (nt * 16)).max(1);
+            let ok: Vec<bool> = std::thread::scope(|sc| {
+                let hs: Vec<_> = uk.chunks(ch).map(|c| sc.spawn(move || c.iter().map(|&k| cover_ok(k, seq, d + 1)).collect::<Vec<bool>>())).collect();
+                hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
+            });
+            if envc("S2LAYER") { eprintln!("  cov distinct {}", uk.len()); }
+            cur.retain(|&x| ok[uk.binary_search(&((x >> 8) & AMK)).unwrap()]);
+            if envc("S2LAYER") { eprintln!("  cov {} -> {} ({:.2}s)", before, cur.len(), now() - t0); }
+        }
         if envc("S2DOM") && !cur.is_empty() {
             // sound Pareto filter (lock_attack monotone in b2b and combo, checked by CHECKMONO):
             // within equal (board, h, hold, f), drop a state another state matches or beats on b2b, combo and atk
@@ -2460,8 +2479,130 @@ fn s2x(ctx: &mut Ctx, start: Key, seq: &[u8; 14], lb0: i32) -> i32 {
         if cur.is_empty() { break; }
     }
     if want_path && pc >= 0 { x_path(ctx, &layers, &pcd, pc, seq, walls, spin_old); }
+    if envc("S2ALIVE") { x_alive(&layers, seq, walls, spin_old, nt); }
     for f in layers.iter().flatten() { let _ = std::fs::remove_file(f); }
     pc
+}
+/// S2ALIVE (diagnostic, changes nothing): walk the stored layers backward and count, per layer, the distinct
+/// (board, h, hold, f) keys from which some continuation still ends in a Perfect Clear. b2b, combo and attack do
+/// not change which placements exist, so reachability of a PC depends on those 88 bits alone.
+fn x_alive(layers: &[Vec<std::path::PathBuf>], seq: &[u8; 14], walls: bool, spin_old: bool, nt: usize) {
+    const AM: u128 = (1u128 << 88) - 1;
+    let tab = AtkTab::new();
+    let mut next: Vec<u128> = Vec::new(); // sorted alive keys of layer d+1
+    for d in (0..layers.len()).rev() {
+        let mut keys: Vec<u128> = layers[d].iter().flat_map(|f| xload(f)).map(|x| (x >> 8) & AM).collect();
+        keys.sort_unstable(); keys.dedup();
+        let nx = AtomicUsize::new(0); let chunk = 4096;
+        let (kr, nr, tr, xr) = (&keys, &next, &tab, &nx);
+        let (afc, dkc) = (AtomicUsize::new(0), AtomicUsize::new(0)); let (af, dk) = (&afc, &dkc);
+        let parts: Vec<Vec<u128>> = std::thread::scope(|sc| {
+            let hs: Vec<_> = (0..nt).map(|_| sc.spawn(move || {
+                let mut c = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
+                let mut out = Vec::new();
+                loop { let s = xr.fetch_add(chunk, Ordering::Relaxed); if s >= kr.len() { break; }
+                    for &k in &kr[s..(s + chunk).min(kr.len())] {
+                        // b2b = combo = -1 (stored +1 = 0); only the children's boards matter
+                        let ok = x_kids(&mut c, tr, walls, k, seq[d], spin_old).iter().any(|(ck, ..)| match ck { None => true, Some(ck) => nr.binary_search(&(ck & AM)).is_ok() });
+                        if std::env::var("S2COV").is_ok() { let cv = cover_ok(k, seq, d); if !cv { if ok { af.fetch_add(1, Ordering::Relaxed); } else { dk.fetch_add(1, Ordering::Relaxed); } } }
+                        if ok { out.push(k); } } }
+                out
+            })).collect();
+            hs.into_iter().map(|h| h.join().unwrap()).collect()
+        });
+        let mut alive: Vec<u128> = parts.into_iter().flatten().collect(); alive.sort_unstable();
+        eprintln!("alive d={} keys={} alive={} ({:.2}%) cover: dead killed {} of {} ({:.2}%), ALIVE FAILING {}", d, keys.len(), alive.len(), 100.0 * alive.len() as f64 / keys.len().max(1) as f64,
+            dkc.load(Ordering::Relaxed), keys.len() - alive.len(), 100.0 * dkc.load(Ordering::Relaxed) as f64 / (keys.len() - alive.len()).max(1) as f64, afc.load(Ordering::Relaxed));
+        next = alive;
+    }
+}
+/// sound relaxation (S2COV): a PC fills every empty cell of the h-row frame with the pieces still to come. Clears only
+/// delete rows, so each piece's cells, read back in frame rows, keep its x offsets and its row ORDER but may skip rows
+/// (rows cleared before it locked). Ignoring move order and reachability, the empties must therefore be an exact
+/// cover by such stretched tetrominoes drawn from hold + the next n+1 dealt pieces (n = empties/4; at most one of the
+/// n+1 goes unused). No cover => no PC from this state, so `false` proves the state dead.
+fn cover_ok(k: Key, seq: &[u8; 14], d: usize) -> bool {
+    let h = (k >> 80 & 15) as usize;
+    let hold = (k >> 84 & 7) as u8;
+    let mut e = [0u16; 8];
+    let mut ne = 0u32;
+    for y in 0..h { e[y] = !(k >> (10 * y) & 0x3ff) as u16 & 0x3ff; ne += e[y].count_ones(); }
+    if ne % 4 != 0 { return false; }
+    let n = (ne / 4) as usize;
+    if n == 0 { return true; }
+    let mut cnt = [0u8; 8];
+    if hold != 0 { cnt[hold as usize] += 1; }
+    for &p in &seq[d..(d + n + 1).min(14)] { cnt[p as usize] += 1; }
+    let avail: usize = cnt.iter().map(|&c| c as usize).sum();
+    if avail < n { return false; }
+    COVSTEPS.with(|c| c.set(0));
+    cov_dfs(&mut e, h, &mut cnt, n)
+}
+thread_local! { static COVSTEPS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
+/// S2COVB step budget per state (default 20000): past it the search answers `true` (keep the state), which is
+/// always safe, so the budget changes only speed, never the answer.
+fn cov_budget() -> u64 { static B: std::sync::OnceLock<u64> = std::sync::OnceLock::new(); *B.get_or_init(|| std::env::var("S2COVB").ok().and_then(|s| s.parse().ok()).unwrap_or(20000)) }
+/// rotations of each piece as row slices: Vec of (rows: Vec<mask at x=0 shift>, lowest slice's min x offset)
+fn cov_shapes() -> &'static Vec<Vec<Vec<(i32, u16)>>> {
+    static S: std::sync::OnceLock<Vec<Vec<Vec<(i32, u16)>>>> = std::sync::OnceLock::new();
+    S.get_or_init(|| {
+        let base: [[(i32, i32); 4]; 7] = [
+            [(0,0),(1,0),(2,0),(3,0)], [(0,0),(1,0),(0,1),(1,1)], [(0,0),(1,0),(2,0),(1,1)],
+            [(0,0),(1,0),(1,1),(2,1)], [(1,0),(2,0),(0,1),(1,1)], [(0,0),(1,0),(2,0),(0,1)], [(0,0),(1,0),(2,0),(2,1)]];
+        let flip = std::env::var("S2COVFLIP").is_ok();
+        let mut out = vec![Vec::new()];
+        for b in base.iter() {
+            let mut rots: Vec<Vec<(i32, u16)>> = Vec::new();
+            let mut c: Vec<(i32, i32)> = b.iter().map(|&(x, y)| (x, if flip { -y } else { y })).collect();
+            for _ in 0..4 {
+                let mx = c.iter().map(|p| p.0).min().unwrap(); let my = c.iter().map(|p| p.1).min().unwrap();
+                let n: Vec<(i32, i32)> = c.iter().map(|&(x, y)| (x - mx, y - my)).collect();
+                // slices bottom-up; offset of lowest slice's leftmost cell
+                let ymax = n.iter().map(|p| p.1).max().unwrap();
+                let x0 = n.iter().filter(|p| p.1 == 0).map(|p| p.0).min().unwrap();
+                let mut sl = Vec::new();
+                for y in 0..=ymax { let mut m = 0u16; for p in &n { if p.1 == y { m |= 1 << p.0; } } sl.push((x0, m)); }
+                if !rots.contains(&sl) { rots.push(sl); }
+                c = c.iter().map(|&(x, y)| (y, -x)).collect();
+            }
+            out.push(rots);
+        }
+        out
+    })
+}
+fn cov_dfs(e: &mut [u16; 8], h: usize, cnt: &mut [u8; 8], left: usize) -> bool {
+    if COVSTEPS.with(|c| { let v = c.get() + 1; c.set(v); v > cov_budget() }) { return true; }
+    if left == 0 { return e.iter().all(|&r| r == 0); }
+    let mut y0 = 0; while y0 < h && e[y0] == 0 { y0 += 1; }
+    if y0 == h { return false; }
+    let x = e[y0].trailing_zeros() as i32;
+    let sh = cov_shapes();
+    for p in 1..8 {
+        if cnt[p] == 0 { continue; }
+        for rot in &sh[p] {
+            let sx = x - rot[0].0; if sx < 0 { continue; }
+            let m0 = (rot[0].1 as u32) << sx; if m0 > 0x3ff || (e[y0] as u32 & m0) != m0 as u32 { continue; }
+            e[y0] &= !(m0 as u16);
+            cnt[p] -= 1;
+            if cov_rest(e, h, cnt, left, rot, 1, y0, sx) { e[y0] |= m0 as u16; cnt[p] += 1; return true; }
+            cnt[p] += 1; e[y0] |= m0 as u16;
+        }
+    }
+    false
+}
+fn cov_rest(e: &mut [u16; 8], h: usize, cnt: &mut [u8; 8], left: usize, rot: &[(i32, u16)], i: usize, yp: usize, sx: i32) -> bool {
+    if i == rot.len() { return cov_dfs(e, h, cnt, left - 1); }
+    let m = (rot[i].1 as u32) << sx; if m > 0x3ff { return false; }
+    let m = m as u16;
+    for y in yp + 1..h {
+        if e[y] & m == m {
+            e[y] &= !m;
+            let r = cov_rest(e, h, cnt, left, rot, i + 1, y, sx);
+            e[y] |= m;
+            if r { return true; }
+        }
+    }
+    false
 }
 /// S2XDISK=nb: the same exact layered DP with each layer kept on disk in nb buckets by (board, h), so a bucket holds
 /// whole groups and memory is one bucket and its children. Children of every input bucket are compacted per output
