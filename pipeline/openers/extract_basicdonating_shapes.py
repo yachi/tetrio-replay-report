@@ -134,7 +134,7 @@ QUOTES = [
 ]
 
 #: めぞん's compilation 「T-spinドネイト56連発」 (CROSS_SOURCE['mezon']): every T-spin read off its frames at which the
-#: rule fires at a TSD or a TSS, as (video time s, spin, lines, rows top to bottom, T cells, holes)
+#: rule fires (at a TSD, a TSS or a TST), as (video time s, spin, lines, rows top to bottom, T cells, holes)
 MEZON: list = [
     (1.9, 'TSD', 2, '----c----- c---c---cc CCCCCCUUUC CCCCCCCUCC cc--c-c-cc ccccccc-cc ccccccc-cc cccccc-ccc ccccc-cccc',
      [[2, 6], [2, 7], [2, 8], [3, 7]], [[4, 2], [4, 3], [4, 5]]),
@@ -150,6 +150,8 @@ MEZON: list = [
      [[2, 3], [3, 3], [3, 4], [4, 3]], [[5, 2]]),
     (20.33, 'TSD', 2, '--c------- ccc--c--cc CCUUUCCCCC CCCUCCCCCC ccc-cc---c ccc-ccc-cc ccccccc-cc ccccccc-cc ccccccc-cc',
      [[2, 2], [2, 3], [2, 4], [3, 3]], [[4, 6], [4, 7]]),
+    (27.07, 'TST', 3, 'ccc---c--- ccc--ccccc ccc--ccccc ccc--ccccc CCCCCUCCCC CCCCUUCCCC CCCCCUCCCC ccc-cccccc ccc-cccccc',
+     [[4, 5], [5, 4], [5, 5], [6, 5]], [[7, 3]]),
     (30.5, 'TSD', 2, '---------c ---------c ---------c --------cc --------cc --cc-c-ccc UUUCCCCCCC CUCCCCCCCC cccc-ccccc',
      [[6, 0], [6, 1], [6, 2], [7, 1]], [[8, 4]]),
     (31.53, 'TSD', 2, '--------cc --------cc -c-cc--ccc ccccc--ccc CCCCCUUUCC CCCCCCUCCC ccccc--ccc cccccc-ccc cccccc-ccc',
@@ -216,6 +218,10 @@ MEZON: list = [
      [[5, 5], [5, 6], [5, 7], [6, 6]], [[7, 2]]),
     (170.8, 'TSD', 2, 'c-------cc c-------cc cc-c----cc cc-c---ccc CCCCCUUUCC CCCCCCUCCC cc-ccccccc cc-ccccccc cc-ccccccc',
      [[4, 5], [4, 6], [4, 7], [5, 6]], [[6, 2]]),
+    (175.8, 'TST', 3, '-c-----c-- cc--cccc-- cc--ccc--c CCCCUCCCCC CCCUUCCCCC CCCCUCCCCC cc-ccccccc cc-ccccccc ccccccccc-',
+     [[3, 4], [4, 3], [4, 4], [5, 4]], [[6, 2]]),
+    (180.6, 'TST', 3, '--cc------ --cc--c--- CCUCCCCCCC CUUCCCCCCC CCUCCCCCCC ccccc-cccc ccccc-cccc ccccc-cccc ccccc-cccc',
+     [[2, 2], [3, 1], [3, 2], [4, 2]], [[5, 5]]),
     (185.03, 'TSD', 2, '-----ccc-- -----cccc- CCCUUUCCCC CCCCUCCCCC c-ccccccc- ccccccccc- ccccccccc- ccccccccc- ccccccccc-',
      [[2, 3], [2, 4], [2, 5], [3, 4]], [[4, 1], [4, 9]]),
     (190.8, 'TSD', 2, '---------c ---------c c-c-cc--cc CCCCCUUUCC CCCCCCUCCC ccc-cccccc ccc-cccccc ccc-cccccc ccccc-cccc',
@@ -232,6 +238,8 @@ MEZON: list = [
      [[6, 1], [6, 2], [6, 3], [7, 2]], [[8, 5]]),
     (227.47, 'TSD', 2, '-cc------- CCUUUCCCCC CCCUCCCCCC ccccc-cccc ccccc-cccc ccccc-cccc cccccc-ccc cccccc-ccc ccc-cccccc',
      [[1, 2], [1, 3], [1, 4], [2, 3]], [[3, 5]]),
+    (233.5, 'TST', 3, '------c--- ------cccc ------cccc c-ccc-cccc ccccc-cccc CCCUCCCCCC CCCUUCCCCC CCCUCCCCCC ccccc-cccc',
+     [[5, 3], [6, 3], [6, 4], [7, 3]], [[8, 5]]),
     (237.87, 'TSD', 2, '--------c- --cc--ccc- UUUCCCCCCC CUCCCCCCCC ccccc-cccc ccccc-cccc ccccc-cccc ccccc-cccc ccccc-cccc',
      [[2, 0], [2, 1], [2, 2], [3, 1]], [[4, 5]]),
     (249.33, 'TSD', 2, '---------c -cc----c-c ccc----ccc CCCCCUUUCC CCCCCCUCCC ccc-cc-ccc ccc-cc-ccc ccc-cccccc ccc-cccccc',
@@ -242,6 +250,8 @@ MEZON: list = [
      [[4, 1], [4, 2], [4, 3], [5, 2]], [[6, 0]]),
     (264.17, 'TSD', 2, '---------- ----cc---- ----ccc-cc CCCCUCCCCC CCCUUCCCCC c-ccUccccc c--ccccccc c-cccccccc c-cccccccc',
      [[3, 4], [4, 3], [4, 4], [5, 4]], [[5, 1]]),
+    (276.93, 'TST', 3, '--c------- --cc-ccccc --cc-ccccc CCUCCCCCCC CUUCCCCCCC CCUCCCCCCC cccc-ccccc cccc-ccccc ccccccccc-',
+     [[3, 2], [4, 1], [4, 2], [5, 2]], [[6, 4]]),
     (279.53, 'TSD', 2, 'c--------- c--------c c----cc--c CCCUUUCCCC CCCCUCCCCC c--c-ccccc cccc-ccccc cccc-ccccc ccccccccc-',
      [[3, 3], [3, 4], [3, 5], [4, 4]], [[5, 1], [5, 2]]),
 ]
@@ -587,6 +597,11 @@ DRAWINGS_TSS: list = [
 ] + [{'board': n['id'], 't_cells': t_cells, 'holes': holes}
      for n, (_t, _s, lines, _r, t_cells, holes) in zip(MEZON_NODES, MEZON) if lines == 1]
 
+#: the same, for the TST variant (yachi, 2026-12-16: 「加埋tst」): every (board, T) at which the rule fires with a T making
+#: THREE rows full; the page draws no TST, so every one is めぞん's
+DRAWINGS_TST: list = [{'board': n['id'], 't_cells': t_cells, 'holes': holes}
+                      for n, (_t, _s, lines, _r, t_cells, holes) in zip(MEZON_NODES, MEZON) if lines == 3]
+
 VARIANTS = [
     {
         'id': 'rule', 'board': 'intro.z', 'spin': 'TSD', 'lines': 2, 'window_basis': 'rule',
@@ -615,6 +630,19 @@ VARIANTS = [
                    'note': 'harddrop\'s, as for the TSD: the Tetris into the hole the clear re-opens. The well cell is '
                            'the hit\'s own column\'s hole, under the cleared row, so the clear does not move it'},
         'drawings': DRAWINGS_TSS,
+    },
+    # yachi, 2026-12-16 (on めぞん's compilation, whose five TSTs over a covered hole were left out: 「加埋tst」): the same
+    # rule at a full TST. The page draws no TST, so the variant stands on one of めぞん's
+    {
+        'id': 'rule_tst', 'board': 'mezon.180_60', 'spin': 'TST', 'lines': 3, 'window_basis': 'rule',
+        'window': {'rows': [2, 4], 'cols': [1, 2]}, 't_cells': [[2, 2], [3, 1], [3, 2], [4, 2]], 'roof_cells': [],
+        'rule': 'the rule variant `rule`\'s rule at a T-spin Triple: the three rows the T makes full stand in for the '
+                'two rows of a TSD',
+        'payoff': {'kind': 'well_quad', 'board': 'mezon.180_60', 'piece': 'I', 'lines': 4, 'well_cell_pre_clear': [5, 5],
+                   'well_cell_after': [5, 5],
+                   'note': 'harddrop\'s, as for the TSD: the Tetris into the hole the clear re-opens. The well cell is '
+                           'the hit\'s own column\'s hole, under the cleared rows, so the clear does not move it'},
+        'drawings': DRAWINGS_TST,
     },
 ]
 
@@ -722,7 +750,6 @@ CROSS_SOURCE = {
                    'Nothing re-reads them, so the hash is ours alone (it equals the file video-examples.json records)',
         'not_transcribed': [
             {'t': 22.67, 'what': 'the TSD at 0:22.67', 'why': "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"},
-            {'t': 27.07, 'what': 'the TST at 0:27.07', 'why': 'a T-spin Triple over a hole the clear opens: the page measures TSDs and TSSs only'},
             {'t': 28.03, 'what': 'the TSD at 0:28.03', 'why': "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"},
             {'t': 38.07, 'what': 'the T-spin at 0:38.07', 'why': 'an effect drawn over the board (the TETRIS banner, a flash or the spinning frame) hides cells the rule reads'},
             {'t': 52.9, 'what': 'the TSD at 0:52.90', 'why': "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"},
@@ -734,8 +761,6 @@ CROSS_SOURCE = {
             {'t': 141.9, 'what': 'the TSD at 2:21.90', 'why': "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"},
             {'t': 157.73, 'what': 'the TSD at 2:37.73', 'why': "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"},
             {'t': 171.8, 'what': 'the TST at 2:51.80', 'why': "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"},
-            {'t': 175.8, 'what': 'the TST at 2:55.80', 'why': 'a T-spin Triple over a hole the clear opens: the page measures TSDs and TSSs only'},
-            {'t': 180.6, 'what': 'the TST at 3:00.60', 'why': 'a T-spin Triple over a hole the clear opens: the page measures TSDs and TSSs only'},
             {'t': 187.3, 'what': 'the TSD at 3:07.30', 'why': "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"},
             {'t': 196.77, 'what': 'the TSD at 3:16.77', 'why': 'no hole under the rows the T-spin clears'},
             {'t': 212.6, 'what': 'the TSD at 3:32.60', 'why': "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"},
@@ -743,7 +768,6 @@ CROSS_SOURCE = {
             {'t': 224.13, 'what': 'the T-spin at 3:44.13', 'why': 'an effect drawn over the board (the TETRIS banner, a flash or the spinning frame) hides cells the rule reads'},
             {'t': 224.97, 'what': 'the T-spin at 3:44.97', 'why': 'an effect drawn over the board (the TETRIS banner, a flash or the spinning frame) hides cells the rule reads'},
             {'t': 228.67, 'what': 'the TSD at 3:48.67', 'why': "a filled cell of the hole's column lies above the rows the T-spin clears, so the hole stays covered"},
-            {'t': 233.5, 'what': 'the TST at 3:53.50', 'why': 'a T-spin Triple over a hole the clear opens: the page measures TSDs and TSSs only'},
             {'t': 235.03, 'what': 'the TSD at 3:55.03', 'why': "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"},
             {'t': 245.0, 'what': 'the TSD at 4:05.00', 'why': "a filled cell of the hole's column lies above the rows the T-spin clears, so the hole stays covered"},
             {'t': 251.5, 'what': 'the T-spin at 4:11.50', 'why': 'an effect drawn over the board (the TETRIS banner, a flash or the spinning frame) hides cells the rule reads'},
@@ -751,7 +775,6 @@ CROSS_SOURCE = {
             {'t': 267.77, 'what': 'the TST at 4:27.77', 'why': "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"},
             {'t': 269.07, 'what': 'the TST at 4:29.07', 'why': "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"},
             {'t': 270.5, 'what': 'the TSS at 4:30.50', 'why': "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"},
-            {'t': 276.93, 'what': 'the TST at 4:36.93', 'why': 'a T-spin Triple over a hole the clear opens: the page measures TSDs and TSSs only'},
         ],
     },
     'fires': [
@@ -779,6 +802,40 @@ CROSS_SOURCE = {
         {'file': 'sdpcspin-routes.json', 'node': 'bag1.lj', 'variant': 'rule_tss', 'mirrored': False,
          'page': 'https://harddrop.com/wiki/SDPC_Spin',
          'note': 'the same bag-1 TSS, its other colouring: the J lies over the two empty cells'},
+    # yachi, 2026-12-16 「加埋tst」: the TST variant
+        {'file': 'sdpcspin-routes.json', 'node': '3.first', 'variant': 'rule_tst', 'mirrored': False,
+         'page': 'https://harddrop.com/wiki/SDPC_Spin',
+         'note': "harddrop's SDPC Spin (another author): the TST, a cell under its slot covered only inside the three cleared rows, open again after the clear"},
+        {'file': 'sdpcspin-routes.json', 'node': '3.second', 'variant': 'rule_tst', 'mirrored': False,
+         'page': 'https://harddrop.com/wiki/SDPC_Spin',
+         'note': 'the TST on another board of the same page'},
+        {'file': 'sdpcspin-routes.json', 'node': '3.third', 'variant': 'rule_tst', 'mirrored': False,
+         'page': 'https://harddrop.com/wiki/SDPC_Spin',
+         'note': 'the TST on another board of the same page'},
+        {'file': 'hdgamushiro-routes.json', 'node': '2.a.redraw', 'variant': 'rule_tst', 'mirrored': False,
+         'page': 'https://harddrop.com/wiki/Gamushiro_Stacking',
+         'note': "harddrop's ガムシロ積み page (another author): the TST, a cell under its slot covered only inside the three cleared rows, open again after the clear"},
+        {'file': 'hdgamushiro-routes.json', 'node': '2.a1', 'variant': 'rule_tst', 'mirrored': False,
+         'page': 'https://harddrop.com/wiki/Gamushiro_Stacking',
+         'note': 'the TST on another board of the same page'},
+        {'file': 'hdgamushiro-routes.json', 'node': '2.a2', 'variant': 'rule_tst', 'mirrored': False,
+         'page': 'https://harddrop.com/wiki/Gamushiro_Stacking',
+         'note': 'the TST on another board of the same page'},
+        {'file': 'hdgamushiro-routes.json', 'node': '2.b', 'variant': 'rule_tst', 'mirrored': False,
+         'page': 'https://harddrop.com/wiki/Gamushiro_Stacking',
+         'note': 'the TST on another board of the same page'},
+        {'file': 'hdgamushiro-routes.json', 'node': '2.b.redraw', 'variant': 'rule_tst', 'mirrored': False,
+         'page': 'https://harddrop.com/wiki/Gamushiro_Stacking',
+         'note': 'the TST on another board of the same page'},
+        {'file': 'hdgamushiro-routes.json', 'node': '2.c', 'variant': 'rule_tst', 'mirrored': False,
+         'page': 'https://harddrop.com/wiki/Gamushiro_Stacking',
+         'note': 'the TST on another board of the same page'},
+        {'file': 'hdgamushiro-routes.json', 'node': '2.c.redraw', 'variant': 'rule_tst', 'mirrored': False,
+         'page': 'https://harddrop.com/wiki/Gamushiro_Stacking',
+         'note': 'the TST on another board of the same page'},
+        {'file': 'hdgamushiro-routes.json', 'node': '2.d', 'variant': 'rule_tst', 'mirrored': False,
+         'page': 'https://harddrop.com/wiki/Gamushiro_Stacking',
+         'note': 'the TST on another board of the same page'},
     ],
     'also': [
         {'file': 'mountainous2-routes.json', 'node': '2.compromise.fire5.bag4#1', 'variant': 'rule', 'mirrored': False,
@@ -813,6 +870,47 @@ CROSS_SOURCE = {
          'note': 'the centre-well REN branch, the same opening TSD'},
         {'file': 'gasshotsd-routes.json', 'node': '2.ren.after', 'variant': 'rule', 'mirrored': False,
          'note': 'the second TSD of that branch, after the first has cleared'},
+        # yachi, 2026-12-16 「加埋tst」: the TST variant
+        {'file': 'gamushiro-routes.json', 'node': '2.compromise.tst', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "the same author's ガムシロ積み: the opener's TST, its slot's floor a cell the overhang covers only inside the three cleared rows, open again after the clear. The route's own T, not an independent drawing"},
+        {'file': 'gamushiro-routes.json', 'node': '2.normal.tst', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "ガムシロ積み's TST on another bag-2 board"},
+        {'file': 'honeycup-routes.json', 'node': '2.compromise.tst', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "the same author's はちみつ砲: the opener's TST, its slot's floor a cell the overhang covers only inside the three cleared rows, open again after the clear. The route's own T, not an independent drawing"},
+        {'file': 'honeycup-routes.json', 'node': '2.compromise.tst_donate', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "はちみつ砲's TST on another bag-2 board"},
+        {'file': 'honeycup-routes.json', 'node': '2.ideal.tst', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "はちみつ砲's TST on another bag-2 board"},
+        {'file': 'meisou-routes.json', 'node': '2.i_early', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "the same author's 迷走砲: the opener's TST, its slot's floor a cell the overhang covers only inside the three cleared rows, open again after the clear. The route's own T, not an independent drawing"},
+        {'file': 'meisou-routes.json', 'node': '2.ideal', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "迷走砲's TST on another bag-2 board"},
+        {'file': 'meisou-routes.json', 'node': '2.normal_OS', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "迷走砲's TST on another bag-2 board"},
+        {'file': 'meisou-routes.json', 'node': '2.normal_OS.tst_donate', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "迷走砲's TST on another bag-2 board"},
+        {'file': 'meisou-routes.json', 'node': '2.normal_SO', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "迷走砲's TST on another bag-2 board"},
+        {'file': 'meisou-routes.json', 'node': '2.z_left', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "迷走砲's TST on another bag-2 board"},
+        {'file': 'mountainous2-routes.json', 'node': '2.compromise', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "the same author's 山岳積み2号: the opener's TST, its slot's floor a cell the overhang covers only inside the three cleared rows, open again after the clear. The route's own T, not an independent drawing"},
+        {'file': 'mountainous2-routes.json', 'node': '2.ideal', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "山岳積み2号's TST on another bag-2 board"},
+        {'file': 'mountainous2-routes.json', 'node': '2.normal#1', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "山岳積み2号's TST on another bag-2 board"},
+        {'file': 'mountainous2-routes.json', 'node': '2.normal#2', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "山岳積み2号's TST on another bag-2 board"},
+        {'file': 'mountainous2-routes.json', 'node': '2.normal#3', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "山岳積み2号's TST on another bag-2 board"},
+        {'file': 'stickspin-routes.json', 'node': '2.fire.td#1', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "the same author's stick spin: the opener's TST, its slot's floor a cell the overhang covers only inside the three cleared rows, open again after the clear. The route's own T, not an independent drawing"},
+        {'file': 'stickspin-routes.json', 'node': '2.fire.td#2', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "stick spin's TST on another bag-2 board"},
+        {'file': 'stickspin-routes.json', 'node': '2.fire.td#3', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "stick spin's TST on another bag-2 board"},
+        {'file': 'stickspin-routes.json', 'node': '2.fire.td#4', 'variant': 'rule_tst', 'mirrored': False,
+         'note': "stick spin's TST on another bag-2 board"},
     ],
 }
 

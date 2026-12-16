@@ -1892,6 +1892,31 @@
       ]
     },
     {
+      "id": "mezon.027_07",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TST",
+      "lines": 3,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 27.07
+      },
+      "label": "めぞん's compilation, the TST at 0:27.07",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "ccc---c---",
+        "ccc--ccccc",
+        "ccc--ccccc",
+        "ccc--ccccc",
+        "CCCCCUCCCC",
+        "CCCCUUCCCC",
+        "CCCCCUCCCC",
+        "ccc-cccccc",
+        "ccc-cccccc"
+      ]
+    },
+    {
       "id": "mezon.030_50",
       "kind": "spin",
       "external": "mezon",
@@ -2717,6 +2742,56 @@
       ]
     },
     {
+      "id": "mezon.175_80",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TST",
+      "lines": 3,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 175.8
+      },
+      "label": "めぞん's compilation, the TST at 2:55.80",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "-c-----c--",
+        "cc--cccc--",
+        "cc--ccc--c",
+        "CCCCUCCCCC",
+        "CCCUUCCCCC",
+        "CCCCUCCCCC",
+        "cc-ccccccc",
+        "cc-ccccccc",
+        "ccccccccc-"
+      ]
+    },
+    {
+      "id": "mezon.180_60",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TST",
+      "lines": 3,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 180.6
+      },
+      "label": "めぞん's compilation, the TST at 3:00.60",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "--cc------",
+        "--cc--c---",
+        "CCUCCCCCCC",
+        "CUUCCCCCCC",
+        "CCUCCCCCCC",
+        "ccccc-cccc",
+        "ccccc-cccc",
+        "ccccc-cccc",
+        "ccccc-cccc"
+      ]
+    },
+    {
       "id": "mezon.185_03",
       "kind": "spin",
       "external": "mezon",
@@ -2917,6 +2992,31 @@
       ]
     },
     {
+      "id": "mezon.233_50",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TST",
+      "lines": 3,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 233.5
+      },
+      "label": "めぞん's compilation, the TST at 3:53.50",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "------c---",
+        "------cccc",
+        "------cccc",
+        "c-ccc-cccc",
+        "ccccc-cccc",
+        "CCCUCCCCCC",
+        "CCCUUCCCCC",
+        "CCCUCCCCCC",
+        "ccccc-cccc"
+      ]
+    },
+    {
       "id": "mezon.237_87",
       "kind": "spin",
       "external": "mezon",
@@ -3039,6 +3139,31 @@
         "c--ccccccc",
         "c-cccccccc",
         "c-cccccccc"
+      ]
+    },
+    {
+      "id": "mezon.276_93",
+      "kind": "spin",
+      "external": "mezon",
+      "spin_piece": "U",
+      "spin": "TST",
+      "lines": 3,
+      "source_board": {
+        "video": "HkB5n5sg1jM",
+        "t": 276.93
+      },
+      "label": "めぞん's compilation, the TST at 4:36.93",
+      "reading": "gameplay frame, in occupancy only: every drawn cell c, C in the rows the T-spin clears, the T U (the frame before the clear flashes white; nine rows around the T and the hole)",
+      "rows": [
+        "--c-------",
+        "--cc-ccccc",
+        "--cc-ccccc",
+        "CCUCCCCCCC",
+        "CUUCCCCCCC",
+        "CCUCCCCCCC",
+        "cccc-ccccc",
+        "cccc-ccccc",
+        "ccccccccc-"
       ]
     },
     {
@@ -6448,6 +6573,195 @@
           ]
         }
       ]
+    },
+    {
+      "id": "rule_tst",
+      "board": "mezon.180_60",
+      "spin": "TST",
+      "lines": 3,
+      "window_basis": "rule",
+      "window": {
+        "rows": [
+          2,
+          4
+        ],
+        "cols": [
+          1,
+          2
+        ]
+      },
+      "t_cells": [
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          2
+        ]
+      ],
+      "roof_cells": [],
+      "rule": "the rule variant `rule`'s rule at a T-spin Triple: the three rows the T makes full stand in for the two rows of a TSD",
+      "payoff": {
+        "kind": "well_quad",
+        "board": "mezon.180_60",
+        "piece": "I",
+        "lines": 4,
+        "well_cell_pre_clear": [
+          5,
+          5
+        ],
+        "well_cell_after": [
+          5,
+          5
+        ],
+        "note": "harddrop's, as for the TSD: the Tetris into the hole the clear re-opens. The well cell is the hit's own column's hole, under the cleared rows, so the clear does not move it"
+      },
+      "drawings": [
+        {
+          "board": "mezon.027_07",
+          "t_cells": [
+            [
+              4,
+              5
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              5
+            ]
+          ],
+          "holes": [
+            [
+              7,
+              3
+            ]
+          ]
+        },
+        {
+          "board": "mezon.175_80",
+          "t_cells": [
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              4
+            ]
+          ],
+          "holes": [
+            [
+              6,
+              2
+            ]
+          ]
+        },
+        {
+          "board": "mezon.180_60",
+          "t_cells": [
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              4,
+              2
+            ]
+          ],
+          "holes": [
+            [
+              5,
+              5
+            ]
+          ]
+        },
+        {
+          "board": "mezon.233_50",
+          "t_cells": [
+            [
+              5,
+              3
+            ],
+            [
+              6,
+              3
+            ],
+            [
+              6,
+              4
+            ],
+            [
+              7,
+              3
+            ]
+          ],
+          "holes": [
+            [
+              8,
+              5
+            ]
+          ]
+        },
+        {
+          "board": "mezon.276_93",
+          "t_cells": [
+            [
+              3,
+              2
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              5,
+              2
+            ]
+          ],
+          "holes": [
+            [
+              6,
+              4
+            ]
+          ]
+        }
+      ]
     }
   ],
   "rule_not_fired": [
@@ -7336,6 +7650,7 @@
         "mezon.015_10",
         "mezon.017_30",
         "mezon.020_33",
+        "mezon.027_07",
         "mezon.030_50",
         "mezon.031_53",
         "mezon.034_17",
@@ -7369,6 +7684,8 @@
         "mezon.163_90",
         "mezon.167_80",
         "mezon.170_80",
+        "mezon.175_80",
+        "mezon.180_60",
         "mezon.185_03",
         "mezon.190_80",
         "mezon.194_60",
@@ -7377,11 +7694,13 @@
         "mezon.209_33",
         "mezon.218_07",
         "mezon.227_47",
+        "mezon.233_50",
         "mezon.237_87",
         "mezon.249_33",
         "mezon.255_30",
         "mezon.256_57",
         "mezon.264_17",
+        "mezon.276_93",
         "mezon.279_53"
       ],
       "reading": "every frame at 30 fps, each cell palette-sampled at its centre (x0 778, 36 px wide, y0 148, 36.5 px tall, the same in every clip); each board is the frame before its clear flashes white, the T the four cells that frame adds to the board a few frames earlier, and each was checked by eye against its frame. The same reader gives the four boards video-examples.json already held, cell for cell. Nothing re-reads them, so the hash is ours alone (it equals the file video-examples.json records)",
@@ -7390,11 +7709,6 @@
           "t": 22.67,
           "what": "the TSD at 0:22.67",
           "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
-        },
-        {
-          "t": 27.07,
-          "what": "the TST at 0:27.07",
-          "why": "a T-spin Triple over a hole the clear opens: the page measures TSDs and TSSs only"
         },
         {
           "t": 28.03,
@@ -7452,16 +7766,6 @@
           "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
         },
         {
-          "t": 175.8,
-          "what": "the TST at 2:55.80",
-          "why": "a T-spin Triple over a hole the clear opens: the page measures TSDs and TSSs only"
-        },
-        {
-          "t": 180.6,
-          "what": "the TST at 3:00.60",
-          "why": "a T-spin Triple over a hole the clear opens: the page measures TSDs and TSSs only"
-        },
-        {
           "t": 187.3,
           "what": "the TSD at 3:07.30",
           "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
@@ -7497,11 +7801,6 @@
           "why": "a filled cell of the hole's column lies above the rows the T-spin clears, so the hole stays covered"
         },
         {
-          "t": 233.5,
-          "what": "the TST at 3:53.50",
-          "why": "a T-spin Triple over a hole the clear opens: the page measures TSDs and TSSs only"
-        },
-        {
           "t": 235.03,
           "what": "the TSD at 3:55.03",
           "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
@@ -7535,11 +7834,6 @@
           "t": 270.5,
           "what": "the TSS at 4:30.50",
           "why": "only the T's nub covers the hole under the rows it clears (a plain T-spin, the rule's clause 3)"
-        },
-        {
-          "t": 276.93,
-          "what": "the TST at 4:36.93",
-          "why": "a T-spin Triple over a hole the clear opens: the page measures TSDs and TSSs only"
         }
       ]
     },
@@ -7607,6 +7901,94 @@
         "mirrored": false,
         "page": "https://harddrop.com/wiki/SDPC_Spin",
         "note": "the same bag-1 TSS, its other colouring: the J lies over the two empty cells"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.first",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/SDPC_Spin",
+        "note": "harddrop's SDPC Spin (another author): the TST, a cell under its slot covered only inside the three cleared rows, open again after the clear"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.second",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/SDPC_Spin",
+        "note": "the TST on another board of the same page"
+      },
+      {
+        "file": "sdpcspin-routes.json",
+        "node": "3.third",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/SDPC_Spin",
+        "note": "the TST on another board of the same page"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.a.redraw",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/Gamushiro_Stacking",
+        "note": "harddrop's ガムシロ積み page (another author): the TST, a cell under its slot covered only inside the three cleared rows, open again after the clear"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.a1",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/Gamushiro_Stacking",
+        "note": "the TST on another board of the same page"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.a2",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/Gamushiro_Stacking",
+        "note": "the TST on another board of the same page"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.b",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/Gamushiro_Stacking",
+        "note": "the TST on another board of the same page"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.b.redraw",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/Gamushiro_Stacking",
+        "note": "the TST on another board of the same page"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.c",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/Gamushiro_Stacking",
+        "note": "the TST on another board of the same page"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.c.redraw",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/Gamushiro_Stacking",
+        "note": "the TST on another board of the same page"
+      },
+      {
+        "file": "hdgamushiro-routes.json",
+        "node": "2.d",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "page": "https://harddrop.com/wiki/Gamushiro_Stacking",
+        "note": "the TST on another board of the same page"
       }
     ],
     "also": [
@@ -7721,6 +8103,146 @@
         "variant": "rule",
         "mirrored": false,
         "note": "the second TSD of that branch, after the first has cleared"
+      },
+      {
+        "file": "gamushiro-routes.json",
+        "node": "2.compromise.tst",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "the same author's ガムシロ積み: the opener's TST, its slot's floor a cell the overhang covers only inside the three cleared rows, open again after the clear. The route's own T, not an independent drawing"
+      },
+      {
+        "file": "gamushiro-routes.json",
+        "node": "2.normal.tst",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "ガムシロ積み's TST on another bag-2 board"
+      },
+      {
+        "file": "honeycup-routes.json",
+        "node": "2.compromise.tst",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "the same author's はちみつ砲: the opener's TST, its slot's floor a cell the overhang covers only inside the three cleared rows, open again after the clear. The route's own T, not an independent drawing"
+      },
+      {
+        "file": "honeycup-routes.json",
+        "node": "2.compromise.tst_donate",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "はちみつ砲's TST on another bag-2 board"
+      },
+      {
+        "file": "honeycup-routes.json",
+        "node": "2.ideal.tst",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "はちみつ砲's TST on another bag-2 board"
+      },
+      {
+        "file": "meisou-routes.json",
+        "node": "2.i_early",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "the same author's 迷走砲: the opener's TST, its slot's floor a cell the overhang covers only inside the three cleared rows, open again after the clear. The route's own T, not an independent drawing"
+      },
+      {
+        "file": "meisou-routes.json",
+        "node": "2.ideal",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "迷走砲's TST on another bag-2 board"
+      },
+      {
+        "file": "meisou-routes.json",
+        "node": "2.normal_OS",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "迷走砲's TST on another bag-2 board"
+      },
+      {
+        "file": "meisou-routes.json",
+        "node": "2.normal_OS.tst_donate",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "迷走砲's TST on another bag-2 board"
+      },
+      {
+        "file": "meisou-routes.json",
+        "node": "2.normal_SO",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "迷走砲's TST on another bag-2 board"
+      },
+      {
+        "file": "meisou-routes.json",
+        "node": "2.z_left",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "迷走砲's TST on another bag-2 board"
+      },
+      {
+        "file": "mountainous2-routes.json",
+        "node": "2.compromise",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "the same author's 山岳積み2号: the opener's TST, its slot's floor a cell the overhang covers only inside the three cleared rows, open again after the clear. The route's own T, not an independent drawing"
+      },
+      {
+        "file": "mountainous2-routes.json",
+        "node": "2.ideal",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "山岳積み2号's TST on another bag-2 board"
+      },
+      {
+        "file": "mountainous2-routes.json",
+        "node": "2.normal#1",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "山岳積み2号's TST on another bag-2 board"
+      },
+      {
+        "file": "mountainous2-routes.json",
+        "node": "2.normal#2",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "山岳積み2号's TST on another bag-2 board"
+      },
+      {
+        "file": "mountainous2-routes.json",
+        "node": "2.normal#3",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "山岳積み2号's TST on another bag-2 board"
+      },
+      {
+        "file": "stickspin-routes.json",
+        "node": "2.fire.td#1",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "the same author's stick spin: the opener's TST, its slot's floor a cell the overhang covers only inside the three cleared rows, open again after the clear. The route's own T, not an independent drawing"
+      },
+      {
+        "file": "stickspin-routes.json",
+        "node": "2.fire.td#2",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "stick spin's TST on another bag-2 board"
+      },
+      {
+        "file": "stickspin-routes.json",
+        "node": "2.fire.td#3",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "stick spin's TST on another bag-2 board"
+      },
+      {
+        "file": "stickspin-routes.json",
+        "node": "2.fire.td#4",
+        "variant": "rule_tst",
+        "mirrored": false,
+        "note": "stick spin's TST on another bag-2 board"
       }
     ]
   },

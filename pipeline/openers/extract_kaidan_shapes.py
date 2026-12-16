@@ -600,6 +600,7 @@ OTHER_WINDOWS = {
         {'file': 'basicdonating-technique.json', 'variant': 'rule_tss', 'board': 'harddrop #91', 'cells': [[1, 7], [1, 8], [1, 9], [2, 8]], 'mirrored': [False]},
         {'file': 'basicdonating-technique.json', 'variant': 'rule_tss', 'board': 'harddrop #91', 'cells': [[0, 8], [1, 7], [1, 8], [1, 9]], 'mirrored': [False]},
         {'file': 'basicdonating-technique.json', 'variant': 'rule_tss', 'board': 'harddrop_anchor_set #23', 'cells': [[1, 2], [2, 2], [2, 3], [3, 2]], 'mirrored': [False]},
+        {'file': 'basicdonating-technique.json', 'variant': 'rule_tst', 'board': 'nodes.after.2', 'cells': [[2, 6], [2, 7], [2, 8], [3, 7]], 'mirrored': [False]},
         {'file': 'imperialcross-technique.json', 'variant': 'imperialcross', 'board': 'harddrop_anchor_set #19', 'cells': [[4, 2], [5, 1], [5, 2], [6, 2]], 'mirrored': [True]},
         {'file': 'parapet-technique.json', 'variant': 'parapet', 'board': 'harddrop_anchor_set #23', 'cells': [[2, 1], [2, 2], [2, 3], [3, 2]], 'mirrored': [False]},
         {'file': 'parapet-technique.json', 'variant': 'parapet_tss', 'board': 'harddrop_anchor_set #23', 'cells': [[1, 2], [2, 2], [2, 3], [3, 2]], 'mirrored': [False]},

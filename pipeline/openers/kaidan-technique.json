@@ -4801,6 +4801,32 @@
           ]
         },
         {
+          "file": "basicdonating-technique.json",
+          "variant": "rule_tst",
+          "board": "nodes.after.2",
+          "cells": [
+            [
+              2,
+              6
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ],
+            [
+              3,
+              7
+            ]
+          ],
+          "mirrored": [
+            false
+          ]
+        },
+        {
           "file": "imperialcross-technique.json",
           "variant": "imperialcross",
           "board": "harddrop_anchor_set #19",
