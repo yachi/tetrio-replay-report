@@ -2332,24 +2332,39 @@ fn x_kids(ctx: &mut Ctx, tab: &AtkTab, walls: bool, k: Key, pd: u8, spin_old: bo
     out
 }
 /// S2PATH: walk back from the best Perfect Clear through the stored layers and print the line as JSON on stderr.
-fn x_path(ctx: &mut Ctx, layers: &[Vec<std::path::PathBuf>], pcd: &[i32], pc: i32, seq: &[u8; 14], walls: bool, spin_old: bool) {
+fn x_path(ctx: &mut Ctx, load: fn(&std::path::Path) -> Vec<u128>, layers: &[Vec<std::path::PathBuf>], pcd: &[i32], pc: i32, seq: &[u8; 14], walls: bool, spin_old: bool) {
     let tab = AtkTab::new();
     let Some(dstar) = pcd.iter().position(|&x| x == pc) else { eprintln!("PATH none"); return; };
     let mut steps: Vec<String> = Vec::new();
     let mut target: Option<(Key, i32)> = None; // None = the PC child
     for d in (0..=dstar).rev() {
-        let mut found = None;
-        // one bucket file at a time, so no whole layer is held in memory
-        'files: for fl in &layers[d] {
-            let lay = xun(&xload(fl));
-            for &(k, a) in &lay {
-                for (ck, la, p, cells, kind, l, s) in x_kids(ctx, &tab, walls, k, seq[d], spin_old) {
-                    let ok = match target { None => ck.is_none() && a + la == pc, Some((tk, ta)) => ck == Some(tk) && a + la == ta };
-                    if ok { found = Some((k, a, la, p, cells, kind, l, s)); break; }
+        // bucket files are scanned in parallel; the match in the lowest file (and first in it) wins, as in a serial scan
+        let nt: usize = std::env::var("S2XT").ok().and_then(|s| s.parse().ok()).unwrap_or(1).max(1);
+        let files = &layers[d]; let gen = ctx.gen; let sd = seq[d];
+        let (next, best) = (AtomicUsize::new(0), AtomicUsize::new(usize::MAX));
+        let (nextr, bestr, tabr) = (&next, &best, &tab);
+        let hits: Vec<(usize, _)> = std::thread::scope(|sc| {
+            let hs: Vec<_> = (0..nt).map(|_| sc.spawn(move || {
+                let mut c = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen };
+                let mut mine = None;
+                'files: loop {
+                    let fi = nextr.fetch_add(1, Ordering::SeqCst);
+                    if fi >= files.len() || fi > bestr.load(Ordering::SeqCst) { break; }
+                    for (n, x) in load(&files[fi]).into_iter().enumerate() {
+                        if n & 4095 == 0 && bestr.load(Ordering::SeqCst) < fi { break 'files; }
+                        let (k, a) = (x >> 8, (x & 255) as i32);
+                        for (ck, la, p, cells, kind, l, s) in x_kids(&mut c, tabr, walls, k, sd, spin_old) {
+                            let ok = match target { None => ck.is_none() && a + la == pc, Some((tk, ta)) => ck == Some(tk) && a + la == ta };
+                            if ok { bestr.fetch_min(fi, Ordering::SeqCst); mine = Some((fi, (k, a, la, p, cells, kind, l, s))); break 'files; }
+                        }
+                    }
                 }
-                if found.is_some() { break 'files; }
-            }
-        }
+                mine
+            })).collect();
+            hs.into_iter().filter_map(|h| h.join().unwrap()).collect()
+        });
+        let found = hits.into_iter().min_by_key(|h| h.0).map(|h| h.1);
+        if envc("S2LAYER") { eprintln!("path d={} t={:.0}s", d, now() - LT.with(|c| c.get())); }
         let (k, a, la, p, cells, kind, l, s) = found.expect("PATH backtrack failed");
         let rows: Vec<String> = (0..8).map(|y| format!("{}", k >> (10 * y) & 0x3ff)).collect();
         steps.push(format!("{{\"d\":{},\"dealt\":\"{}\",\"piece\":\"{}\",\"kind\":\"{}\",\"cells\":{:?},\"lines\":{},\"spin\":{},\"atk\":{},\"before\":{},\"rows\":[{}],\"h\":{},\"hold\":{},\"f\":{},\"b2b\":{},\"combo\":{}}}",
@@ -2369,6 +2384,23 @@ fn xsave(v: &[u128], d: usize) -> std::path::PathBuf {
     let f = dir.join(format!("s2x-{}-{}-{}.bin", std::process::id(), N.fetch_add(1, Ordering::Relaxed), d));
     let mut b: Vec<u8> = Vec::with_capacity(v.len() * 16); for x in v { b.extend_from_slice(&x.to_le_bytes()); }
     std::fs::write(&f, &b).expect("S2PATH layer write"); f
+}
+/// Spill codec: chunks of strictly ascending u128, each [u32 count][u32 bytes][LEB128 deltas].
+fn xenc(v: &[u128]) -> Vec<u8> {
+    let mut b: Vec<u8> = Vec::with_capacity(8 + v.len() * 9); b.extend_from_slice(&(v.len() as u32).to_le_bytes()); b.extend_from_slice(&[0; 4]);
+    let mut p = 0u128;
+    for (i, &x) in v.iter().enumerate() { assert!(i == 0 || x > p, "xenc order"); let mut d = x - p; p = x; while d >= 128 { b.push(d as u8 | 128); d >>= 7; } b.push(d as u8); }
+    let n = (b.len() - 8) as u32; b[4..8].copy_from_slice(&n.to_le_bytes()); b
+}
+fn xdload(f: &std::path::Path) -> Vec<u128> {
+    let b = std::fs::read(f).expect("s2xd read"); let mut v = Vec::new(); let mut i = 0;
+    while i < b.len() {
+        let c = u32::from_le_bytes(b[i..i + 4].try_into().unwrap()) as usize; let e = i + 8 + u32::from_le_bytes(b[i + 4..i + 8].try_into().unwrap()) as usize; i += 8;
+        v.reserve(c); let mut p = 0u128;
+        for _ in 0..c { let (mut d, mut sh) = (0u128, 0); loop { let y = b[i]; i += 1; d |= ((y & 127) as u128) << sh; if y < 128 { break; } sh += 7; } p += d; v.push(p); }
+        assert_eq!(i, e, "s2xd chunk");
+    }
+    v
 }
 fn xload(f: &std::path::Path) -> Vec<u128> { let b = std::fs::read(f).expect("S2PATH layer read"); b.chunks_exact(16).map(|c| u128::from_le_bytes(c.try_into().unwrap())).collect() }
 /// Exact layered DP over the 14 pieces: every state (board, h, hold, f, b2b, combo) keeps its best attack so far.
@@ -2478,7 +2510,7 @@ fn s2x(ctx: &mut Ctx, start: Key, seq: &[u8; 14], lb0: i32) -> i32 {
         }
         if cur.is_empty() { break; }
     }
-    if want_path && pc >= 0 { x_path(ctx, &layers, &pcd, pc, seq, walls, spin_old); }
+    if want_path && pc >= 0 { x_path(ctx, xload, &layers, &pcd, pc, seq, walls, spin_old); }
     if envc("S2ALIVE") { x_alive(&layers, seq, walls, spin_old, nt); }
     for f in layers.iter().flatten() { let _ = std::fs::remove_file(f); }
     pc
@@ -2625,19 +2657,19 @@ fn s2x_disk(ctx: &mut Ctx, start: Key, seq: &[u8; 14]) -> i32 {
     let mut pc = -1i32; let mut pcd: Vec<i32> = Vec::new();
     // layer 0: one state in its bucket
     for b in 0..nb { std::fs::File::create(fname(0, b)).expect("s2xd create"); }
-    { let k = xpk(start, 0); let mut f = std::fs::OpenOptions::new().append(true).open(fname(0, xshard(start & BM, nb))).unwrap(); f.write_all(&k.to_le_bytes()).unwrap(); }
+    { let k = xpk(start, 0); let mut f = std::fs::OpenOptions::new().append(true).open(fname(0, xshard(start & BM, nb))).unwrap(); f.write_all(&xenc(&[k])).unwrap(); }
     let mut last = 0usize;
     for d in 0..14 {
         for b in 0..nb { std::fs::File::create(fname(d + 1, b)).expect("s2xd create"); }
         let mut tot = XStat { pc: -1, ..Default::default() };
-        let (mut npar, mut nraw) = (0u64, 0u64);
+        let (mut npar, mut nraw) = (0u64, 0u64); let rawn = std::sync::atomic::AtomicU64::new(0);
         for ib in 0..nb {
-            let mut cur = xload(&fname(d, ib));
+            let mut cur = xdload(&fname(d, ib));
             nraw += cur.len() as u64;
             xcompact(&mut cur);
             if !want_path { let _ = std::fs::remove_file(fname(d, ib)); }
             else { // keep the bucket for the backtrack, compacted (a full key always lands in one bucket, so this is its max)
-                let mut by: Vec<u8> = Vec::with_capacity(cur.len() * 16); for x in &cur { by.extend_from_slice(&x.to_le_bytes()); }
+                let by = xenc(&cur);
                 std::fs::write(fname(d, ib), &by).expect("s2xd rewrite"); }
             if cur.is_empty() { continue; }
             npar += cur.len() as u64;
@@ -2666,20 +2698,20 @@ fn s2x_disk(ctx: &mut Ctx, start: Key, seq: &[u8; 14]) -> i32 {
             // compact each output bucket (nt buckets at a time) and append it to its file
             let nxt = AtomicUsize::new(0); let nxtr = &nxt;
             let cells: Vec<std::sync::Mutex<Vec<XMap>>> = cols.into_iter().map(std::sync::Mutex::new).collect(); let cellsr = &cells;
-            let fr = &fname;
+            let fr = &fname; let rawr = &rawn;
             std::thread::scope(|sc| { for _ in 0..nt { sc.spawn(move || { loop { let s = nxtr.fetch_add(1, Ordering::Relaxed); if s >= nb { break; }
                 let col = std::mem::take(&mut *cellsr[s].lock().unwrap());
                 let mut base: Vec<u128> = Vec::with_capacity(col.iter().map(|m| m.len()).sum());
                 for m in col { base.extend_from_slice(&m); }
                 if base.is_empty() { continue; }
                 xcompact(&mut base);
-                let mut by: Vec<u8> = Vec::with_capacity(base.len() * 16); for x in &base { by.extend_from_slice(&x.to_le_bytes()); }
+                let by = xenc(&base); rawr.fetch_add(base.len() as u64, Ordering::Relaxed);
                 let mut f = std::fs::OpenOptions::new().append(true).open(fr(d + 1, s)).expect("s2xd append"); f.write_all(&by).expect("s2xd write");
             } }); } });
         }
         if tot.pc > pc { pc = tot.pc; }
         pcd.push(tot.pc);
-        let nout: u64 = (0..nb).map(|b| std::fs::metadata(fname(d + 1, b)).map(|m| m.len() / 16).unwrap_or(0)).sum();
+        let nout: u64 = rawn.load(Ordering::Relaxed);
         if envc("S2LAYER") { eprintln!("xd layer d={} parents={} (raw {}) groups={} fills={} edges={} out_raw={} pc={} t={:.2}s fill={:.2}s gen={:.2}s ({} pl) spin={:.2}s ({})", d + 1, npar, nraw, tot.ngr, tot.nfill, tot.nedge, nout, pc, now() - LT.with(|c| c.get()), tot.tfill, tot.tpl, tot.npl, tot.tsp, tot.nsp); }
         last = d + 1;
         if nout == 0 { break; }
@@ -2687,7 +2719,7 @@ fn s2x_disk(ctx: &mut Ctx, start: Key, seq: &[u8; 14]) -> i32 {
     if want_path && pc >= 0 {
         // every depth's buckets were rewritten compacted when read; x_path scans them one at a time
         let layers: Vec<Vec<std::path::PathBuf>> = (0..pcd.len()).map(|d| (0..nb).map(|b| fname(d, b)).collect()).collect();
-        x_path(ctx, &layers, &pcd, pc, seq, walls, spin_old);
+        x_path(ctx, xdload, &layers, &pcd, pc, seq, walls, spin_old);
     }
     for d in 0..=last { for b in 0..nb { let _ = std::fs::remove_file(fname(d, b)); } }
     pc
