@@ -32,6 +32,9 @@ jobs:
           if [ -n "${GHUNITS:-}" ]; then  # fill run: only these units, all on GitHub
             echo "gh=$(python3 -c "import json,sys;print(json.dumps([int(x) for x in sys.argv[1:]]))" $GHUNITS)" >> "$GITHUB_OUTPUT"
             echo "mac=[]" >> "$GITHUB_OUTPUT"
+          elif [ -n "${MACUNITS:-}" ]; then  # MacBook-only run: only these units, no GitHub units, no fill
+            echo "gh=[]" >> "$GITHUB_OUTPUT"
+            echo "mac=$(python3 -c "import json,sys;print(json.dumps([int(x) for x in sys.argv[1:]]))" $MACUNITS)" >> "$GITHUB_OUTPUT"
           else
           echo "gh=$(python3 -c "import json;print(json.dumps(list(range($GHN))))")" >> "$GITHUB_OUTPUT"
           echo "mac=$(python3 -c "import json;print(json.dumps(list(range($GHN,$NSH))))")" >> "$GITHUB_OUTPUT"
@@ -40,6 +43,7 @@ jobs:
 
   gh-unit:
     needs: setup
+    if: needs.setup.outputs.gh != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     strategy:
@@ -63,7 +67,7 @@ jobs:
     if: needs.setup.outputs.mac != '[]'
     runs-on: [self-hosted, macbook]
     continue-on-error: true
-    timeout-minutes: 120
+    timeout-minutes: 720
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -85,7 +89,7 @@ jobs:
 
   fill:
     needs: [setup, gh-unit]
-    if: always() && needs.setup.result == 'success'
+    if: always() && needs.setup.result == 'success' && needs.setup.outputs.gh != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     env:
