@@ -1441,6 +1441,17 @@ fn seg(ctx: &mut Ctx, memo: &mut HashMap<(Key, u8), i16, FxBuild>, k: Key, seq: 
 /// missing kind (a 6-piece board) in the hold, at depth 7 (bag 1 consumed; its order does not matter to play from here).
 /// Without it, from an empty board. FIRST_PC=1 stops a deal at its first Perfect Clear.
 fn online_start() -> (Key, usize) {
+    // START_HEX=<occupancy hex>[:P] (the S2IN board token; P = the piece already in hold): the same start from the
+    // board's cells alone (play from here reads rows + hold only, never which piece owns a cell)
+    if let Ok(t) = std::env::var("START_HEX") {
+        let (hx, held) = match t.split_once(':') { Some((h, p)) => (h.to_string(), K.iter().position(|&c| c == p.as_bytes()[0]).expect("held piece") as u8 + 1), None => (t.clone(), NONE) };
+        let occ = u128::from_str_radix(&hx, 16).expect("hex board");
+        let mut rows = vec![0u16; 8];
+        for c in 0..80 { if occ >> c & 1 == 1 { rows[c / 10] |= 1 << (c % 10); } }
+        while rows.last() == Some(&0) { rows.pop(); }
+        let f: u8 = std::env::var("START_F").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
+        return (key(&rows, 8, held, f, -1, -1), 7);
+    }
     let Ok(l) = std::env::var("START_LINE") else { return (key(&[], 0, NONE, 0, -1, -1), 0) };
     let rest = l.split_once('#').expect("name#pieces").1.split('\t').next().unwrap();
     let ps = pieces(rest);
@@ -1570,7 +1581,7 @@ fn online_mc(n: usize) -> String {
         if std::env::var("CHAIN_WIT").is_ok() { eprintln!("OWIT {} [{}]", di, owit.join(",")); }
         *hist.entry(score).or_insert(0) += 1;
         if pcs >= 1 { pc1 += 1; } if pcs >= 2 { pc2 += 1; }
-        eprintln!("DEAL {} {} atk {} pcs {} stop {} {:.1}s  {}", di, seq.iter().map(|&c| K[(c - 1) as usize] as char).collect::<String>(), score, pcs, stop, now() - t, route);
+        eprintln!("DEAL {} {} atk {} pcs {} stop {} d {} {:.1}s  {}", di, seq.iter().map(|&c| K[(c - 1) as usize] as char).collect::<String>(), score, pcs, stop, depth, now() - t, route);
     }
     let m = (n - skip.min(n)) as f64;
     let e: f64 = hist.iter().map(|(&k, &c)| k as f64 * c as f64).sum::<f64>() / m.max(1.0);

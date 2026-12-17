@@ -1,0 +1,61 @@
+name: pc8-rates
+
+# A ONE-OFF run (yachi, 2026-12-17: 「計埋 1,2 巡同pc率」): for three bag-1 boards, play bags 2-3 ONLINE
+# (current piece, hold and 5 preview pieces seen; the rest sampled PIMC_N times, 7-bag consistent) with a
+# PC-first policy (ONLINE_PC=1: keep the move after which the most samples can still finish the 8-line PC),
+# and record per deal whether the PC was still alive after bag 2 and whether it was completed.
+# Deals 0-191 of the default MC_SEED, the same deals for every board (paired).
+# NOT a gate: nothing reads its output until a person commits a reviewed result.
+
+on:
+  # TEMP: push trigger so the branch can run it before the workflow exists on main; drop before merge.
+  push:
+    branches: [claude/project-thread-fufr8q]
+    paths: [.github/workflows/pc8-rates.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pc8-rates-shard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Build the solver
+        run: cargo build --release --locked --manifest-path pipeline/sim/pc8-rs/Cargo.toml
+
+      - name: Online PC-first play
+        run: |
+          mkdir -p out
+          B=pipeline/sim/pc8-rs/target/release/pc8
+          boards=(100f53dc7fb:T 201e27f8df7:T 40300f0793f7fb)
+          j=${{ matrix.job }}; board=${boards[$((j / 16))]}; sh=$((j % 16))
+          for d in $(seq 0 191); do
+            [ $((d % 16)) = $sh ] || continue
+            e="out/on.$d"; rc=0
+            ONLINE=$((d + 1)) MC_SKIP=$d START_HEX="$board" ONLINE_PC=1 FIRST_PC=1 PIMC_N=8 THREADS=4 \
+              timeout 30m prlimit --as=12000000000 $B > /dev/null 2> "$e" || rc=$?
+            line="$board $(grep '^DEAL' "$e" || { [ $rc = 124 ] && echo TIMEOUT $d; } || echo "FAIL$rc $d")"
+            echo "$line" >> out/result.txt; echo "RESULT $line"
+          done
+
+      - name: Collect
+        if: always()
+        run: |
+          sort -V out/result.txt > out/result-${{ matrix.job }}.txt || true
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: pc8-rates-${{ matrix.job }}
+          path: out/result*.txt
+          retention-days: 7

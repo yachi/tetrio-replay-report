@@ -608,6 +608,10 @@ PLAN = {
     "pc8-online-shard": Entry(WEEKLY, matrix="job", never_skip="a one-off dispatch run, never on schedule",
                               skips={"Collect": "sorts the shard's results; CI dispatch only"},
                               unless=("github-actions", "pc8 online shards; CI dispatch only")),
+    # pc8-rates.yml: the one-off bag-2 / PC rates of three bag-1 boards under online play, dispatch only.
+    "pc8-rates-shard": Entry(WEEKLY, matrix="job", never_skip="a one-off dispatch run, never on schedule",
+                             skips={"Collect": "sorts the shard's results; CI dispatch only"},
+                             unless=("github-actions", "pc8 rates shards; CI dispatch only")),
     # pc8-blind.yml: the one-off blind (non-clairvoyant) P(PC) runs over the 8-line opener boards, dispatch only.
     "pc8-blind-shard": Entry(WEEKLY, matrix="job", never_skip="a one-off dispatch run, never on schedule",
                              skips={"Collect": "sorts the shard's results; CI dispatch only"},
