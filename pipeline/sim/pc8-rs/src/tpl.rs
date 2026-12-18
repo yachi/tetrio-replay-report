@@ -105,6 +105,7 @@ pub fn harvest(n: usize) {
                 let Some(ck) = nk else { ok = false; break };
                 if ck == SUCC { ok = false; break; } // a PC inside bag 2: not a bag-2 template
                 let (rows, h, hold, ..) = unkey(k);
+                if hold == NONE && ck & ((1u128 << 98) - 1) == key(&rows, h, seq[d], 1, -1, -1) { k = ck; continue; }
                 let (_, _, alive) = board(occ);
                 let mut opts = vec![(seq[d], hold)];
                 if hold != NONE { opts.push((hold, seq[d])); }
@@ -139,8 +140,7 @@ pub fn harvest(n: usize) {
 pub fn orders(ctx: &mut Ctx, occ0: u128, hold0: u8, r: &Recipe) -> Vec<u64> {
     let pm = perms();
     let n = r.0.len();
-    assert!(n == 7);
-    // edges[mask] bit i: placement i is placeable (reachable, rows alive) on board(mask)
+    assert!(n == 7 || (hold0 == NONE && n == 6), "recipe size");
     let mut edge = vec![0u8; 1 << n];
     for m in 0..(1usize << n) {
         let occ = (0..n).filter(|i| m >> i & 1 == 1).fold(occ0, |a, i| a | cells_bits(&r.0[i].1));
@@ -155,30 +155,30 @@ pub fn orders(ctx: &mut Ctx, occ0: u128, hold0: u8, r: &Recipe) -> Vec<u64> {
     let mut out = vec![0u64; (5040 + 63) / 64];
     for (a, p) in pm.iter().enumerate() {
         let q = code(p);
-        // dp over masks: reachable after t locks; the held kind is determined by the mask and t
-        let mut cur: Vec<usize> = vec![0];
+        // state (mask, locked): after t dealt pieces; leftover = hold0 + q[..t] - kinds(mask) is the held piece (at most one);
+        // locked = the hold was just filled from empty, so this piece cannot swap
+        let mut cur: Vec<(usize, bool)> = vec![(0, false)];
         for t in 0..7 {
-            let mut nx: Vec<usize> = Vec::new();
-            for &m in &cur {
-                // counts of available kinds: hold0 + dealt q[0..t] minus kinds in m -> the held kind
+            let mut nx: Vec<(usize, bool)> = Vec::new();
+            for &(m, locked) in &cur {
                 let mut cnt = [0i32; 8];
                 if hold0 != NONE { cnt[hold0 as usize] += 1; }
                 for &c in &q[..t] { cnt[c as usize] += 1; }
                 for i in 0..n { if m >> i & 1 == 1 { cnt[r.0[i].0 as usize] -= 1; } }
                 let held: Vec<u8> = (1..8u8).filter(|&k| cnt[k as usize] > 0).collect();
-                let mut opts = vec![q[t]];
-                opts.extend(held.iter().copied());
+                assert!(held.len() <= 1 && cnt.iter().all(|&c| c >= 0));
+                let mut push = |e: (usize, bool)| if !nx.contains(&e) { nx.push(e) };
                 for i in 0..n {
                     if edge[m] >> i & 1 == 0 { continue; }
-                    if !opts.contains(&r.0[i].0) { continue; }
-                    let nm = m | 1 << i;
-                    if !nx.contains(&nm) { nx.push(nm); }
+                    let k = r.0[i].0;
+                    if k == q[t] || (!locked && held.first() == Some(&k)) { push((m | 1 << i, false)); }
                 }
+                if held.is_empty() { push((m, true)); }
             }
             cur = nx;
             if cur.is_empty() { break; }
         }
-        if cur.contains(&((1 << n) - 1)) { out[a / 64] |= 1 << (a % 64); }
+        if cur.iter().any(|&(m, _)| m == (1 << n) - 1) { out[a / 64] |= 1 << (a % 64); }
     }
     out
 }
