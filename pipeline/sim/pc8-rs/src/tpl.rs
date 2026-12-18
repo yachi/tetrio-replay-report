@@ -205,3 +205,51 @@ pub fn score(path: &str) {
         eprintln!("score {} P {} W {} t={:.1}", li, p, wc, now() - t0);
     }
 }
+
+/// TPLW=<file>: lines "RECIPE ... | a3 a3 ..." -> for each bag-3 order (perms() index), the solver's bag-3 placements
+/// from the template: "STEP piece cells(current frame) lines" per lock, or NOPC.
+pub fn witness(path: &str) {
+    let pm = perms();
+    let mut ctx = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
+    let mut memo = Flat::logged();
+    let (occ0, _) = start_occ();
+    let f = std::io::BufReader::new(std::fs::File::open(path).expect("TPLW file"));
+    for l in f.lines() {
+        let l = l.unwrap();
+        let Some(rs) = l.split_once("RECIPE ").map(|x| x.1) else { continue };
+        let (rs, qs) = rs.split_once(" | ").expect("| a3 list");
+        let r = parse_recipe(rs);
+        let occ = r.0.iter().fold(occ0, |a, p| a | cells_bits(&p.1));
+        let (rows, h, _) = board(occ);
+        let xk = key(&rows, h, r.1, 0, -1, -1);
+        for a3 in qs.split_whitespace().map(|x| x.parse::<usize>().unwrap()) {
+            let mut seq = [0u8; 14];
+            seq[7..].copy_from_slice(&code(&pm[a3]));
+            memo.clear();
+            let v = seq_solve(&mut ctx, &mut memo, xk, &seq, 7, true);
+            let mut line = format!("W a3 {} {}", a3, pm[a3].iter().map(|&c| c as char).collect::<String>());
+            if v < 0 { println!("{} NOPC", line); continue; }
+            let mut k = xk;
+            for d in 7..14 {
+                let nk = ctx.kids(k, seq[d]).into_iter().map(|c| c.0).find(|&ck| ck == SUCC || memo.get(&(ck, d as u8 + 1)).map_or(false, |v| v >= 0)).expect("lost");
+                let (rows, h, hold, ..) = unkey(k);
+                if hold == NONE && nk != SUCC && nk & ((1u128 << 98) - 1) == key(&rows, h, seq[d], 1, -1, -1) { line.push_str(&format!(" H{}", K[(seq[d] - 1) as usize] as char)); k = nk; continue; }
+                let mut opts = vec![(seq[d], hold)];
+                if hold != NONE { opts.push((hold, seq[d])); }
+                let mut found = None;
+                'o: for &(pk, nhold) in &opts {
+                    for cells in placements(Gen::EngineNo180, &rows, K[(pk - 1) as usize], h).iter() {
+                        let nh = apply(&rows, cells, h, &mut ctx.tmp);
+                        let ck = if ctx.tmp.is_empty() { if nh == 0 { SUCC } else { continue } } else { key(&ctx.tmp, nh, nhold, 0, -1, -1) };
+                        if ck == (if nk == SUCC { SUCC } else { nk & ((1u128 << 98) - 1) }) { found = Some((pk, *cells, h - nh)); break 'o; }
+                    }
+                }
+                let (pk, c, ln) = found.expect("no placement");
+                line.push_str(&format!(" {}{},{},{},{}/{}", K[(pk - 1) as usize] as char, c[0], c[1], c[2], c[3], ln));
+                if nk == SUCC { break; }
+                k = nk;
+            }
+            println!("{}", line);
+        }
+    }
+}
