@@ -1050,6 +1050,8 @@ fn main() {
     if let Some(n) = std::env::var("TPLH").ok().and_then(|s| s.parse::<usize>().ok()) { tpl::harvest(n); return; }
     if let Ok(p) = std::env::var("TPLS") { tpl::score(&p); return; }
     if let Ok(p) = std::env::var("TPLW") { tpl::witness(&p); return; }
+    if let Ok(p) = std::env::var("TPLP") { tpl::patterns(&p); return; }
+    if let Ok(p) = std::env::var("TPLB") { tpl::bag1(&p); return; }
     if let Some(n) = std::env::var("UKX").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", uk_exact(n)); return; }
     if let Some(n) = std::env::var("ONLINE").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", online_mc(n)); return; }
     let lines: Vec<String> = std::io::stdin().lock().lines().map(|l| l.unwrap()).filter(|l| !l.is_empty()).collect();
