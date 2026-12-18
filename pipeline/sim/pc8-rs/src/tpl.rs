@@ -1,0 +1,207 @@
+//! Bag-2 templates for a human rule (yachi 2026-12-18: 「整人用規則，全計 5040 種」).
+//!
+//! A template is a RECIPE: seven bag-2 placements (piece kind, cells in the 8-row diagram frame of the start board,
+//! i.e. rows numbered before any line clear) plus the piece left in hold. Line clears inside bag 2 are allowed: the
+//! board after any subset S of the recipe is the diagram occupancy of start ∪ S with its full rows removed, so it does
+//! not depend on the order the subset was placed in.
+//!
+//! TPLH=N  harvest: N sampled bag-2 orders (seeded, MC_SEED), TPL_R bag-3 orders each; for each (bag-2, bag-3) order
+//!         pair with an 8-line PC, walk the solver's solution through bag 2 and print the recipe it built.
+//! TPLS=<file> score every recipe line of <file>: P = bag-3 orders (of 5040) with an 8-line PC from the template
+//!         (bag 3 fully known at that point: current + 5 preview + 7-bag deduction), W = the bag-2 orders (of 5040,
+//!         perms() order) a one-hold player starting with the start board's held piece can build the recipe from,
+//!         by an exact subset DAG (edges = the engine's no-180 placement list) and the hold rule.
+use super::*;
+
+pub type Recipe = (Vec<(u8, [u8; 4])>, u8);
+
+fn start_occ() -> (u128, u8) {
+    let (start, _) = online_start();
+    let (rows, h, hold, ..) = unkey(start);
+    assert!(h == 8, "TPL: start board must have 8 rows to go");
+    (pack(&rows), hold)
+}
+
+/// the board after a set of diagram cells: (rows compressed, h, alive diagram rows bottom-up)
+fn board(occ: u128) -> (Vec<u16>, i32, Vec<u8>) {
+    let mut rows = Vec::new();
+    let mut alive = Vec::new();
+    for y in 0..8u8 {
+        let r = ((occ >> (10 * y as u32)) & 0x3ff) as u16;
+        if r == 0x3ff { continue; }
+        rows.push(r);
+        alive.push(y);
+    }
+    let h = alive.len() as i32;
+    while rows.last() == Some(&0) { rows.pop(); }
+    (rows, h, alive)
+}
+
+fn cells_bits(c: &[u8; 4]) -> u128 { c.iter().fold(0u128, |a, &x| a | 1u128 << x) }
+
+fn to_cur(c: &[u8; 4], alive: &[u8]) -> Option<[u8; 4]> {
+    let mut o = [0u8; 4];
+    for i in 0..4 {
+        let (y, x) = (c[i] / 10, c[i] % 10);
+        let cy = alive.iter().position(|&a| a == y)?;
+        o[i] = cy as u8 * 10 + x;
+    }
+    o.sort();
+    Some(o)
+}
+
+fn fmt_recipe(r: &Recipe) -> String {
+    let mut s = String::new();
+    for (k, c) in &r.0 { s.push_str(&format!("{}{},{},{},{} ", K[(*k - 1) as usize] as char, c[0], c[1], c[2], c[3])); }
+    s.push_str(&format!("hold {}", if r.1 == NONE { '-' } else { K[(r.1 - 1) as usize] as char }));
+    s
+}
+
+fn parse_recipe(s: &str) -> Recipe {
+    let t: Vec<&str> = s.split_whitespace().collect();
+    let hi = t.iter().position(|&w| w == "hold").expect("recipe: hold");
+    let pcs = t[..hi].iter().map(|w| {
+        let k = K.iter().position(|&c| c == w.as_bytes()[0]).unwrap() as u8 + 1;
+        let v: Vec<u8> = w[1..].split(',').map(|x| x.parse().unwrap()).collect();
+        (k, [v[0], v[1], v[2], v[3]])
+    }).collect();
+    let hc = t[hi + 1].as_bytes()[0];
+    (pcs, if hc == b'-' { NONE } else { K.iter().position(|&c| c == hc).unwrap() as u8 + 1 })
+}
+
+fn code(p: &[u8]) -> Vec<u8> { p.iter().map(|&c| K.iter().position(|&k| k == c).unwrap() as u8 + 1).collect() }
+
+pub fn harvest(n: usize) {
+    let pm = perms();
+    let r3: usize = std::env::var("TPL_R").ok().and_then(|s| s.parse().ok()).unwrap_or(6);
+    let seed0: u64 = std::env::var("MC_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(12345);
+    let skip: usize = std::env::var("MC_SKIP").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
+    let mut x = seed0;
+    let mut rnd = move || { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x };
+    let mut ctx = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
+    let mut memo = Flat::logged();
+    let (start, _) = online_start();
+    let (occ0, _) = start_occ();
+    let t0 = now();
+    for di in 0..n {
+        let a2 = (rnd() % 5040) as usize;
+        let b3s: Vec<usize> = (0..r3).map(|_| (rnd() % 5040) as usize).collect();
+        if di < skip { continue; }
+        let b2 = code(&pm[a2]);
+        for &a3 in &b3s {
+            let mut seq = [0u8; 14];
+            seq[..7].copy_from_slice(&b2);
+            seq[7..].copy_from_slice(&code(&pm[a3]));
+            memo.clear();
+            arm_deadline();
+            let r = seq_solve(&mut ctx, &mut memo, start, &seq, 0, true);
+            if r < 0 { println!("NOPC a2 {} a3 {} r {}", a2, a3, r); continue; }
+            // walk the solution through bag 2, recovering each placement in diagram cells
+            let (mut k, mut occ) = (start, occ0);
+            let mut pcs: Vec<(u8, [u8; 4])> = Vec::new();
+            let mut ok = true;
+            for d in 0..7 {
+                let nk = ctx.kids(k, seq[d]).into_iter().map(|c| c.0).find(|&ck| ck == SUCC || memo.get(&(ck, d as u8 + 1)).map_or(false, |v| v >= 0));
+                let Some(ck) = nk else { ok = false; break };
+                if ck == SUCC { ok = false; break; } // a PC inside bag 2: not a bag-2 template
+                let (rows, h, hold, ..) = unkey(k);
+                let (_, _, alive) = board(occ);
+                let mut opts = vec![(seq[d], hold)];
+                if hold != NONE { opts.push((hold, seq[d])); }
+                let mut found = None;
+                'o: for &(pk, nhold) in &opts {
+                    for cells in placements(Gen::EngineNo180, &rows, K[(pk - 1) as usize], h).iter() {
+                        let nh = apply(&rows, cells, h, &mut ctx.tmp);
+                        if ctx.tmp.is_empty() { continue; }
+                        if key(&ctx.tmp, nh, nhold, 0, -1, -1) == ck & ((1u128 << 98) - 1) {
+                            let mut dc = [0u8; 4];
+                            for i in 0..4 { let (y, xx) = (cells[i] / 10, cells[i] % 10); dc[i] = alive[y as usize] * 10 + xx; }
+                            dc.sort();
+                            found = Some((pk, dc));
+                            break 'o;
+                        }
+                    }
+                }
+                let Some((pk, dc)) = found else { ok = false; break };
+                occ |= cells_bits(&dc);
+                pcs.push((pk, dc));
+                k = ck;
+            }
+            if !ok { println!("SKIP a2 {} a3 {}", a2, a3); continue; }
+            let hold = unkey(k).2;
+            println!("CAND a2 {} a3 {} RECIPE {}", a2, a3, fmt_recipe(&(pcs, hold)));
+        }
+        eprintln!("harvest {} / {} t={:.1}", di + 1, n, now() - t0);
+    }
+}
+
+/// the 5040 bag-2 orders (perms() order) from which the recipe can be built, as a bitset
+pub fn orders(ctx: &mut Ctx, occ0: u128, hold0: u8, r: &Recipe) -> Vec<u64> {
+    let pm = perms();
+    let n = r.0.len();
+    assert!(n == 7);
+    // edges[mask] bit i: placement i is placeable (reachable, rows alive) on board(mask)
+    let mut edge = vec![0u8; 1 << n];
+    for m in 0..(1usize << n) {
+        let occ = (0..n).filter(|i| m >> i & 1 == 1).fold(occ0, |a, i| a | cells_bits(&r.0[i].1));
+        let (rows, h, alive) = board(occ);
+        for i in 0..n {
+            if m >> i & 1 == 1 { continue; }
+            let Some(cur) = to_cur(&r.0[i].1, &alive) else { continue };
+            let list = placements(ctx.gen, &rows, K[(r.0[i].0 - 1) as usize], h);
+            if list.iter().any(|c| { let mut s = *c; s.sort(); s == cur }) { edge[m] |= 1 << i; }
+        }
+    }
+    let mut out = vec![0u64; (5040 + 63) / 64];
+    for (a, p) in pm.iter().enumerate() {
+        let q = code(p);
+        // dp over masks: reachable after t locks; the held kind is determined by the mask and t
+        let mut cur: Vec<usize> = vec![0];
+        for t in 0..7 {
+            let mut nx: Vec<usize> = Vec::new();
+            for &m in &cur {
+                // counts of available kinds: hold0 + dealt q[0..t] minus kinds in m -> the held kind
+                let mut cnt = [0i32; 8];
+                if hold0 != NONE { cnt[hold0 as usize] += 1; }
+                for &c in &q[..t] { cnt[c as usize] += 1; }
+                for i in 0..n { if m >> i & 1 == 1 { cnt[r.0[i].0 as usize] -= 1; } }
+                let held: Vec<u8> = (1..8u8).filter(|&k| cnt[k as usize] > 0).collect();
+                let mut opts = vec![q[t]];
+                opts.extend(held.iter().copied());
+                for i in 0..n {
+                    if edge[m] >> i & 1 == 0 { continue; }
+                    if !opts.contains(&r.0[i].0) { continue; }
+                    let nm = m | 1 << i;
+                    if !nx.contains(&nm) { nx.push(nm); }
+                }
+            }
+            cur = nx;
+            if cur.is_empty() { break; }
+        }
+        if cur.contains(&((1 << n) - 1)) { out[a / 64] |= 1 << (a % 64); }
+    }
+    out
+}
+
+pub fn score(path: &str) {
+    let mut ctx = Ctx { sc: SpinCache::default(), tmp: Vec::new(), gen: Gen::EngineNo180 };
+    let mut memo = Memo { m: HashMap::default(), bytes: 0, nodes: 0 };
+    let (occ0, hold0) = start_occ();
+    let f = std::io::BufReader::new(std::fs::File::open(path).expect("TPLS file"));
+    let t0 = now();
+    for (li, l) in f.lines().enumerate() {
+        let l = l.unwrap();
+        let Some(rs) = l.split_once("RECIPE ").map(|x| x.1) else { continue };
+        let r = parse_recipe(rs);
+        let occ = r.0.iter().fold(occ0, |a, p| a | cells_bits(&p.1));
+        let (rows, h, _) = board(occ);
+        let xk = key(&rows, h, r.1, 0, -1, -1);
+        let v = solve(&mut ctx, &mut memo, xk, 7, 0);
+        let p = v.iter().filter(|&&a| a >= 0).count();
+        let w = orders(&mut ctx, occ0, hold0, &r);
+        let wc: u32 = w.iter().map(|x| x.count_ones()).sum();
+        let wh: String = w.iter().map(|x| format!("{:016x}", x)).collect();
+        println!("TPL {} P {} W {} lines {} {} | {}", li, p, wc, 8 - h, fmt_recipe(&r), wh);
+        eprintln!("score {} P {} W {} t={:.1}", li, p, wc, now() - t0);
+    }
+}

@@ -27,6 +27,7 @@ impl std::hash::Hasher for Mx {
 }
 type FxBuild = std::hash::BuildHasherDefault<Mx>;
 mod fastgen;
+mod tpl;
 mod plprof { use std::sync::atomic::AtomicU64; pub static CALLS: AtomicU64 = AtomicU64::new(0); pub static OH: AtomicU64 = AtomicU64::new(0); pub static HIT: AtomicU64 = AtomicU64::new(0); pub static NS: AtomicU64 = AtomicU64::new(0);
  pub fn dump() { use std::sync::atomic::Ordering::Relaxed; if std::env::var("PLPROF").is_ok() { eprintln!("PLPROF calls={} overhang={} hits={} gen2_ms={}", CALLS.load(Relaxed), OH.load(Relaxed), HIT.load(Relaxed), NS.load(Relaxed)/1_000_000); } } }
 
@@ -1046,6 +1047,8 @@ fn main() {
     if std::env::var("CSPIN_UB").is_ok() { let mut b = (i32::MIN, String::new()); cspin_ub(8, 3, 0, -1, -1, &mut vec![], &mut b, 0); println!("{} {}", b.0, b.1); return; }
     if let Some(n) = std::env::var("CHAIN").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", chain_mc(n)); return; }
     if let Some(n) = std::env::var("BLIND").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", blind_mc(n)); plprof::dump(); return; }
+    if let Some(n) = std::env::var("TPLH").ok().and_then(|s| s.parse::<usize>().ok()) { tpl::harvest(n); return; }
+    if let Ok(p) = std::env::var("TPLS") { tpl::score(&p); return; }
     if let Some(n) = std::env::var("UKX").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", uk_exact(n)); return; }
     if let Some(n) = std::env::var("ONLINE").ok().and_then(|s| s.parse::<usize>().ok()) { println!("{}", online_mc(n)); return; }
     let lines: Vec<String> = std::io::stdin().lock().lines().map(|l| l.unwrap()).filter(|l| !l.is_empty()).collect();
