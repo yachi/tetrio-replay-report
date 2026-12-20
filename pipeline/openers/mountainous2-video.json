@@ -1,0 +1,399 @@
+{
+  "schema": "route-video/1",
+  "report_eligible": false,
+  "video_tier": true,
+  "source": {
+    "file": "e202ad0d-5_6143271390540735320.mp4",
+    "sha256": "afeef88a93170b7e6f2f5847ddc4b28beb755ebd927f0e8e1002f021712dd51b",
+    "bytes": 7338358,
+    "duration_s": 20.12,
+    "size": "720x1280",
+    "game": "Puyo Puyo Tetris",
+    "player": "yachi",
+    "uploaded": "2026-12-20",
+    "how_read": "boards read by eye off sampled stills of a phone recording yachi uploaded in the thread; nothing of the video is committed, so nothing re-reads it",
+    "tst_s": 9.6,
+    "pc_s": 17.9
+  },
+  "opener": "mountainous2",
+  "bag2_node": "2.normal#1",
+  "after_node": "2.normal.after",
+  "held_bag1": "L",
+  "bag1_cells": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      1,
+      3
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      2,
+      2
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      4,
+      1
+    ],
+    [
+      5,
+      0
+    ],
+    [
+      5,
+      1
+    ],
+    [
+      6,
+      0
+    ],
+    [
+      6,
+      1
+    ],
+    [
+      7,
+      0
+    ],
+    [
+      7,
+      1
+    ],
+    [
+      7,
+      2
+    ],
+    [
+      8,
+      0
+    ],
+    [
+      8,
+      1
+    ],
+    [
+      9,
+      0
+    ],
+    [
+      9,
+      1
+    ]
+  ],
+  "bag1_note": "the 24 cells the six bag-1 pieces stand on at the end of bag 1, read off the still before the bag-2 pieces land",
+  "start_rows": [
+    "--------ss",
+    "oojj--lssi",
+    "ooj---llli",
+    "isj-zzllli",
+    "iss--zztli",
+    "ijs-zzttoo",
+    "ijjj-zztoo"
+  ],
+  "tst": {
+    "piece": "t",
+    "cells": [
+      [
+        3,
+        1
+      ],
+      [
+        3,
+        2
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        4,
+        2
+      ]
+    ],
+    "lines": 3
+  },
+  "placements": [
+    {
+      "piece": "i",
+      "cells": [
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "lines": 0
+    },
+    {
+      "piece": "l",
+      "cells": [
+        [
+          7,
+          3
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          8,
+          4
+        ],
+        [
+          9,
+          4
+        ]
+      ],
+      "lines": 0
+    },
+    {
+      "piece": "j",
+      "cells": [
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          0,
+          5
+        ]
+      ],
+      "lines": 0
+    },
+    {
+      "piece": "z",
+      "cells": [
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          5
+        ]
+      ],
+      "lines": 0
+    },
+    {
+      "piece": "t",
+      "cells": [
+        [
+          3,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          4,
+          0
+        ]
+      ],
+      "lines": 2,
+      "spin": "tsd"
+    },
+    {
+      "piece": "s",
+      "cells": [
+        [
+          4,
+          0
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          6,
+          1
+        ]
+      ],
+      "lines": 1
+    },
+    {
+      "piece": "z",
+      "cells": [
+        [
+          6,
+          1
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          7,
+          3
+        ]
+      ],
+      "lines": 0
+    },
+    {
+      "piece": "o",
+      "cells": [
+        [
+          8,
+          2
+        ],
+        [
+          9,
+          2
+        ],
+        [
+          8,
+          3
+        ],
+        [
+          9,
+          3
+        ]
+      ],
+      "lines": 0
+    },
+    {
+      "piece": "l",
+      "cells": [
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "lines": 0
+    },
+    {
+      "piece": "j",
+      "cells": [
+        [
+          5,
+          1
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          6,
+          3
+        ]
+      ],
+      "lines": 0
+    },
+    {
+      "piece": "i",
+      "cells": [
+        [
+          4,
+          0
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          4,
+          3
+        ]
+      ],
+      "lines": 4,
+      "pc": true
+    }
+  ],
+  "note": "cells are [column, row], row 0 the bottom, in the board as it stands before that lock (rows a clear removed are gone)"
+}

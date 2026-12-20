@@ -372,6 +372,9 @@ class RouteSiteProfile:
     #: the largest a rendered page may be, in bytes (0: no limit). A page over it is a render failure,
     #: never a truncation: split the page instead.
     max_page_bytes: int = 0
+    #: a game read off a video (`pipeline/route_video.py`'s file, a repo path), drawn as its own
+    #: section before the case index with figures read off the T-placed ranking (empty: no section)
+    video_example: str = ""
     #: the `near_note` format keys and the artefact list each one counts (はちみつ砲 and 山岳積み2号 name
     #: theirs after the TST; stick spin after the TSD, plus its `near` and `unexplained` kinds)
     near_lists: tuple = (("subset", "bag2_none_tst_before_complete"), ("superset", "bag2_none_extra_piece"),
@@ -763,6 +766,10 @@ class RouteSite:
                                      shown=li["shown"], rest=li["rest_stated"])
             out.append(f"    <li>{_esc(words)}</li>")
         out.append("  </ul></section>")
+
+        if self.p.video_example:
+            from pipeline import route_video
+            out += route_video.section(self, routes, by_id, board_svg, _esc, REPO)
 
         # 個案索引
         out += [f'  <section class="scp-sec" id="cases"><h2>{_esc(self.PROSE["index_heading"])}</h2>',
