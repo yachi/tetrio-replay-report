@@ -11,12 +11,16 @@ name: route-pc
 
 on:
   workflow_dispatch:
+    inputs:
+      rows:
+        description: "board rows floor-up as bitmasks (default: the 山岳積み2号 video's TST board)"
+        default: "1007,967,975,768"
 
 permissions:
   contents: read
 
 env:
-  ROWS: "1007,967,975,768"   # pipeline/openers/mountainous2-video.json: the board after the video's TST
+  ROWS: ${{ inputs.rows || '1007,967,975,768' }}   # default: pipeline/openers/mountainous2-video.json, the board after the video's TST
   PER_SHARD: 20
 
 jobs:
