@@ -19,6 +19,8 @@ off the ranking artefact at render time, never typed here or in the prose.
 """
 
 import json
+import hashlib
+import math
 import os
 from fractions import Fraction
 
@@ -198,6 +200,91 @@ def per_mille(fr):
     return int(Fraction(fr) * 1000)
 
 
+def row_masks(rows):
+    """Rows top->bottom -> the route-pc-rs form: bottom-first, bit x = column x, empty rows dropped from the top."""
+    m = [sum(1 << x for x, c in enumerate(r) if c != "-") for r in reversed(rows)]
+    while m and m[-1] == 0:
+        m.pop()
+    return ",".join(map(str, m))
+
+
+def wilson(k, n, z=1.96):
+    """Wilson score 95% interval for k of n, as floats."""
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return max(0.0, c - h), min(1.0, c + h)
+
+
+def sampled(repo, rel, boards):
+    """The sampled route counts, checked against the replayed after-TST board."""
+    with open(os.path.join(repo, rel), encoding="utf-8") as f:
+        art = json.load(f)
+    _need(art.get("schema") == "route-video-pc/1" and art.get("no180") is True and art.get("report_eligible") is False,
+          f"{rel}: not a no-180 route-video-pc/1 marked report_eligible: false")
+    for path, md5 in art["md5"].items():
+        with open(os.path.join(repo, path), "rb") as f:
+            _need(hashlib.md5(f.read()).hexdigest() == md5, f"{rel}: stale, {path} changed since the run")
+    after = dict(boards)["after_tst"]
+    _need(art["rows"] == row_masks(after), f"{rel}: rows {art['rows']} are not the replayed after-TST board {row_masks(after)}")
+    n, c = art["sample"], art["counts"]
+    _need(n == len(art["streams"]) and c["route7"] <= c["tsd7"] <= c["pc7"], f"{rel}: counts do not hold together")
+    out = {"n": n, "space": art["space"], "shards": len(art["seeds"])}
+    for k in ("pc7", "tsd7", "route7"):
+        lo, hi = wilson(c[k], n)
+        out[k] = dict(k=c[k], pm=per_mille(Fraction(c[k], n)), lo=math.floor(lo * 1000), hi=math.ceil(hi * 1000))
+    return out
+
+
+def garbage_calc(b2b, combo, lines, spin):
+    """oracle-rs `garbage_calc` (TETR.IO's garbageCalcV2, B2B chaining on); spin is None, "mini" or "full"."""
+    if lines == 0:
+        g = 0.0
+    elif lines <= 3:
+        g = {"full": (2.0, 4.0, 6.0), "mini": (0.0, 1.0, 2.0)}.get(spin, (0.0, 1.0, 2.0))[lines - 1]
+    elif lines == 4:
+        g = 10.0 if spin else 4.0
+    else:
+        g = (12.0 + 2.0 * (lines - 5)) if spin else (5.0 + (lines - 5))
+    if lines > 0 and b2b > 0:
+        l = math.log1p(b2b * 0.8)
+        g += math.floor(1 + l) + (0.0 if b2b == 1 else (1 + l % 1) / 3)
+    if combo > 0:
+        g *= 1 + 0.25 * combo
+        if combo > 1:
+            g = max(math.log1p(combo * 1.25), g)
+    return g
+
+
+ALLCLEAR = 10
+
+
+def attack(clears):
+    """Walk (lines, spin, pc) locks from a fresh round (b2b -1, combo -1) by oracle-rs `Engine::lock`:
+    returns [(lines, spin, pc, b2b, combo, sent)] for the clearing locks."""
+    b2b = combo = -1
+    out = []
+    for lines, spin, pc in clears:
+        if lines == 0:
+            combo = -1
+            continue
+        combo += 1
+        b2b = b2b + 1 if (spin or lines >= 4) else -1
+        g = garbage_calc(max(b2b, 0), max(combo, 0), lines, spin)
+        sent = math.floor(g) + (ALLCLEAR if pc else 0)
+        out.append((lines, spin, pc, max(b2b, 0), max(combo, 0), sent))
+    return out
+
+
+def video_clears(v):
+    """The video's locks from the TST on, as (lines, spin, pc)."""
+    locks = [(v["tst"]["lines"], "full", False)]
+    for p in v["placements"]:
+        locks.append((p["lines"], "full" if p.get("spin") == "tsd" else None, bool(p.get("pc"))))
+    return locks
+
+
 def section(site, routes, by_id, board_svg, esc, repo):
     """The section's HTML lines."""
     v = load(repo, site.p.video_example)
@@ -223,6 +310,28 @@ def section(site, routes, by_id, board_svg, esc, repo):
     out.append(f'    <li>{esc(PR["rate_shape"].format(n2=r["n2"], n=r["shape_n"], pm=per_mille(Fraction(r["shape_n"], r["n2"]))))}</li>')
     out.append(f'    <li>{esc(PR["rate_pc3"].format(bag=r["bag"], n=r["p5"], pm=per_mille(Fraction(r["p5"], r["bag"]))))}</li>')
     out.append("  </ul>")
-    out.append(f'  <p>{esc(PR["rate_not"])}</p>')
+    sp = sampled(repo, site.p.video_rates, boards)
+    out.append(f'  <h3>{esc(PR["route_heading"])}</h3>')
+    out.append(f'  <p>{esc(PR["route_intro"].format(**sp))}</p>')
+    out.append("  <ul>")
+    for k in ("pc7", "tsd7", "route7"):
+        out.append(f'    <li>{esc(PR["route_" + k].format(n=sp["n"], **sp[k]))}</li>')
+    out.append("  </ul>")
+    out.append(f'  <p>{esc(PR["route_note"])}</p>')
+    clears = video_clears(v)
+    got = attack(clears)
+    out.append(f'  <h3>{esc(PR["attack_heading"])}</h3>')
+    out.append(f'  <p>{esc(PR["attack_intro"])}</p>')
+    out.append("  <ul>")
+    for lines, spin, pc, b2b, combo, sent in got:
+        kind = PR["attack_kind"]["pc" if pc else ("spin" if spin else "plain")][str(lines)]
+        out.append(f'    <li>{esc(PR["attack_item"].format(kind=kind, b2b=b2b, combo=combo, sent=sent, pc=ALLCLEAR if pc else 0))}</li>')
+    out.append("  </ul>")
+    total = sum(g[-1] for g in got)
+    alt = sum(g[-1] for g in attack([(0, None, False) if (c[0] and not c[1] and c[0] < 4) else c for c in clears]))
+    last = got[-1]
+    _need(last[2], "the last clear is not the Perfect Clear")
+    out.append(f'  <p>{esc(PR["attack_total"].format(total=total, last=last[-1], alt=alt))}</p>')
+    out.append(f'  <p>{esc(PR["attack_note"])}</p>')
     out.append("  </section>")
     return out

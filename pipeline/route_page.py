@@ -375,6 +375,7 @@ class RouteSiteProfile:
     #: a game read off a video (`pipeline/route_video.py`'s file, a repo path), drawn as its own
     #: section before the case index with figures read off the T-placed ranking (empty: no section)
     video_example: str = ""
+    video_rates: str = ""
     #: the `near_note` format keys and the artefact list each one counts (はちみつ砲 and 山岳積み2号 name
     #: theirs after the TST; stick spin after the TSD, plus its `near` and `unexplained` kinds)
     near_lists: tuple = (("subset", "bag2_none_tst_before_complete"), ("superset", "bag2_none_extra_piece"),

@@ -66,6 +66,7 @@ MOUNTAINOUS2_SITE = RouteSiteProfile(
     extra_css=MOUNTAINOUS2_CSS,
     max_page_bytes=3_000_000,
     video_example=os.path.join("pipeline", "openers", "mountainous2-video.json"),
+    video_rates=os.path.join("analysis", "mountainous2-video-pc.json"),
     selftest_targets={
         "empty_node": "2.normal#2", "text_only": "2.compromise.fire34.cycle1",
         "unmatchable": "2.compromise.fire5.bag4#1", "node_page": "ideal", "node_page_node": "2.ideal.pc#7",
