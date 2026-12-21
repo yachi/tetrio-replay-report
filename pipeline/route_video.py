@@ -293,7 +293,9 @@ def section(site, routes, by_id, board_svg, esc, repo):
     boards = replay(v, by_id)
     r = rates(repo, v, by_id)
     src = v["source"]
-    out = [f'  <section class="scp-sec" id="video"><h2>{esc(PR["heading"])}</h2>',
+    out = [f'  <section class="scp-sec" id="video"><h2><a class="scp-self" href="#video">{esc(PR["heading"])}</a></h2>',
+           '  <style>#video a.scp-self { color: inherit; text-decoration: none; } '
+           '#video a.scp-self::after { content: " #"; opacity: .35; }</style>',
            f'  <p>{esc(PR["source"].format(game=src["game"], seconds=int(src["duration_s"])))}</p>',
            f'  <p>{esc(PR["read"])}</p>',
            f'  <p>{esc(PR["quarantine"])}</p>',
@@ -303,7 +305,7 @@ def section(site, routes, by_id, board_svg, esc, repo):
                    f'<figcaption>{esc(PR["boards"][key])}</figcaption></figure>')
     out.append(f'    <figure class="scp-node"><figcaption>{esc(PR["pc_done"])}</figcaption></figure>')
     out.append("  </div>")
-    out.append(f'  <h3>{esc(PR["rates_heading"])}</h3>')
+    out.append(f'  <h3 id="video-rates"><a class="scp-self" href="#video-rates">{esc(PR["rates_heading"])}</a></h3>')
     link = f'<a href="tst-openers.html#c{esc(r["rep"])}">{esc(PR["rates_link"])}</a>'
     out.append("  <p>" + esc(PR["rates_board"]).format(link=link) + "</p>")
     out.append("  <ul>")
@@ -313,7 +315,7 @@ def section(site, routes, by_id, board_svg, esc, repo):
         out.append(f'    <li>{esc(PR[key]).format(**{dk: den}, n=num, pm=pm, pct=pct_span(pm, num, den))}</li>')
     out.append("  </ul>")
     sp = sampled(repo, site.p.video_rates, boards)
-    out.append(f'  <h3>{esc(PR["route_heading"])}</h3>')
+    out.append(f'  <h3 id="video-route"><a class="scp-self" href="#video-route">{esc(PR["route_heading"])}</a></h3>')
     out.append(f'  <p>{esc(PR["route_intro"].format(**sp))}</p>')
     out.append("  <ul>")
     for k in ("pc7", "tsd7", "route7"):
@@ -323,7 +325,7 @@ def section(site, routes, by_id, board_svg, esc, repo):
     out.append(f'  <p>{esc(PR["route_note"])}</p>')
     clears = video_clears(v)
     got = attack(clears)
-    out.append(f'  <h3>{esc(PR["attack_heading"])}</h3>')
+    out.append(f'  <h3 id="video-attack"><a class="scp-self" href="#video-attack">{esc(PR["attack_heading"])}</a></h3>')
     out.append(f'  <p>{esc(PR["attack_intro"])}</p>')
     out.append("  <ul>")
     for lines, spin, pc, b2b, combo, sent in got:
