@@ -74,6 +74,7 @@ COVERED = (
     "pipeline/app_blocks_rounds.py",
     "pipeline/app_blocks_corpus.py",
     "pipeline/progress_page.py",
+    "pipeline/habits_section.py",
 )
 
 #: What this gate does NOT cover, and why — printed on every run. An uncovered module is not a

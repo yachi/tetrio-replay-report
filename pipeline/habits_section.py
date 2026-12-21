@@ -6,12 +6,13 @@ the player order). Every figure is a count read off the replay simulator's timel
 replay page decodes it; the habits themselves have no second implementation, so the section mints no claim
 ids, carries no ✓ and says so. `check_habits_section.py` is the gate that keeps those sentences in.
 
-Every printed figure is an integer count; nothing is rounded.
+Every figure is an integer count, printed beside a floored one-decimal percentage (`fmt.pct1`).
 """
 import html
 import json
 import os
 
+from pipeline import fmt
 from pipeline.claims.build_claims import SIMPLIFIED
 
 FACTS_REL = os.path.join("sim", "habit-facts.json")
@@ -20,7 +21,7 @@ NAME = "board-habits"
 QUARANTINE_MARKER = "呢節唔屬於信任鏈"
 ANCHOR_MARKER = "同 replay 自己記低嘅數一樣"
 SOURCE_MARKER = "冇抄佢任何 code"
-RULE_MARKER = "一粒 I 只係喺板面有個四行深嘅開放坑而冇消四行先算浪費"
+RULE_MARKER = "一粒 I 只係喺板面有個四行深嘅開放坑而冇消四行，先計入「冇消四」"
 REQUIRED = (QUARANTINE_MARKER, ANCHOR_MARKER, SOURCE_MARKER, RULE_MARKER)
 TITLE = "盤面習慣（未經證明）"
 
@@ -51,6 +52,12 @@ CSS = """  <style>
     #board-habits .hb-b span.hb-hole { background: transparent;
       box-shadow: inset 0 0 0 2px #d33; }
     #board-habits .hb-key { font-size: .8rem; opacity: .8; }
+    #board-habits .hb-pct { display: inline-block; min-width: 3.6em; margin-left: .5em; opacity: .7; }
+    #board-habits .hb-tab th { font-weight: 600; }
+    #board-habits .hb-grp td { font-size: .8rem; opacity: .7; padding-top: .6rem; }
+    #board-habits .hb-dim td { opacity: .55; }
+    #board-habits .hb-cols { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+    #board-habits .hb-who { margin: .4rem 0 0; font-weight: 600; }
   </style>"""
 
 
@@ -99,13 +106,45 @@ def board(rows, from_row, placed, holes, slot, label):
     return f'<div class="hb-b" role="img" aria-label="{html.escape(label)}">{"".join(out)}</div>'
 
 
-def _row(label, n, total=None):
-    tail = f" / {total}" if total is not None else ""
-    return f"<tr><td>{label}</td><td class=\"hb-num\">{n}{tail}</td></tr>"
+def _rate(n, d):
+    """`n / d` as a floored one-decimal percentage, or a dash when there is nothing to divide by."""
+    if not d:
+        return "–"
+    return fmt.pct1(fmt.permille(n, d, site="habits_section.rate"), site="habits_section.rate")
 
 
-def _tab(rows):
-    return '    <table class="hb-tab"><tbody>' + "".join(rows) + "</tbody></table>"
+def _apart(a, b):
+    """True when one player's rate is at least twice the other's: a = (n, d), b = (n, d),
+    cross-multiplied so no division and no rounding decides it. Two zeros are not apart."""
+    (an, ad), (bn, bd) = a, b
+    if not ad or not bd or (an == 0 and bn == 0):
+        return False
+    x, y = an * bd, bn * ad
+    return x >= 2 * y or y >= 2 * x
+
+
+def _cell(n, d, strong=False):
+    txt = f"{n} / {d}<span class=\"hb-pct\">{_rate(n, d)}</span>" if d is not None else f"{n}"
+    if strong:
+        txt = f"<strong>{txt}</strong>"
+    return f'<td class="hb-num">{txt}</td>'
+
+
+def _vs(ps, label, get, cls=""):
+    """One row, one cell per player; `get(p)` returns (n, d) or (n, None) for a bare count."""
+    vals = [get(p) for p in ps]
+    strong = all(v[1] is not None for v in vals) and _apart(vals[0], vals[1])
+    attr = f' class="{cls}"' if cls else ""
+    return f"<tr{attr}><td>{label}</td>" + "".join(_cell(n, d, strong) for n, d in vals) + "</tr>"
+
+
+def _table(ps, rows):
+    head = "<tr><th></th>" + "".join(f"<th>{_who(i, p['user'])}</th>" for i, p in enumerate(ps)) + "</tr>"
+    return f'    <table class="hb-tab"><thead>{head}</thead><tbody>' + "".join(rows) + "</tbody></table>"
+
+
+def _group(label, n=2):
+    return f'<tr class="hb-grp"><td colspan="{n + 1}">{label}</td></tr>'
 
 
 def _hole_card(e, slot):
@@ -116,7 +155,7 @@ def _hole_card(e, slot):
         f'        <p><strong>{where}</strong> 第 {e["lock"]} 粒（{html.escape(e["piece"])}）</p>',
         f'        {board(e["board"], e["from_row"], e["placed"], e["holes"], slot, lab)}',
         f'        <p>冚住 <strong>{len(e["holes"])}</strong> 格，兩個 bag 之後仲喺度'
-        + (f'；下面有 {e["garbage_rows"]} 行垃圾' if e["garbage_rows"] else "") + '。</p>',
+        + (f'；呢粒疊喺 {e["garbage_rows"]} 行垃圾上面' if e["garbage_rows"] else "") + '。</p>',
         '      </div>'])
 
 
@@ -125,52 +164,106 @@ def _combo_card(c, slot):
     lab = f'{where} 由第 {c["start"]} 粒起 combo {c["length"]} 粒，第 {c["end_lock"]} 粒 {c["ended_by"]} 斷'
     return "\n".join([
         '      <div class="hb-card">',
-        f'        <p><strong>{where}</strong> 由第 {c["start"]} 粒起連消 <strong>{c["length"]}</strong> 粒，'
-        f'打出 {c["attack"]} 行</p>',
+        f'        <p><strong>{where}</strong> 連消 <strong>{c["length"]}</strong> 粒，打出 {c["attack"]} 行攻擊</p>',
         f'        {board(c["board"], c["from_row"], c["placed"], [], slot, lab)}',
-        f'        <p>第 {c["end_lock"]} 粒（{html.escape(c["ended_by"])}）冇消行，combo 斷；'
+        f'        <p>由第 {c["start"]} 粒起；第 {c["end_lock"]} 粒（{html.escape(c["ended_by"])}）停咗 combo，'
         f'嗰陣板面仲有 {c["garbage_rows"]} 行垃圾。</p>',
         '      </div>'])
 
 
-def _player(i, p):
-    slot = i + 1
+def _cards(ps, key, card, how):
+    out = [f'    <p class="hb-key">{how}</p>', '    <div class="hb-cols">']
+    for i, p in enumerate(ps):
+        items = p[key[0]][key[1]]
+        out.append(f'     <div><p class="hb-who">{_who(i, p["user"])}</p><div class="hb-grid">')
+        out += [card(e, i + 1) for e in items] or ['      <p class="hb-key">冇例子。</p>']
+        out.append('     </div></div>')
+    out.append('    </div>')
+    return out
+
+
+def _ti(p):
     T, I = p["waste"]["T"], p["waste"]["I"]
-    H, Hh, C = p["holes"], p["height"], p["combos"]
-    out = [f'    <h3>{_who(i, p["user"])}</h3>',
-           f'    <p>{p["rounds"]} 局，開局 22 粒之後計。</p>',
-           '    <h4>T 同 I 點用</h4>',
-           _tab([_row("T：打出 T-spin 消行", T["full_tspin"], T["pieces"]),
-                 _row("T：mini T-spin 消行", T["mini"], T["pieces"]),
-                 _row("T：普通消行", T["plain_clear"], T["pieces"]),
-                 _row("T：冇消行", T["no_clear"] + T["spin_no_clear"], T["pieces"]),
-                 _row("I：消四行", I["quad"], I["pieces"]),
-                 _row("I：<strong>有四行深坑但冇消四行</strong>", I["well_not_quad"], I["pieces"]),
-                 _row("I：冇坑，冇得消四行", I["no_well"], I["pieces"])]),
-           '    <h4>長命窿</h4>',
-           f'    <p>{H["locks_scored"]} 粒喺自己疊嘅部份新開窿，其中 <strong>{H["locks_lasting"]}</strong> 粒'
-           f'嘅窿兩個 bag（14 粒）之後仲冚住，加埋 {H["lasting_cells"]} 格。（垃圾行入面嘅窿唔計。）</p>']
-    if H["worst"]:
-        out.append('    <div class="hb-grid">')
-        out += [_hole_card(e, slot) for e in H["worst"]]
-        out.append('    </div>')
-    out += ['    <h4>太高</h4>',
-            _tab([_row("自己疊嘅部份（唔計垃圾）高過 10 行嘅局", Hh["rounds_own_high"], p["rounds"]),
-                  _row("　當中輸咗", Hh["rounds_own_high_lost"], Hh["rounds_own_high"]),
-                  _row("成個板（連垃圾）高過 15 行嘅局", Hh["rounds_danger"], p["rounds"]),
-                  _row("　之後降返 10 行或以下", Hh["rounds_danger_recovered"], Hh["rounds_danger"]),
-                  _row("　降返之後贏咗", Hh["rounds_danger_recovered_won"], Hh["rounds_danger_recovered"]),
-                  _row("　冇降返但贏咗", Hh["rounds_danger_won"], Hh["rounds_danger"]),
-                  _row("　冇降返輸咗", Hh["rounds_danger_lost"], Hh["rounds_danger"])]),
-            '    <h4>斷 combo</h4>']
-    brk = "、".join(f"{html.escape(k)} {v}" for k, v in sorted(C["breakers"].items(), key=lambda kv: (-kv[1], kv[0])))
-    out.append(f'    <p>連消 4 粒或以上嘅 combo 有 {C["runs"]} 次：<strong>{C["broken"]}</strong> 次斷嗰陣板面仲有垃圾，'
-               f'{C["clean"]} 次消晒垃圾先停，{C["round_end"]} 次打到局尾。'
-               + (f'斷 combo 嗰粒：{brk}。' if brk else "") + '</p>')
-    if C["longest"]:
-        out.append('    <div class="hb-grid">')
-        out += [_combo_card(c, slot) for c in C["longest"]]
-        out.append('    </div>')
+    return T, I, I["quad"] + I["well_not_quad"]
+
+
+def _body(ps):
+    W = lambda p: p["waste"]
+    H = lambda p: p["holes"]
+    G = lambda p: p["height"]
+    C = lambda p: p["combos"]
+    out = ['    <h3>一眼睇晒</h3>',
+           '    <p class="hb-key">粗體 = 兩個人個比率差兩倍或以上，淨係話差得遠，唔代表邊個好邊個差。</p>',
+           _table(ps, [
+               _vs(ps, "有四行深坑嘅 I，冇用嚟消四", lambda p: (W(p)["I"]["well_not_quad"], _ti(p)[2])),
+               _vs(ps, "T 打出 T-spin 消行", lambda p: (W(p)["T"]["full_tspin"], W(p)["T"]["pieces"])),
+               _vs(ps, "新開窿嘅粒，兩個 bag（14 粒）後仲冚住", lambda p: (H(p)["locks_lasting"], H(p)["locks_scored"])),
+               _vs(ps, "自己疊（唔計垃圾）過 10 行嘅局", lambda p: (G(p)["rounds_own_high"], p["rounds"])),
+               _vs(ps, "成個板過 15 行之後，降返 10 行或以下", lambda p: (G(p)["rounds_danger_recovered"], G(p)["rounds_danger"])),
+               _vs(ps, "連消 combo 停嗰陣，垃圾已經消晒", lambda p: (C(p)["clean"], C(p)["runs"])),
+           ]),
+
+           '    <h3>T 同 I 用咗喺邊？有四行坑，I 有冇消四？</h3>',
+           '    <p>點睇：每粒 T 同 I 落咗之後做咗乜。I 嗰部份只睇板面有個四行深開放坑嗰陣，'
+           '因為冇坑嗰陣根本冇得消四。'
+           '冇消四唔一定係錯，例如為咗挖垃圾保命，所以差得遠就去睇嗰幾局。</p>',
+           _table(ps, [
+               _group("每粒 T"),
+               _vs(ps, "打出 T-spin 消行", lambda p: (W(p)["T"]["full_tspin"], W(p)["T"]["pieces"])),
+               _vs(ps, "mini T-spin 消行", lambda p: (W(p)["T"]["mini"], W(p)["T"]["pieces"])),
+               _vs(ps, "普通消行", lambda p: (W(p)["T"]["plain_clear"], W(p)["T"]["pieces"])),
+               _vs(ps, "冇消行", lambda p: (W(p)["T"]["no_clear"] + W(p)["T"]["spin_no_clear"], W(p)["T"]["pieces"])),
+               _group("有四行深坑嗰陣落嘅 I"),
+               _vs(ps, "消四行", lambda p: (W(p)["I"]["quad"], _ti(p)[2])),
+               _vs(ps, "冇消四行", lambda p: (W(p)["I"]["well_not_quad"], _ti(p)[2])),
+               _vs(ps, "（另外冇坑嗰陣落嘅 I，佔全部 I）", lambda p: (W(p)["I"]["no_well"], W(p)["I"]["pieces"]), "hb-dim"),
+           ]),
+
+           '    <h3>自己疊出嚟嘅窿，兩個 bag 之後清走未？</h3>',
+           '    <p>點睇：一粒方塊落咗，喺自己疊嘅行（冇垃圾嗰啲行）冚住咗空格，就算「開窿」；'
+           '兩個 bag（14 粒）之後仲冚住，就係長命窿。垃圾行入面嘅窿唔計。'
+           '「冚住幾多格」係嗰粒方塊下面被佢蓋住嘅空格數，一粒長條可以一次蓋住幾行。</p>',
+           _table(ps, [
+               _vs(ps, "新開窿嘅粒數", lambda p: (H(p)["locks_scored"], None)),
+               _vs(ps, "當中兩個 bag 後仲冚住", lambda p: (H(p)["locks_lasting"], H(p)["locks_scored"])),
+               _vs(ps, "呢啲長命窿加埋幾多格", lambda p: (H(p)["lasting_cells"], None)),
+           ]),
+           *_cards(ps, ("holes", "worst"), _hole_card,
+                   "例子：每人冚住最多格嘅三粒。盤面圖：有色格係嗰粒方塊，紅框係窿，深灰係垃圾。"),
+
+           '    <h3>疊得幾高？上咗去降唔降得返？</h3>',
+           '    <p>點睇：分開兩件事。自己疊嘅部份（唔計垃圾）過 10 行，係自己疊高咗；'
+           '成個板連垃圾過 15 行，多數係食咗垃圾，要睇之後降唔降得返 10 行或以下。</p>',
+           _table(ps, [
+               _group("自己疊（唔計垃圾）過 10 行"),
+               _vs(ps, "咁嘅局", lambda p: (G(p)["rounds_own_high"], p["rounds"])),
+               _vs(ps, "　當中贏咗", lambda p: (G(p)["rounds_own_high"] - G(p)["rounds_own_high_lost"], G(p)["rounds_own_high"])),
+               _vs(ps, "　當中輸咗", lambda p: (G(p)["rounds_own_high_lost"], G(p)["rounds_own_high"])),
+               _group("成個板（連垃圾）過 15 行"),
+               _vs(ps, "咁嘅局", lambda p: (G(p)["rounds_danger"], p["rounds"])),
+               _vs(ps, "之後降返 10 行或以下", lambda p: (G(p)["rounds_danger_recovered"], G(p)["rounds_danger"])),
+               _vs(ps, "　降返之後贏咗", lambda p: (G(p)["rounds_danger_recovered_won"], G(p)["rounds_danger_recovered"])),
+               _vs(ps, "　降返之後輸咗", lambda p: (G(p)["rounds_danger_recovered"] - G(p)["rounds_danger_recovered_won"], G(p)["rounds_danger_recovered"])),
+               _vs(ps, "冇降返", lambda p: (G(p)["rounds_danger"] - G(p)["rounds_danger_recovered"], G(p)["rounds_danger"])),
+               _vs(ps, "　冇降返但贏咗", lambda p: (G(p)["rounds_danger_won"], G(p)["rounds_danger"] - G(p)["rounds_danger_recovered"])),
+               _vs(ps, "　冇降返輸咗", lambda p: (G(p)["rounds_danger_lost"], G(p)["rounds_danger"] - G(p)["rounds_danger_recovered"])),
+           ]),
+
+           '    <h3>連消緊 combo，點樣停？</h3>',
+           '    <p>點睇：淨係計連續 4 粒或以上都消行嘅 combo。停嗰陣板面仲有垃圾，'
+           '即係 combo 未打完垃圾就斷咗；消晒垃圾先停就係打完先收。</p>',
+           _table(ps, [
+               _vs(ps, "連消 4 粒或以上嘅 combo", lambda p: (C(p)["runs"], None)),
+               _vs(ps, "停嗰陣板面仲有垃圾", lambda p: (C(p)["broken"], C(p)["runs"])),
+               _vs(ps, "消晒垃圾先停", lambda p: (C(p)["clean"], C(p)["runs"])),
+               _vs(ps, "打到局尾", lambda p: (C(p)["round_end"], C(p)["runs"])),
+           ])]
+    for i, p in enumerate(ps):
+        c = C(p)
+        brk = "、".join(f"{html.escape(k)} {v}" for k, v in sorted(c["breakers"].items(), key=lambda kv: (-kv[1], kv[0])))
+        if brk:
+            out.append(f'    <p class="hb-key">{_who(i, p["user"])}：「仲有垃圾」嗰 {c["broken"]} 次，停 combo 嗰粒係 {brk}。</p>')
+    out += _cards(ps, ("combos", "longest"), _combo_card, "例子：每人最長嘅三條 combo。")
     return out
 
 
@@ -179,9 +272,7 @@ def section(data, players):
         return None
     ps = _order(data, players)
     a = data["anchor"]
-    body = []
-    for i, p in enumerate(ps):
-        body += _player(i, p)
+    rounds = "、".join(f'{html.escape(p["user"])} {p["rounds"]} 局' for p in ps)
     out = [
         f'<section id="{NAME}">',
         CSS,
@@ -190,20 +281,25 @@ def section(data, players):
         f'    <h2 class="section-title">{TITLE}</h2>',
         '',
         '    <div class="method-note">',
-        f'      <p><strong>同其他模擬器推導嘅幾節一樣，{QUARANTINE_MARKER}。</strong>'
-        '呢節由 replay 模擬器重建嘅板面，逐粒睇四樣習慣：T 同 I 點用、留低嘅窿、疊幾高、combo 點斷。'
-        '冇 claim 編號、冇 ✓ 標記，亦冇第二份實作對過。</p>',
-        f'      <p>呢幾樣嘢嘅諗法嚟自 Puyo Puyo Tetris AI「Hoiko」嘅評分項目；個 repo 冇 license，'
-        f'所以{SOURCE_MARKER}，每條規則都係我哋自己寫。'
-        f'逐局嘅粒數、消四行、T-spin 消行同最長 combo，<strong>{a["agree"]} / {a["player_rounds"]}</strong> '
-        f'個 player-round {ANCHOR_MARKER}。</p>',
-        f'      <p>規則：T 同 I 淨係計開局 22 粒之後；{RULE_MARKER}（一個 bag 七粒方塊得 28 格，即係 2.8 行，大部份 I 本來就冇得消四）。'
-        '長命窿 = 一粒落咗之後喺自己疊嘅行（冇垃圾嘅行）新冚住嘅窿，14 粒之後仍然冚住。'
-        '斷 combo 淨係計連消 4 粒或以上、停嗰陣板面仍有垃圾。'
-        '盤面圖：有色格係嗰粒方塊，紅框係窿，深灰係垃圾。</p>',
+        f'      <p><strong>{QUARANTINE_MARKER}</strong>：板面係模擬器由 replay 重建再數出嚟，冇經過證明，'
+        '所以冇 claim 編號、冇 ✓ 標記；不過逐局粒數同 replay 自己嘅紀錄對得上（見節尾「點計」），數字可以照睇。'
+        '呢節逐粒睇四樣習慣：T 同 I 點用、自己疊出嚟嘅窿、疊幾高、combo 點停。'
+        f'數咗 {rounds}。T 同 I 由開局第 23 粒先開始計，因為頭 22 粒多數係砌定式。</p>',
         '    </div>',
         '',
-        *body,
+        *_body(ps),
+        '',
+        '    <h3>點計</h3>',
+        '    <div class="method-note">',
+        '      <p>板面由 replay 模擬器重建，亦冇第二份實作對過。'
+        f'逐局嘅粒數、消四行、T-spin 消行同最長 combo，<strong>{a["agree"]} / {a["player_rounds"]}</strong> '
+        f'個 player-round {ANCHOR_MARKER}。</p>',
+        f'      <p>呢幾樣嘢嘅諗法嚟自 Puyo Puyo Tetris AI「Hoiko」嘅評分項目；個 repo 冇 license，'
+        f'所以{SOURCE_MARKER}，每條規則都係我哋自己寫。</p>',
+        f'      <p>{RULE_MARKER}'
+        '（一個 bag 七粒方塊得 28 格，即係 2.8 行，大部份 I 本來就冇得消四）。'
+        '百分比向下捨去到一個小數位。</p>',
+        '    </div>',
         '  </div>',
         '</section>',
     ]
