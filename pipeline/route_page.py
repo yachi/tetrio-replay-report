@@ -69,6 +69,9 @@ PIECE_CLASS = {"i": "i", "o": "o", "t": "t", "s": "s", "z": "z", "j": "j", "l": 
 # visible-text extraction for the % and 「hold」 rules
 _SCRIPT = re.compile(r"<script\b.*?</script>|<style\b.*?</style>|<template\b.*?</template>", re.S)
 _SRC_QUOTE = re.compile(r'<q class="scp-src">.*?</q>', re.S)
+#: a computed percentage (route_video's figures): its text must be data-pm per mille as a percent,
+#: and data-pm must be floor(1000 k / n) when it names k and n; anything else stays a % violation
+_PCT_SPAN = re.compile(r'<span class="scp-pct" data-pm="(\d+)"(?: data-k="(\d+)" data-n="(\d+)")?>([^<]*)</span>')
 _DEMO_HOLD_SPAN = re.compile(r'<span class="scp-hold" data-demo="([a-z0-9-]+)">[^<]*</span>')
 _DEMO_BLOCK = re.compile(r'data-demo-node="([^"]+)" data-demo="(built|unbuilt)"')
 _TAG = re.compile(r"<[^>]+>")
@@ -132,6 +135,17 @@ def _pos_after(order, slot, lock):
 
 def _esc(s):
     return html.escape(str(s))
+
+
+def pct_text(pm):
+    """A per-mille figure printed as a percent, one decimal: exact, since pm is already rounded."""
+    return f"{pm // 10}.{pm % 10}%"
+
+
+def pct_span(pm, k=None, n=None):
+    """The only computed % a route page may print; audit_text re-derives it from its own data."""
+    kn = "" if k is None else f' data-k="{k}" data-n="{n}"'
+    return f'<span class="scp-pct" data-pm="{pm}"{kn}>{pct_text(pm)}</span>'
 
 
 def _src(text):
@@ -1272,6 +1286,13 @@ class RouteSite:
         vis = _DEMO_HOLD_SPAN.sub(lambda m: "" if m.group(1) in held else m.group(0), vis)
         if set(page) & SIMPLIFIED:
             bad.append(f"the page carries simplified glyph(s) {sorted(set(page) & SIMPLIFIED)}")
+        def _pct(m):
+            pm, k, n, text = int(m.group(1)), m.group(2), m.group(3), m.group(4)
+            if text == pct_text(pm) and (k is None or pm == 1000 * int(k) // int(n)):
+                return ""
+            bad.append(f"a percentage span {m.group(0)!r} that does not match its own figures")
+            return m.group(0)
+        vis = _PCT_SPAN.sub(_pct, vis)
         if "%" in _TAG.sub("", _SRC_QUOTE.sub("", vis)):
             bad.append("a % outside quoted source text — this page prints counts, never computed rates")
         # quoted source text is the source's words, not this page's assertion — exempt from the 「hold」
@@ -1400,6 +1421,13 @@ class RouteSite:
         if pct == ov:
             pct = re.sub(r'(<p class="scp-count">[^<]*?\d+ / \d+)', r"\1（12.5%）", ov, count=1)
         m("a computed percentage", self.OVERVIEW, pct, "a % outside quoted")
+        if 'class="scp-pct"' in ov:
+            m("a percentage span off by a tenth", self.OVERVIEW,
+              re.sub(r'(<span class="scp-pct" data-pm="(\d+)"[^>]*>)[^<]*', lambda g: g.group(1) + pct_text(int(g.group(2)) + 1), ov, count=1),
+              "does not match its own figures")
+            m("a percentage span whose data-pm is not k / n", self.OVERVIEW,
+              re.sub(r'<span class="scp-pct" data-pm="(\d+)"( data-k)', lambda g: f'<span class="scp-pct" data-pm="{int(g.group(1)) + 1}"{g.group(2)}', ov, count=1),
+              "does not match its own figures")
         if ideal:
             m("an unguarded writeHash(p) on a node page", ideal, pages[ideal].replace("if (!playing) writeHash(p)", "writeHash(p)", 1), "while playing")
             m("QUIET_BEFORE_DESTROY reordered", ideal, pages[ideal].replace(

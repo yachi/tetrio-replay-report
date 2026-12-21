@@ -287,6 +287,7 @@ def video_clears(v):
 
 def section(site, routes, by_id, board_svg, esc, repo):
     """The section's HTML lines."""
+    from pipeline.route_page import pct_span
     v = load(repo, site.p.video_example)
     PR = site.PROSE["video"]
     boards = replay(v, by_id)
@@ -306,16 +307,18 @@ def section(site, routes, by_id, board_svg, esc, repo):
     link = f'<a href="tst-openers.html#c{esc(r["rep"])}">{esc(PR["rates_link"])}</a>'
     out.append("  <p>" + esc(PR["rates_board"]).format(link=link) + "</p>")
     out.append("  <ul>")
-    out.append(f'    <li>{esc(PR["rate_built"].format(n2=r["n2"], n=r["built_n"], pm=per_mille(Fraction(r["built_n"], r["n2"]))))}</li>')
-    out.append(f'    <li>{esc(PR["rate_shape"].format(n2=r["n2"], n=r["shape_n"], pm=per_mille(Fraction(r["shape_n"], r["n2"]))))}</li>')
-    out.append(f'    <li>{esc(PR["rate_pc3"].format(bag=r["bag"], n=r["p5"], pm=per_mille(Fraction(r["p5"], r["bag"]))))}</li>')
+    for key, den, num, dk in (("rate_built", r["n2"], r["built_n"], "n2"), ("rate_shape", r["n2"], r["shape_n"], "n2"),
+                              ("rate_pc3", r["bag"], r["p5"], "bag")):
+        pm = per_mille(Fraction(num, den))
+        out.append(f'    <li>{esc(PR[key]).format(**{dk: den}, n=num, pm=pm, pct=pct_span(pm, num, den))}</li>')
     out.append("  </ul>")
     sp = sampled(repo, site.p.video_rates, boards)
     out.append(f'  <h3>{esc(PR["route_heading"])}</h3>')
     out.append(f'  <p>{esc(PR["route_intro"].format(**sp))}</p>')
     out.append("  <ul>")
     for k in ("pc7", "tsd7", "route7"):
-        out.append(f'    <li>{esc(PR["route_" + k].format(n=sp["n"], **sp[k]))}</li>')
+        f = sp[k]
+        out.append(f'    <li>{esc(PR["route_" + k]).format(n=sp["n"], **f, pct=pct_span(f["pm"], f["k"], sp["n"]), lop=pct_span(f["lo"]), hip=pct_span(f["hi"]))}</li>')
     out.append("  </ul>")
     out.append(f'  <p>{esc(PR["route_note"])}</p>')
     clears = video_clears(v)
