@@ -16,6 +16,8 @@ lines re-sum to each shard's counts; and every sampled stream in each --check fi
 import argparse, glob, itertools, json, os, sys
 
 PIECES = "IJLOSTZ"
+# exact::ord_index ranks bag-4 pieces in pc_solver_rs::srs::PIECES order, not alphabetical.
+ORD_PIECES = "ITOSZLJ"
 PC5, PC7, TSD7, ROUTE7, EITHER = 1, 2, 4, 8, 16
 
 
@@ -29,7 +31,7 @@ def nord(k):
 def ord_index(pre):
     used, idx = 0, 0
     for k, p in enumerate(pre):
-        pi = PIECES.index(p)
+        pi = ORD_PIECES.index(p)
         j = sum(1 for q in range(pi) if not used >> q & 1)
         idx += j * nord(k + 1)
         used |= 1 << pi
