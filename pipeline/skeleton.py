@@ -1084,6 +1084,8 @@ LAYOUT = [
 # they need no empty pair here. Each entry says why, because "it is missing" and
 # "it is deliberately absent" look identical in the output.
 SELF_INSERTING = {
+    "board-habits": "conditional — only a session with sim/habit-facts.json gets one; build_report "
+                    "inserts it on the round-replay chain anchor and report_order moves it to 練乜",
     "video": "conditional — only a session with video/video.json gets one; build_report inserts "
              "it before the stats region's BEGIN marker, right after 戰況",
     "routes-techniques": "conditional — only a report under sessions/<date>/ with sim/opener-facts.json "

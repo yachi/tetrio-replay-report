@@ -26,7 +26,7 @@ import json
 import os
 import sys
 
-from pipeline import (app_section, appendix, attack_section, finesse_section, pc_miss_section, chart_data, claim_cards, coaching,
+from pipeline import (app_section, appendix, attack_section, finesse_section, habits_section, pc_miss_section, chart_data, claim_cards, coaching,
                       forecast_section, hero, intense_round, matches, moments, opener_section, pc_section, practice_section,
                       records, region, report_order, video_section, replay_section, routes_techniques_section,
                       stats_section)
@@ -139,6 +139,12 @@ def finesse_sec(ctx):
     # None for a session with no such file. facts.json supplies only the player order and each
     # file's match position.
     return finesse_section.build(ctx["facts"], ctx["report_dir"])
+
+
+def habits_sec(ctx):
+    # Quarantined like finesse_sec: the SESSION's sim/habit-facts.json, never facts.json, and
+    # None for a session with no such file. facts.json supplies only the player order.
+    return habits_section.build(ctx["facts"], ctx["report_dir"])
 
 
 def pc_miss_sec(ctx):
@@ -257,6 +263,9 @@ SECTIONS = [
     # the eighth quarantined section, on the same chain anchor, so it lands after pc-miss.
     ("cspin-miss", ('<!-- BEGIN generated round-replay',
                     '<footer class="report-footer">'), cspin_miss_sec, None),
+    # the ninth quarantined section (盤面習慣), on the same chain anchor; report_order moves it.
+    ("board-habits", ('<!-- BEGIN generated round-replay',
+                      '<footer class="report-footer">'), habits_sec, None),
     ("round-replay", '<footer class="report-footer">', replay_sec, None),
     # Anchored anywhere in the body: report_order.apply moves it under 建議.
     ("practice", '<footer class="report-footer">', practice_sec, None),

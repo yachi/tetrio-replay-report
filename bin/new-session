@@ -182,6 +182,9 @@ if command -v bun >/dev/null; then
     report "${pair%%:*}" "${PID[${pair%%:*}]}" "${pair##*:}.ts failed — see the error above"
   done
   report pc-miss-facts "$PCMISS" "pc-miss.ts failed — see the error above (it needs cargo to build pc-solver-rs)"
+  # 盤面習慣 reads sim/replay-facts.json and facts.json; plain Python, a few seconds.
+  python3 -m pipeline.habits "$DEST" --write \
+    || { echo "pipeline.habits failed — see the error above" >&2; exit 1; }
 
   out="$DEST/sim/cspin-miss-facts.json"
   if [ -n "$CSPIN" ]; then
