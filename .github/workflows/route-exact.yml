@@ -1,0 +1,66 @@
+name: route-exact
+
+# The EXACT count behind route-pc.yml's samples (yachi, 2026-12-21: 「試下用ci 窮舉」, then 「新寫鋪磚法再窮舉」).
+# route-pc MODE=exact walks every bag-3 order of the given board as a forward state-set DP (exact.rs) and
+# answers all 2520 bag-4 prefixes at once through a memo of bag-4 bitsets, so the 5040 x 2520 streams are
+# counted, not sampled. Per ネッシー砲 ending (2, 5, 8; residues as in nessie-followup), 30 jobs, each 7 of the 210 three-piece bag-3 prefixes. Each job keeps its own
+# per-order bits (ORDERS=1) so pipeline/sim/emit-route-exact.py can re-sum them and check every sampled
+# stream of a route-pc run against them (0 disagreements required).
+#
+# NOT a gate; dispatch only.
+
+on:
+  push:   # TEMP: the file is not on main, so dispatch cannot reach it; fires once on its own change. Strip before merge.
+    branches: [claude/project-thread-s8497r]
+    paths: [.github/workflows/route-exact.yml]
+  workflow_dispatch:
+    inputs:
+      rows:
+        description: "board rows floor-up as bitmasks"
+        default: "1007,967,207,15"
+      graph_cap:
+        description: "drop the graph and memo at a prefix boundary above this many boards (1 = every prefix, peak ~9.3 GB measured)"
+        default: "1"
+
+permissions:
+  contents: read
+
+env:
+  GRAPH_CAP: ${{ inputs.graph_cap || '1' }}
+  PER_SHARD: 7
+
+jobs:
+  route-exact-shard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        ending: [2, 5, 8]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Build
+        run: cargo build --release --locked --manifest-path pipeline/sim/route-pc-rs/Cargo.toml
+
+      - name: Count
+        env:
+          ROWS: ${{ inputs.rows || (matrix.ending == 2 && '1007,967,207,15' || matrix.ending == 5 && '1007,967,463,384,128' || '1007,967,975,576') }}
+        run: |
+          mkdir -p out
+          s=${{ matrix.shard }}
+          from=$((s * PER_SHARD)); to=$((from + PER_SHARD))
+          echo "$ROWS" | W=1 NO180=1 MODE=exact ORDERS=1 FROM=$from TO=$to JOBS=1 \
+            pipeline/sim/route-pc-rs/target/release/route-pc > out/s$s.json 2> out/s$s.orders
+          cat out/s$s.json
+          grep -c '^O ' out/s$s.orders
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: route-exact-e${{ matrix.ending }}-shard-${{ matrix.shard }}
+          path: out
+          retention-days: 7

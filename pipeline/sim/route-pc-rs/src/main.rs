@@ -19,6 +19,8 @@
 //! Input on stdin: one line `rows`, comma-joined residue rows (bit x of row y, bottom first).
 //! Env: SAMPLE (streams), SEED, JOBS (threads), NO180=1. Output: one JSON line, counts and every stream's answers;
 //! per-stream timing goes to stderr. Run by .github/workflows/route-pc.yml.
+mod exact;
+
 use std::collections::HashMap;
 use std::io::{BufRead, Write};
 
@@ -165,17 +167,16 @@ fn prefixes5() -> Vec<Vec<u8>> {
     r(&mut vec![], &mut b"IOTSZJL".to_vec(), &mut out); out
 }
 
-// ---- forward DP over the tree of dealt streams -------------------------------------------------------------------
-// A board graph built lazily: node = (rows, h) interned; edge (node, piece) -> [(next, flag bits)], from the same
-// placements()/apply()/is_full_spin() the DFS uses. A stream is walked piece by piece carrying the SET of states
-// (board, held piece, flags); the hold rule is rec's: place the current piece, or (hold empty) hold it, or swap.
-// The tree of streams (bag 3 order, then the first five of bag 4) is walked depth first, so a prefix shared by many
-// streams is computed once; a category accepted at a node counts every stream under it.
-const EMPTY: u32 = 0;
 fn main() {
-    let line = std::io::stdin().lock().lines().next().unwrap().unwrap();
+    let mut lines = std::io::stdin().lock().lines();
+    let line = lines.next().unwrap().unwrap();
     let rows: Vec<u16> = line.trim().split(',').map(|s| s.parse().unwrap()).collect();
     assert!(filled(&rows) % 2 == 0 && rows.len() <= 5);
+    match std::env::var("MODE").as_deref() {
+        Ok("exact") => return main_exact(&line, &rows),
+        Ok("check") => return main_check(&rows, lines.map(|l| l.unwrap()).collect()),
+        _ => {}
+    }
     let n: usize = std::env::var("SAMPLE").ok().and_then(|s| s.parse().ok()).unwrap_or(100);
     let seed: u64 = std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(1);
     let jobs: usize = std::env::var("JOBS").ok().and_then(|s| s.parse().ok()).unwrap_or(4);
@@ -224,4 +225,63 @@ fn main() {
     let so = std::io::stdout(); let mut so = so.lock();
     writeln!(so, "{{\"rows\":\"{}\",\"no180\":{},\"seed\":{},\"sample\":{},\"pc5\":{},\"pc7\":{},\"tsd7\":{},\"route7\":{},\"either\":{},\"bad_plans\":{},\"streams\":[{}]}}",
         line.trim(), no180(), seed, n, cnt[0], cnt[1], cnt[2], cnt[3], cnt[4], bad.into_inner(), streams.join(",")).unwrap();
+}
+
+/// MODE=check: stdin after the rows line holds `B3 B4P pc5 pc7 tsd7 route7` lines (the DFS's answers, 0/1); the forward
+/// walk must give the same four answers for every one. Prints a JSON line with the number of disagreements.
+fn main_check(rows: &[u16], lines: Vec<String>) {
+    let mut g = exact::Graph::new();
+    let mut wm = exact::WMemo::new();
+    let wmode = std::env::var("W").map(|v| v == "1").unwrap_or(false);
+    let (mut n, mut bad) = (0u64, 0u64);
+    for l in lines {
+        let f: Vec<&str> = l.split_whitespace().collect();
+        if f.len() < 6 { continue; }
+        let mut st: Vec<u8> = f[0].bytes().collect(); st.extend(f[1].bytes());
+        let a = if wmode { exact::single_w(&mut g, &mut wm, rows, &st) } else { exact::single(&mut g, rows, &st) };
+        let got = [a & exact::PC5 != 0, a & exact::PC7 != 0, a & exact::TSD7 != 0, a & exact::ROUTE7 != 0];
+        let want: Vec<bool> = f[2..6].iter().map(|x| *x == "1").collect();
+        n += 1;
+        if got.to_vec() != want { bad += 1; eprintln!("DISAGREE {} {} dfs {:?} walk {:?}", f[0], f[1], want, got); }
+    }
+    println!("{{\"checked\":{},\"disagree\":{},\"boards\":{}}}", n, bad, g.boards());
+}
+
+/// MODE=exact: every stream under the 3-piece bag-3 prefixes FROM..TO (of the 210, in perms order), JOBS threads, each
+/// with its own board graph. Prints one JSON line: per-prefix counts and their sum (streams per prefix: 24 x 2520).
+fn main_exact(line: &str, rows: &[u16]) {
+    let from: usize = std::env::var("FROM").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
+    let to: usize = std::env::var("TO").ok().and_then(|s| s.parse().ok()).unwrap_or(210);
+    let jobs: usize = std::env::var("JOBS").ok().and_then(|s| s.parse().ok()).unwrap_or(4);
+    let mut pre: Vec<Vec<u8>> = vec![];
+    for a in b"IJLOSTZ" { for b in b"IJLOSTZ" { for c in b"IJLOSTZ" {
+        if a != b && a != c && b != c { pre.push(vec![*a, *b, *c]); } } } }
+    assert_eq!(pre.len(), 210);
+    let pre = &pre[from..to.min(210)];
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let out = std::sync::Mutex::new(vec![None::<([u64; 5], u64, usize, f64)>; pre.len()]);
+    std::thread::scope(|sc| { for _ in 0..jobs { sc.spawn(|| {
+        let mut g = exact::Graph::new();
+        let mut wm = exact::WMemo::new();
+        let wmode = std::env::var("W").map(|v| v == "1").unwrap_or(false);
+        loop {
+            let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed); if i >= pre.len() { break; }
+            let gcap: usize = std::env::var("GRAPH_CAP").ok().and_then(|s| s.parse().ok()).unwrap_or(usize::MAX);
+            if g.boards() > gcap { g = exact::Graph::new(); wm = exact::WMemo::new(); }
+            let t = std::time::Instant::now();
+            let (mut c, mut nodes) = ([0u64; 5], 0u64);
+            if wmode { exact::walk_w(&mut g, &mut wm, rows, &pre[i], &mut c, &mut nodes); }
+            else { exact::walk(&mut g, rows, &pre[i], &mut c, &mut nodes); }
+            let secs = t.elapsed().as_secs_f64();
+            eprintln!("{} {:?} nodes {} boards {} {:.1}s", String::from_utf8_lossy(&pre[i]), c, nodes, g.boards(), secs);
+            out.lock().unwrap()[i] = Some((c, nodes, g.boards(), secs));
+        }
+    }); } });
+    let out = out.into_inner().unwrap();
+    let mut tot = [0u64; 5];
+    let per: Vec<String> = pre.iter().zip(out.iter()).map(|(p, o)| { let (c, _, _, s) = o.unwrap();
+        for k in 0..5 { tot[k] += c[k]; }
+        format!("[\"{}\",{},{},{},{},{},{:.1}]", String::from_utf8_lossy(p), c[0], c[1], c[2], c[3], c[4], s) }).collect();
+    println!("{{\"rows\":\"{}\",\"no180\":{},\"from\":{},\"to\":{},\"streams\":{},\"pc5\":{},\"pc7\":{},\"tsd7\":{},\"route7\":{},\"either\":{},\"prefixes\":[{}]}}",
+        line.trim(), no180(), from, to.min(210), pre.len() as u64 * 24 * 2520, tot[0], tot[1], tot[2], tot[3], tot[4], per.join(","));
 }
