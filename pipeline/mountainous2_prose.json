@@ -147,5 +147,55 @@
     "overview_note": "原頁每一幅有盤面嘅圖，另外有一版由空盤砌出嚟嘅示範重播（唔係對局，唔計入任何數字）。",
     "now": "示範：{name}",
     "user": "示範"
+  },
+  "video": {
+    "heading": "影片實戰例子：通常形1 接第四巡 Perfect Clear",
+    "source": "yachi 上載咗一段手機片（{game}，大約 {seconds} 秒）：開局砌山岳積み2号，第二巡砌成通常形1，打 TST，之後再打一個 TSD、一個 Single，最後一條 I 打 Tetris 清晒成個場。",
+    "read": "下面每一版都係由影片抽出嚟嘅靜止畫面用眼讀出嚟，再逐粒用規則重新核過：TST 之前嗰版同上面通常形1 嘅格完全一樣，TST 之後同上面打完 TST 嗰版一樣，之後每一粒都係完整方塊、擺喺空格、底下有嘢承住，清行數同讀出嚟嘅一樣，TSD 嗰粒 T 三隻角有嘢、前面兩隻角都有嘢，最後成個場清空。每粒擺唔擺得到落去（由出生位郁唔郁到去）就冇核。",
+    "quarantine": "呢段影片唔係戰報資料，唔入任何數；條片冇存入 repo，所以冇嘢會再讀佢。開局嘅 L 留到第二巡先擺。",
+    "boards": {
+      "before_tst": "打 TST 之前（通常形1）",
+      "after_tst": "打完 TST，清三行",
+      "before_tsd": "再擺四粒，打 TSD 之前",
+      "after_tsd": "打完 TSD，清兩行",
+      "before_pc": "最後一條 I 之前"
+    },
+    "pc_done": "最後一條 I 打 Tetris：成個場清空（Perfect Clear）。TST 三行、TSD 兩行、Single 一行、Tetris 四行，一共清十行。",
+    "rates_heading": "機會率（由 TST 開局排名頁讀出嚟，冇 180 轉）",
+    "rates_board": "影片第一巡嘅擺法就係 {link} 嗰張卡（L 留住、T 擺低咗嘅版）。第一、二巡嘅次序隨機派（每巡 5040 個次序），照呢版第一巡去砌：",
+    "rates_link": "TST 開局排名",
+    "rate_built": "{n2} 個第一、二巡派法入面，{n} 個砌得到呢版任何一個 TST 收尾（約 {pct}，每 1000 次約 {pm} 次）。",
+    "rate_shape": "{n2} 個派法入面，{n} 個砌得到通常形1 呢個收尾（約 {pct}，每 1000 次約 {pm} 次）。",
+    "rate_pc3": "砌成通常形1 之後，第三巡 {bag} 個次序入面 {n} 個清得到 Perfect Clear（約 {pct}，每 1000 次約 {pm} 次）。",
+    "route_heading": "影片條路：TST 之後再打 TSD 同 Tetris，第四巡清 7 行 PC",
+    "route_intro": "影片打嘅唔係上面嘅第三巡 PC。佢 TST 之後打 TSD、打 Tetris，第四巡先清晒 7 行。由影片 TST 之後嗰個盤面計：第三巡全部 7 個加第四巡頭 5 個，即係 {space} 個派法，冇 180 轉。逐個搜晒太慢，所以喺 CI 分 {shards} 份用固定種子抽 {n} 個派法，每個都搜到底，搵到嘅 PC 逐粒重播驗過。下面係抽樣估計，唔係全數；「區間」係九成五信賴區間（Wilson 法）。",
+    "route_pc7": "{n} 個派法入面 {k} 個清得到 7 行 PC，唔理點清（約 {pct}，每 1000 次約 {pm} 次；區間 {lop} 至 {hip}）。",
+    "route_tsd7": "{n} 個入面 {k} 個清得到而中間有一個 TSD（約 {pct}，每 1000 次約 {pm} 次；區間 {lop} 至 {hip}）。",
+    "route_route7": "{n} 個入面 {k} 個照影片條路清到：有 TSD 又有 Tetris（約 {pct}，每 1000 次約 {pm} 次；區間 {lop} 至 {hip}）。",
+    "route_note": "呢幾個數係假設知晒第三、四巡嘅次序（搜尋器睇晒 12 粒），真打淨係睇到留住嗰粒同 5 粒預覽，所以係上限。",
+    "attack_heading": "呢條路送幾多行垃圾",
+    "attack_intro": "用本站模擬器（oracle-rs，即係 TETR.IO 嘅攻擊計法：B2B 連鎖、combo 倍數、全消加 10 行）由 TST 開始逐粒行一次影片嘅擺法，每次消行送嘅行數如下（B2B 同 combo 係計攻擊嗰下用嘅值，0 即係冇加成）：",
+    "attack_kind": {
+      "spin": {
+        "1": "T-spin Single",
+        "2": "T-spin Double",
+        "3": "T-spin Triple"
+      },
+      "plain": {
+        "1": "單消",
+        "2": "雙消",
+        "3": "三消",
+        "4": "Tetris"
+      },
+      "pc": {
+        "1": "單消兼全消",
+        "2": "雙消兼全消",
+        "3": "三消兼全消",
+        "4": "Tetris 兼全消"
+      }
+    },
+    "attack_item": "{kind}：B2B {b2b}、combo {combo}，送 {sent} 行（其中全消 {pc} 行）",
+    "attack_total": "成條路合共送 {total} 行，最後嗰下 Tetris 兼全消送 {last} 行。中間嗰粒 S 單消咗一行，斷咗 B2B；如果嗰粒 S 冇消行，Tetris 會帶住 B2B，成條路就送 {alt} 行。",
+    "attack_note": "呢啲係 TETR.IO 嘅規則。影片係 Puyo Puyo Tetris，佢嘅攻擊表唔同，本站冇計，所以唔好當係影片入面實際送嘅數。"
   }
 }

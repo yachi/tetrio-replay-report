@@ -1,0 +1,50 @@
+name: route-pc
+
+# A ONE-OFF sampled count for the 山岳積み2号 video example (yachi, 2026-12-21: 「呢個Tetris PC 機會率」).
+# pipeline/sim/route-pc-rs takes the board the video's TST leaves (通常形1, 26 cells) and, per dealt stream
+# (bag-3 order + the first five pieces of bag 4), asks with no 180 whether a 5-row PC, a 7-row PC, a 7-row PC
+# holding a full TSD, and one holding a full TSD and a Tetris (the video's own route) exist. One stream takes
+# seconds to minutes, so the 5040 x 2520 streams are SAMPLED: 25 jobs, each 20 streams from its own seed.
+# Every plan found is replayed (bad_plans must be 0). The merged counts go into analysis/mountainous2-video-pc.json.
+#
+# NOT a gate; dispatch only. Re-merge with pipeline/sim/emit-route-pc.py after a run.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ROWS: "1007,967,975,768"   # pipeline/openers/mountainous2-video.json: the board after the video's TST
+  PER_SHARD: 20
+
+jobs:
+  route-pc-shard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Build
+        run: cargo build --release --locked --manifest-path pipeline/sim/route-pc-rs/Cargo.toml
+
+      - name: Sample
+        run: |
+          mkdir -p out
+          echo "$ROWS" | NO180=1 JOBS=$(nproc) SAMPLE=$PER_SHARD SEED=${{ matrix.shard }} \
+            pipeline/sim/route-pc-rs/target/release/route-pc > out/s${{ matrix.shard }}.json 2> out/s${{ matrix.shard }}.log
+          tail -n 3 out/s${{ matrix.shard }}.log
+          grep -q '"bad_plans":0' out/s${{ matrix.shard }}.json
+
+      - name: Upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: route-pc-shard-${{ matrix.shard }}
+          path: out
+          retention-days: 7
