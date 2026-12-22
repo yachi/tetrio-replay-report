@@ -31,6 +31,7 @@ env:
 
 jobs:
   route-exact-shard:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     strategy:
@@ -62,5 +63,46 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: route-exact-e${{ matrix.ending }}-shard-${{ matrix.shard }}
+          path: out
+          retention-days: 7
+
+  # TEMP: ending 8 shards 19, 22 and 29 of run 50823016437 were killed at the hosted runner's memory
+  # limit ("runner has received a shutdown signal", exit 143). Re-count them one prefix per job, with
+  # the d7 memo and edge caps bounding memory, and /usr/bin/time -v logging the peak. Strip before merge.
+  route-exact-redo:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        prefix: [133, 134, 135, 136, 137, 138, 139, 154, 155, 156, 157, 158, 159, 160, 203, 204, 205, 206, 207, 208, 209]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - name: Build
+        run: cargo build --release --locked --manifest-path pipeline/sim/route-pc-rs/Cargo.toml
+
+      - name: Count
+        env:
+          ROWS: "1007,967,975,576"
+          MEMO_CAP: "2000000"
+          EDGE_CAP: "2000000"
+        run: |
+          [ -x /usr/bin/time ] || sudo apt-get install -y time
+          mkdir -p out
+          p=${{ matrix.prefix }}
+          echo "$ROWS" | /usr/bin/time -v env W=1 NO180=1 MODE=exact ORDERS=1 FROM=$p TO=$((p + 1)) JOBS=1 \
+            pipeline/sim/route-pc-rs/target/release/route-pc > out/sp$p.json 2> out/sp$p.orders
+          cat out/sp$p.json
+          grep -c '^O ' out/sp$p.orders
+          grep -E 'Maximum resident|Elapsed' out/sp$p.orders || true
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: route-exact-e8-prefix-${{ matrix.prefix }}
           path: out
           retention-days: 7
