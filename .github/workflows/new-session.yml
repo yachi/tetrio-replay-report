@@ -211,7 +211,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git rm -q --ignore-unmatch sessions/*/rebuild.txt
-          git add -A sessions analysis pipeline README.md ROADMAP.md CLAUDE.md tools 2>/dev/null || true
+          git add -A sessions analysis pipeline README.md ROADMAP.md CLAUDE.md handbook tools 2>/dev/null || true
           git reset -q -- 'tools/triangle-oracle/node_modules' 2>/dev/null || true
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           git commit -q -m "chore(session): CI build of ${DATES% } (new-session.yml)"

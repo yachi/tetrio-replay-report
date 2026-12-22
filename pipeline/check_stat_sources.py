@@ -49,7 +49,7 @@ from analysis.stat_sources import derive
 from .docs_gate import (Incomplete, fragment_mutants, fragment_problems, load_docs,
                         render_fragments, reword)
 
-DOCS = ("CLAUDE.md",)
+DOCS = ("handbook/corpus.md",)  # moved out of CLAUDE.md on 2026-12-22
 REWORD = reword("pipeline/check_stat_sources.py")
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

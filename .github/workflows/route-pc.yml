@@ -19,11 +19,17 @@ env:
   ROWS: "1007,967,975,768"   # pipeline/openers/mountainous2-video.json: the board after the video's TST
   PER_SHARD: 20
 
+# One research workflow at a time (pipeline/check_runner_share.py): a second waits.
+concurrency:
+  group: research-hosted
+  cancel-in-progress: false
+
 jobs:
   route-pc-shard:
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     strategy:
+      max-parallel: 8   # check_runner_share: leave runners for verify
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]

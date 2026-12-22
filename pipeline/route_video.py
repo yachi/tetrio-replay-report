@@ -24,6 +24,8 @@ import math
 import os
 from fractions import Fraction
 
+from pipeline.check_runner_share import schedule_free
+
 W = 10
 
 SHAPES = {
@@ -225,7 +227,7 @@ def sampled(repo, rel, boards):
           f"{rel}: not a no-180 route-video-pc/1 marked report_eligible: false")
     for path, md5 in art["md5"].items():
         with open(os.path.join(repo, path), "rb") as f:
-            _need(hashlib.md5(f.read()).hexdigest() == md5, f"{rel}: stale, {path} changed since the run")
+            _need(hashlib.md5(schedule_free(f.read()) if path.startswith(".github/workflows/") else f.read()).hexdigest() == md5, f"{rel}: stale, {path} changed since the run")
     after = dict(boards)["after_tst"]
     _need(art["rows"] == row_masks(after), f"{rel}: rows {art['rows']} are not the replayed after-TST board {row_masks(after)}")
     n, c = art["sample"], art["counts"]

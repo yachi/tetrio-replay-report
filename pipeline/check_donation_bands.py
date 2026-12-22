@@ -41,7 +41,7 @@ import sys
 from .docs_gate import (Incomplete, fragment_mutants, fragment_problems, load_docs,
                         render_fragments, reword)
 
-DOCS = ("CLAUDE.md",)
+DOCS = ("handbook/corpus.md",)  # moved out of CLAUDE.md on 2026-12-22
 NS = "don:"
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REGEN = ("REPLAY_DIR=sessions/<date> bun pipeline/sim/emit-opener-facts.ts "

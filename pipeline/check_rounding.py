@@ -372,7 +372,7 @@ def discriminate(trace):
     return out
 
 
-DOCS = ("CLAUDE.md",)
+DOCS = ("handbook/corpus.md",)  # moved out of CLAUDE.md on 2026-12-22
 NS = "round:"
 
 #: key -> (renderer, documents). The sweep's own headline figures, gated the way every other

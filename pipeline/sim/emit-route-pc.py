@@ -16,6 +16,8 @@ import os
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, REPO)
+from pipeline.check_runner_share import schedule_free  # noqa: E402
 HASHED = ["pipeline/sim/route-pc-rs/src/main.rs", "pipeline/sim/route-pc-rs/Cargo.lock",
           "pipeline/sim/route-pc-rs/Cargo.toml", ".github/workflows/route-pc.yml"]
 KEYS = ["pc5", "pc7", "tsd7", "route7"]
@@ -23,7 +25,10 @@ KEYS = ["pc5", "pc7", "tsd7", "route7"]
 
 def md5(rel):
     with open(os.path.join(REPO, rel), "rb") as f:
-        return hashlib.md5(f.read()).hexdigest()
+        data = f.read()
+    if rel.startswith(".github/workflows/"):  # without the runner-share lines (pipeline/check_runner_share.py)
+        data = schedule_free(data)
+    return hashlib.md5(data).hexdigest()
 
 
 def main():

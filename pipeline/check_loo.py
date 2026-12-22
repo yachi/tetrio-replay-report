@@ -348,19 +348,19 @@ def annotation(art, fid):
 # into a gate that checks the wrong paragraph while still passing. The whole PARAGRAPH is
 # read (docs_gate.paragraph), because an annotation reads as well before the figure as after.
 SENTENCES = {
-    "regimes_0809": ("CLAUDE.md", re.compile(r"the two regimes come\s+apart"),
+    "regimes_0809": ("handbook/corpus.md", re.compile(r"the two regimes come\s+apart"),
                      "2026-08-09's won/lost regime decomposition"),
-    "series": ("CLAUDE.md", re.compile(r"won-gap runs"),
+    "series": ("handbook/corpus.md", re.compile(r"won-gap runs"),
                "the per-session won-gap / lost-gap series"),
-    "regimes_0814": ("CLAUDE.md", re.compile(r"Same decomposition, opposite answer"),
+    "regimes_0814": ("handbook/corpus.md", re.compile(r"Same decomposition, opposite answer"),
                      "2026-08-14's won/lost regime decomposition"),
-    "session_gap": ("CLAUDE.md", re.compile(r"the \*session-level\* APP gap"),
+    "session_gap": ("handbook/corpus.md", re.compile(r"the \*session-level\* APP gap"),
                     "the session-level APP gap for 08-09 and 08-14"),
-    "totals_0728": ("CLAUDE.md", re.compile(r"Both totals are nearly equal"),
+    "totals_0728": ("handbook/corpus.md", re.compile(r"Both totals are nearly equal"),
                     "2026-07-28's near-equal attack totals"),
-    "totals_0801": ("CLAUDE.md", re.compile(r"totals land on top of each other"),
+    "totals_0801": ("handbook/corpus.md", re.compile(r"totals land on top of each other"),
                     "2026-08-01's near-equal attack and score totals"),
-    "totals_0910": ("CLAUDE.md", re.compile(r"the route covered nearly all of it"),
+    "totals_0910": ("handbook/corpus.md", re.compile(r"the route covered nearly all of it"),
                     "2026-09-10's 47-line attack shortfall"),
     # A SESSION's own file, as the first 2026-10-03 build's `totals_1003` was: 2026-10-09's
     # narrative-beats.md publishes yachi's 58-line attack LEAD, and no CLAUDE.md sentence
@@ -1112,9 +1112,9 @@ def _synthetic():
 
 
 _SYN_SENTENCES = {
-    "fragile": ("CLAUDE.md", re.compile(r"the two totals converged"), "the fragile sentence"),
-    "ordinary": ("CLAUDE.md", re.compile(r"the ordinary series"), "the ordinary sentence"),
-    "flat": ("CLAUDE.md", re.compile(r"the flat gap"), "the flat sentence"),
+    "fragile": ("handbook/corpus.md", re.compile(r"the two totals converged"), "the fragile sentence"),
+    "ordinary": ("handbook/corpus.md", re.compile(r"the ordinary series"), "the ordinary sentence"),
+    "flat": ("handbook/corpus.md", re.compile(r"the flat gap"), "the flat sentence"),
 }
 
 _SYN_PUBLISHED = (
@@ -1137,7 +1137,7 @@ def _syn_doc(arts, annotated=None):
         if (session, fid) in annotated:
             note = " " + (annotation(arts[session], fid) or "")
         out.append(f"prelude — {body} this session.{note}")
-    return {"CLAUDE.md": "\n\n".join(out) + "\n"}
+    return {"handbook/corpus.md": "\n\n".join(out) + "\n"}
 
 
 def _selftest(root):
@@ -1160,18 +1160,18 @@ def _selftest(root):
     assert ann is not None, "the synthetic fragile figure must render an annotation"
 
     # 1. the annotation is deleted from the prose
-    stripped = {"CLAUDE.md": docs["CLAUDE.md"].replace(ann, "")}
+    stripped = {"handbook/corpus.md": docs["handbook/corpus.md"].replace(ann, "")}
     cases.append(("the annotation is deleted from the sentence", arts, stripped,
                   _SYN_ANNOTATED, True))
 
     # 2. the annotation quotes the wrong shift
     cases.append(("the annotation quotes the wrong shift", arts,
-                  {"CLAUDE.md": docs["CLAUDE.md"].replace(ann, ann.replace("郁 6", "郁 3"))},
+                  {"handbook/corpus.md": docs["handbook/corpus.md"].replace(ann, ann.replace("郁 6", "郁 3"))},
                   _SYN_ANNOTATED, True))
 
     # 3. the annotation names the wrong round
     cases.append(("the annotation names the wrong round", arts,
-                  {"CLAUDE.md": docs["CLAUDE.md"].replace(ann, ann.replace("m3r4", "m1r1"))},
+                  {"handbook/corpus.md": docs["handbook/corpus.md"].replace(ann, ann.replace("m3r4", "m1r1"))},
                   _SYN_ANNOTATED, True))
 
     # 4. a SIXTH case appears and nobody named it — the mutant the exception list exists for
@@ -1196,7 +1196,7 @@ def _selftest(root):
 
     # 7. the sentence is reworded past the parser
     cases.append(("the sentence is reworded past the parser", arts,
-                  {"CLAUDE.md": docs["CLAUDE.md"].replace("the two totals converged",
+                  {"handbook/corpus.md": docs["handbook/corpus.md"].replace("the two totals converged",
                                                           "they ended up close")},
                   _SYN_ANNOTATED, True))
 
@@ -1269,7 +1269,7 @@ def _selftest(root):
     # the only thing that pins docs_gate.paragraph to reading the whole paragraph rather than
     # forwards from the anchor: an author who leads with the caveat is writing the same
     # sentence, and a gate that only reads forwards would call it missing.
-    ahead = {"CLAUDE.md": docs["CLAUDE.md"].replace(
+    ahead = {"handbook/corpus.md": docs["handbook/corpus.md"].replace(
         f"prelude — the two totals converged this session. {ann}",
         f"{ann} — 所以 the two totals converged this session.")}
     cases.append(("control: the annotation leads the sentence instead of trailing it",
@@ -1285,9 +1285,9 @@ def _selftest(root):
             ("control: the annotation survives a line wrap between two CJK glyphs",
              "行，即係", "行，\n即係", False),
             ("a space is planted inside the round label", "m3r4", "m3 r4", True)):
-        text = docs["CLAUDE.md"].replace(was, now)
-        assert text != docs["CLAUDE.md"], was     # a no-op mutant proves nothing
-        cases.append((what, arts, {"CLAUDE.md": text}, _SYN_ANNOTATED, must_fail))
+        text = docs["handbook/corpus.md"].replace(was, now)
+        assert text != docs["handbook/corpus.md"], was     # a no-op mutant proves nothing
+        cases.append((what, arts, {"handbook/corpus.md": text}, _SYN_ANNOTATED, must_fail))
 
     ok = True
     for name, a, d, annotated, must_fail in cases:
@@ -1313,7 +1313,7 @@ def _selftest(root):
     # The formatter is the renderer AND the parser, so a rendered annotation must be found in
     # the text it was rendered into. A format only this file agrees with would pass every case
     # above while gating nothing publishable.
-    good = ann in docs["CLAUDE.md"]
+    good = ann in docs["handbook/corpus.md"]
     ok &= good
     print(f"  {'ok ' if good else 'BAD'} control: a rendered annotation is found by the parser")
 
