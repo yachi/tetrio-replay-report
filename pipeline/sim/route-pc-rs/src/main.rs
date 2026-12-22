@@ -175,6 +175,7 @@ fn main() {
     match std::env::var("MODE").as_deref() {
         Ok("exact") => return main_exact(&line, &rows),
         Ok("check") => return main_check(&rows, lines.map(|l| l.unwrap()).collect()),
+        Ok("plan") => return main_plan(&rows, lines.map(|l| l.unwrap()).collect()),
         _ => {}
     }
     let n: usize = std::env::var("SAMPLE").ok().and_then(|s| s.parse().ok()).unwrap_or(100);
@@ -225,6 +226,31 @@ fn main() {
     let so = std::io::stdout(); let mut so = so.lock();
     writeln!(so, "{{\"rows\":\"{}\",\"no180\":{},\"seed\":{},\"sample\":{},\"pc5\":{},\"pc7\":{},\"tsd7\":{},\"route7\":{},\"either\":{},\"bad_plans\":{},\"streams\":[{}]}}",
         line.trim(), no180(), seed, n, cnt[0], cnt[1], cnt[2], cnt[3], cnt[4], bad.into_inner(), streams.join(",")).unwrap();
+}
+
+/// MODE=plan: stdin after the rows line holds `B3 B4P` lines; for each, one JSON line with the first route7 plan the DFS
+/// finds (TSD and Tetris, 7-row PC), replayed, each step `[piece, cells, held, lines cleared, full TSD]`, or `null`.
+/// A worked example for a page; the counts come from MODE=exact, never from here.
+fn main_plan(rows: &[u16], lines: Vec<String>) {
+    let mut rc = ReachCache::default();
+    for l in lines {
+        let f: Vec<&str> = l.split_whitespace().collect();
+        if f.len() < 2 { continue; }
+        let b3: Vec<u8> = f[0].bytes().collect();
+        let mut seq: Vec<u8> = b3[1..].to_vec(); seq.extend(f[1].bytes());
+        let mut memo = HashMap::default();
+        let plan = { let mut cx = Ctx { seq: &seq, req: TSD | QUAD, memo: &mut memo, buf: Vec::new(), rc: &mut rc }; cx.rec(rows, 7, b3[0], NONE, 0, 0, 0) };
+        let Some(plan) = plan else { println!("{{\"b3\":\"{}\",\"b4p\":\"{}\",\"plan\":null}}", f[0], f[1]); continue; };
+        assert!(replay(rows, 7, b3[0], &seq, &plan, TSD | QUAD, &mut rc), "plan does not replay");
+        let (mut cur, mut hh, mut tmp) = (rows.to_vec(), 7i32, Vec::new());
+        let steps: Vec<String> = plan.iter().map(|p| {
+            let spin = p.piece == T && rc.is_full_spin(&cur, &p.cells);
+            let ah = apply(&cur, &p.cells, hh, &mut tmp);
+            let n = hh - ah; cur = tmp.clone(); hh = ah;
+            format!("[\"{}\",[{}],{},{},{}]", p.piece as char, p.cells.iter().map(|c| c.to_string()).collect::<Vec<_>>().join(","), p.held, n, spin && n == 2)
+        }).collect();
+        println!("{{\"b3\":\"{}\",\"b4p\":\"{}\",\"plan\":[{}]}}", f[0], f[1], steps.join(","));
+    }
 }
 
 /// MODE=check: stdin after the rows line holds `B3 B4P pc5 pc7 tsd7 route7` lines (the DFS's answers, 0/1); the forward

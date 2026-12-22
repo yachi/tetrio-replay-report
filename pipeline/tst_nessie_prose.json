@@ -114,7 +114,18 @@
         "pcx_hold": " (hold)",
         "pcx_total": "Soft drops: {sd}; key presses: {k} (hard drop and hold not counted).",
         "pcx_not_exact": "(The search hit its limit, so this may not be the minimum.)"
-      }
+      },
+      "h_route": "A 7-line PC through a Tetris",
+      "rt_intro": "Skip the bag-3 PC and use one more bag: a 7-line Perfect Clear that includes a T-spin Double and a Tetris. The route comes from {link} (the video also clears an S single; that is not required here). The chances below were counted exhaustively: for each ending, all 5040 bag-3 orders × all 2520 deals of bag 4's first five pieces.",
+      "rt_link": "the Mountainous Stacking 2 video",
+      "rt_head": "Following the rule above, over every bag-2, bag-3 and bag-4 order, the route is available {all} of the time (the 84 bag-2 orders that build no ending count as 0); {built} when an ending was built.",
+      "rt_line": "{name}: {p} (the rule picks it for {n} bag-2 orders)",
+      "rt_caveat": "\"Available\" means: knowing all of bag 3 and the first five pieces of bag 4, a placement sequence (11 of those 12 pieces, the last one left in hold) makes a 7-line PC that includes a full (not mini) TSD and a Tetris, in either order. In play you see only the active piece, the hold and five previews, so this is an upper bound. No 180 rotation; the hold is empty when bag 3 starts.",
+      "rt_end": "7-line PC through a Tetris: {p}",
+      "rt_ex": "Example (bag 3 {b3}, bag 4 starts {b4})",
+      "rt_ex_title": "{name} example",
+      "rt_ex_deal": "deal: {d}",
+      "rt_marks": "Step {tsd} is the TSD, step {quad} the Tetris, and the last step clears the board."
     },
     "ja": {
       "title": "ネッシー砲：180回転なしのTST開幕テンプレ",
@@ -181,7 +192,18 @@
         "pcx_hold": "（ホールド）",
         "pcx_total": "合計：ソフトドロップ{sd}回、キー入力{k}回（ハードドロップとホールドは数えません）。",
         "pcx_not_exact": "（探索上限に達したため、最少とは限りません。）"
-      }
+      },
+      "h_route": "テトリスを挟んで7ラインパフェ",
+      "rt_intro": "3巡目でパフェを取らず、もう1巡使う：TSDとテトリスを含む7ラインパフェ。このルートは{link}から（動画ではSの1ライン消しもあるが、ここでは条件にしない）。下の確率はしらみつぶしで数えたもの：各収まりについて3巡目5040通り × 4巡目の先頭5個2520通りを全部判定。",
+      "rt_link": "山岳積み2号の動画",
+      "rt_head": "上のルールに従うと、2・3・4巡目の全ての並びで、このルートが取れるのは {all}（収まりが組めない2巡目の並び84通りは0として数える）。収まりが組めた場合だけなら {built}。",
+      "rt_line": "{name}：{p}（ルールがこれを選ぶ2巡目の並びは {n} 通り）",
+      "rt_caveat": "「取れる」とは：3巡目の7個と4巡目の先頭5個を全部知っていれば、そのうち11個を置き（最後の1個はホールドに残る）、完全な（miniでない）TSDとテトリスを含む7ラインパフェにできる、という意味（順番は問わない）。実戦で見えるのは操作中のミノ、ホールド、ネクスト5個だけなので、これは上限。180回転なし。3巡目の開始時はホールドが空。",
+      "rt_end": "テトリスを挟んで7ラインパフェ：{p}",
+      "rt_ex": "例（3巡目 {b3}、4巡目の先頭 {b4}）",
+      "rt_ex_title": "{name} の例",
+      "rt_ex_deal": "ツモ：{d}",
+      "rt_marks": "{tsd}手目がTSD、{quad}手目がテトリス、最後の一手で全消し。"
     }
   },
   "setup": "第一巡：照下面第一幅圖嘅數字次序擺六粒（T 都擺埋），{k} 留喺 hold。鏡像版（{m}）hold {k2}，J 同 L 對調。",
@@ -199,5 +221,16 @@
   },
   "card": {
     "pcx_left": "Hold 住 {left} · "
-  }
+  },
+  "h_route": "用 Tetris 收 7 行 PC",
+  "rt_intro": "第三巡唔即刻 PC，再用多一巡：7 行 PC 入面要有一個 TSD 同一個 Tetris。呢條路嚟自{link}（影片仲有一個 S 單消，呢度唔要求）。下面係窮舉計出嚟嘅機會率：每個收尾都計晒第三巡 5040 × 第四巡頭 5 粒 2520 種派法。",
+  "rt_link": "山岳積み2号 嘅影片",
+  "rt_head": "跟上面嘅規則，第二、三、四巡所有派牌次序計埋，行得到呢條路嘅機會係 {all}（砌唔到收尾嗰 84 個第二巡次序當 0）；計返砌到收尾嗰啲，係 {built}。",
+  "rt_line": "{name}：{p}（規則揀佢嘅第二巡次序有 {n} 個）",
+  "rt_caveat": "「行得到」即係：知道晒第三巡 7 粒同第四巡頭 5 粒，有一個擺法（12 粒擺 11 粒，最後一粒留喺 hold）砌成 7 行 PC，入面有一個完整（唔係 mini）TSD 同一個 Tetris，次序不限。實戰淨係睇到手上嗰粒、hold 同 5 粒 preview，所以呢個係上限。冇 180 轉；第三巡開始時 hold 係空。",
+  "rt_end": "Tetris 收 7 行 PC：{p}",
+  "rt_ex": "例子（第三巡 {b3}，第四巡頭 5 粒 {b4}）",
+  "rt_ex_title": "{name} 例子",
+  "rt_ex_deal": "派牌：{d}",
+  "rt_marks": "第 {tsd} 步係 TSD，第 {quad} 步係 Tetris，最後一步清晒。"
 }

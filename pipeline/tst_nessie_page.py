@@ -7,7 +7,10 @@ draws this opener; the name is this project's, pipeline/openers/bag1-local-names
   * bag 2: the card's decision list (`no180.plans`: which dealt orders go to which TST ending, best bag-3 PC rate first),
     every live ending's tiling and numbered build (`analysis/tst-openers-tp-builds-no180.json`), how many of the 5040
     bag-2 orders build it at each soft-drop budget, and its bag-3 PC rate;
-  * bag 3: one worked Perfect Clear per ending (`analysis/tst-openers-tp-pc-examples-no180.json`), replayed here.
+  * bag 3: one worked Perfect Clear per ending (`analysis/tst-openers-tp-pc-examples-no180.json`), replayed here;
+  * bags 3 and 4 (#tetris-pc): how often each picked ending can still make a 7-row Perfect Clear holding a full TSD and
+    a Tetris (`analysis/nessie-route-exact.json`, counted exhaustively on CI), weighted by the decision list, and one
+    worked route each, replayed here.
 
 Every figure is read off the artefacts and re-derived by `audit`: the decision list is walked over all 5040 orders
 against each class's `w` bitset (every order a step sends to a class must be one that class builds), every build is
@@ -18,6 +21,7 @@ quarantined: nobody played these boards, nothing here is corpus data or in any c
   python3 -m pipeline.tst_nessie_page --out-dir <dir>
 """
 import base64
+import hashlib
 import json
 import os
 import re
@@ -39,6 +43,8 @@ DATA_ID = "nessie-data"
 TAG = "-no180"
 BOARD, MIRROR = "t556", "t571"
 BUDGETS = ("0", "1", "2", "inf")
+ROUTE_REL = "analysis/nessie-route-exact.json"
+ROUTE_H = 7
 _esc = OP._esc
 
 
@@ -162,6 +168,76 @@ def lang_prose(P, lang):
     return L
 
 
+def load_route(repo=T.REPO):
+    """The exact Tetris-PC route counts; stale (a hashed source changed since the run) is a build error."""
+    with open(os.path.join(repo, ROUTE_REL), encoding="utf-8") as f:
+        rt = json.load(f)
+    _need(rt.get("schema") == "nessie-route/1" and rt.get("no180") is True and rt.get("report_eligible") is False,
+          f"{ROUTE_REL}: not a no-180 nessie-route/1 marked report_eligible: false")
+    for rel, md5 in rt["md5"].items():
+        with open(os.path.join(repo, rel), "rb") as f:
+            _need(hashlib.md5(f.read()).hexdigest() == md5, f"{ROUTE_REL}: stale, {rel} changed since the run")
+    return rt
+
+
+def route_figs(d, rt):
+    """Per picked ending (class, route7 per-mille string, streams, taken) and the two weighted figures: over every
+    bag-2 order (an order building no ending counts 0) and over the orders that build one. Refuses an artefact whose
+    rows are not the ending's residue, or that misses an ending the decision list picks."""
+    by = {e["class"]: e for e in rt["ends"]}
+    rows = {e["i"]: ",".join(map(str, e["rows"])) for e in d["ends"]}
+    out, num = [], 0
+    for i, n in d["part"].items():
+        if i == "None" or not n:
+            continue
+        r = by.get(int(i))
+        _need(r is not None, f"{ROUTE_REL}: no counts for picked ending {i}")
+        _need(r["rows"] == rows[int(i)] and r["streams"] == T.BAG * 2520 and r["disagree"] == 0
+              and r["route7"] <= r["tsd7"] <= r["pc7"] <= r["streams"], f"{ROUTE_REL}: ending {i} does not hold together")
+        out.append((int(i), _pct(r["route7"], r["streams"]), r, n))
+        num += n * r["route7"]
+    den = T.BAG * 2520
+    built = T.BAG - d["part"].get("None", 0)
+    return sorted(out), _pct(num, T.BAG * den), _pct(num, built * den)
+
+
+def route_marks(plan):
+    """1-based steps of the full TSD and of the Tetris in an example plan."""
+    tsd = [n for n, st in enumerate(plan, 1) if st[4]]
+    quad = [n for n, st in enumerate(plan, 1) if st[3] == 4]
+    _need(len(tsd) >= 1 and len(quad) >= 1, "a route example without its TSD or Tetris")
+    return tsd[0], quad[0]
+
+
+def route_lines(d, rt, L):
+    ends, alls, built = route_figs(d, rt)
+    return ([L["rt_head"].format(all=alls, built=built)]
+            + [L["rt_line"].format(name=L["end_name"].format(i=i), p=p, n=n) for i, p, _r, n in ends])
+
+
+def route_html(d, rt, L, C):
+    ends, _a, _b = route_figs(d, rt)
+    ls = route_lines(d, rt, L)
+    link = f'<a href="mountainous2.html#video-route" hreflang="zh-HK">{_esc(L["rt_link"])}</a>'
+    figs = []
+    for i, _p, r, _n in ends:
+        ex = r["example"]
+        deal = ex["b3"] + ex["b4p"]
+        plan = [[st[0], st[1], st[2]] for st in ex["plan"]]
+        rows = [int(x) for x in r["rows"].split(",")]
+        name = L["end_name"].format(i=i)
+        fig = OP.pcx_block(rows, "", deal, {"h": ROUTE_H, "plan": plan}, L["rt_ex_title"].format(name=name),
+                           L["rt_ex_deal"].format(d=deal), C)
+        tsd, quad = route_marks(ex["plan"])
+        figs.append(f'<details class="pcx" id="tetris-pc-end{i}"><summary>{_esc(L["rt_ex"].format(b3=ex["b3"], b4=ex["b4p"]))} · '
+                    f'{_esc(name)}</summary><div class="pcxb">{fig}<p class="muted sm">'
+                    f'{_esc(L["rt_marks"].format(tsd=tsd, quad=quad))}</p></div></details>')
+    return (f'<section id="tetris-pc"><h2><a class="self" href="#tetris-pc">{_esc(L["h_route"])}</a></h2>'
+            f'<p>{_esc(L["rt_intro"]).format(link=link)}</p><p><b>{_esc(ls[0])}</b></p>'
+            f'<ul class="sm">{"".join(f"<li>{_esc(x)}</li>" for x in ls[1:])}</ul>'
+            f'<p class="muted sm">{_esc(L["rt_caveat"])}</p>{"".join(figs)}</section>')
+
+
 def summary_lines(d, L):
     """The summary's sentences, in order; `audit` requires each on the page."""
     built, pb, pc = headline(d)
@@ -217,7 +293,7 @@ def pcx3(rows, left, ex, C):
             f'<p class="muted sm">{_esc(C["pcx_note"])}</p><div class="pcxb">{part}</div></details>')
 
 
-def end_html(e, d, C, P):
+def end_html(e, d, C, P, rt=None):
     nb1 = len(d["b1"])
     H = max(c // 10 for _k, cs in e["order"] for c in cs) + 1
     tst = [tuple(t) for t in e["tst"]]
@@ -236,7 +312,16 @@ def end_html(e, d, C, P):
             f'<div class="figs"><figure>{tiling}<figcaption>{_esc(P["cap_tiling"])}</figcaption></figure>'
             f'<figure>{steps}<figcaption>{_esc(P["cap_steps"])}</figcaption></figure></div>'
             f'<p class="sm">{_esc(P["seq"])}{seq} · {_esc(left)}</p>'
-            f'<p class="sm">{_esc(P["built_by"])}{_esc(sd)}</p><p class="sm">{_esc(who)}</p>{pcx}</section>')
+            f'<p class="sm">{_esc(P["built_by"])}{_esc(sd)}</p><p class="sm">{_esc(who)}</p>{route_end(e, d, rt, P)}{pcx}</section>')
+
+
+def route_end(e, d, rt, P):
+    if rt is None:
+        return ""
+    for i, p, _r, _n in route_figs(d, rt)[0]:
+        if i == e["i"]:
+            return f'<p class="sm"><a href="#tetris-pc-end{i}">{_esc(P["rt_end"].format(p=p))}</a></p>'
+    return ""
 
 
 def _file(lang):
@@ -268,8 +353,9 @@ def switcher(lang, L, names):
     return f'<nav class="langs sm" aria-label="{_esc(L["switch"])}">{" · ".join(out)}</nav>'
 
 
-def render(art, cat, od, bd, pcx, P=None, lang="zh-HK"):
+def render(art, cat, od, bd, pcx, P=None, lang="zh-HK", rt=None):
     P = P or load_prose()
+    rt = rt or load_route()
     L = lang_prose(P, lang)
     C = L["card"]
     d = build_data(art, cat, od, bd, pcx)
@@ -282,7 +368,7 @@ def render(art, cat, od, bd, pcx, P=None, lang="zh-HK"):
         css += "\n" + f.read().strip("\n")
     blob = json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     name = " / ".join(d["names"])
-    rest = "".join(end_html(e, d, C, L) for e in d["ends"])
+    rest = "".join(end_html(e, d, C, L, rt) for e in d["ends"])
     back_lang = "" if lang == "zh-HK" else ' hreflang="zh-HK"'
     return "\n".join([
         f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
@@ -302,11 +388,13 @@ def render(art, cat, od, bd, pcx, P=None, lang="zh-HK"):
         f'<h2>{_esc(L["h_b2"])}</h2><p>{_esc(L["b2_note"])}</p>', plan_html(d, L),
         f'<p class="muted sm">{_esc(L["plan_note"])}</p>',
         f'<h2>{_esc(L["h_ends"])}</h2><p>{_esc(L["ends_note"])}</p>', rest,
+        route_html(d, rt, L, C),
         f'<script type="application/json" id="{DATA_ID}">{blob}</script>',
         "</main></body></html>"]) + "\n"
 
 
 N_CSS = """
+#tetris-pc a.self{color:inherit;text-decoration:none}#tetris-pc a.self::after{content:" #";opacity:.35}
 .figs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
 .figs figure{margin:0}
 .figs figcaption{font-size:.8rem;max-width:260px}
@@ -379,8 +467,9 @@ def audit_lang(page, lang):
     return [f"en: CJK text on the English page: {t[max(0, hit.start() - 10):hit.end() + 10]!r}"] if hit else []
 
 
-def audit(page, art, cat, od, bd, pcx, P=None, lang="zh-HK"):
+def audit(page, art, cat, od, bd, pcx, P=None, lang="zh-HK", rt=None):
     P = P or load_prose()
+    rt = rt or load_route()
     L = lang_prose(P, lang)
     bad = []
     m = ISLAND_RE.search(page)
@@ -411,6 +500,24 @@ def audit(page, art, cat, od, bd, pcx, P=None, lang="zh-HK"):
     for x in summary_lines(want, L):
         if _esc(x) not in page:
             bad.append(f"{lang} summary sentence missing: {x[:24]}")
+    if 'id="tetris-pc"' not in page:
+        bad.append("no Tetris-PC route section")
+    try:
+        for x in route_lines(want, rt, L):
+            if _esc(x) not in page:
+                bad.append(f"{lang} route figure missing: {x[:24]}")
+        for i, p, r, _n in route_figs(want, rt)[0]:
+            if f'id="tetris-pc-end{i}"' not in page or _esc(L["rt_end"].format(p=p)) not in page:
+                bad.append(f"class {i}: its route example or route rate is not on the page")
+            _p, rb = OP.replay([int(x) for x in r["rows"].split(",")], "", r["example"]["b3"] + r["example"]["b4p"],
+                               ROUTE_H, [st[:3] for st in r["example"]["plan"]])
+            if rb:
+                bad.append(f"class {i}: the route example does not replay: {rb[0]}")
+            route_marks(r["example"]["plan"])
+    except SystemExit as e:
+        bad.append(str(e))
+    if _esc(L["rt_caveat"]) not in page:
+        bad.append(f"{lang} route caveat missing")
     if f'href="{T.OVERVIEW}#c{BOARD}"' not in page:
         bad.append("no link to the ranking card")
     for s in L["page_sentences"]:
@@ -513,6 +620,17 @@ def selftest():
     for name, (lg, mm) in mutants.items():
         out.append((name, mm != pages[lg] and bool(audit(mm, *ins, P, lg))))
     out.append(("the steps reordered in the artefact", bool(audit(page, art, cat, od2, bd, pcx, P))))
+    rt = load_route()
+    rt2 = json.loads(json.dumps(rt))
+    rt2["ends"][0]["route7"] += 2520 * 60  # the printed rate moves by at least 0.1 %
+    out.append(("a route count changed in the artefact", bool(audit(page, *ins, P, "zh-HK", rt2))))
+    rt3 = json.loads(json.dumps(rt))
+    rt3["ends"][0]["rows"] = rt3["ends"][1]["rows"]
+    out.append(("a route count on another ending's board", bool(audit(page, *ins, P, "zh-HK", rt3))))
+    rt4 = json.loads(json.dumps(rt))
+    rt4["ends"][0]["example"]["plan"][0][1] = [c + 1 for c in rt4["ends"][0]["example"]["plan"][0][1]]
+    out.append(("a route example cell moved", bool(audit(page, *ins, P, "zh-HK", rt4))))
+    out.append(("the route caveat deleted", bool(audit(page.replace(_esc(P["rt_caveat"]), "", 1), *ins, P))))
     for name, killed in out:
         print(f"  {'killed' if killed else 'SURVIVED'}: {name}")
     _need(all(k for _n, k in out), "a mutant survived")

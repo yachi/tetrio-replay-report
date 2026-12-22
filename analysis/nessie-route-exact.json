@@ -1,0 +1,463 @@
+{
+ "schema": "nessie-route/1",
+ "constructed": true,
+ "report_eligible": false,
+ "no180": true,
+ "about": "ネッシー砲's three picked endings (t556, no 180): every bag-3 order x every bag-4 five-piece prefix (5040 x 2520 streams, each standing for two whole bag-4 orders), decided exactly by route-pc-rs MODE=exact from an empty hold with all twelve pieces known. route7 = a 7-row Perfect Clear whose plan holds a full T-spin Double and a Tetris; pc7 any 7-row PC; tsd7 one holding a full TSD; pc5 a 5-row PC. `checked` sampled streams were decided again by the DFS, `disagree` of them differently. Each example is the first route the DFS finds on one fixed stream, replayed.",
+ "md5": {
+  "pipeline/sim/route-pc-rs/src/exact.rs": "874a04bc9aa0220eef09ddb848c9e62b",
+  "pipeline/sim/route-pc-rs/src/main.rs": "5fe1d48d6368eeb6acbc7f92142f67c5",
+  "pipeline/sim/route-pc-rs/Cargo.lock": "dfabab485d230e0a716fb343562e8c44",
+  "pipeline/sim/emit-route-exact.py": "ec4cbdc01d2de7013180f74e07dfcaa6",
+  ".github/workflows/route-exact.yml": "7887fb5fdb38a85d4396b7f6e353c871"
+ },
+ "ends": [
+  {
+   "class": 2,
+   "rows": "1007,967,207,15",
+   "streams": 12700800,
+   "pc5": 12302640,
+   "pc7": 12700800,
+   "tsd7": 12700800,
+   "route7": 8584214,
+   "checked": 500,
+   "disagree": 0,
+   "example": {
+    "b3": "IJLOSTZ",
+    "b4p": "IJLOS",
+    "plan": [
+     [
+      "I",
+      [
+       34,
+       35,
+       36,
+       37
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "J",
+      [
+       40,
+       41,
+       42,
+       50
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "O",
+      [
+       28,
+       29,
+       38,
+       39
+      ],
+      true,
+      1,
+      false
+     ],
+     [
+      "L",
+      [
+       36,
+       37,
+       38,
+       48
+      ],
+      true,
+      0,
+      false
+     ],
+     [
+      "T",
+      [
+       4,
+       13,
+       14,
+       15
+      ],
+      false,
+      2,
+      true
+     ],
+     [
+      "Z",
+      [
+       21,
+       22,
+       30,
+       31
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "S",
+      [
+       4,
+       13,
+       14,
+       23
+      ],
+      true,
+      0,
+      false
+     ],
+     [
+      "J",
+      [
+       24,
+       32,
+       33,
+       34
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "L",
+      [
+       19,
+       29,
+       38,
+       39
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "O",
+      [
+       26,
+       27,
+       36,
+       37
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "I",
+      [
+       5,
+       15,
+       25,
+       35
+      ],
+      true,
+      4,
+      false
+     ]
+    ]
+   }
+  },
+  {
+   "class": 5,
+   "rows": "1007,967,463,384,128",
+   "streams": 12700800,
+   "pc5": 10699920,
+   "pc7": 12700800,
+   "tsd7": 12697490,
+   "route7": 7768592,
+   "checked": 500,
+   "disagree": 0,
+   "example": {
+    "b3": "IJLOSTZ",
+    "b4p": "IJLOS",
+    "plan": [
+     [
+      "I",
+      [
+       30,
+       31,
+       32,
+       33
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "J",
+      [
+       40,
+       41,
+       42,
+       50
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "L",
+      [
+       43,
+       53,
+       62,
+       63
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "O",
+      [
+       56,
+       57,
+       66,
+       67
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "T",
+      [
+       4,
+       13,
+       14,
+       15
+      ],
+      true,
+      2,
+      true
+     ],
+     [
+      "Z",
+      [
+       31,
+       32,
+       40,
+       41
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "S",
+      [
+       4,
+       5,
+       15,
+       16
+      ],
+      true,
+      0,
+      false
+     ],
+     [
+      "J",
+      [
+       28,
+       38,
+       48,
+       49
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "L",
+      [
+       14,
+       24,
+       25,
+       26
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "O",
+      [
+       34,
+       35,
+       44,
+       45
+      ],
+      false,
+      1,
+      false
+     ],
+     [
+      "I",
+      [
+       9,
+       19,
+       29,
+       39
+      ],
+      true,
+      4,
+      false
+     ]
+    ]
+   }
+  },
+  {
+   "class": 8,
+   "rows": "1007,967,975,576",
+   "streams": 12700800,
+   "pc5": 8895600,
+   "pc7": 12700800,
+   "tsd7": 12700800,
+   "route7": 6914738,
+   "checked": 500,
+   "disagree": 0,
+   "example": {
+    "b3": "IJLOSTZ",
+    "b4p": "IJLOS",
+    "plan": [
+     [
+      "I",
+      [
+       30,
+       31,
+       32,
+       33
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "J",
+      [
+       40,
+       41,
+       42,
+       50
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "L",
+      [
+       43,
+       53,
+       62,
+       63
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "O",
+      [
+       46,
+       47,
+       56,
+       57
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "S",
+      [
+       37,
+       38,
+       48,
+       49
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "T",
+      [
+       4,
+       13,
+       14,
+       15
+      ],
+      false,
+      2,
+      true
+     ],
+     [
+      "Z",
+      [
+       31,
+       32,
+       40,
+       41
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "J",
+      [
+       4,
+       5,
+       15,
+       25
+      ],
+      true,
+      1,
+      false
+     ],
+     [
+      "L",
+      [
+       25,
+       35,
+       36,
+       37
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "O",
+      [
+       28,
+       29,
+       38,
+       39
+      ],
+      false,
+      0,
+      false
+     ],
+     [
+      "I",
+      [
+       4,
+       14,
+       24,
+       34
+      ],
+      true,
+      4,
+      false
+     ]
+    ]
+   }
+  }
+ ]
+}
