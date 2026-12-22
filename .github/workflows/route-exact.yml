@@ -76,7 +76,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        prefix: [112, 113, 114, 115, 116, 117, 118]
+        prefix: [112, 113, 114, 115, 116, 117, 118, 134, 136, 138, 203]
+        sub: [0, 1, 2, 3]
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
@@ -92,17 +93,17 @@ jobs:
         run: |
           [ -x /usr/bin/time ] || sudo apt-get install -y time
           mkdir -p out
-          p=${{ matrix.prefix }}
-          echo "$ROWS" | /usr/bin/time -v env W=1 NO180=1 MODE=exact ORDERS=1 FROM=$p TO=$((p + 1)) JOBS=1 \
-            pipeline/sim/route-pc-rs/target/release/route-pc > out/sp$p.json 2> out/sp$p.orders
-          cat out/sp$p.json
-          grep -c '^O ' out/sp$p.orders
-          grep -E 'Maximum resident|Elapsed' out/sp$p.orders || true
+          p=${{ matrix.prefix }}; s=${{ matrix.sub }}
+          echo "$ROWS" | /usr/bin/time -v env W=1 NO180=1 MODE=exact ORDERS=1 FROM=$p TO=$((p + 1)) SUB=$s JOBS=1 \
+            pipeline/sim/route-pc-rs/target/release/route-pc > out/sp$p-$s.json 2> out/sp$p-$s.orders
+          cat out/sp$p-$s.json
+          grep -c '^O ' out/sp$p-$s.orders
+          grep -E 'Maximum resident|Elapsed' out/sp$p-$s.orders || true
 
       - name: Upload
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
-          name: route-exact-e8-prefix-${{ matrix.prefix }}
+          name: route-exact-e8-prefix-${{ matrix.prefix }}-sub-${{ matrix.sub }}
           path: out
           retention-days: 7

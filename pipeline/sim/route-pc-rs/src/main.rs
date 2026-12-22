@@ -257,7 +257,15 @@ fn main_exact(line: &str, rows: &[u16]) {
     for a in b"IJLOSTZ" { for b in b"IJLOSTZ" { for c in b"IJLOSTZ" {
         if a != b && a != c && b != c { pre.push(vec![*a, *b, *c]); } } } }
     assert_eq!(pre.len(), 210);
-    let pre = &pre[from..to.min(210)];
+    let mut pre: Vec<Vec<u8>> = pre[from..to.min(210)].to_vec();
+    // SUB=k (0..4): extend each prefix by the k-th piece not in it (IJLOSTZ order). Splits a prefix into four
+    // disjoint, exhaustive subtrees whose counts sum to the prefix's (walk_w counts a 4-piece prefix's own
+    // categories over leaves(4), and 4 x leaves(4) = leaves(3)).
+    if let Some(k) = std::env::var("SUB").ok().and_then(|s| s.parse::<usize>().ok()) {
+        assert!(k < 4, "SUB must be 0..4");
+        for q in pre.iter_mut() { let r: Vec<u8> = b"IJLOSTZ".iter().copied().filter(|p| !q.contains(p)).collect(); q.push(r[k]); }
+    }
+    let pre = &pre[..];
     let next = std::sync::atomic::AtomicUsize::new(0);
     let out = std::sync::Mutex::new(vec![None::<([u64; 5], u64, usize, f64)>; pre.len()]);
     std::thread::scope(|sc| { for _ in 0..jobs { sc.spawn(|| {
@@ -283,5 +291,5 @@ fn main_exact(line: &str, rows: &[u16]) {
         for k in 0..5 { tot[k] += c[k]; }
         format!("[\"{}\",{},{},{},{},{},{:.1}]", String::from_utf8_lossy(p), c[0], c[1], c[2], c[3], c[4], s) }).collect();
     println!("{{\"rows\":\"{}\",\"no180\":{},\"from\":{},\"to\":{},\"streams\":{},\"pc5\":{},\"pc7\":{},\"tsd7\":{},\"route7\":{},\"either\":{},\"prefixes\":[{}]}}",
-        line.trim(), no180(), from, to.min(210), pre.len() as u64 * 24 * 2520, tot[0], tot[1], tot[2], tot[3], tot[4], per.join(","));
+        line.trim(), no180(), from, to.min(210), pre.len() as u64 * if pre.first().map_or(3, |q| q.len()) == 4 { 6 } else { 24 } * 2520, tot[0], tot[1], tot[2], tot[3], tot[4], per.join(","));
 }
