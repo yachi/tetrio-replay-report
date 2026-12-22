@@ -479,6 +479,8 @@ python3 -m pipeline.check_cross_artefact             # CI gate: two artefacts of
 python3 -m pipeline.check_cross_artefact --selftest  #   its mutants (8 planted, 4 controls)
 python3 -m pipeline.check_repo_paths              # CI gate: every repo path cited in pipeline/ bin/ tools/ workflows is tracked
 python3 -m pipeline.check_repo_paths --selftest   #   its mutants (tree and git modes, exceptions, bad argv)
+python3 -m pipeline.check_runner_share           # CI gate: research workflows cap their hosted jobs (max-parallel) and share one concurrency group
+python3 -m pipeline.check_runner_share --selftest #   its mutants
 python3 -m pipeline.check_finesse_denominator sessions/<date>/report  # CI gate: every per-piece rate names 每粒
 python3 -m pipeline.check_finesse_denominator sessions/<date>/report --selftest  # its mutants
 python3 -m pipeline.check_opener_section sessions/<date>/report  # CI gate: the C-Spin / DT 砲 section
@@ -977,6 +979,13 @@ equivalent marker pair.
   one defect per check and fails unless check.js reports each. The two cold-clear coach pages load
   Google Fonts and are the named `OFFSITE_OK` exception, not a bound. Its first run found four route
   and technique pages scrolling sideways at phone width on long ids (`.scp-node` now wraps them).
+- **A research workflow takes at most 8 hosted runners and waits for the previous one (since 2026-12-22, yachi:
+  「Go 1」).** The hosted pool is ~20 runners and verify.yml needs most of them; a 90-job research matrix with no
+  cap made verify wait up to ~4 h per job that day. Every workflow but verify.yml keeps the hosted jobs that can run at once to 8
+  (`strategy.max-parallel`), and every dispatch-only workflow sets `concurrency: {group: research-hosted,
+  cancel-in-progress: false}`; `pipeline/check_runner_share.py` gates it in `workflow-plan`. It reads the tree it
+  runs on, so a workflow living only on an unmerged branch (a TEMP push trigger) must follow the rule by hand.
+  GitHub keeps one pending run per group: a third dispatch while one runs and one waits cancels the waiting one.
 - **I commit; the user pushes.** `git push` and remote changes are blocked for the agent.
   Stage, commit with a Conventional Commit message, then tell the user to push.
 - **CI skips a job whose input closure is unchanged since a green run (since 2026-11-17, yachi's decision).**

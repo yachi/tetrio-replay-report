@@ -15,11 +15,17 @@ permissions:
 env:
   ATK_SHARDS: 16
 
+# One research workflow at a time (pipeline/check_runner_share.py): a second waits.
+concurrency:
+  group: research-hosted
+  cancel-in-progress: false
+
 jobs:
   atk-shard:
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     strategy:
+      max-parallel: 8   # check_runner_share: leave runners for verify
       fail-fast: false
       matrix:
         # "<i>" counts shard i with 180; "n<i>" shard i with no 180 rotation (one matrix dimension: bin/verify-repo reads one).

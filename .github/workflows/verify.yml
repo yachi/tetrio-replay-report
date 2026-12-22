@@ -2990,7 +2990,8 @@ jobs:
   # bin/, tools/ and the workflows must be a tracked file, so a rename that misses a
   # citation (PR #211's prose JSON) is red here, before any matrix job starts.
   #
-  # Offline, stdlib-only, well under a second. No Bun, no Dafny, no network.
+  # Offline, well under a second (check_runner_share reads the workflows with the runner's PyYAML).
+  # No Bun, no Dafny, no network.
   workflow-plan:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -3009,6 +3010,12 @@ jobs:
           set -euo pipefail
           python3 -m pipeline.check_repo_paths --selftest
           python3 -m pipeline.check_repo_paths
+
+      - name: Check research workflows leave hosted runners for this one (and that it can fail)
+        run: |
+          set -euo pipefail
+          python3 -m pipeline.check_runner_share --selftest
+          python3 -m pipeline.check_runner_share
 
   # GitHub Pages. The site is the `docs` job's upload, deployed only on a push to main and only
   # once EVERY other job in this workflow has passed, so a page goes live only after the gates
