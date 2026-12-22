@@ -10,9 +10,6 @@ name: route-exact
 # NOT a gate; dispatch only.
 
 on:
-  push:   # TEMP: the file is not on main, so dispatch cannot reach it; fires once on its own change. Strip before merge.
-    branches: [claude/project-thread-s8497r]
-    paths: [.github/workflows/route-exact.yml]
   workflow_dispatch:
     inputs:
       rows:
@@ -21,6 +18,10 @@ on:
       graph_cap:
         description: "drop the graph and memo at a prefix boundary above this many boards (1 = every prefix, peak ~9.3 GB measured)"
         default: "1"
+
+concurrency:
+  group: research-hosted
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -36,6 +37,7 @@ jobs:
     timeout-minutes: 360
     strategy:
       fail-fast: false
+      max-parallel: 8
       matrix:
         ending: [2, 5, 8]
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]
@@ -75,6 +77,7 @@ jobs:
     timeout-minutes: 360
     strategy:
       fail-fast: false
+      max-parallel: 8
       matrix:
         prefix: [133, 137, 154, 155, 156, 157, 158, 159, 160, 204, 205, 206, 207, 208, 209]
         sub: [0, 1, 2, 3]

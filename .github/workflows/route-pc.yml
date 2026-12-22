@@ -16,6 +16,10 @@ on:
         description: "board rows floor-up as bitmasks (default: the 山岳積み2号 video's TST board)"
         default: "1007,967,975,768"
 
+concurrency:
+  group: research-hosted
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -29,6 +33,7 @@ jobs:
     timeout-minutes: 300
     strategy:
       fail-fast: false
+      max-parallel: 8
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
     steps:
