@@ -7061,10 +7061,10 @@ report 重 render 全部照綠,因為佢出嘅嘢一個 byte 都冇變。`foreca
 被記錄、唔可以被 enforce:一條規則住喺六個地方就有六個 site,而佢哋一致與否冇嘢守住。全部
 consolidate 之後七份 artefact、七份 report 同 ledger **全部 byte-identical**,呢個就係 control。
 
-一次 sweep 行晒全部 session,行到 **<!--round:figures-->101676<!--/round:figures--> 個
-quantized figure、<!--round:sites-->90<!--/round:sites--> 對 (site, helper)**:
-<!--round:enforced-->66<!--/round:enforced--> 個有 corpus 撐住,
-<!--round:ontrust-->24<!--/round:ontrust--> 個至少有一對規則分唔開。四個 `_pct` 兩個方向都靠信,
+一次 sweep 行晒全部 session,行到 **<!--round:figures-->105132<!--/round:figures--> 個
+quantized figure、<!--round:sites-->92<!--/round:sites--> 對 (site, helper)**:
+<!--round:enforced-->67<!--/round:enforced--> 個有 corpus 撐住,
+<!--round:ontrust-->25<!--/round:ontrust--> 個至少有一對規則分唔開。四個 `_pct` 兩個方向都靠信,
 而且係**結構性**咁靠信 —— 餵入去嘅 per-mille 已經 floor 咗,所以第二次 quantize 係精確嘅,
 條規則永遠行使唔到:呢五對唔會因為多幾個 session 而變。
 

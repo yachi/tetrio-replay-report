@@ -615,6 +615,25 @@ jobs:
             fi
           done
 
+      # 盤面習慣, a quarantined section: wasted T / I, lasting holes, height and broken combos, from
+      # sim/habit-facts.json (pipeline/habits.py, own code; the ideas are the Hoiko AI's public
+      # evaluation terms). --check rebuilds the artefact from the replay facts byte for byte and
+      # re-anchors it on facts.json; the section gate wants an exact re-render, its sentences and no
+      # badge. --selftest plants each corruption.
+      - name: Check the board-habits section
+        if: env.INPUTS_UNCHANGED != '1'
+        run: |
+          set -euo pipefail
+          for S in ${{ matrix.session }}; do
+            if [ -f "sessions/$S/sim/habit-facts.json" ]; then
+              python3 -m pipeline.habits "sessions/$S" --check
+              python3 -m pipeline.check_habits_section "sessions/$S/report"
+              python3 -m pipeline.check_habits_section "sessions/$S/report" --selftest
+            else
+              python3 -m pipeline.check_habits_section "sessions/$S/report"
+            fi
+          done
+
       # 行錯咗嗰一步, the sixth quarantined section: the placement after which a Perfect Clear was no
       # longer possible, from sim/pc-miss-facts.json. The region must be exactly a re-render, carry
       # every sentence in pc_miss_section.REQUIRED and no badge; the gate also recomputes every
