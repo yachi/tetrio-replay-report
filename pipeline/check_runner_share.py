@@ -36,11 +36,11 @@ from __future__ import annotations
 
 import argparse
 import itertools
+import re
 import sys
 import tempfile
 from pathlib import Path
 
-import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOWS = ROOT / ".github" / "workflows"
@@ -162,6 +162,26 @@ def heaviest_concurrent(jobs: dict) -> tuple[float, list]:
     return best, arg
 
 
+# The exact lines this gate's rule adds to a workflow. An artefact that hashes the workflow it
+# was computed by (analysis/mountainous2-video-pc.json hashes route-pc.yml) hashes it WITHOUT
+# them: they change when jobs run, never what a job computes, so adding them must not make a
+# committed result read as stale.
+_SCHEDULE_LINES = re.compile(
+    rb"^[ ]*max-parallel: \d+   # check_runner_share: leave runners for verify\n"
+    rb"|^# One research workflow at a time \(pipeline/check_runner_share\.py\): a second waits\.\n"
+    rb"concurrency:\n  group: research-hosted\n  cancel-in-progress: false\n\n", re.M)
+
+
+def schedule_free(data: bytes) -> bytes:
+    """A workflow file's bytes without the scheduling lines this gate's rule adds."""
+    return _SCHEDULE_LINES.sub(b"", data)
+
+
+def _yaml():
+    import yaml  # here, not at the top: pages import schedule_free and need no YAML
+    return yaml
+
+
 def check_doc(name: str, doc) -> list[str]:
     if not isinstance(doc, dict) or not isinstance(doc.get("jobs"), dict):
         return [f"{name}: no jobs mapping"]
@@ -188,7 +208,7 @@ def check(root: Path = WORKFLOWS) -> list[str]:
         return [f"no workflow files under {root}"]
     errs: list[str] = []
     for p in files:
-        errs += check_doc(p.name, yaml.safe_load(p.read_text()))
+        errs += check_doc(p.name, _yaml().safe_load(p.read_text()))
     return errs
 
 
@@ -245,7 +265,7 @@ def selftest() -> int:
     bad = 0
 
     def run(text: str, name: str = "w.yml") -> list[str]:
-        return check_doc(name, yaml.safe_load(text))
+        return check_doc(name, _yaml().safe_load(text))
 
     if e := run(_GOOD):
         print("FAIL control refused:", *e, sep="\n  ")
@@ -266,6 +286,20 @@ def selftest() -> int:
         e = run(text)
         print(("killed  " if e else "SURVIVED") + f" {name}" + (f": {e[0]}" if e else ""))
         bad += not e
+    wf = (WORKFLOWS / "route-pc.yml").read_bytes() if (WORKFLOWS / "route-pc.yml").exists() else b""
+    base = b"name: x\njobs:\n  a:\n    strategy:\n      matrix: {s: [1]}\n    env: {ROWS: 1}\n"
+    added = base.replace(b"jobs:\n", b"# One research workflow at a time (pipeline/check_runner_share.py): a second waits.\n"
+                         b"concurrency:\n  group: research-hosted\n  cancel-in-progress: false\n\njobs:\n").replace(
+        b"    strategy:\n", b"    strategy:\n      max-parallel: 8   # check_runner_share: leave runners for verify\n")
+    if schedule_free(added) != base:
+        print("FAIL schedule_free does not remove exactly the lines the rule adds")
+        bad += 1
+    if schedule_free(added.replace(b"ROWS: 1", b"ROWS: 2")) == base:
+        print("FAIL schedule_free hides a change to what a job computes")
+        bad += 1
+    if wf and b"check_runner_share" in schedule_free(wf):
+        print("FAIL route-pc.yml keeps a runner-share line after schedule_free")
+        bad += 1
     with tempfile.TemporaryDirectory() as td:
         d = Path(td)
         if not check(d):
