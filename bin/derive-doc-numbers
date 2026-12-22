@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print the hand-typed CLAUDE.md figures a session pass has to update.  Read-only, ~20 s.
+"""Print the hand-typed handbook/ figures (CLAUDE.md until 2026-12-22) a session pass has to update.  Read-only, ~20 s.
 
     bin/derive-doc-numbers 2026-11-17            the corpus up to and including that date
     bin/derive-doc-numbers 2026-11-17 --all      also every session's AUC row, not just the

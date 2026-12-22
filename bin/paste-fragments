@@ -46,7 +46,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 PY = sys.executable or "python3"
-DOCS = ("CLAUDE.md", "README.md", "ROADMAP.md")
+DOCS = ("handbook/corpus.md", "README.md", "ROADMAP.md")
 
 # namespace -> the module whose `--render` prints it.  A new marked-fragment family adds a row.
 RENDERERS = {
@@ -158,7 +158,11 @@ def paste_tables(texts, equiv_out):
         blocks[name] = body.split("--- and the marked")[0].rstrip("\n").splitlines()
     new, changes, errs = dict(texts), [], []
     for path, text in texts.items():
-        lines = blocks.get(os.path.basename(path))
+        # a document in the repo is named by its repo-relative path (handbook/corpus.md); one
+        # outside it (the selftest's scratch files) by its basename
+        rp = Path(path).resolve()
+        rel = rp.relative_to(REPO).as_posix() if rp.is_relative_to(REPO) else os.path.basename(path)
+        lines = blocks.get(rel)
         if not lines:
             continue
         doc = text.split("\n")

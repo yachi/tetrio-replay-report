@@ -42,7 +42,7 @@ from . import records
 from .docs_gate import (Incomplete, fragment_mutants, fragment_problems, load_docs,
                         render_fragments, reword)
 
-DOCS = ("CLAUDE.md",)
+DOCS = ("handbook/corpus.md",)  # moved out of CLAUDE.md on 2026-12-22
 REWORD = reword("pipeline/check_rate_records.py")
 from pipeline.check_donation_bands import WORDS as _WORDS  # noqa: E402
 _EN = tuple(("zero", "one", "two", "three", "four", "five", "six")[n] if n < 7 else _WORDS[n]
@@ -238,7 +238,7 @@ def main(argv=None):
     if note:
         print(f"  ok  {note}")
     print(f"  ok  {len(FRAGMENTS)} figures from {len(art['sessions'])} sessions "
-          f"({art['n_player_rounds']} player-rounds) agree with CLAUDE.md")
+          f"({art['n_player_rounds']} player-rounds) agree with {', '.join(DOCS)}")
     return 0
 
 
