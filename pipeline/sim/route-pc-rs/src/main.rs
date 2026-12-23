@@ -20,6 +20,7 @@
 //! Env: SAMPLE (streams), SEED, JOBS (threads), NO180=1. Output: one JSON line, counts and every stream's answers;
 //! per-stream timing goes to stderr. Run by .github/workflows/route-pc.yml.
 mod exact;
+mod groups;
 
 use std::collections::HashMap;
 use std::io::{BufRead, Write};
@@ -175,6 +176,7 @@ fn main() {
     match std::env::var("MODE").as_deref() {
         Ok("exact") => return main_exact(&line, &rows),
         Ok("check") => return main_check(&rows, lines.map(|l| l.unwrap()).collect()),
+        Ok("gsample") => return main_gsample(&line, &rows),
         Ok("plan") => return main_plan(&rows, lines.map(|l| l.unwrap()).collect()),
         _ => {}
     }
@@ -318,4 +320,40 @@ fn main_exact(line: &str, rows: &[u16]) {
         format!("[\"{}\",{},{},{},{},{},{:.1}]", String::from_utf8_lossy(p), c[0], c[1], c[2], c[3], c[4], s) }).collect();
     println!("{{\"rows\":\"{}\",\"no180\":{},\"from\":{},\"to\":{},\"streams\":{},\"pc5\":{},\"pc7\":{},\"tsd7\":{},\"route7\":{},\"either\":{},\"prefixes\":[{}]}}",
         line.trim(), no180(), from, to.min(210), pre.len() as u64 * if pre.first().map_or(3, |q| q.len()) == 4 { 6 } else { 24 } * 2520, tot[0], tot[1], tot[2], tot[3], tot[4], per.join(","));
+}
+
+/// MODE=gsample: SAMPLE streams from SEED (the same splitmix64 draw as the default mode, so stream i is the default
+/// mode's stream i), JOBS threads, each stream decided by groups::single. One JSON line: per stream its groups, each
+/// [T cells of the first full TSD (frame it was placed in), rows cleared before it, column of the first Tetris].
+fn main_gsample(line: &str, rows: &[u16]) {
+    let n: usize = std::env::var("SAMPLE").ok().and_then(|s| s.parse().ok()).unwrap_or(100);
+    let seed: u64 = std::env::var("SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(1);
+    let jobs: usize = std::env::var("JOBS").ok().and_then(|s| s.parse().ok()).unwrap_or(4);
+    let b3s = perms(b"IJLOSTZ"); let p4 = prefixes5();
+    let picks: Vec<(usize, usize)> = (0..n as u64).map(|i| {
+        let mut z = seed.wrapping_mul(0x9e3779b97f4a7c15).wrapping_add(i.wrapping_mul(0xbf58476d1ce4e5b9));
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9); z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb); z ^= z >> 31;
+        ((z % 5040) as usize, ((z >> 32) % 2520) as usize)
+    }).collect();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let out = std::sync::Mutex::new(vec![None::<Vec<(u32, u8)>>; n]);
+    let t = std::time::Instant::now();
+    std::thread::scope(|sc| { for _ in 0..jobs { sc.spawn(|| {
+        let mut g = groups::G::new();
+        loop {
+            let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed); if i >= n { break; }
+            let (a, b) = picks[i];
+            let mut seq = b3s[a].clone(); seq.extend_from_slice(&p4[b]);
+            let gs = groups::single(&mut g, rows, &seq);
+            eprintln!("{} {} {} groups {:.1}s", i, String::from_utf8_lossy(&seq), gs.len(), t.elapsed().as_secs_f64());
+            out.lock().unwrap()[i] = Some(gs);
+        }
+    }); } });
+    let out = out.into_inner().unwrap();
+    let lines: Vec<String> = picks.iter().zip(out.iter()).map(|(&(a, b), gs)| {
+        let gs = gs.as_ref().unwrap();
+        format!("[\"{}\",\"{}\",[{}]]", String::from_utf8_lossy(&b3s[a]), String::from_utf8_lossy(&p4[b]),
+            gs.iter().map(|&(tl, q)| { let x = tl - 1; format!("[[{},{},{},{}],{},{}]", x & 127, x >> 7 & 127, x >> 14 & 127, x >> 21 & 127, x >> 28, q - 1) }).collect::<Vec<_>>().join(","))
+    }).collect();
+    println!("{{\"rows\":\"{}\",\"no180\":{},\"seed\":{},\"sample\":{},\"streams\":[{}]}}", line.trim(), no180(), seed, n, lines.join(","));
 }

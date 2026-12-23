@@ -7,6 +7,9 @@ name: route-pc
 # seconds to minutes, so the 5040 x 2520 streams are SAMPLED: 25 jobs, each 20 streams from its own seed.
 # Every plan found is replayed (bad_plans must be 0). The merged counts go into analysis/mountainous2-video-pc.json.
 #
+# mode=gsample (2026-12-23, ネッシー砲's endings, yachi 「Include 所有例子？」「寫埋機會率」): the same streams, each
+# with every (TSD place, Tetris column) group some play reaches; merged by pipeline/sim/emit-route-groups.py.
+#
 # NOT a gate; dispatch only. Re-merge with pipeline/sim/emit-route-pc.py after a run.
 
 on:
@@ -15,6 +18,9 @@ on:
       rows:
         description: "board rows floor-up as bitmasks (default: the 山岳積み2号 video's TST board)"
         default: "1007,967,975,768"
+      mode:
+        description: "empty: the four route answers per stream; gsample: every (TSD place, Tetris column) group per stream"
+        default: ""
 
 concurrency:
   group: research-hosted
@@ -26,6 +32,7 @@ permissions:
 env:
   ROWS: ${{ inputs.rows || '1007,967,975,768' }}   # default: pipeline/openers/mountainous2-video.json, the board after the video's TST
   PER_SHARD: 20
+  MODE: ${{ inputs.mode }}
 
 jobs:
   route-pc-shard:
@@ -46,10 +53,10 @@ jobs:
       - name: Sample
         run: |
           mkdir -p out
-          echo "$ROWS" | NO180=1 JOBS=$(nproc) SAMPLE=$PER_SHARD SEED=${{ matrix.shard }} \
+          echo "$ROWS" | MODE=$MODE NO180=1 JOBS=$(nproc) SAMPLE=$PER_SHARD SEED=${{ matrix.shard }} \
             pipeline/sim/route-pc-rs/target/release/route-pc > out/s${{ matrix.shard }}.json 2> out/s${{ matrix.shard }}.log
           tail -n 3 out/s${{ matrix.shard }}.log
-          grep -q '"bad_plans":0' out/s${{ matrix.shard }}.json
+          if [ -z "$MODE" ]; then grep -q '"bad_plans":0' out/s${{ matrix.shard }}.json; else grep -q '"streams":' out/s${{ matrix.shard }}.json; fi
 
       - name: Upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
