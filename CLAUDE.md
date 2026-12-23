@@ -14,8 +14,8 @@ moved verbatim under its old heading, so a code comment that says 「see CLAUDE.
 
 | file | read it before |
 |---|---|
-| `handbook/sessions.md` | landing or writing up a night: the per-session paragraphs, ranks, and which nights are NOT yet folded into the hand-measured corpus prose |
-| `handbook/corpus.md` | citing or changing any corpus figure: data semantics, the AUC / regime / shortfall / topout series, rate records, the opener and donation metrics, rounding. **Every marked fragment the gates byte-compare is here** |
+| `handbook/sessions.md` | landing or writing up a night: the per-session paragraphs and ranks. **The hand-typed corpus prose is frozen at 23 sessions** (since 2026-12-23); only rendered fragments are current |
+| `handbook/corpus.md` | citing or changing any corpus figure: data semantics, the AUC / regime / shortfall / topout series, rate records, the opener and donation metrics, rounding. **Every marked fragment the gates byte-compare is here; every hand-typed figure is a frozen 23-session record** |
 | `handbook/engineering.md` | touching the proof backends, CI, `bin/verify-repo`, the input-closure skip, the 冇第二份 rules in full, front-end traps, perturbation |
 | `handbook/report-sections.md` | changing a report region (tiers, routes-techniques, APP, finesse, pc-miss, C-Spin miss, replay) |
 | `handbook/route-pages.md` | an opener route page (迷走砲 … SDPC Spin, 合掌TSD) |
@@ -95,7 +95,11 @@ Corollaries that are gates, not preferences:
 
 - The Pages site is rendered by CI (`bin/build-docs`), never committed; `docs/` is git-ignored.
 - CI skips a job whose input closure (`pipeline/input_closure.py`) is unchanged since a green run;
-  the daily schedule runs everything and audits the closures. `bin/verify-repo` reads the
+  the daily schedule runs everything and audits the closures, except a job a previous daily run
+  already ran and audited green on the same commit (since 2026-12-23, `bin/input-hash`
+  `daily_green`). `bin/dafny-memo` replays a passing `dafny verify` of byte-identical files and
+  the same Dafny (verify and pipeline jobs, via actions/cache saved only by main pushes); the
+  schedule and dispatch never use it. `bin/verify-repo` reads the
   workflows and runs each job's own `run:` blocks; `bin/verify-repo --check` must stay green when
   a workflow changes; `bin/verify-repo --fast` skips the slow tier (coverage, oracle-image).
 - **A research workflow takes at most 8 hosted runners and waits for the previous one (since

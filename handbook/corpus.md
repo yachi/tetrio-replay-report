@@ -2,6 +2,12 @@
 
 Every marked fragment the check_* gates byte-compare lives here (stat:, rate:, don:, dual:, app:, equiv:, round:), and the leave-one-out anchors check_loo reads. Paste with bin/paste-fragments, never type. Moved out of CLAUDE.md on 2026-12-22 under the same headings.
 
+> **Frozen record (since 2026-12-23).** Every figure in this file typed by hand — tables, series,
+> ranks, 「N of twenty-three」 — is the record of the FIRST TWENTY-THREE SESSIONS (to 2026-11-17) and is
+> not updated as nights land; cite it as that, never as the corpus. Only the marked fragments
+> (`<!--ns:name-->` … rendered by the check_* gates and pasted by `bin/paste-fragments`) are current
+> over every session on disk. See the freeze paragraph in `handbook/sessions.md`.
+
 ## Data semantics that cost real debugging
 
 - `lifetime` is **milliseconds**, not frames (verify via `pieces / pps`; 60 fps is ~15× off).
@@ -1007,9 +1013,10 @@ Three consequences:
   moved *with*
   the piece surplus, i.e. there was a mechanism; what 08-19 showed is that acting on it moved the
   tally and **not the series**, which went 4:7 → 3:7. **08-25 is the third data point and it settles
-  the column: this is a quantity that swings hard every session and predicts nothing.** Twenty-three
-  values now (the series below — re-count it there, this read 「Twelve」 for four sessions and
-  「Eighteen」 for two more), from 0:2 to 10:16 in raw tallies and 6.7% to 23.5% as a rate. Through
+  the column: this is a quantity that swings hard every session and predicts nothing.** The series
+  below is rendered (this sentence read 「Twelve」, 「Eighteen」 and 「Twenty-three」 values as each
+  hand count went stale); over the first twenty-three sessions it ran from 0:2 to 10:16 in raw
+  tallies and 6.7% to 23.5% as a rate, a frozen record. Through
   twenty sessions the rate had no run of three consecutive moves in the same direction; **11-01
   makes the first** (10-20's 6.7 → 9.5 → 16.2 → 20.0, three rises), which is a claim about ORDER
   that the next session can extend or end and is recorded as a count, not a trend — **and 11-05 ends
@@ -1023,12 +1030,14 @@ Three consequences:
 
   **ONE series, printed once** — this bullet carried two copies for a session, a stale ten-value
   one mid-paragraph and a live eleven-value one below it, which is the 冇第二份 class occurring
-  inside a single bullet. It is
-  y:p = 8:3 · 4:4 · 5:4 · 6:2 · 0:4 · 11:2 · 4:3 · 9:4 · 3:4 · 5:6 · **7:5** · 4:2 · **11:12** ·
-  **15:9** · **14:13** · **7:5** · **4:4** · **0:2** · **5:1** · **5:6** · **10:16** · **5:3** · **2:1**, at
-  13.9 · 16.0 · 14.1 · 15.1 · 8.0 · 15.5 · 10.0 · 17.8 · 15.2 · 16.9 · **23.5** · 12.2 · **18.1** ·
-  16.0 · **18.5** · **11.8** · **14.5** · **6.7** · **9.5** · **16.2** · **20.0** · **11.9** · **12.5** % of
-  rounds. **11-17's 2:1 at 12.5% (3 of 24 [C006]) is the eighth-lowest rate of the twenty-three**, after
+  inside a single bullet. It is RENDERED now (`pipeline/check_topout_series.py`, since 2026-12-23;
+  it was typed by hand through 11-17 and then not updated for nine nights), over the
+  <!--topout:sessions-->32<!--/topout:sessions--> sessions on disk in date order:
+  y:p = <!--topout:tallies-->8:3 · 4:4 · 5:4 · 6:2 · 0:4 · 11:2 · 4:3 · 9:4 · 3:4 · 5:6 · 7:5 · 4:2 · 11:12 · 15:9 · 14:13 · 7:5 · 4:4 · 0:2 · 5:1 · 5:6 · 10:16 · 5:3 · 2:1 · 4:4 · 8:9 · 7:6 · 5:3 · 6:7 · 6:5 · 7:4 · 10:8 · 12:7<!--/topout:tallies-->, at
+  <!--topout:rates-->13.9 · 16.0 · 14.1 · 15.1 · 8.0 · 15.5 · 10.0 · 17.8 · 15.2 · 16.9 · 23.5 · 12.2 · 18.1 · 16.0 · 18.5 · 11.8 · 14.5 · 6.7 · 9.5 · 16.2 · 20.0 · 11.9 · 12.5 · 18.2 · 20.7 · 18.1 · 12.9 · 17.3 · 18.0 · 20.0 · 15.4 · 19.6<!--/topout:rates-->% of
+  rounds. **The ranks in the rest of this bullet are a frozen record of the first twenty-three
+  sessions** (written as each landed; they are not re-ranked as nights land, which is the point of
+  freezing them — read the rendered series above for the current values). **11-17's 2:1 at 12.5% (3 of 24 [C006]) is the eighth-lowest rate of the twenty-three**, after
   10-20's 6.7, 08-09's 8.0, 10-22's 9.5, 08-19's 10.0, 10-09's 11.8, 11-05's 11.9 and 09-17's 12.2; its 3 is the
   second-smallest session total after 10-20's 2, a session-length fact, and is no extreme as a rate. **11-05's 5:3 at 11.9% (8 of 67 [C006]) is the sixth-lowest rate of the twenty-two**, after
   10-20's 6.7, 08-09's 8.0, 10-22's 9.5, 08-19's 10.0 and 10-09's 11.8, and is no extreme of anything.

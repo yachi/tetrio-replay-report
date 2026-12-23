@@ -443,12 +443,14 @@ PLAN = {
 
     # ---- the repo-wide set: what only this script reaches.
     "cross-extractor": Entry(DEFAULT, needs=["bun", "jq", "sha256sum"], roots=CORPUS),
-    "docs": Entry(FAST, roots=CORPUS + DOCS + ("spec/", "tools/", "pipeline/video_verify_fixtures/")),
+    # route-pc.yml: pipeline/route_video.py checks analysis/mountainous2-video-pc.json against it
+    "docs": Entry(FAST, roots=CORPUS + DOCS + ("spec/", "tools/", "pipeline/video_verify_fixtures/",
+                                               ".github/workflows/route-pc.yml")),
     # docs' selftests, split out on 2026-11-17 so the site render is not serial behind them.
     # The transcription gates read only the committed transcriptions (in their modules'
     # closure) and the fixtures beside them; the page audits read the corpus artefacts.
     "docs-transcriptions": Entry(FAST, roots=("spec/fixtures/",)),
-    "docs-pages": Entry(FAST, roots=CORPUS + DOCS + ("spec/",)),
+    "docs-pages": Entry(FAST, roots=CORPUS + DOCS + ("spec/", ".github/workflows/route-pc.yml")),
     "tst-tp-selftest": Entry(FAST, matrix="shard", roots=CORPUS + DOCS + ("spec/",)),
     "leave-one-out": Entry(FAST, roots=CORPUS + DOCS),
     "intense-round-corpus": Entry(FAST, roots=CORPUS + DOCS),
