@@ -2844,6 +2844,13 @@ jobs:
           python3 -m pipeline.check_app_decomposition --selftest
           python3 -m pipeline.check_app_decomposition
 
+      - name: Check the topout series is the one the corpus gives (and that the gate can fail)
+        if: env.INPUTS_UNCHANGED != '1'
+        run: |
+          set -euo pipefail
+          python3 -m pipeline.check_topout_series --selftest
+          python3 -m pipeline.check_topout_series
+
       - name: Audit the input closure
         if: env.INPUTS_UNCHANGED != '1' && github.event.schedule == '41 5 * * *'
         run: python3 bin/input-hash audit stat-sources

@@ -57,6 +57,7 @@ RENDERERS = {
     "rate": "pipeline.check_rate_records",
     "round": "pipeline.check_rounding",
     "stat": "pipeline.check_stat_sources",
+    "topout": "pipeline.check_topout_series",
 }
 NOT_PASTED = ("check_loo --render (leave-one-out annotations)",
               "check_intense_corpus --render (the CORPUS block in pipeline/intense_round.py)")

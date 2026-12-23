@@ -14,8 +14,8 @@ moved verbatim under its old heading, so a code comment that says 「see CLAUDE.
 
 | file | read it before |
 |---|---|
-| `handbook/sessions.md` | landing or writing up a night: the per-session paragraphs, ranks, and which nights are NOT yet folded into the hand-measured corpus prose |
-| `handbook/corpus.md` | citing or changing any corpus figure: data semantics, the AUC / regime / shortfall / topout series, rate records, the opener and donation metrics, rounding. **Every marked fragment the gates byte-compare is here** |
+| `handbook/sessions.md` | landing or writing up a night: the per-session paragraphs and ranks. **The hand-typed corpus prose is frozen at 23 sessions** (since 2026-12-23); only rendered fragments are current |
+| `handbook/corpus.md` | citing or changing any corpus figure: data semantics, the AUC / regime / shortfall / topout series, rate records, the opener and donation metrics, rounding. **Every marked fragment the gates byte-compare is here; every hand-typed figure is a frozen 23-session record** |
 | `handbook/engineering.md` | touching the proof backends, CI, `bin/verify-repo`, the input-closure skip, the 冇第二份 rules in full, front-end traps, perturbation |
 | `handbook/report-sections.md` | changing a report region (tiers, routes-techniques, APP, finesse, pc-miss, C-Spin miss, replay) |
 | `handbook/route-pages.md` | an opener route page (迷走砲 … SDPC Spin, 合掌TSD) |

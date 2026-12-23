@@ -235,15 +235,20 @@ separates the match winners and mints a C007 at 1 in 126 (five yachi wins among 
 carry a round-level leave-one-out annotation, and the lost-gap's sign is one round's (m6r4, the regime
 paragraph). Its stream is `rAxwZqNa-c4`, frame-snapped by video-snap.yml on the MacBook runner.
 
-**2026-11-19, 2026-11-23, 2026-11-24, 2026-11-25, 2026-11-26, 2026-11-27, 2026-12-11, 2026-12-12 AND 2026-12-13 HAVE NOT BEEN FOLDED INTO THE HAND-MEASURED CORPUS PROSE BELOW, and every sentence that
-says otherwise is wrong.** The marked fragments (`stat:`, `rate:`, `don:`, `dual:`, `app:`,
-`equiv:`, `round:`) are rendered over all twenty-nine sessions. Everything typed by hand — the
-per-session AUC rows and the pooled sign-test table, the KPP/COMBO/PC leave-one-out bullets, the
-regime and separation series and their ranks, the topout series, the shortfall table and its ρ/p
-rows, the per-match separation count (11-19 interleaves trivially: yachi's one win, m2, is the one
-match his APP leads, so 1/C(4,1) = 1 in 4, degenerate, no C007), the opener/donation/cave counts in
-prose, and every 「N of twenty-three」 — is still the twenty-three-session record. Re-measure it on
-the next pass; do not cite a hand-typed corpus figure from this file as including 11-19, 11-23, 11-24, 11-25, 11-26, 11-27, 12-11, 12-12 or 12-13 until then.
+**THE HAND-MEASURED CORPUS PROSE IS FROZEN AT TWENTY-THREE SESSIONS (since 2026-12-23, item 3 of the
+100x plan, yachi: 「Go」), and no sentence typed by hand in `handbook/corpus.md` includes 11-19 or any
+later night.** Nine nights (11-19 to 12-13) had already landed without being folded in: re-measuring
+every hand series each night was not being done, so it is no longer asked for. What is rendered is
+current over every session on disk: the marked fragments (`stat:`, `rate:`, `don:`, `dual:`, `app:`,
+`equiv:`, `round:`, and `topout:`, the topout series, rendered since 2026-12-23). Everything else typed
+by hand — the per-session AUC rows and the pooled sign-test table, the KPP/COMBO/PC leave-one-out
+bullets, the regime and separation series and their ranks, the shortfall table and its ρ/p rows, the
+per-match separation count, the opener/donation/cave counts in prose, and every 「N of twenty-three」 —
+is a dated record of the first twenty-three sessions and is NOT updated as nights land. Cite it as
+that, never as the corpus. A series that matters going forward gets a renderer (the topout one is the
+worked example: `pipeline/check_topout_series.py`, whose selftest holds it to the hand-typed values);
+until then it stays frozen. (11-19's per-match separation interleaves trivially: yachi's one win, m2,
+is the one match his APP leads, 1/C(4,1) = 1 in 4, degenerate, no C007.)
 (The 24-session shortfall permutation p's were measured once, unpasted: 5.3e-21 two-sided on the
 rate axis, 1.1e-06 on the raw axis.)
 
