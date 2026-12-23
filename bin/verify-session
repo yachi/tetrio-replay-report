@@ -78,7 +78,8 @@ done
 
 # --- 3. dafny verify -------------------------------------------------------
 command -v dafny >/dev/null || fail "dafny not installed"
-VOUT="$(dafny verify dafny/*.dfy --cores 4 2>&1 | tail -1)"
+# bin/dafny-memo: with DAFNY_MEMO_DIR set, a passing run of the same bytes and Dafny is not redone
+VOUT="$("$REPO/bin/dafny-memo" dafny/*.dfy -- --cores 4 2>&1 | tail -1)"
 case "$VOUT" in
   *"0 errors"*) ok "dafny — $VOUT" ;;
   *) fail "dafny — $VOUT" ;;

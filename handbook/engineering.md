@@ -231,6 +231,16 @@ equivalent marker pair.
   GitHub keeps one pending run per group: a third dispatch while one runs and one waits cancels the waiting one.
 - **I commit; the user pushes.** `git push` and remote changes are blocked for the agent.
   Stage, commit with a Conventional Commit message, then tell the user to push.
+- **Two more skips, since 2026-12-23 (yachi: 「Go」 on items 5 and 7 of the 100x plan).** A daily
+  scheduled run skips a job that an earlier daily run of the same workflow ran in full and audited
+  green on the SAME commit (`bin/input-hash`'s `daily_green`, which reads the earlier run's jobs from
+  the Actions API and fails open: any API error or name mismatch runs the job). The weekly run is not
+  covered. And `bin/dafny-memo` stands in for `dafny verify` in the pipeline job and in
+  `bin/verify-session`: with `DAFNY_MEMO_DIR` set, a passing run of the same files (and their
+  `include`s) with the same `dafny --version` is printed again instead of re-run; a failure is never
+  recorded. verify.yml keeps the memo in actions/cache per matrix leg, uses it on push and pull_request only (the
+  schedule and a dispatch re-prove everything), and SAVES it only on a push to main, so code under review
+  cannot plant an entry a later commit of the same PR would trust. `--selftest` covers it.
 - **CI skips a job whose input closure is unchanged since a green run (since 2026-11-17, yachi's decision).**
   `pipeline/input_closure.py` derives each job's closure (its PLAN roots, `bin/`, its workflow text, every entry
   point its `run:` blocks name and their import closures); each gated job's `Input gate` step looks the digest up

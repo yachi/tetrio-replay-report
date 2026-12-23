@@ -108,6 +108,60 @@ def lookup(artifact):
     return False
 
 
+DAILY_CRON = "41 5 * * *"
+
+
+def _cron():
+    """The cron line that fired this scheduled run, from the event payload ('' if none)."""
+    try:
+        with open(os.environ.get("GITHUB_EVENT_PATH", "")) as fh:
+            return json.load(fh).get("schedule", "")
+    except (OSError, ValueError):
+        return ""
+
+
+def daily_green(job, mv):
+    """True iff an earlier DAILY scheduled run of this workflow, on this very commit, ran this
+    job (same matrix value) in full and passed its closure audit.  Same commit means the same
+    bytes, so re-running it proves nothing new (yachi, 2026-12-23: item 7 of the 100x plan).
+    The weekly run, a push or a PR changing main, and any API failure all mean: run it."""
+    repo, sha = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_SHA")
+    wref = os.environ.get("GITHUB_WORKFLOW_REF", "")
+    wfile = wref.split("@", 1)[0].rsplit("/", 1)[-1] if wref else ""
+    me = os.environ.get("GITHUB_RUN_ID")
+    if not (repo and sha and wfile and shutil.which("gh")):
+        return False
+    r = subprocess.run(["gh", "api", f"repos/{repo}/actions/workflows/{wfile}/runs"
+                        f"?event=schedule&head_sha={sha}&per_page=100"], capture_output=True, text=True)
+    if r.returncode:
+        print(f"input-hash: the run lookup failed — the job runs\n{r.stderr.strip()}")
+        return False
+    want = f"{job} ({mv})" if mv else job
+    try:
+        runs = json.loads(r.stdout).get("workflow_runs", [])
+    except ValueError:
+        return False
+    for run in runs:
+        if str(run.get("id")) == str(me) or run.get("head_sha") != sha:
+            continue
+        j = subprocess.run(["gh", "api", f"repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100"],
+                           capture_output=True, text=True)
+        if j.returncode:
+            continue
+        try:
+            jobs = json.loads(j.stdout).get("jobs", [])
+        except ValueError:
+            continue
+        for jb in jobs:
+            if jb.get("name") != want or jb.get("conclusion") != "success":
+                continue
+            steps = {st.get("name"): st.get("conclusion") for st in jb.get("steps", [])}
+            if steps.get("Audit the input closure") == "success":   # bin/verify-repo AUDIT_STEP
+                print(f"input-hash: {want} ran and was audited green in daily run {run['id']} at {sha[:12]}")
+                return True
+    return False
+
+
 def watch(log, err, root):
     """The audit's watcher, run as its own process: log every open under `root` as
     inotifywait's `%e %w%f` would (`OPEN <path>`, `OPEN,ISDIR <dir>`), watching new
@@ -298,6 +352,14 @@ def cmd_gate(job, mv):
         {"job": job, "matrix": mv, "hash": digest, "sha": os.environ.get("GITHUB_SHA"),
          "files": len(cl.files)}, indent=1) + "\n")
     event = os.environ.get("GITHUB_EVENT_NAME", "")
+    if event == "schedule" and _cron() == DAILY_CRON and daily_green(job, mv):
+        print("::notice title=skipped: commit already verified::"
+              f"{job}{f' [{mv}]' if mv else ''}: a daily run already ran and audited this job "
+              f"on commit {os.environ.get('GITHUB_SHA', '?')[:12]}; every step after this one is skipped")
+        env_append("GITHUB_ENV", "INPUTS_UNCHANGED=1\n")
+        env_append("GITHUB_STEP_SUMMARY",
+                   f"**skipped: commit already verified** — `{job}`{f' `{mv}`' if mv else ''}\n")
+        return 0
     if event in ("schedule", "workflow_dispatch"):
         print(f"input-hash: {event} runs everything; the store is not consulted")
         if event == "schedule":

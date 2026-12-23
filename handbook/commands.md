@@ -51,6 +51,8 @@ python3 -m pipeline.check_cross_artefact             # CI gate: two artefacts of
 python3 -m pipeline.check_cross_artefact --selftest  #   its mutants (8 planted, 4 controls)
 python3 -m pipeline.check_repo_paths              # CI gate: every repo path cited in pipeline/ bin/ tools/ workflows is tracked
 python3 -m pipeline.check_repo_paths --selftest   #   its mutants (tree and git modes, exceptions, bad argv)
+bin/dafny-memo <file.dfy>... [-- <dafny args>]  # dafny verify, replayed from DAFNY_MEMO_DIR for identical bytes
+bin/dafny-memo --selftest                         #   its fake-dafny cases
 python3 -m pipeline.check_runner_share           # CI gate: research workflows cap their hosted jobs (max-parallel) and share one concurrency group
 python3 -m pipeline.check_runner_share --selftest #   its mutants
 python3 -m pipeline.check_finesse_denominator sessions/<date>/report  # CI gate: every per-piece rate names 每粒

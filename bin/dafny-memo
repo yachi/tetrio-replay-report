@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""`dafny verify`, remembered by the bytes it verified.
+
+    bin/dafny-memo <file.dfy>... [-- <extra dafny verify args>]   print dafny's last line, exit as it did
+    bin/dafny-memo --selftest
+
+WHY.  The result of `dafny verify` is a function of the files it reads and of the Dafny it
+runs (Dafny ships its own z3): nothing else. CI ran it again for every session on every
+pipeline change, even when the generated `.dfy` came out byte-identical, which is most PRs
+(a report or page edit changes no lemma). When DAFNY_MEMO_DIR is set, this script hashes
+every file the verification reads (the named files and, recursively, every `include`) with
+the `dafny --version` line, and if a PASSING run of exactly those bytes is recorded there,
+prints that run's last line again and exits 0. Otherwise it runs `dafny verify`, prints the
+last line, and records it only when the line says `0 errors`. A failure is never recorded,
+so a red result is always a fresh run.
+
+What it does NOT change: the line every caller checks is still the one a real `dafny verify`
+printed, on the same bytes, with the same Dafny; the memo entry says which run printed it.
+The daily and weekly schedule unset DAFNY_MEMO_DIR (verify.yml), so every proof is re-run
+from scratch at least once a day, which is the same cadence the input-hash skip keeps.
+
+An `include` that names no file is an error (exit 2), never a hash of fewer bytes.
+"""
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+INCLUDE = re.compile(r'\binclude\s+@?"([^"]+)"')   # anywhere: hashing too much is safe, too little is not
+PASS = re.compile(r"(?<![0-9])0 errors\b")
+
+
+def inputs(files):
+    """Every .dfy the verification reads: the named ones and their includes, resolved."""
+    seen, todo = [], [Path(f).resolve() for f in files]
+    while todo:
+        p = todo.pop(0)
+        if p in seen:
+            continue
+        if not p.is_file():
+            raise FileNotFoundError(f"dafny-memo: {p} does not exist")
+        seen.append(p)
+        for inc in INCLUDE.findall(p.read_text(encoding="utf-8")):
+            todo.append((p.parent / inc).resolve())
+    return seen
+
+
+def key(files, extra, version, dafny="dafny"):
+    """sha256 over the Dafny that runs, the args, the files VERIFIED (named on the command
+    line, in order, by path) and, separately, every file they include and any dfyconfig.toml
+    beside them: `A.dfy` alone and `A.dfy B.dfy` verify different things and hash apart."""
+    h = hashlib.sha256()
+    exe = shutil.which(dafny) or dafny
+    real = Path(exe).resolve()
+    h.update(version.encode() + b"\0" + os.environ.get("DAFNY_SHA256", "").encode() + b"\0")
+    if real.is_file():
+        h.update(hashlib.sha256(real.read_bytes()).digest())
+        dll = real.with_name("Dafny.dll")          # the release's real program beside the launcher
+        if dll.is_file():
+            h.update(hashlib.sha256(dll.read_bytes()).digest())
+    h.update(json.dumps(extra).encode() + b"\0")
+    targets = [Path(f).resolve() for f in files]
+    for p in targets:
+        h.update(b"T\0" + os.path.relpath(p).encode() + b"\0" + p.read_bytes() + b"\0")
+    for p in sorted(set(inputs(files)) - set(targets), key=str):
+        h.update(b"I\0" + os.path.relpath(p).encode() + b"\0" + p.read_bytes() + b"\0")
+    for d in sorted({Path.cwd(), *(p.parent for p in targets)}, key=str):
+        cfg = d / "dfyconfig.toml"
+        if cfg.is_file():
+            h.update(b"C\0" + str(cfg).encode() + b"\0" + cfg.read_bytes() + b"\0")
+    return h.hexdigest()
+
+
+def dafny_version(dafny):
+    r = subprocess.run([dafny, "--version"], capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit(f"dafny-memo: `{dafny} --version` failed")
+    return r.stdout.strip()
+
+
+def run(files, extra, memo, dafny="dafny"):
+    version = dafny_version(dafny)
+    k = key(files, extra, version, dafny)
+    entry = Path(memo) / f"{k}.json" if memo else None
+    if entry and entry.is_file():
+        rec = json.loads(entry.read_text())
+        if PASS.search(rec.get("line", "")):
+            print(f"{rec['line']}  (dafny-memo: same bytes and {version} verified by run "
+                  f"{rec.get('run', '?')} at {rec.get('at', '?')})")
+            return 0
+    r = subprocess.run([dafny, "verify", *files, *extra], capture_output=True, text=True)
+    lines = (r.stdout + r.stderr).rstrip("\n").splitlines()
+    line = lines[-1] if lines else ""
+    print(line)
+    if r.returncode == 0 and PASS.search(line) and entry:
+        entry.parent.mkdir(parents=True, exist_ok=True)
+        tmp = entry.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"line": line, "version": version,
+                                   "run": os.environ.get("GITHUB_RUN_ID", "local"),
+                                   "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}))
+        os.replace(tmp, entry)
+    return r.returncode
+
+
+def selftest():
+    bad = 0
+    with tempfile.TemporaryDirectory() as td:
+        d = Path(td)
+        calls = d / "calls"
+        fake = d / "dafny"
+        fake.write_text("#!/bin/sh\n"
+                        "if [ \"$1\" = --version ]; then echo 4.11.0; exit 0; fi\n"
+                        f"echo x >> {calls}\n"
+                        "if grep -q FAIL \"$2\"; then echo 'Dafny program verifier finished with 0 verified, 1 error'; exit 4; fi\n"
+                        "echo 'Dafny program verifier finished with 3 verified, 0 errors'\n")
+        fake.chmod(0o755)
+        a, b, memo = d / "A.dfy", d / "B.dfy", d / "memo"
+        b.write_text("lemma L() {}\n")
+        a.write_text('include "B.dfy"\nlemma K() {}\n')
+        n = lambda: len(calls.read_text().splitlines()) if calls.exists() else 0
+
+        def case(what, cond):
+            nonlocal bad
+            print(("ok  " if cond else "FAIL") + " " + what)
+            bad += not cond
+
+        case("first run calls dafny", run([str(a)], [], str(memo), str(fake)) == 0 and n() == 1)
+        case("same bytes: memo hit, dafny not called", run([str(a)], [], str(memo), str(fake)) == 0 and n() == 1)
+        b.write_text("lemma L() { }\n")
+        case("an INCLUDED file changed: dafny called again", run([str(a)], [], str(memo), str(fake)) == 0 and n() == 2)
+        case("other extra args: dafny called again", run([str(a)], ["--cores", "4"], str(memo), str(fake)) == 0 and n() == 3)
+        a.write_text('include "B.dfy"\nlemma K() {} // FAIL\n')
+        case("a failure returns non-zero", run([str(a)], [], str(memo), str(fake)) != 0 and n() == 4)
+        case("a failure is not recorded: dafny called again", run([str(a)], [], str(memo), str(fake)) != 0 and n() == 5)
+        a.write_text('include "B.dfy"\nlemma K() {}\n')
+        case("no memo dir: always calls dafny", run([str(a)], [], "", str(fake)) == 0 and n() == 6)
+        fake2 = d / "dafny2"
+        fake2.write_text(fake.read_text().replace("echo 4.11.0", "echo 4.12.0"))
+        fake2.chmod(0o755)
+        case("another Dafny version: dafny called again", run([str(a)], [], str(memo), str(fake2)) == 0 and n() == 7)
+        rec = next(memo.glob("*.json"))
+        rec.write_text(json.dumps({"line": "finished with 0 verified, 2 errors"}))
+        hits = [p for p in memo.glob("*.json")]
+        for p in hits:
+            p.write_text(json.dumps({"line": "finished with 0 verified, 2 errors"}))
+        case("a recorded line without '0 errors' is not trusted", run([str(a)], [], str(memo), str(fake)) == 0 and n() == 8)
+        a.write_text('include "B.dfy"\nlemma K() {}\n')
+        for p in memo.glob("*.json"):
+            p.unlink()
+        run([str(a)], [], str(memo), str(fake))
+        k0 = n()
+        case("A.dfy alone and A.dfy + its include B.dfy are different keys",
+             run([str(a), str(b)], [], str(memo), str(fake)) == 0 and n() == k0 + 1)
+        for p in memo.glob("*.json"):
+            p.write_text(json.dumps({"line": "finished with 0 verified, 10 errors"}))
+        case("'10 errors' is not read as '0 errors'", run([str(a)], [], str(memo), str(fake)) == 0 and n() == k0 + 2)
+        (d / "dfyconfig.toml").write_text("x = 1\n")
+        case("a dfyconfig.toml beside the file changes the key", run([str(a)], [], str(memo), str(fake)) == 0 and n() == k0 + 3)
+        a.write_text('include "Missing.dfy"\n')
+        try:
+            run([str(a)], [], str(memo), str(fake))
+            case("an include naming no file is refused", False)
+        except FileNotFoundError:
+            case("an include naming no file is refused", True)
+    print(f"dafny-memo selftest: {'ok' if not bad else f'{bad} failure(s)'}")
+    return 1 if bad else 0
+
+
+def main(argv):
+    if argv[:1] == ["--selftest"]:
+        return selftest()
+    if "--" in argv:
+        i = argv.index("--")
+        files, extra = argv[:i], argv[i + 1:]
+    else:
+        files, extra = argv, []
+    if not files:
+        print(__doc__, file=sys.stderr)
+        return 2
+    try:
+        return run(files, extra, os.environ.get("DAFNY_MEMO_DIR", ""))
+    except FileNotFoundError as e:
+        print(e, file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

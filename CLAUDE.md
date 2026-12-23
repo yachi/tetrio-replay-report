@@ -95,7 +95,11 @@ Corollaries that are gates, not preferences:
 
 - The Pages site is rendered by CI (`bin/build-docs`), never committed; `docs/` is git-ignored.
 - CI skips a job whose input closure (`pipeline/input_closure.py`) is unchanged since a green run;
-  the daily schedule runs everything and audits the closures. `bin/verify-repo` reads the
+  the daily schedule runs everything and audits the closures, except a job a previous daily run
+  already ran and audited green on the same commit (since 2026-12-23, `bin/input-hash`
+  `daily_green`). `bin/dafny-memo` replays a passing `dafny verify` of byte-identical files and
+  the same Dafny (verify and pipeline jobs, via actions/cache saved only by main pushes); the
+  schedule and dispatch never use it. `bin/verify-repo` reads the
   workflows and runs each job's own `run:` blocks; `bin/verify-repo --check` must stay green when
   a workflow changes; `bin/verify-repo --fast` skips the slow tier (coverage, oracle-image).
 - **A research workflow takes at most 8 hosted runners and waits for the previous one (since
