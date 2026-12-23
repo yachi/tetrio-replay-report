@@ -390,6 +390,8 @@ class RouteSiteProfile:
     #: section before the case index with figures read off the T-placed ranking (empty: no section)
     video_example: str = ""
     video_rates: str = ""
+    #: an exact route artefact on the board the video's first spin leaves (`route_video.exact_lines`; empty: none)
+    video_exact: str = ""
     #: the `near_note` format keys and the artefact list each one counts (はちみつ砲 and 山岳積み2号 name
     #: theirs after the TST; stick spin after the TSD, plus its `near` and `unexplained` kinds)
     near_lists: tuple = (("subset", "bag2_none_tst_before_complete"), ("superset", "bag2_none_extra_piece"),

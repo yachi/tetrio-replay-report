@@ -121,6 +121,10 @@ bun pipeline/sim/emit-route-demos.ts --opener stickspin \
   --out analysis/stickspin-demos.json                           # the constructed stick spin demos (quarantined, not corpus data)
 bun test pipeline/openers/stickspin.test.ts pipeline/openers/stickspin-demos.test.ts  # its two tests
 python3 -m pipeline.stickspin_page --selftest   # the docs/stickspin*.html audit's mutants (--out-dir <dir> renders)
+python3 -m pipeline.route_video --selftest      # the video example + exact route artefact's mutants
+cargo build --release --locked --manifest-path pipeline/sim/route-pc-rs/Cargo.toml --bin route6
+echo 911,911,515,2 | NO180=1 JOBS=4 pipeline/sim/route-pc-rs/target/release/route6 > /tmp/r6.json   # exact, ~40 min on 4 cores
+python3 pipeline/sim/emit-route6.py /tmp/r6.json --out analysis/stickspin-video-routes.json        # wraps + hashes it
 python3 -m pipeline.openers.extract_gamushiro_routes            # CI gate: the ガムシロ積み route transcription
 python3 -m pipeline.openers.extract_gamushiro_routes --selftest #   its mutants; --html-dir <dir> re-checks a refetch (with harddrop's page beside it)
 bun pipeline/sim/emit-route-facts.ts --opener gamushiro \

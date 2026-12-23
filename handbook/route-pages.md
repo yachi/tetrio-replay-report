@@ -406,6 +406,24 @@ by generalising, not forking: the first spin is `tst` (山岳積み2号, unchang
 and sampled-rate parts run only when the file names `bag1_cells`; every 山岳積み2号 page rendered
 byte-identical after the change.
 
+**The video route's odds and every route of its kind are counted EXACTLY, not sampled (2026-12-23, yachi:
+「機會率，同埋類似嘅所有可能性，同所有 animation replay」).** The board the video's TSS leaves holds 18 cells, so a
+5-row PC takes eight more pieces, which with hold use at most nine dealt: bag 2 (5040) times bag 3's first two (42)
+is 211680 streams, few enough to decide every one. `pipeline/sim/route-pc-rs/src/bin/route6.rs` (a second binary in
+the crate, so it shares the locked deps and leaves `main.rs` alone) runs `groups::single`'s memoised label DFS with a
+TSS where that has a TSD, memoised on (board, hold, remaining deal) so one memo serves every stream; it reports `pc`,
+`tss`, `route` (TSS and Tetris) and every (first TSS's T cells + rows cleared before it, first Tetris column) group
+with its stream count and one worked play, replayed in Rust, plus every first-TSS place on its own (`tss_groups`, Tetris or not, each with a worked play). Result: pc 211160, tss 109064, route 27720 of 211680; 2 route groups, 16 TSS places (read them off the artefact, not here). `emit-route6.py` wraps it into
+`analysis/stickspin-video-routes.json` with the md5 of `route6.rs`, `Cargo.lock` and `Cargo.toml`. It was run on 4
+local cores (~40 min) because the research CI group was held by a 2000-deal run that day; it is deterministic, so a
+re-run must reproduce it byte for byte. The page (`video_exact` in the profile, `route_video.exact_lines`) refuses a
+stale or wrong-board artefact, replays every worked play again in Python by its own rules (hold, `lock`, three T corners
+filled, the group's label, the empty end; full-vs-mini is the engine's, because TETR.IO upgrades a mini by its last
+kick, which one TSS place's example needs), finds the video's own group by replaying the video (exactly one), and draws a
+step player per group. `python3 -m pipeline.route_video --selftest` (verify.yml) plants the corruptions. The player's
+JS is a sibling of ネッシー砲's route player on the unmerged `claude/project-thread-s8497r` branch; fold the two into
+one when both are on main.
+
 ### ガムシロ積み
 
 The same deliverable for `gamushiro.php` (「2024-08-01更新」): `pipeline/openers/gamushiro-routes.json`
