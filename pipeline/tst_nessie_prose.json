@@ -125,7 +125,17 @@
       "rt_ex": "Example (bag 3 {b3}, bag 4 starts {b4})",
       "rt_ex_title": "{name} example",
       "rt_ex_deal": "deal: {d}",
-      "rt_marks": "Step {tsd} is the TSD, step {quad} the Tetris, and the last step clears the board."
+      "rt_marks": "Step {tsd} is the TSD, step {quad} the Tetris, and the last step clears the board.",
+      "rt_play": "▶ Play",
+      "rt_pause": "⏸ Pause",
+      "rt_prev": "◀",
+      "rt_next": "▶|",
+      "rt_f0": "Start: the ending's board",
+      "rt_fstep": "Step {n}/{m}: {p}{h}",
+      "rt_fclear": "clears {n}",
+      "rt_ftsd": "TSD",
+      "rt_fquad": "Tetris",
+      "rt_fpc": "Perfect Clear"
     },
     "ja": {
       "title": "ネッシー砲：180回転なしのTST開幕テンプレ",
@@ -203,7 +213,17 @@
       "rt_ex": "例（3巡目 {b3}、4巡目の先頭 {b4}）",
       "rt_ex_title": "{name} の例",
       "rt_ex_deal": "ツモ：{d}",
-      "rt_marks": "{tsd}手目がTSD、{quad}手目がテトリス、最後の一手で全消し。"
+      "rt_marks": "{tsd}手目がTSD、{quad}手目がテトリス、最後の一手で全消し。",
+      "rt_play": "▶ 再生",
+      "rt_pause": "⏸ 停止",
+      "rt_prev": "◀",
+      "rt_next": "▶|",
+      "rt_f0": "開始：収まりの盤面",
+      "rt_fstep": "{n}/{m}手目：{p}{h}",
+      "rt_fclear": "{n}ライン消し",
+      "rt_ftsd": "TSD",
+      "rt_fquad": "テトリス",
+      "rt_fpc": "全消し"
     }
   },
   "setup": "第一巡：照下面第一幅圖嘅數字次序擺六粒（T 都擺埋），{k} 留喺 hold。鏡像版（{m}）hold {k2}，J 同 L 對調。",
@@ -232,5 +252,15 @@
   "rt_ex": "例子（第三巡 {b3}，第四巡頭 5 粒 {b4}）",
   "rt_ex_title": "{name} 例子",
   "rt_ex_deal": "派牌：{d}",
-  "rt_marks": "第 {tsd} 步係 TSD，第 {quad} 步係 Tetris，最後一步清晒。"
+  "rt_marks": "第 {tsd} 步係 TSD，第 {quad} 步係 Tetris，最後一步清晒。",
+  "rt_play": "▶ 播",
+  "rt_pause": "⏸ 停",
+  "rt_prev": "◀",
+  "rt_next": "▶|",
+  "rt_f0": "開始：收尾嘅版面",
+  "rt_fstep": "第 {n}/{m} 步：{p}{h}",
+  "rt_fclear": "清 {n} 行",
+  "rt_ftsd": "TSD",
+  "rt_fquad": "Tetris",
+  "rt_fpc": "全清"
 }

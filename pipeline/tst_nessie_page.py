@@ -215,6 +215,63 @@ def route_lines(d, rt, L):
             + [L["rt_line"].format(name=L["end_name"].format(i=i), p=p, n=n) for i, p, _r, n in ends])
 
 
+def route_frames(rows, plan, L, C):
+    """The worked route as frames for the player: each a board (ROUTE_H strings bottom first, one letter or "." per cell,
+    "G" the residue), the full rows to flash, and a caption. Simulated from the residue: a step's cells are on the board
+    as it stands (the solver's frame), full rows flash on the placement frame and are gone on the next."""
+    board = [["G" if r >> x & 1 else "." for x in range(10)] for r in rows]
+    board += [["."] * 10 for _ in range(ROUTE_H - len(board))]
+    snap = lambda: ["".join(r) for r in board] + ["." * 10] * (ROUTE_H - len(board))
+    frames = [{"b": snap(), "f": [], "c": L["rt_f0"]}]
+    for n, st in enumerate(plan, 1):
+        p, cells, held, lines, tsd = st
+        for c in cells:
+            _need(board[c // 10][c % 10] == ".", f"route frame: step {n} on a filled cell")
+            board[c // 10][c % 10] = p
+        full = [y for y, r in enumerate(board) if "." not in r]
+        _need(len(full) == lines, f"route frame: step {n} clears {len(full)}, the plan says {lines}")
+        cap = L["rt_fstep"].format(n=n, m=len(plan), p=p, h=C["pcx_hold"] if held else "")
+        tags = ([L["rt_ftsd"]] if tsd else []) + ([L["rt_fquad"]] if lines == 4 else [])
+        if lines:
+            tags.append(L["rt_fclear"].format(n=lines))
+        frames.append({"b": snap(), "f": full, "c": " · ".join([cap] + tags), "n": [c for c in cells]})
+        board = [r for y, r in enumerate(board) if y not in full]
+        if lines:
+            frames.append({"b": snap(), "f": [], "c": L["rt_fpc"] if not any(x != "." for r in board for x in r) else cap})
+    _need(all(set(r) == {"."} for r in frames[-1]["b"]), "route frame: the board does not end empty")
+    return frames
+
+
+RT_JS = r"""
+(()=>{const COL=JSON.parse(document.getElementById('rt-col').textContent),NS='http://www.w3.org/2000/svg',cs=18;
+for(const fig of document.querySelectorAll('figure.rt-anim')){
+ const F=JSON.parse(fig.dataset.frames),T=JSON.parse(fig.dataset.t),H=F[0].b.length;
+ const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','board');svg.setAttribute('width',10*cs);svg.setAttribute('height',H*cs);
+ svg.setAttribute('viewBox',`0 0 ${10*cs} ${H*cs}`);const R=[];
+ for(let y=0;y<H;y++)for(let x=0;x<10;x++){const r=document.createElementNS(NS,'rect');r.setAttribute('x',x*cs+.5);r.setAttribute('y',(H-1-y)*cs+.5);
+  r.setAttribute('width',cs-1);r.setAttribute('height',cs-1);svg.append(r);R.push(r);}
+ const cap=document.createElement('figcaption'),bar=document.createElement('div');bar.className='rt-bar';
+ const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;bar.append(b);return b;};
+ let i=0,tm=null;
+ const draw=()=>{const fr=F[i],nw=new Set(fr.n||[]);for(let y=0;y<H;y++)for(let x=0;x<10;x++){const k=fr.b[y][x],r=R[y*10+x];
+   r.setAttribute('fill',k==='.'?'var(--grid)':k==='G'?'#8a8f9c':COL[k]);r.setAttribute('opacity',fr.f.includes(y)&&!nw.has(y*10+x)?.55:1);
+   r.setAttribute('stroke',nw.has(y*10+x)?'#fff':'none');}
+  cap.textContent=fr.c;};
+ const stop=()=>{clearTimeout(tm);tm=null;pl.textContent=T.play;};
+ const tick=()=>{if(i>=F.length-1){stop();return;}i++;draw();tm=setTimeout(tick,F[i].f.length?900:600);};
+ mk(T.prev,()=>{stop();i=Math.max(0,i-1);draw();});
+ const pl=mk(T.play,()=>{if(tm){stop();return;}if(i>=F.length-1)i=0;draw();pl.textContent=T.pause;tm=setTimeout(tick,600);});
+ mk(T.next,()=>{stop();i=Math.min(F.length-1,i+1);draw();});
+ fig.append(svg,bar,cap);draw();}})();
+"""
+
+
+def route_anim(frames, L):
+    t = json.dumps({"play": L["rt_play"], "pause": L["rt_pause"], "prev": L["rt_prev"], "next": L["rt_next"]}, ensure_ascii=False)
+    f = json.dumps(frames, ensure_ascii=False, separators=(",", ":"))
+    return f'<figure class="rt-anim" data-frames="{_esc(f)}" data-t="{_esc(t)}"></figure>'
+
+
 def route_html(d, rt, L, C):
     ends, _a, _b = route_figs(d, rt)
     ls = route_lines(d, rt, L)
@@ -229,13 +286,15 @@ def route_html(d, rt, L, C):
         fig = OP.pcx_block(rows, "", deal, {"h": ROUTE_H, "plan": plan}, L["rt_ex_title"].format(name=name),
                            L["rt_ex_deal"].format(d=deal), C)
         tsd, quad = route_marks(ex["plan"])
-        figs.append(f'<details class="pcx" id="tetris-pc-end{i}"><summary>{_esc(L["rt_ex"].format(b3=ex["b3"], b4=ex["b4p"]))} · '
-                    f'{_esc(name)}</summary><div class="pcxb">{fig}<p class="muted sm">'
-                    f'{_esc(L["rt_marks"].format(tsd=tsd, quad=quad))}</p></div></details>')
+        anim = route_anim(route_frames(rows, ex["plan"], L, C), L)
+        figs.append(f'<details class="pcx" id="tetris-pc-end{i}"{" open" if not figs else ""}><summary>'
+                    f'{_esc(L["rt_ex"].format(b3=ex["b3"], b4=ex["b4p"]))} · {_esc(name)}</summary><div class="pcxb">{anim}{fig}'
+                    f'<p class="muted sm">{_esc(L["rt_marks"].format(tsd=tsd, quad=quad))}</p></div></details>')
     return (f'<section id="tetris-pc"><h2><a class="self" href="#tetris-pc">{_esc(L["h_route"])}</a></h2>'
             f'<p>{_esc(L["rt_intro"]).format(link=link)}</p><p><b>{_esc(ls[0])}</b></p>'
             f'<ul class="sm">{"".join(f"<li>{_esc(x)}</li>" for x in ls[1:])}</ul>'
-            f'<p class="muted sm">{_esc(L["rt_caveat"])}</p>{"".join(figs)}</section>')
+            f'<p class="muted sm">{_esc(L["rt_caveat"])}</p>{"".join(figs)}'
+            f'<script type="application/json" id="rt-col">{json.dumps(OP.COL)}</script><script>{RT_JS}</script></section>')
 
 
 def summary_lines(d, L):
@@ -394,6 +453,7 @@ def render(art, cat, od, bd, pcx, P=None, lang="zh-HK", rt=None):
 
 
 N_CSS = """
+.rt-anim{margin:0 0 10px}.rt-bar{display:flex;gap:6px;margin:6px 0}.rt-bar button{font:inherit;padding:4px 12px;border-radius:6px;border:1px solid #8886;background:transparent;color:inherit}
 #tetris-pc a.self{color:inherit;text-decoration:none}#tetris-pc a.self::after{content:" #";opacity:.35}
 .figs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
 .figs figure{margin:0}
@@ -514,6 +574,9 @@ def audit(page, art, cat, od, bd, pcx, P=None, lang="zh-HK", rt=None):
             if rb:
                 bad.append(f"class {i}: the route example does not replay: {rb[0]}")
             route_marks(r["example"]["plan"])
+            want_f = route_anim(route_frames([int(x) for x in r["rows"].split(",")], r["example"]["plan"], L, L["card"]), L)
+            if want_f not in page:
+                bad.append(f"class {i}: its route animation is not the simulated frames")
     except SystemExit as e:
         bad.append(str(e))
     if _esc(L["rt_caveat"]) not in page:
@@ -630,6 +693,8 @@ def selftest():
     rt4 = json.loads(json.dumps(rt))
     rt4["ends"][0]["example"]["plan"][0][1] = [c + 1 for c in rt4["ends"][0]["example"]["plan"][0][1]]
     out.append(("a route example cell moved", bool(audit(page, *ins, P, "zh-HK", rt4))))
+    am = re.search(r'data-frames="([^"]*)"', page).group(1)
+    out.append(("a route animation frame changed", bool(audit(page.replace(am, am.replace("G", "Z", 1), 1), *ins, P))))
     out.append(("the route caveat deleted", bool(audit(page.replace(_esc(P["rt_caveat"]), "", 1), *ins, P))))
     for name, killed in out:
         print(f"  {'killed' if killed else 'SURVIVED'}: {name}")
