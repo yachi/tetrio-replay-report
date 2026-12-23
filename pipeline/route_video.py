@@ -1,17 +1,21 @@
 """影片實戰例子 on a route page: one game read off a video, replayed by rule and drawn beside the route.
 
 A route page may name a video file (`RouteSiteProfile.video_example`, a path under the repo). The file
-holds a board read off a video just before the route's TST, the TST, and every placement after it to a
-Perfect Clear. This module checks the read against the route and the rules, and renders the section:
+holds a board read off a video just before the route's first spin (a TST for 山岳積み2号, under the key
+`tst`; any T-spin under `spin`, whose `kind` is `tss`, `tsd` or `tst`), that spin, and every placement
+after it to a Perfect Clear. This module checks the read against the route and the rules, and renders
+the section:
 
-* the start board equals the route's bag-2 node by occupancy (its `U` cells read empty), and its
-  bag-1 cells are, letter for letter, a board of the T-placed ranking (`analysis/tst-openers-tp-no180.json`)
-  with the named piece held; that board lists a shape whose names carry the bag-2 node and whose
-  TST cells are the node's `U` cells;
-* the TST fills the `U` cells, clears the stated rows and leaves the route's after board;
+* the start board equals the route's node (`bag2_node`, or `spin_node`) by occupancy (its `U` cells
+  read empty);
+* only when the file names `bag1_cells` (a TST route): those cells are, letter for letter, a board of
+  the T-placed ranking (`analysis/tst-openers-tp-no180.json`) with the named piece held; that board
+  lists a shape whose names carry the bag-2 node and whose TST cells are the node's `U` cells, and the
+  section prints that ranking's figures;
+* the spin fills the `U` cells, clears the stated rows and leaves the route's after board;
 * every later placement is a whole tetromino of its letter, on empty cells, resting on the floor or a
-  filled cell, clearing the stated rows; a `spin: tsd` placement is a T with three corners filled and
-  both corners on its nub side filled; the last leaves the board empty.
+  filled cell, clearing the stated rows; a `spin: tsd` or `spin: tss` placement is a T with three
+  corners filled and both corners on its nub side filled; the last leaves the board empty.
 
 Whether each placement can be REACHED from spawn is not checked, and the section says so. The video
 is not corpus data: it is in no count, window or agreement set. The figures printed beside it are read
@@ -118,8 +122,10 @@ def _route_u(rows):
     return sorted((x, h - 1 - i) for i, r in enumerate(rows) for x, c in enumerate(r) if c == "U")
 
 
-def _route_occ(rows):
-    g = rows_to_grid([r.replace("U", "-") for r in rows])
+def _route_occ(rows, u_filled=False):
+    """A route board's occupancy. `U` is the empty slot on a board before the spin, and the T's surviving
+    cells on an after-the-spin board (the routes legend), so an after board passes u_filled=True."""
+    g = rows_to_grid([r if u_filled else r.replace("U", "-") for r in rows])
     while g and all(c == "-" for c in g[-1]):
         g.pop()
     return _occ(g)
@@ -144,35 +150,56 @@ def find_board(art, start, held, bag1):
     return hits[0]
 
 
+#: a T-spin kind -> the rows it clears
+SPIN_LINES = {"tss": 1, "tsd": 2, "tst": 3}
+
+
+def first_spin(v):
+    """(kind, the spin's read, the route node it starts from): `tst` + `bag2_node`, or `spin` + `spin_node`."""
+    if "tst" in v:
+        return "tst", v["tst"], v["bag2_node"]
+    s = v["spin"]
+    _need(s.get("kind") in SPIN_LINES and s["lines"] == SPIN_LINES[s["kind"]] and s["piece"] == "t",
+          f"the first spin {s} is not a T clearing its kind's rows")
+    return s["kind"], s, v["spin_node"]
+
+
 def replay(v, by_id):
-    """Check the read; returns the boards to draw: [(label key, rows top->bottom)]."""
-    node, after = by_id[v["bag2_node"]], by_id[v["after_node"]]
+    """Check the read; returns the boards to draw: [(label key, rows top->bottom)]. A placement's spin
+    boards are keyed before_<kind> / after_<kind>, with _2 added when the first spin is that kind."""
+    kind, spin, node_id = first_spin(v)
+    name = kind.upper()
+    node, after = by_id[node_id], by_id[v["after_node"]]
     grid = rows_to_grid(v["start_rows"])
     _need(_occ(grid) == _route_occ(node["rows"]),
-          f"the video's board before the TST is not {v['bag2_node']} by occupancy")
+          f"the video's board before the {name} is not {node_id} by occupancy")
     u = _route_u(node["rows"])
-    _need(sorted(map(tuple, v["tst"]["cells"])) == u, f"the TST cells are not {v['bag2_node']}'s U cells {u}")
-    _need(t_spin_full(grid, v["tst"]["cells"]), "the TST's T does not have its corners filled")
+    _need(sorted(map(tuple, spin["cells"])) == u, f"the {name} cells are not {node_id}'s U cells {u}")
+    _need(t_spin_full(grid, spin["cells"]), f"the {name}'s T does not have its corners filled")
     height = max(len(node["rows"]) - 1, len(v["start_rows"]))
-    boards = [("before_tst", grid_to_rows(grid, height))]
-    grid = lock(grid, "t", [tuple(c) for c in v["tst"]["cells"]], v["tst"]["lines"], "TST")
-    _need(_occ(grid) == _route_occ(after["rows"]), f"the board after the TST is not {v['after_node']} by occupancy")
-    boards.append(("after_tst", grid_to_rows(grid, height)))
+    grids = [(f"before_{kind}", grid)]
+    grid = lock(grid, "t", [tuple(c) for c in spin["cells"]], spin["lines"], name)
+    _need(_occ(grid) == _route_occ(after["rows"], u_filled=True), f"the board after the {name} is not {v['after_node']} by occupancy")
+    grids.append((f"after_{kind}", grid))
     ps = v["placements"]
     _need(ps and ps[-1].get("pc") is True and sum(1 for p in ps if p.get("pc")) == 1,
           "the last placement, and only it, must be the Perfect Clear")
     for n, p in enumerate(ps, 1):
         cells = [tuple(c) for c in p["cells"]]
-        if p.get("spin") == "tsd":
-            _need(p["piece"] == "t" and p["lines"] == 2 and t_spin_full(grid, cells), f"placement {n} is not a full TSD")
-            boards.append(("before_tsd", grid_to_rows(grid, height)))
+        sp = p.get("spin")
+        key = f"{sp}_2" if sp == kind else sp
+        if sp:
+            _need(sp in ("tsd", "tss") and p["piece"] == "t" and p["lines"] == SPIN_LINES[sp] and t_spin_full(grid, cells),
+                  f"placement {n} is not a full {str(sp).upper()}")
+            grids.append((f"before_{key}", grid))
         if p.get("pc"):
-            boards.append(("before_pc", grid_to_rows(grid, height)))
+            grids.append(("before_pc", grid))
         grid = lock(grid, p["piece"], cells, p["lines"], f"placement {n}")
-        if p.get("spin") == "tsd":
-            boards.append(("after_tsd", grid_to_rows(grid, height)))
+        if sp:
+            grids.append((f"after_{key}", grid))
     _need(not grid, "the board is not empty after the last placement")
-    return boards
+    height = max([height] + [len(g) for _k, g in grids])
+    return [(k, grid_to_rows(g, height)) for k, g in grids]
 
 
 def rates(repo, v, by_id):
@@ -281,19 +308,17 @@ def attack(clears):
 
 def video_clears(v):
     """The video's locks from the TST on, as (lines, spin, pc)."""
-    locks = [(v["tst"]["lines"], "full", False)]
+    locks = [(first_spin(v)[1]["lines"], "full", False)]
     for p in v["placements"]:
-        locks.append((p["lines"], "full" if p.get("spin") == "tsd" else None, bool(p.get("pc"))))
+        locks.append((p["lines"], "full" if p.get("spin") in ("tsd", "tss") else None, bool(p.get("pc"))))
     return locks
 
 
 def section(site, routes, by_id, board_svg, esc, repo):
     """The section's HTML lines."""
-    from pipeline.route_page import pct_span
     v = load(repo, site.p.video_example)
     PR = site.PROSE["video"]
     boards = replay(v, by_id)
-    r = rates(repo, v, by_id)
     src = v["source"]
     out = [f'  <section class="scp-sec" id="video"><h2><a class="scp-self" href="#video">{esc(PR["heading"])}</a></h2>',
            '  <style>#video a.scp-self { color: inherit; text-decoration: none; } '
@@ -307,6 +332,18 @@ def section(site, routes, by_id, board_svg, esc, repo):
                    f'<figcaption>{esc(PR["boards"][key])}</figcaption></figure>')
     out.append(f'    <figure class="scp-node"><figcaption>{esc(PR["pc_done"])}</figcaption></figure>')
     out.append("  </div>")
+    if "bag1_cells" in v:
+        out += _rate_lines(site, v, by_id, boards, esc, repo, PR)
+    out += _attack_lines(v, esc, PR)
+    out.append("  </section>")
+    return out
+
+
+def _rate_lines(site, v, by_id, boards, esc, repo, PR):
+    """The T-placed ranking's figures and the sampled route counts (a TST route only)."""
+    from pipeline.route_page import pct_span
+    r = rates(repo, v, by_id)
+    out = []
     out.append(f'  <h3 id="video-rates"><a class="scp-self" href="#video-rates">{esc(PR["rates_heading"])}</a></h3>')
     link = f'<a href="tst-openers.html#c{esc(r["rep"])}">{esc(PR["rates_link"])}</a>'
     out.append("  <p>" + esc(PR["rates_board"]).format(link=link) + "</p>")
@@ -325,6 +362,12 @@ def section(site, routes, by_id, board_svg, esc, repo):
         out.append(f'    <li>{esc(PR["route_" + k]).format(n=sp["n"], **f, pct=pct_span(f["pm"], f["k"], sp["n"]), lop=pct_span(f["lo"]), hip=pct_span(f["hi"]))}</li>')
     out.append("  </ul>")
     out.append(f'  <p>{esc(PR["route_note"])}</p>')
+    return out
+
+
+def _attack_lines(v, esc, PR):
+    """The video's clears walked through the attack table."""
+    out = []
     clears = video_clears(v)
     got = attack(clears)
     out.append(f'  <h3 id="video-attack"><a class="scp-self" href="#video-attack">{esc(PR["attack_heading"])}</a></h3>')
@@ -340,5 +383,4 @@ def section(site, routes, by_id, board_svg, esc, repo):
     _need(last[2], "the last clear is not the Perfect Clear")
     out.append(f'  <p>{esc(PR["attack_total"].format(total=total, last=last[-1], alt=alt))}</p>')
     out.append(f'  <p>{esc(PR["attack_note"])}</p>')
-    out.append("  </section>")
     return out

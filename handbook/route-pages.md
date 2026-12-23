@@ -395,6 +395,17 @@ other PC patterns' plain arrival is entailed by the shared check), and mutates t
 committed demos, which the shared spin-slot check catches by name. No shared file changed; the two stick spin
 artefacts moved, and 基本的なドネイト's two only in the md5 lines that hash `stickspin-facts.json`.
 
+**影片實戰例子 (2026-12-23).** `pipeline/openers/stickspin-video.json` is yachi's 8-second Puyo Puyo
+Tetris phone clip read into the shared `route_video.py` file format: the board before the bag-1 T
+(`spin_node` `bag1.pc`; the clip's L and J are the page's J and L, same cells), the TSS
+(`spin.kind: tss`, leaving `bag1.pc.after`, whose `U` cells count as filled), then every lock to a
+6-line PC: a bag-2 TSS (`spin: tss`) and a vertical I Tetris. That bag 2 is none of the page's
+drawings, so it is checked by rule only, and the section says so. Cells were read by sampling each
+cell's colour on every frame, then checked by eye against stills. `route_video.py` took the TSS route
+by generalising, not forking: the first spin is `tst` (山岳積み2号, unchanged) or `spin`; the ranking
+and sampled-rate parts run only when the file names `bag1_cells`; every 山岳積み2号 page rendered
+byte-identical after the change.
+
 ### ガムシロ積み
 
 The same deliverable for `gamushiro.php` (「2024-08-01更新」): `pipeline/openers/gamushiro-routes.json`
