@@ -2,14 +2,15 @@
 """analysis/nessie-route-groups.json: ネッシー砲's Tetris-PC route split by WHERE the TSD and the Tetris go (sampled).
 
 Inputs per ending: the shard directory of route-pc.yml run with mode=gsample (every group each sampled stream reaches)
-and the shard directory of the default-mode run on the same seeds (each stream's route7 answer). A group is (the T's
+and the route-exact.yml shard directory of that ending (every stream's exact route7 answer, read with
+emit-route-exact.py's own loader). A group is (the T's
 cells of the first full TSD, in the frame it was placed in; the rows cleared before it; the column of the first
-Tetris). Refuses unless both runs drew the same streams and a stream has some group exactly when its route7 bit is 1.
+Tetris). Refuses unless a sampled stream has some group exactly when its exact route7 answer is 1.
 One worked play per group, from route-pc MODE=gplan on the first sampled stream holding it.
 
-    emit-route-groups.py --ending 2=<gsample dir>:<default dir> ... --bin <route-pc> [--out <json>]
+    emit-route-groups.py --ending 2=<gsample dir>:<route-exact dir> ... --bin <route-pc> [--out <json>]
 """
-import argparse, glob, hashlib, json, math, os, subprocess, sys
+import argparse, glob, hashlib, importlib.util, json, math, os, subprocess, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HASHED = ("pipeline/sim/route-pc-rs/src/groups.rs", "pipeline/sim/route-pc-rs/src/main.rs",
@@ -19,6 +20,13 @@ HASHED = ("pipeline/sim/route-pc-rs/src/groups.rs", "pipeline/sim/route-pc-rs/sr
 def md5(rel):
     with open(os.path.join(REPO, rel), "rb") as f:
         return hashlib.md5(f.read()).hexdigest()
+
+
+def exact_module():
+    spec = importlib.util.spec_from_file_location("emit_route_exact", os.path.join(REPO, "pipeline", "sim", "emit-route-exact.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
 
 
 def shards(d):
@@ -40,26 +48,28 @@ def main():
     ap.add_argument("--ending", action="append", required=True)
     ap.add_argument("--bin", required=True)
     ap.add_argument("--out", default=os.path.join(REPO, "analysis", "nessie-route-groups.json"))
+    ap.add_argument("--plan-cache", help="JSON-lines file of route-pc MODE=gplan answers to reuse and extend")
     a = ap.parse_args()
+    cache = {}
+    if a.plan_cache and os.path.exists(a.plan_cache):
+        for line in open(a.plan_cache):
+            k, v = json.loads(line)
+            cache[k] = v
     ends = []
     for spec in a.ending:
         i, dirs = spec.split("=", 1)
         gd, dd = dirs.split(":")
-        G, D = shards(gd), shards(dd)
-        if sorted(G) != sorted(D) or not G:
-            sys.exit(f"ending {i}: the two runs hold different seeds")
-        rows = {x["rows"] for x in G.values()} | {x["rows"] for x in D.values()}
-        if len(rows) != 1:
-            sys.exit(f"ending {i}: rows differ {rows}")
+        X = exact_module()
+        G = shards(gd)
+        erows, _sh, orders, dead = X.load(dd)
+        rows = {x["rows"] for x in G.values()} | {erows}
+        if len(rows) != 1 or not G:
+            sys.exit(f"ending {i}: rows differ {rows}, or no shards")
         rows = rows.pop()
         streams, counts, first = [], {}, {}
         for seed in sorted(G):
-            g, d = G[seed]["streams"], D[seed]["streams"]
-            if len(g) != len(d):
-                sys.exit(f"ending {i} seed {seed}: stream counts differ")
-            for (b3, b4, gs), (b3d, b4d, _p5, _p7, _t7, r7) in zip(g, d):
-                if (b3, b4) != (b3d, b4d):
-                    sys.exit(f"ending {i} seed {seed}: different streams {b3}{b4} / {b3d}{b4d}")
+            for b3, b4, gs in G[seed]["streams"]:
+                r7 = X.stream(orders, dead, b3, b4) & X.ROUTE7
                 if bool(gs) != bool(r7):
                     sys.exit(f"ending {i}: stream {b3} {b4} has groups {gs} but route7 {r7}")
                 streams.append([b3, b4, [[c, cl, q] for c, cl, q in gs]])
@@ -71,9 +81,16 @@ def main():
         groups = []
         for k, cnt in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
             (c, cl, q), (b3, b4) = k, first[k]
-            r = subprocess.run([a.bin], input=f"{rows}\n{b3} {b4} {','.join(map(str, c))} {cl} {q}\n", capture_output=True,
-                               text=True, env={**os.environ, "MODE": "gplan", "NO180": "1"}, check=True)
-            ex = json.loads(r.stdout.strip())
+            line = f"{rows}\n{b3} {b4} {','.join(map(str, c))} {cl} {q}\n"
+            if line in cache:
+                ex = cache[line]
+            else:
+                r = subprocess.run([a.bin], input=line, capture_output=True, text=True,
+                                   env={**os.environ, "MODE": "gplan", "NO180": "1"}, check=True)
+                ex = json.loads(r.stdout.strip())
+                if a.plan_cache:
+                    with open(a.plan_cache, "a") as f:
+                        f.write(json.dumps([line, ex]) + "\n")
             if not ex["plan"]:
                 sys.exit(f"ending {i}: no play for group {k} on {b3} {b4}")
             lo, hi = wilson(cnt, n)

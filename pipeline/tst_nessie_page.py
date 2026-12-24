@@ -8,6 +8,8 @@ draws this opener; the name is this project's, pipeline/openers/bag1-local-names
     every live ending's tiling and numbered build (`analysis/tst-openers-tp-builds-no180.json`), how many of the 5040
     bag-2 orders build it at each soft-drop budget, and its bag-3 PC rate;
   * bag 3: one worked Perfect Clear per ending (`analysis/tst-openers-tp-pc-examples-no180.json`), replayed here;
+  * bags 3 and 4 (#tetris-pc-groups): the same route split by where the TSD goes and which column takes the Tetris,
+    sampled (2000 deals per ending, `analysis/nessie-route-groups.json`, each deal checked against the exact count);
   * bags 3 and 4 (#tetris-pc): how often each picked ending can still make a 7-row Perfect Clear holding a full TSD and
     a Tetris (`analysis/nessie-route-exact.json`, counted exhaustively on CI), weighted by the decision list, and one
     worked route each, replayed here.
@@ -45,6 +47,7 @@ BOARD, MIRROR = "t556", "t571"
 BUDGETS = ("0", "1", "2", "inf")
 ROUTE_REL = "analysis/nessie-route-exact.json"
 ROUTE_H = 7
+GROUPS_REL = "analysis/nessie-route-groups.json"
 _esc = OP._esc
 
 
@@ -272,7 +275,87 @@ def route_anim(frames, L):
     return f'<figure class="rt-anim" data-frames="{_esc(f)}" data-t="{_esc(t)}"></figure>'
 
 
-def route_html(d, rt, L, C):
+def load_groups(repo=T.REPO):
+    """The sampled per-group counts; stale is a build error."""
+    with open(os.path.join(repo, GROUPS_REL), encoding="utf-8") as f:
+        gr = json.load(f)
+    _need(gr.get("schema") == "nessie-route-groups/1" and gr.get("no180") is True and gr.get("report_eligible") is False,
+          f"{GROUPS_REL}: not a no-180 nessie-route-groups/1 marked report_eligible: false")
+    for rel, md5 in gr["md5"].items():
+        with open(os.path.join(repo, rel), "rb") as f:
+            _need(hashlib.md5(f.read()).hexdigest() == md5, f"{GROUPS_REL}: stale, {rel} changed since the run")
+    return gr
+
+
+def slot_cells(rows):
+    """The ending's own TSD slot: the four empty cells of its bottom two rows."""
+    c = sorted(y * 10 + x for y in (0, 1) for x in range(10) if not rows[y] >> x & 1)
+    _need(len(c) == 4, f"the ending's bottom two rows hold {len(c)} empty cells, not a TSD slot")
+    return c
+
+
+def _wilson_pm(k, n, z=1.96):
+    """Wilson score 95% interval for k of n, per mille, the low end floored and the high end ceiled."""
+    p = k / n
+    dd = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / dd
+    h = z * (p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5 / dd
+    return int(max(0.0, c - h) * 1000), -int(-min(1.0, c + h) * 1000 // 1)
+
+
+def group_lines(d, gr, L):
+    """Per picked ending: (class, heading line, [(group line, example group record)]). The artefact's groups are merged
+    by what a player sees: the TSD in the ending's own slot or another, the lines cleared before it, the Tetris column;
+    a merged group's count is the streams reaching ANY member (re-counted from the per-stream lists), its example the
+    most frequent member's. Refuses an ending the decision list picks that the artefact lacks, rows that are not the
+    ending's, or counts that do not hold together."""
+    by = {e["class"]: e for e in gr["ends"]}
+    rows = {e["i"]: e["rows"] for e in d["ends"]}
+    out = []
+    for i, _n in sorted(((int(k), v) for k, v in d["part"].items() if k != "None" and v)):
+        e = by.get(i)
+        _need(e is not None and e["rows"] == ",".join(map(str, rows[i])), f"{GROUPS_REL}: ending {i} missing or on another board")
+        _need(e["route7"] == sum(1 for s in e["streams"] if s[2]) and len(e["streams"]) == e["sample"], f"{GROUPS_REL}: ending {i} counts")
+        slot = slot_cells(rows[i])
+        vis = lambda t, cl, q: (sorted(t) == slot, cl, q)
+        merged = {}
+        for g in e["groups"]:
+            k = sum(1 for s in e["streams"] if [g["tsd"], g["cleared_before"], g["tetris_col"]] in s[2])
+            _need(k == g["streams"], f"{GROUPS_REL}: ending {i} group count {g['streams']} is not its streams' {k}")
+            merged.setdefault(vis(g["tsd"], g["cleared_before"], g["tetris_col"]), []).append(g)
+        rowsout = []
+        for key, gs in merged.items():
+            k = sum(1 for s in e["streams"] if any(vis(*x) == key for x in s[2]))
+            rowsout.append((-k, key, max(gs, key=lambda g: g["streams"]), k))
+        rowsout.sort(key=lambda r: (r[0], r[1]))
+        name = L["end_name"].format(i=i)
+        head = L["rt_g_end"].format(name=name, n=e["sample"], k=e["route7"])
+        gl = []
+        for _k, (own, cl, q), g, k in rowsout:
+            tsd = (L["rt_g_slot"] if own else L["rt_g_other"]) if cl == 0 else \
+                (L["rt_g_slot_after"] if own else L["rt_g_other_after"]).format(k=cl)
+            lo, hi = _wilson_pm(k, e["sample"])
+            gl.append((L["rt_g_line"].format(tsd=tsd, col=q + 1, p=_pct(k, e["sample"]), lo=f"{lo / 10:.1f}%",
+                                            hi=f"{hi / 10:.1f}%"), g))
+        out.append((i, head, gl))
+    return out
+
+
+def groups_html(d, gr, L, C):
+    parts = [f'<h3 id="tetris-pc-groups"><a class="self" href="#tetris-pc-groups">{_esc(L["rt_g_h"])}</a></h3>',
+             f'<p class="sm">{_esc(L["rt_g_intro"].format(n=gr["ends"][0]["sample"]))}</p>']
+    rows = {e["i"]: e["rows"] for e in d["ends"]}
+    for i, head, gl in group_lines(d, gr, L):
+        parts.append(f'<h4>{_esc(head)}</h4>')
+        for j, (line, g) in enumerate(gl):
+            ex = g["example"]
+            anim = route_anim(route_frames(rows[i], ex["plan"], L, C), L)
+            parts.append(f'<details class="pcx" id="tetris-pc-g{i}-{j + 1}"><summary>{_esc(line)}</summary><div class="pcxb">'
+                         f'<p class="muted sm">{_esc(L["rt_g_ex"].format(b3=ex["b3"], b4=ex["b4p"]))}</p>{anim}</div></details>')
+    return "".join(parts)
+
+
+def route_html(d, rt, L, C, gr=None):
     ends, _a, _b = route_figs(d, rt)
     ls = route_lines(d, rt, L)
     link = f'<a href="mountainous2.html#video-route" hreflang="zh-HK">{_esc(L["rt_link"])}</a>'
@@ -294,7 +377,7 @@ def route_html(d, rt, L, C):
             f'<p>{_esc(L["rt_intro"]).format(link=link)}</p><p><b>{_esc(ls[0])}</b></p>'
             f'<ul class="sm">{"".join(f"<li>{_esc(x)}</li>" for x in ls[1:])}</ul>'
             f'<p class="muted sm">{_esc(L["rt_caveat"])}</p>{"".join(figs)}'
-            f'<script type="application/json" id="rt-col">{json.dumps(OP.COL)}</script><script>{RT_JS}</script></section>')
+            f'{groups_html(d, gr, L, C) if gr else ""}<script type="application/json" id="rt-col">{json.dumps(OP.COL)}</script><script>{RT_JS}</script></section>')
 
 
 def summary_lines(d, L):
@@ -412,9 +495,10 @@ def switcher(lang, L, names):
     return f'<nav class="langs sm" aria-label="{_esc(L["switch"])}">{" · ".join(out)}</nav>'
 
 
-def render(art, cat, od, bd, pcx, P=None, lang="zh-HK", rt=None):
+def render(art, cat, od, bd, pcx, P=None, lang="zh-HK", rt=None, gr=None):
     P = P or load_prose()
     rt = rt or load_route()
+    gr = gr or load_groups()
     L = lang_prose(P, lang)
     C = L["card"]
     d = build_data(art, cat, od, bd, pcx)
@@ -447,7 +531,7 @@ def render(art, cat, od, bd, pcx, P=None, lang="zh-HK", rt=None):
         f'<h2>{_esc(L["h_b2"])}</h2><p>{_esc(L["b2_note"])}</p>', plan_html(d, L),
         f'<p class="muted sm">{_esc(L["plan_note"])}</p>',
         f'<h2>{_esc(L["h_ends"])}</h2><p>{_esc(L["ends_note"])}</p>', rest,
-        route_html(d, rt, L, C),
+        route_html(d, rt, L, C, gr),
         f'<script type="application/json" id="{DATA_ID}">{blob}</script>',
         "</main></body></html>"]) + "\n"
 
@@ -527,9 +611,10 @@ def audit_lang(page, lang):
     return [f"en: CJK text on the English page: {t[max(0, hit.start() - 10):hit.end() + 10]!r}"] if hit else []
 
 
-def audit(page, art, cat, od, bd, pcx, P=None, lang="zh-HK", rt=None):
+def audit(page, art, cat, od, bd, pcx, P=None, lang="zh-HK", rt=None, gr=None):
     P = P or load_prose()
     rt = rt or load_route()
+    gr = gr or load_groups()
     L = lang_prose(P, lang)
     bad = []
     m = ISLAND_RE.search(page)
@@ -577,6 +662,26 @@ def audit(page, art, cat, od, bd, pcx, P=None, lang="zh-HK", rt=None):
             want_f = route_anim(route_frames([int(x) for x in r["rows"].split(",")], r["example"]["plan"], L, L["card"]), L)
             if want_f not in page:
                 bad.append(f"class {i}: its route animation is not the simulated frames")
+    except SystemExit as e:
+        bad.append(str(e))
+    try:
+        rows = {e["i"]: e["rows"] for e in want["ends"]}
+        for i, head, gl in group_lines(want, gr, L):
+            if _esc(head) not in page:
+                bad.append(f"class {i}: its group heading is missing")
+            for j, (line, g) in enumerate(gl):
+                if _esc(line) not in page or f'id="tetris-pc-g{i}-{j + 1}"' not in page:
+                    bad.append(f"class {i}: group line {j + 1} missing")
+                ex = g["example"]
+                _p, rb = OP.replay(rows[i], "", ex["b3"] + ex["b4p"], ROUTE_H, [st[:3] for st in ex["plan"]])
+                if rb:
+                    bad.append(f"class {i} group {j + 1}: its example does not replay: {rb[0]}")
+                tsd = [st for st in ex["plan"] if st[4]]
+                quad = [st for st in ex["plan"] if st[3] == 4]
+                if not tsd or sorted(tsd[0][1]) != sorted(g["tsd"]) or not quad or quad[0][1][0] % 10 != g["tetris_col"]:
+                    bad.append(f"class {i} group {j + 1}: its example is not that group")
+                if route_anim(route_frames(rows[i], ex["plan"], L, L["card"]), L) not in page:
+                    bad.append(f"class {i} group {j + 1}: its animation is not the simulated frames")
     except SystemExit as e:
         bad.append(str(e))
     if _esc(L["rt_caveat"]) not in page:
@@ -695,6 +800,13 @@ def selftest():
     out.append(("a route example cell moved", bool(audit(page, *ins, P, "zh-HK", rt4))))
     am = re.search(r'data-frames="([^"]*)"', page).group(1)
     out.append(("a route animation frame changed", bool(audit(page.replace(am, am.replace("G", "Z", 1), 1), *ins, P))))
+    gr = load_groups()
+    gr2 = json.loads(json.dumps(gr))
+    gr2["ends"][0]["groups"][0]["streams"] += 1
+    out.append(("a group count changed in the artefact", bool(audit(page, *ins, P, "zh-HK", None, gr2))))
+    gr3 = json.loads(json.dumps(gr))
+    gr3["ends"][0]["groups"][0]["example"]["plan"][0][1] = [c + 1 for c in gr3["ends"][0]["groups"][0]["example"]["plan"][0][1]]
+    out.append(("a group example cell moved", bool(audit(page, *ins, P, "zh-HK", None, gr3))))
     out.append(("the route caveat deleted", bool(audit(page.replace(_esc(P["rt_caveat"]), "", 1), *ins, P))))
     for name, killed in out:
         print(f"  {'killed' if killed else 'SURVIVED'}: {name}")
