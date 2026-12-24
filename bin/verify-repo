@@ -623,6 +623,9 @@ PLAN = {
     # route-pc.yml: the one-off sampled PC count for the 山岳積み2号 video example, a shard matrix, dispatch only.
     "route-pc-shard": Entry(WEEKLY, matrix="shard", never_skip="a one-off dispatch run, never on schedule",
                             unless=("github-actions", "route-pc samples, sharded; CI dispatch only")),
+    # route-exact.yml: the one-off exact count behind route-pc's samples (ネッシー砲's endings), a shard matrix, dispatch only.
+    "route-exact-shard": Entry(WEEKLY, matrix="shard", never_skip="a one-off dispatch run, never on schedule",
+                               unless=("github-actions", "route-exact counts, sharded; CI dispatch only")),
     # pc2bag.yml: the one-off enumeration of bag-1 openers that leave a bag-2 Perfect Clear, a shard matrix and a
     # merge, dispatch only, behind a job that builds the backward completion table.
     "pc2bag-table": Entry(WEEKLY, never_skip="a one-off dispatch run, never on schedule",
