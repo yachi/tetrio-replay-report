@@ -217,15 +217,32 @@ jobs:
           python3 --version
           jq --version
 
+      # bin/dafny-memo (verify-session step 3): see the pipeline job's note on the same steps.
+      - name: Restore the Dafny memo
+        if: env.INPUTS_UNCHANGED != '1' && (github.event_name == 'push' || github.event_name == 'pull_request')
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
+        with:
+          path: ${{ runner.temp }}/dafny-memo
+          key: dafny-memo-verify-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: dafny-memo-verify-${{ strategy.job-index }}-
+
       - name: Verify ${{ matrix.artefact }}
         if: env.INPUTS_UNCHANGED != '1'
         env:
           MUTATION: ${{ (github.event.schedule == '17 6 * * 1' || inputs.mutation) && '1' || '0' }}
         run: |
           set -euo pipefail
+          case "$GITHUB_EVENT_NAME" in push|pull_request) export DAFNY_MEMO_DIR="$RUNNER_TEMP/dafny-memo" ;; esac
           for A in ${{ matrix.artefact }}; do
             bin/verify-session "$A"
           done
+
+      - name: Save the Dafny memo
+        if: env.INPUTS_UNCHANGED != '1' && (success() && github.event_name == 'push' && github.ref == 'refs/heads/main')
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
+        with:
+          path: ${{ runner.temp }}/dafny-memo
+          key: dafny-memo-verify-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       # A badge links a claim to its lemma through the proof map, and codegen
       # derives lemma names from each claim's gloss — so editing a gloss can
@@ -615,6 +632,25 @@ jobs:
             fi
           done
 
+      # 盤面習慣, a quarantined section: wasted T / I, lasting holes, height and broken combos, from
+      # sim/habit-facts.json (pipeline/habits.py, own code; the ideas are the Hoiko AI's public
+      # evaluation terms). --check rebuilds the artefact from the replay facts byte for byte and
+      # re-anchors it on facts.json; the section gate wants an exact re-render, its sentences and no
+      # badge. --selftest plants each corruption.
+      - name: Check the board-habits section
+        if: env.INPUTS_UNCHANGED != '1'
+        run: |
+          set -euo pipefail
+          for S in ${{ matrix.session }}; do
+            if [ -f "sessions/$S/sim/habit-facts.json" ]; then
+              python3 -m pipeline.habits "sessions/$S" --check
+              python3 -m pipeline.check_habits_section "sessions/$S/report"
+              python3 -m pipeline.check_habits_section "sessions/$S/report" --selftest
+            else
+              python3 -m pipeline.check_habits_section "sessions/$S/report"
+            fi
+          done
+
       # 行錯咗嗰一步, the sixth quarantined section: the placement after which a Perfect Clear was no
       # longer possible, from sim/pc-miss-facts.json. The region must be exactly a re-render, carry
       # every sentence in pc_miss_section.REQUIRED and no badge; the gate also recomputes every
@@ -684,20 +720,41 @@ jobs:
             fi
           done
 
+      # bin/dafny-memo: a passing `dafny verify` of byte-identical files with the same Dafny is
+      # not run again (most PRs change no generated lemma). Used on push and pull_request only:
+      # the schedule and a dispatch re-prove everything. The memo is SAVED only by a push to main
+      # (reviewed code); a PR reads main's memo and never writes one, so code under review
+      # cannot plant an entry that a later commit of the same PR would trust (Neon, 2026-12-23).
+      - name: Restore the Dafny memo
+        if: env.INPUTS_UNCHANGED != '1' && (github.event_name == 'push' || github.event_name == 'pull_request')
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
+        with:
+          path: ${{ runner.temp }}/dafny-memo
+          key: dafny-memo-pipeline-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: dafny-memo-pipeline-${{ strategy.job-index }}-
+
       - name: Generate and verify the Dafny proofs
         if: env.INPUTS_UNCHANGED != '1'
         run: |
           set -euo pipefail
+          case "$GITHUB_EVENT_NAME" in push|pull_request) export DAFNY_MEMO_DIR="$RUNNER_TEMP/dafny-memo" ;; esac
           for S in ${{ matrix.session }}; do
             W="sessions/$S/report"
             LEDGERS=$(python3 -c "import sys;from pipeline.codegen import partition_spec_ledgers,session_ledgers;print(' '.join(partition_spec_ledgers(session_ledgers(sys.argv[1]))[0]))" "$W")
             echo "ledgers: $LEDGERS"
             python3 -m pipeline.codegen "$W/facts.json" \
               --claims $LEDGERS --outdir "$RUNNER_TEMP/dfy/$S"
-            out=$(dafny verify "$RUNNER_TEMP/dfy/$S/Facts.dfy" "$RUNNER_TEMP/dfy/$S/Claims.dfy" --cores 4 2>&1 | tail -1)
+            out=$(bin/dafny-memo "$RUNNER_TEMP/dfy/$S/Facts.dfy" "$RUNNER_TEMP/dfy/$S/Claims.dfy" -- --cores 4 2>&1 | tail -1)
             echo "$out"
             case "$out" in *"0 errors"*) ;; *) exit 1 ;; esac
           done
+
+      - name: Save the Dafny memo
+        if: env.INPUTS_UNCHANGED != '1' && (success() && github.event_name == 'push' && github.ref == 'refs/heads/main')
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
+        with:
+          path: ${{ runner.temp }}/dafny-memo
+          key: dafny-memo-pipeline-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       # The generated ledger's lemmas are not committed, so its proof map can only
       # be checked against the directory they were just generated into.
@@ -2787,6 +2844,13 @@ jobs:
           python3 -m pipeline.check_app_decomposition --selftest
           python3 -m pipeline.check_app_decomposition
 
+      - name: Check the topout series is the one the corpus gives (and that the gate can fail)
+        if: env.INPUTS_UNCHANGED != '1'
+        run: |
+          set -euo pipefail
+          python3 -m pipeline.check_topout_series --selftest
+          python3 -m pipeline.check_topout_series
+
       - name: Audit the input closure
         if: env.INPUTS_UNCHANGED != '1' && github.event.schedule == '41 5 * * *'
         run: python3 bin/input-hash audit stat-sources
@@ -2971,7 +3035,8 @@ jobs:
   # bin/, tools/ and the workflows must be a tracked file, so a rename that misses a
   # citation (PR #211's prose JSON) is red here, before any matrix job starts.
   #
-  # Offline, stdlib-only, well under a second. No Bun, no Dafny, no network.
+  # Offline, well under a second (check_runner_share reads the workflows with the runner's PyYAML).
+  # No Bun, no Dafny, no network.
   workflow-plan:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -2990,6 +3055,15 @@ jobs:
           set -euo pipefail
           python3 -m pipeline.check_repo_paths --selftest
           python3 -m pipeline.check_repo_paths
+
+      - name: Check research workflows leave hosted runners for this one (and that it can fail)
+        run: |
+          set -euo pipefail
+          python3 -m pipeline.check_runner_share --selftest
+          python3 -m pipeline.check_runner_share
+
+      - name: Check bin/dafny-memo replays only a passing run of identical bytes (and that it can fail)
+        run: python3 bin/dafny-memo --selftest
 
   # GitHub Pages. The site is the `docs` job's upload, deployed only on a push to main and only
   # once EVERY other job in this workflow has passed, so a page goes live only after the gates

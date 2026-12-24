@@ -641,9 +641,9 @@ FRAGMENTS = {
     "equiv:gate-sessions": (lambda arts: _named(below_gate(arts)),
                             ("README.md",)),
     "equiv:sf-match": (lambda arts: _of(len(loses_second_family(arts, "two_site_match")), arts),
-                       ("ROADMAP.md", "CLAUDE.md")),
+                       ("ROADMAP.md", "handbook/corpus.md")),
     "equiv:sf-round": (lambda arts: _of(len(loses_second_family(arts, "two_site_round")), arts),
-                       ("ROADMAP.md", "CLAUDE.md")),
+                       ("ROADMAP.md", "handbook/corpus.md")),
 }
 
 _open, _close = frag_open, frag_close
@@ -670,7 +670,7 @@ def _table(name, header):
 DOCS = (
     _table("README.md", re.compile(r"^\|\s*Session\s*\|[^\n]*single-value[^\n]*\|\s*$", re.M)),
     _table("ROADMAP.md", re.compile(r"^\|\s*Session\s*\|\s*Coverage\s*\|[^\n]*$", re.M)),
-    Prose("CLAUDE.md",
+    Prose("handbook/corpus.md",  # moved out of CLAUDE.md on 2026-12-22
           re.compile(r"^[^\n]*Per-session:[^\n]*$", re.M),
           re.compile(r"(\d{2}-\d{2})\s+\*{0,2}(\d+)%\*{0,2}\s*(?:→|->)\s*\*{0,2}(\d+)%\*{0,2}"),
           _prose_verdict, REWORD, ARTEFACT),
@@ -776,7 +776,7 @@ def render(arts, name):
                 "| Identical behaviour |\n|---|---|---|---|---|\n")
         row = ("| {s} | {a1}/{a2} testable = **{a3}** | {b1}/{b2} = **{b3}** "
                "| {c1}/{c2} = **{c3}** | {a4} |\n")
-    elif name == "CLAUDE.md":
+    elif name == "handbook/corpus.md":
         items = []
         for s, a in live.items():
             items.append(f"{s[5:]} {figures(a, 'single_value')[2]} → "
@@ -942,7 +942,7 @@ def _selftest(root):
     for a in nowindow.values():
         a["windowed_claims"] = None
     nw_docs = {n: doc(nowindow, n, _single_column_only(render(nowindow, n))
-                      if n != "CLAUDE.md" else render(nowindow, n))
+                      if n != "handbook/corpus.md" else render(nowindow, n))
                for n in dict.fromkeys(DOC_NAMES)}
     cases.append(("control: no two-site column, and no session has a windowed claim",
                   nowindow, nw_docs, False))

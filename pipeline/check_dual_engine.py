@@ -39,7 +39,7 @@ from .check_donation_bands import REGEN, REPO, opener_artefacts
 from .docs_gate import (Incomplete, fragment_mutants, fragment_problems, load_docs,
                         render_fragments, reword)
 
-DOCS = ("CLAUDE.md",)
+DOCS = ("handbook/corpus.md",)  # moved out of CLAUDE.md on 2026-12-22
 NS = "dual:"
 #: `both_no` must be at least this share of the donation's agreements for the "the overall rate is
 #: negatives agreeing with negatives" sentence to be true. Deliberately NOT today's 0.9943: a

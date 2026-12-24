@@ -29,7 +29,7 @@ import analysis.app_decomposition as src
 from pipeline import fmt
 from .docs_gate import fragment_mutants, fragment_problems, load_docs, render_fragments, reword
 
-DOCS = ("CLAUDE.md",)
+DOCS = ("handbook/corpus.md",)  # moved out of CLAUDE.md on 2026-12-22
 REWORD = reword("pipeline/check_app_decomposition.py")
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

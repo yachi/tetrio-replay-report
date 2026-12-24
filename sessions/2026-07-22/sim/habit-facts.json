@@ -1,0 +1,780 @@
+{
+ "schema": "habit-facts/1",
+ "session": "2026-07-22",
+ "report_eligible": false,
+ "means": "Four per-player habits read off the simulated replay timeline: how T and I pieces were used after the opener window (an I that missed an open four-deep well), placements leaving holes in the player's own stack still covered two bags later, own-stack height past 10 rows and whole-stack height past 15 rows with recovery, and combos stopped with garbage still on the board.",
+ "not_eligible_because": "The boards are the replay simulator's; no second implementation checks which lock left which hole. The anchor covers the counts every habit reads.",
+ "rules": {
+  "opener_window_last_lock_0based": 21,
+  "lasting_locks": 14,
+  "high_rows": 10,
+  "danger_rows": 15,
+  "combo_min_locks": 4,
+  "examples_kept": 3
+ },
+ "md5": {
+  "replay_facts": "add7f7683d7d7da3f615f941869df74d",
+  "habits_py": "5ca46c87fdc931883aba88d8196024be"
+ },
+ "anchor": {
+  "player_rounds": 158,
+  "agree": 158,
+  "exceptions": []
+ },
+ "players": [
+  {
+   "user": "yachi",
+   "rounds": 79,
+   "waste": {
+    "T": {
+     "pieces": 835,
+     "full_tspin": 274,
+     "mini": 6,
+     "plain_clear": 159,
+     "no_clear": 395,
+     "spin_no_clear": 1
+    },
+    "I": {
+     "pieces": 821,
+     "quad": 363,
+     "well_not_quad": 29,
+     "no_well": 429
+    }
+   },
+   "holes": {
+    "locks": 7546,
+    "locks_scored": 750,
+    "locks_lasting": 74,
+    "lasting_cells": 107,
+    "worst": [
+     {
+      "match": 2,
+      "round": 6,
+      "lock": 98,
+      "piece": "Z",
+      "holes": [
+       [
+        0,
+        14
+       ],
+       [
+        0,
+        15
+       ],
+       [
+        1,
+        14
+       ],
+       [
+        1,
+        15
+       ]
+      ],
+      "garbage_rows": 13,
+      "from_row": 0,
+      "board": [
+       "GGGGG.GGGG",
+       "GGGGG.GGGG",
+       "GGGGG.GGGG",
+       "GGGGG.GGGG",
+       "GGGGG.GGGG",
+       "GGGGG.GGGG",
+       "GGGGG.GGGG",
+       "GGGGG.GGGG",
+       "GGGGGGGGG.",
+       "GGGGGGGGG.",
+       "GGGGGGGGG.",
+       "GGGGGGGGG.",
+       "GGGGGGGGG.",
+       "OOOOZZJSI.",
+       "..ZSSZJJ..",
+       "..ZZSS....",
+       ".ZZZ......",
+       "ZZ........",
+       ".........."
+      ],
+      "placed": [
+       [
+        0,
+        17
+       ],
+       [
+        1,
+        16
+       ],
+       [
+        1,
+        17
+       ],
+       [
+        2,
+        16
+       ]
+      ]
+     },
+     {
+      "match": 9,
+      "round": 1,
+      "lock": 56,
+      "piece": "Z",
+      "holes": [
+       [
+        2,
+        0
+       ],
+       [
+        2,
+        1
+       ],
+       [
+        2,
+        2
+       ],
+       [
+        2,
+        3
+       ]
+      ],
+      "garbage_rows": 0,
+      "from_row": 0,
+      "board": [
+       "LL.ISSTTTZ",
+       "LL.IOOOOJJ",
+       "LL.IOOOOJJ",
+       "LL.IZZSJJJ",
+       "LZZSS.ZZTT",
+       "ZZ.S...Z.T",
+       ".........."
+      ],
+      "placed": [
+       [
+        0,
+        5
+       ],
+       [
+        1,
+        4
+       ],
+       [
+        1,
+        5
+       ],
+       [
+        2,
+        4
+       ]
+      ]
+     },
+     {
+      "match": 10,
+      "round": 4,
+      "lock": 57,
+      "piece": "Z",
+      "holes": [
+       [
+        6,
+        4
+       ],
+       [
+        6,
+        5
+       ],
+       [
+        6,
+        6
+       ],
+       [
+        6,
+        7
+       ]
+      ],
+      "garbage_rows": 4,
+      "from_row": 0,
+      "board": [
+       "GGGGGG.GGG",
+       "GGGGGG.GGG",
+       "GGGGGG.GGG",
+       "GGGGGG.GGG",
+       "LJJZZZ.SST",
+       "LLLSSZ.LSS",
+       "LOOJZZ.OOJ",
+       ".IIIIZ.OOJ",
+       ".....ZZ.JJ",
+       "....ZZ...J",
+       ".........J",
+       ".........."
+      ],
+      "placed": [
+       [
+        4,
+        9
+       ],
+       [
+        5,
+        8
+       ],
+       [
+        5,
+        9
+       ],
+       [
+        6,
+        8
+       ]
+      ]
+     }
+    ]
+   },
+   "height": {
+    "rounds_own_high": 16,
+    "rounds_own_high_lost": 8,
+    "rounds_danger": 70,
+    "rounds_danger_recovered": 47,
+    "rounds_danger_recovered_won": 29,
+    "rounds_danger_won": 5,
+    "rounds_danger_lost": 18
+   },
+   "combos": {
+    "runs": 47,
+    "broken": 46,
+    "clean": 1,
+    "round_end": 0,
+    "longest": [
+     {
+      "match": 3,
+      "round": 8,
+      "start": 39,
+      "length": 6,
+      "attack": 6,
+      "ended_by": "O",
+      "end_lock": 45,
+      "garbage_rows": 14,
+      "from_row": 0,
+      "board": [
+       "GGGGGGGG.G",
+       "GGGGGGGG.G",
+       "GGGGGGGGG.",
+       "GGGGGGGGG.",
+       "GGGGGGGGG.",
+       "GGGGGGGGG.",
+       "GGGGGGGGG.",
+       "GGGGGGGGG.",
+       "G.GGGGGGGG",
+       "G.GGGGGGGG",
+       "G.GGGGGGGG",
+       "G.GGGGGGGG",
+       "G.GGGGGGGG",
+       "GGGGGGGGG.",
+       ".ZOOT..L.I",
+       "..OO......",
+       ".........."
+      ],
+      "placed": [
+       [
+        2,
+        14
+       ],
+       [
+        2,
+        15
+       ],
+       [
+        3,
+        14
+       ],
+       [
+        3,
+        15
+       ]
+      ]
+     },
+     {
+      "match": 10,
+      "round": 7,
+      "start": 122,
+      "length": 6,
+      "attack": 5,
+      "ended_by": "S",
+      "end_lock": 128,
+      "garbage_rows": 17,
+      "from_row": 1,
+      "board": [
+       "GGGGGGGGG.",
+       "GGGGGGGGG.",
+       "GGGGGGGGG.",
+       "GGGGGGGGG.",
+       "GGGGGG.GGG",
+       "GGGGGGGGG.",
+       "GGGGGGGGG.",
+       "GGGGGG.GGG",
+       "GGGGGG.GGG",
+       "GGGGGG.GGG",
+       "GGGGGG.GGG",
+       "GGGGGG.GGG",
+       ".GGGGGGGGG",
+       ".GGGGGGGGG",
+       ".GGGGGGGGG",
+       "GGGGG.GGGG",
+       "LOOJJJI...",
+       ".SS...I...",
+       "..SS......",
+       ".........."
+      ],
+      "placed": [
+       [
+        1,
+        18
+       ],
+       [
+        2,
+        18
+       ],
+       [
+        2,
+        19
+       ],
+       [
+        3,
+        19
+       ]
+      ]
+     },
+     {
+      "match": 4,
+      "round": 3,
+      "start": 68,
+      "length": 5,
+      "attack": 16,
+      "ended_by": "S",
+      "end_lock": 73,
+      "garbage_rows": 6,
+      "from_row": 0,
+      "board": [
+       "GGGGGG.GGG",
+       "GGGGGG.GGG",
+       "GGGGGG.GGG",
+       "GGGGGG.GGG",
+       "GGGG.GGGGG",
+       "GGGGGGG.GG",
+       ".TSSSLLLLL",
+       "...SS....L",
+       ".........."
+      ],
+      "placed": [
+       [
+        2,
+        6
+       ],
+       [
+        3,
+        6
+       ],
+       [
+        3,
+        7
+       ],
+       [
+        4,
+        7
+       ]
+      ]
+     }
+    ],
+    "breakers": {
+     "O": 10,
+     "Z": 8,
+     "I": 7,
+     "J": 7,
+     "S": 7,
+     "T": 4,
+     "L": 3
+    }
+   }
+  },
+  {
+   "user": "pinglamb",
+   "rounds": 79,
+   "waste": {
+    "T": {
+     "pieces": 745,
+     "full_tspin": 310,
+     "mini": 16,
+     "plain_clear": 135,
+     "no_clear": 281,
+     "spin_no_clear": 3
+    },
+    "I": {
+     "pieces": 740,
+     "quad": 279,
+     "well_not_quad": 11,
+     "no_well": 450
+    }
+   },
+   "holes": {
+    "locks": 6971,
+    "locks_scored": 818,
+    "locks_lasting": 64,
+    "lasting_cells": 86,
+    "worst": [
+     {
+      "match": 9,
+      "round": 6,
+      "lock": 60,
+      "piece": "S",
+      "holes": [
+       [
+        7,
+        8
+       ],
+       [
+        7,
+        9
+       ],
+       [
+        7,
+        10
+       ],
+       [
+        7,
+        11
+       ],
+       [
+        8,
+        8
+       ],
+       [
+        8,
+        9
+       ],
+       [
+        8,
+        10
+       ],
+       [
+        8,
+        11
+       ]
+      ],
+      "garbage_rows": 7,
+      "from_row": 0,
+      "board": [
+       "GGG.GGGGGG",
+       "GGGGGGGG.G",
+       "GGGGGGGG.G",
+       "GGGGGGGG.G",
+       "GGGGGGGG.G",
+       "GGGGGGGG.G",
+       "G.GGGGGGGG",
+       "...ZZTTLLL",
+       "..ZZ..T..L",
+       ".........I",
+       ".........I",
+       ".........I",
+       ".......SSI",
+       "........SS",
+       ".........."
+      ],
+      "placed": [
+       [
+        7,
+        12
+       ],
+       [
+        8,
+        12
+       ],
+       [
+        8,
+        13
+       ],
+       [
+        9,
+        13
+       ]
+      ]
+     },
+     {
+      "match": 7,
+      "round": 6,
+      "lock": 95,
+      "piece": "L",
+      "holes": [
+       [
+        6,
+        13
+       ],
+       [
+        6,
+        14
+       ],
+       [
+        7,
+        13
+       ],
+       [
+        7,
+        14
+       ],
+       [
+        7,
+        15
+       ]
+      ],
+      "garbage_rows": 13,
+      "from_row": 0,
+      "board": [
+       "GG.GGGGGGG",
+       "GG.GGGGGGG",
+       "GGGGGGG.GG",
+       "GGGGGGGG.G",
+       "GGGGGGGG.G",
+       "GGGGGGGG.G",
+       "GGGGGGGG.G",
+       ".GGGGGGGGG",
+       ".GGGGGGGGG",
+       ".GGGGGGGGG",
+       ".GGGGGGGGG",
+       ".GGGGGGGGG",
+       "GGGGGGGG.G",
+       "S.OOZZ...I",
+       "..OOZZ...T",
+       ".....ZL.TT",
+       "......LLLT",
+       ".........."
+      ],
+      "placed": [
+       [
+        6,
+        15
+       ],
+       [
+        6,
+        16
+       ],
+       [
+        7,
+        16
+       ],
+       [
+        8,
+        16
+       ]
+      ]
+     },
+     {
+      "match": 2,
+      "round": 7,
+      "lock": 65,
+      "piece": "J",
+      "holes": [
+       [
+        3,
+        21
+       ],
+       [
+        3,
+        22
+       ],
+       [
+        4,
+        21
+       ],
+       [
+        4,
+        22
+       ]
+      ],
+      "garbage_rows": 21,
+      "from_row": 6,
+      "board": [
+       "GGGGGGG.GG",
+       "GGGGG.GGGG",
+       "GGGGG.GGGG",
+       "GGGGG.GGGG",
+       "GGGG.GGGGG",
+       "GGGG.GGGGG",
+       "GGGG.GGGGG",
+       "GGGG.GGGGG",
+       "GGGG.GGGGG",
+       "GGGG.GGGGG",
+       "G.GGGGGGGG",
+       "G.GGGGGGGG",
+       "G.GGGGGGGG",
+       "G.GGGGGGGG",
+       "G.GGGGGGGG",
+       "ISS...TJJJ",
+       "I....SS...",
+       "I..JJJSS..",
+       "I..J......",
+       ".........."
+      ],
+      "placed": [
+       [
+        3,
+        23
+       ],
+       [
+        3,
+        24
+       ],
+       [
+        4,
+        23
+       ],
+       [
+        5,
+        23
+       ]
+      ]
+     }
+    ]
+   },
+   "height": {
+    "rounds_own_high": 16,
+    "rounds_own_high_lost": 8,
+    "rounds_danger": 72,
+    "rounds_danger_recovered": 49,
+    "rounds_danger_recovered_won": 28,
+    "rounds_danger_won": 1,
+    "rounds_danger_lost": 22
+   },
+   "combos": {
+    "runs": 60,
+    "broken": 52,
+    "clean": 8,
+    "round_end": 0,
+    "longest": [
+     {
+      "match": 8,
+      "round": 1,
+      "start": 52,
+      "length": 7,
+      "attack": 8,
+      "ended_by": "Z",
+      "end_lock": 59,
+      "garbage_rows": 6,
+      "from_row": 0,
+      "board": [
+       "GGGGGG.GGG",
+       "GGGGGGG.GG",
+       "GGGGGGG.GG",
+       "GGGGGGG.GG",
+       "GGGGGGG.GG",
+       "GGGG.GGGGG",
+       ".ZZ..L.JJT",
+       ".ZZ..L....",
+       "..Z.......",
+       ".........."
+      ],
+      "placed": [
+       [
+        1,
+        6
+       ],
+       [
+        1,
+        7
+       ],
+       [
+        2,
+        7
+       ],
+       [
+        2,
+        8
+       ]
+      ]
+     },
+     {
+      "match": 10,
+      "round": 5,
+      "start": 96,
+      "length": 6,
+      "attack": 14,
+      "ended_by": "O",
+      "end_lock": 102,
+      "garbage_rows": 4,
+      "from_row": 0,
+      "board": [
+       "GGGGG.GGGG",
+       "GGGGG.GGGG",
+       "GGGGG.GGGG",
+       "GGGGG.GGGG",
+       "OO..LLLSJJ",
+       "OO...LL...",
+       ".........."
+      ],
+      "placed": [
+       [
+        0,
+        4
+       ],
+       [
+        0,
+        5
+       ],
+       [
+        1,
+        4
+       ],
+       [
+        1,
+        5
+       ]
+      ]
+     },
+     {
+      "match": 9,
+      "round": 7,
+      "start": 49,
+      "length": 6,
+      "attack": 9,
+      "ended_by": "L",
+      "end_lock": 55,
+      "garbage_rows": 7,
+      "from_row": 0,
+      "board": [
+       "GGGG.GGGGG",
+       "GGGG.GGGGG",
+       "GGGG.GGGGG",
+       "G.GGGGGGGG",
+       "G.GGGGGGGG",
+       "G.GGGGGGGG",
+       "G.GGGGGGGG",
+       ".ZJ...SLLL",
+       ".........L",
+       ".........."
+      ],
+      "placed": [
+       [
+        7,
+        7
+       ],
+       [
+        8,
+        7
+       ],
+       [
+        9,
+        7
+       ],
+       [
+        9,
+        8
+       ]
+      ]
+     }
+    ],
+    "breakers": {
+     "S": 12,
+     "Z": 9,
+     "J": 8,
+     "O": 8,
+     "T": 7,
+     "I": 4,
+     "L": 4
+    }
+   }
+  }
+ ]
+}

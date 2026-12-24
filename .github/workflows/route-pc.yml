@@ -38,11 +38,17 @@ env:
   MODE: ${{ inputs.mode }}
   SEED_BASE: ${{ inputs.seed_base || '0' }}
 
+# One research workflow at a time (pipeline/check_runner_share.py): a second waits.
+concurrency:
+  group: research-hosted
+  cancel-in-progress: false
+
 jobs:
   route-pc-shard:
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     strategy:
+      max-parallel: 8   # check_runner_share: leave runners for verify
       fail-fast: false
       max-parallel: 8
       matrix:

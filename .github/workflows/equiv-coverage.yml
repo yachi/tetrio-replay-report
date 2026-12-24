@@ -83,6 +83,7 @@ on:
       - 'README.md'
       - 'ROADMAP.md'
       - 'CLAUDE.md'
+      - 'handbook/**'
       - '.github/workflows/equiv-coverage.yml'
   push:
     branches: [main]
@@ -97,6 +98,7 @@ on:
       - 'README.md'
       - 'ROADMAP.md'
       - 'CLAUDE.md'
+      - 'handbook/**'
       - '.github/workflows/equiv-coverage.yml'
   schedule:
     - cron: '53 6 * * 1'   # weekly, the backstop for the path filter being incomplete
