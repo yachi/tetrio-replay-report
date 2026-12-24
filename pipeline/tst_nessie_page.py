@@ -335,7 +335,8 @@ def group_lines(d, gr, L):
             tsd = (L["rt_g_slot"] if own else L["rt_g_other"]) if cl == 0 else \
                 (L["rt_g_slot_after"] if own else L["rt_g_other_after"]).format(k=cl)
             lo, hi = _wilson_pm(k, e["sample"])
-            gl.append((L["rt_g_line"].format(tsd=tsd, col=q + 1, p=_pct(k, e["sample"]), lo=f"{lo / 10:.1f}%",
+            pk = _pct(k, e["sample"])
+            gl.append((L["rt_g_line"].format(tsd=tsd, col=q + 1, p="<0.1%" if k and pk == "0.0%" else pk, lo=f"{lo / 10:.1f}%",
                                             hi=f"{hi / 10:.1f}%"), g))
         out.append((i, head, gl))
     return out
