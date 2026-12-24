@@ -1657,6 +1657,13 @@ jobs:
         if: env.INPUTS_UNCHANGED != '1'
         run: python3 -m pipeline.stickspin_page --selftest
 
+      # The stick spin video example (pipeline/openers/stickspin-video.json) and its exact route artefact
+      # (analysis/stickspin-video-routes.json): every worked play is replayed by route_video's own rules;
+      # this plants a moved cell, a wrong label, a stale hash, a partial run and the like, each refused.
+      - name: Check the route video replay refuses its corruptions
+        if: env.INPUTS_UNCHANGED != '1'
+        run: python3 -m pipeline.route_video --selftest
+
       # The ガムシロ積み (Gamushiro Stacking) route pages, the same shared renderer bound to
       # pipeline/gamushiro_page.py; build-docs --check below re-renders them, and the constructed
       # demos (gamushiro-demos.html) are checked by pipeline/openers/gamushiro-demos.test.ts in the

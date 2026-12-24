@@ -71,6 +71,8 @@ STICKSPIN_SITE = RouteSiteProfile(
     cell_classes={"C": "cl", "I": "im", "J": "jm", "L": "lm", "O": "om", "S": "sm", "Z": "zm"},
     extra_css=STICKSPIN_CSS,
     max_page_bytes=3_000_000,
+    video_example=os.path.join("pipeline", "openers", "stickspin-video.json"),
+    video_exact=os.path.join("analysis", "stickspin-video-routes.json"),
     near_lists=(("subset", "bag2_none_tsd_before_complete"), ("superset", "bag2_none_extra_piece"),
                 ("moved", "bag2_none_moved_piece"), ("near", "bag2_none_near"),
                 ("unexplained", "bag2_none_unexplained"), ("stripped", "bag2_garbage_stripped")),
