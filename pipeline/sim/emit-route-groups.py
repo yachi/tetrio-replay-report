@@ -18,8 +18,12 @@ HASHED = ("pipeline/sim/route-pc-rs/src/groups.rs", "pipeline/sim/route-pc-rs/sr
 
 
 def md5(rel):
+    """As the page checks it: a workflow file without check_runner_share's scheduling lines."""
+    sys.path.insert(0, REPO)
+    from pipeline.check_runner_share import schedule_free
     with open(os.path.join(REPO, rel), "rb") as f:
-        return hashlib.md5(f.read()).hexdigest()
+        b = f.read()
+    return hashlib.md5(schedule_free(b) if rel.startswith(".github/workflows/") else b).hexdigest()
 
 
 def exact_module():

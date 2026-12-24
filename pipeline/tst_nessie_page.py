@@ -31,6 +31,7 @@ import sys
 
 from pipeline import tst_openers_page as OP
 from pipeline import tst_openers_tp_page as T
+from pipeline.check_runner_share import schedule_free
 from pipeline.claims.build_claims import SIMPLIFIED
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -179,7 +180,7 @@ def load_route(repo=T.REPO):
           f"{ROUTE_REL}: not a no-180 nessie-route/1 marked report_eligible: false")
     for rel, md5 in rt["md5"].items():
         with open(os.path.join(repo, rel), "rb") as f:
-            _need(hashlib.md5(f.read()).hexdigest() == md5, f"{ROUTE_REL}: stale, {rel} changed since the run")
+            _need(hashlib.md5(schedule_free(f.read()) if rel.startswith(".github/workflows/") else f.read()).hexdigest() == md5, f"{ROUTE_REL}: stale, {rel} changed since the run")
     return rt
 
 
@@ -283,7 +284,7 @@ def load_groups(repo=T.REPO):
           f"{GROUPS_REL}: not a no-180 nessie-route-groups/1 marked report_eligible: false")
     for rel, md5 in gr["md5"].items():
         with open(os.path.join(repo, rel), "rb") as f:
-            _need(hashlib.md5(f.read()).hexdigest() == md5, f"{GROUPS_REL}: stale, {rel} changed since the run")
+            _need(hashlib.md5(schedule_free(f.read()) if rel.startswith(".github/workflows/") else f.read()).hexdigest() == md5, f"{GROUPS_REL}: stale, {rel} changed since the run")
     return gr
 
 
