@@ -56,3 +56,40 @@ pub fn single(g: &mut G, rows: &[u16], seq: &[u8]) -> Vec<(u32, u8)> {
     let mut v: Vec<(u32, u8)> = rec(g, &mut memo, seq, rows, 7, 0, 0).iter().copied().filter(|&(t, q)| t != 0 && q != 0).collect();
     v.sort(); v
 }
+
+/// One play of `seq` that reaches group (T cells, cleared before, Tetris column), as route-pc's plan steps
+/// (piece, cells in the frame it is placed in, held, lines cleared, full TSD), or None. DFS with early exit.
+pub fn plan_for(g: &mut G, rows: &[u16], seq: &[u8], tc: [u8; 4], tcl: u32, col: u8) -> Option<Vec<(u8, [u8; 4], bool, u32, bool)>> {
+    let mut want = tc; want.sort();
+    #[allow(clippy::too_many_arguments)]
+    fn rec(g: &mut G, fail: &mut std::collections::HashSet<(Vec<u16>, i32, u8, u8, bool, bool, u32), FxBuild>, seq: &[u8], want: [u8; 4], tcl: u32, col: u8,
+           rows: &[u16], h: i32, hold: u8, i: usize, t: bool, q: bool, cl: u32) -> Option<Vec<(u8, [u8; 4], bool, u32, bool)>> {
+        let key = (rows.to_vec(), h, hold, i as u8, t, q, if t { 0 } else { cl });
+        if i >= seq.len() || fail.contains(&key) { return None; }
+        let avail = (seq.len() - i) as i32 + if hold != 0 { 1 } else { 0 };
+        if !cols_ok(rows, h) || avail * 4 < h * W - filled(rows) { fail.insert(key); return None; }
+        let p = seq[i]; let pc = pidx(p) as u8 + 1;
+        let mut opts: Vec<(u8, u8, usize, bool)> = vec![(p, hold, i + 1, false)];
+        if hold == 0 { if i + 1 < seq.len() { opts.push((seq[i + 1], pc, i + 2, true)); } }
+        else if hold != pc { opts.push((PIECES[hold as usize - 1], pc, i + 1, true)); }
+        let mut a = Vec::new();
+        for (pp, nh, ni, held) in opts {
+            for cells in placements(gen(), rows, pp, h).iter() {
+                let ah = pc_solver_rs::solver::apply(rows, cells, h, &mut a);
+                let lines = (h - ah) as u32;
+                let spin = pp == T && lines == 2 && g.rc.is_full_spin(rows, cells);
+                let mut nt = t; let mut nq = q;
+                if !t && spin { let mut c = *cells; c.sort(); if c != want || cl != tcl { continue; } nt = true; }
+                if !q && lines == 4 { if cells[0] % W as u8 != col { continue; } nq = true; }
+                let me = (pp, *cells, held, lines, spin);
+                if ah == 0 && a.is_empty() { if nt && nq { return Some(vec![me]); } continue; }
+                let na = a.clone();
+                if let Some(mut r) = rec(g, fail, seq, want, tcl, col, &na, ah, nh, ni, nt, nq, cl + lines) { r.insert(0, me); return Some(r); }
+            }
+        }
+        fail.insert(key);
+        None
+    }
+    let mut fail = std::collections::HashSet::default();
+    rec(g, &mut fail, seq, want, tcl, col, rows, 7, 0, 0, false, false, 0)
+}

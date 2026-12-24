@@ -177,6 +177,23 @@ fn main() {
         Ok("exact") => return main_exact(&line, &rows),
         Ok("check") => return main_check(&rows, lines.map(|l| l.unwrap()).collect()),
         Ok("gsample") => return main_gsample(&line, &rows),
+        Ok("gplan") => {
+            // stdin lines: `B3 B4P c0,c1,c2,c3 cleared col` -> one route plan reaching that group, or null
+            let mut g = groups::G::new();
+            for l in lines.map(|l| l.unwrap()) {
+                let f: Vec<&str> = l.split_whitespace().collect();
+                if f.len() < 5 { continue; }
+                let mut seq: Vec<u8> = f[0].bytes().collect(); seq.extend(f[1].bytes());
+                let c: Vec<u8> = f[2].split(',').map(|x| x.parse().unwrap()).collect();
+                let pl = groups::plan_for(&mut g, &rows, &seq, [c[0], c[1], c[2], c[3]], f[3].parse().unwrap(), f[4].parse().unwrap());
+                match pl {
+                    None => println!("{{\"b3\":\"{}\",\"b4p\":\"{}\",\"plan\":null}}", f[0], f[1]),
+                    Some(pl) => println!("{{\"b3\":\"{}\",\"b4p\":\"{}\",\"plan\":[{}]}}", f[0], f[1], pl.iter().map(|(p, c, h, n, s)|
+                        format!("[\"{}\",[{}],{},{},{}]", *p as char, c.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(","), h, n, s)).collect::<Vec<_>>().join(",")),
+                }
+            }
+            return;
+        }
         Ok("plan") => return main_plan(&rows, lines.map(|l| l.unwrap()).collect()),
         _ => {}
     }
